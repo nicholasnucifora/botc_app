@@ -1,0 +1,57 @@
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from 'vitest/config';
+
+// Cloudflare Pages serves the app from the site root. Set BASE_PATH only if it's ever hosted
+// under a sub-path (e.g. BASE_PATH=/botc/).
+const base = process.env.BASE_PATH ?? '/';
+
+export default defineConfig({
+  base,
+  server: {
+    port: Number(process.env.PORT) || 5173,
+  },
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
+    __BUILD_ID__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) ?? 'dev'),
+  },
+  plugins: [
+    react(),
+    VitePWA({
+      // 'prompt', not 'autoUpdate': a new version must never reload the page mid-game.
+      // The app shows an "update available" banner and only applies it when asked.
+      registerType: 'prompt',
+      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'ccc-logo.png'],
+      manifest: {
+        name: 'BOTC Storyteller',
+        short_name: 'Storyteller',
+        description: 'Grimoire and guided night order for Blood on the Clocktower Storytellers.',
+        theme_color: '#14110f',
+        background_color: '#14110f',
+        display: 'standalone',
+        orientation: 'portrait',
+        start_url: base,
+        scope: base,
+        icons: [
+          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'maskable-icon-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        // Precache everything, including character icons, so a game never needs signal.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json,woff2}'],
+      },
+    }),
+  ],
+  test: {
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    environment: 'node',
+  },
+});

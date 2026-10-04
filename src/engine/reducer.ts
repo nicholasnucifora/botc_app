@@ -28,6 +28,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       phase: { kind: 'setup' },
       seats: [],
       seating: [],
+      storytellerSlot: null,
       players: {},
       redHerringId: null,
       bluffs: [],
@@ -79,6 +80,24 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         event.playerId,
         state.seats.map((id) => (id === event.playerId ? null : id)),
       );
+    }
+    case 'StorytellerPositioned':
+      return { ...state, storytellerSlot: event.slot };
+    case 'CharactersSwapped': {
+      const [a, b] = event.playerIds.map((id) => requirePlayer(state, event, id));
+      const roleOf = (p: PlayerState) => ({
+        characterId: p.characterId,
+        believedCharacterId: p.believedCharacterId,
+        travellerAlignment: p.travellerAlignment,
+      });
+      return {
+        ...state,
+        players: {
+          ...state.players,
+          [a!.id]: { ...a!, ...roleOf(b!) },
+          [b!.id]: { ...b!, ...roleOf(a!) },
+        },
+      };
     }
     case 'PlayerRenamed':
       return updatePlayer(state, event, (p) => ({ ...p, name: event.name }));

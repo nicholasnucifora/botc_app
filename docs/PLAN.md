@@ -31,8 +31,8 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 
 **In v1**
 
-1. **Friends list** on the home screen: everyone you play with, each with a "playing tonight" switch. A new game lays out one empty seat per person switched on.
-2. **Grimoire, in one motion per seat**: tap a seat, pick who sits there, then their character from a compact token grid (abilities behind a toggle). It then moves on to the next unfinished seat clockwise. Picking the Drunk also asks which Townsfolk they think they are; Travellers are behind a toggle and ask good or evil. Drag a person onto another seat to swap them. Rotate the table so it matches where you sit: you're shown at the bottom, and seat 1 is the first person clockwise from you.
+1. **Players page**: everyone you play with, in two columns: playing tonight and not playing. Tap a name to move it across; hold a name to rename or remove it.
+2. **Dealt grimoire, fixed by dragging**: a new game seats everyone playing tonight at random, each with a random legal role (right counts, Baron, a believed Townsfolk for the Drunk). You then drag to match the table. In "Move people" mode a person moves and the tokens stay put; in "Move roles" mode a token moves and the people stay put. Drag "You" to where you sit; it never changes anyone's neighbours, and seat 1 is the first person clockwise from you. Tap a seat to pick a role that wasn't dealt (taking someone else's swaps the two), set the Drunk's believed Townsfolk or a Traveller's alignment, or replace or remove the person.
 3. **Night-1 prep**: red herring, 3 demon bluffs, and the Washerwoman/Librarian/Investigator info. Everything is checked against the rules (counts, Baron, Drunk's character not in play, and so on).
 4. **Night runner**: one step per character, in official order, showing only the characters in play and awake tonight. **You hand the phone to the woken player**, and they make their own choice on it. Each step goes:
    1. **Storyteller brief** (only you see it): e.g. "⚠ Monk is POISONED (Poisoner, night 2)" or "Red herring: Mia · Demon: Zoe · Recluse: Ben may ping".

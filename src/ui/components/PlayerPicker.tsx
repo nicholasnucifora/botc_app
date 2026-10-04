@@ -4,6 +4,8 @@ import { SeatCircle } from './SeatCircle';
 
 interface Props {
   players: readonly PlayerState[];
+  /** Keeps the circle oriented the way the Storyteller laid it out. */
+  storytellerSlot: number | null;
   /** The player holding the phone (labelled "You"). */
   selfId: PlayerId;
   count: number;
@@ -16,7 +18,15 @@ interface Props {
  * The player-facing seat picker. Shows only public information: names, seats and who is
  * dead. Never characters.
  */
-export function PlayerPicker({ players, selfId, count, allowSelf, selected, onChange }: Props) {
+export function PlayerPicker({
+  players,
+  storytellerSlot,
+  selfId,
+  count,
+  allowSelf,
+  selected,
+  onChange,
+}: Props) {
   const toggle = (id: PlayerId) => {
     if (id === selfId && !allowSelf) return;
     if (selected.includes(id)) onChange(selected.filter((s) => s !== id));
@@ -28,6 +38,7 @@ export function PlayerPicker({ players, selfId, count, allowSelf, selected, onCh
   return (
     <>
       <SeatCircle
+        storytellerSlot={storytellerSlot}
         seats={players.map((p, i) => ({
           key: p.id,
           name: p.id === selfId ? `${p.name} (you)` : p.name,

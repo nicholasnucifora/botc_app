@@ -104,6 +104,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
     >
       <PlayerPicker
         players={players}
+        storytellerSlot={state.storytellerSlot}
         selfId={ctx.actor.id}
         count={behaviour.count}
         allowSelf={behaviour.allowSelf}

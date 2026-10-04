@@ -57,11 +57,21 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * or removing empty seats, swapping players and rotating the table.
    */
   z.object({ type: z.literal('SeatsArranged'), seats: z.array(id.nullable()) }),
+  /**
+   * Where the Storyteller sits on screen: a slot round the circle (0 = top, clockwise), with
+   * seat 1 in the next slot clockwise. Display only: it never changes who neighbours whom.
+   */
+  z.object({ type: z.literal('StorytellerPositioned'), slot: z.number().int().min(0) }),
   z.object({ type: z.literal('PlayerRenamed'), playerId: id, name: z.string() }),
   z.object({ type: z.literal('PlayerMoved'), playerId: id, seatIndex: z.number().int().min(0) }),
   z.object({ type: z.literal('PlayerRemoved'), playerId: id }),
   z.object({ type: z.literal('CharacterAssigned'), playerId: id, characterId: id }),
   z.object({ type: z.literal('CharacterCleared'), playerId: id }),
+  /**
+   * Two players swap characters (including the Drunk's believed Townsfolk and a Traveller's
+   * alignment), e.g. when the Storyteller drags a token onto another seat.
+   */
+  z.object({ type: z.literal('CharactersSwapped'), playerIds: z.tuple([id, id]) }),
   /** The Townsfolk the Drunk believes they are (a Townsfolk not otherwise in play). */
   z.object({ type: z.literal('DrunkCharacterChosen'), playerId: id, believedCharacterId: id }),
   z.object({ type: z.literal('TravellerAlignmentSet'), playerId: id, alignment }),

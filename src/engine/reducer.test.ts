@@ -126,6 +126,29 @@ describe('reducer', () => {
     });
   });
 
+  it('swaps characters, carrying the Drunk belief and Traveller alignment with them', () => {
+    const state = replay([
+      created,
+      seat('a', 0),
+      seat('b', 1),
+      { type: 'CharacterAssigned', playerId: 'a', characterId: 'drunk' },
+      { type: 'DrunkCharacterChosen', playerId: 'a', believedCharacterId: 'monk' },
+      { type: 'CharacterAssigned', playerId: 'b', characterId: 'gunslinger' },
+      { type: 'TravellerAlignmentSet', playerId: 'b', alignment: 'evil' },
+      { type: 'CharactersSwapped', playerIds: ['a', 'b'] },
+    ]);
+    expect(state.players.a).toMatchObject({
+      characterId: 'gunslinger',
+      believedCharacterId: 'gunslinger',
+      travellerAlignment: 'evil',
+    });
+    expect(state.players.b).toMatchObject({
+      characterId: 'drunk',
+      believedCharacterId: 'monk',
+      travellerAlignment: null,
+    });
+  });
+
   it('never mutates the previous state', () => {
     const before = replay([created, seat('a', 0)]);
     const snapshot = structuredClone(before);

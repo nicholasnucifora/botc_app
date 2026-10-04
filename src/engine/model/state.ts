@@ -62,6 +62,11 @@ export interface GameState {
   seats: Array<PlayerId | null>;
   /** The seated players in clockwise order (`seats` without empty seats). Rules use this. */
   seating: PlayerId[];
+  /**
+   * The Storyteller's slot on screen (0 = top, clockwise; seat 1 is the next slot). Null means
+   * the default, at the bottom.
+   */
+  storytellerSlot: number | null;
   players: Record<PlayerId, PlayerState>;
   redHerringId: PlayerId | null;
   bluffs: CharacterId[];

@@ -17,6 +17,7 @@ export function GrimoireView({ state }: { state: GameState }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
       <SeatCircle
+        storytellerSlot={state.storytellerSlot}
         seats={players.map((p, i) => {
           const seat = grimoireSeat(p, i);
           return {

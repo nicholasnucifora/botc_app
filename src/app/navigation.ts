@@ -14,6 +14,7 @@ export type Screen =
   | { name: 'home' }
   | { name: 'script'; scriptId: string }
   | { name: 'about' }
+  | { name: 'players' }
   | { name: 'setup'; gameId: string; step: SetupStep }
   | { name: 'game'; gameId: string };
 
@@ -107,6 +108,7 @@ function isScreen(value: unknown): value is Screen {
   switch (v.name) {
     case 'home':
     case 'about':
+    case 'players':
       return true;
     case 'script':
       return typeof v.scriptId === 'string';

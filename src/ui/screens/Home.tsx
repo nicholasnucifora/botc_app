@@ -1,9 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useFriends } from '../../app/friends';
 import { useGameStore } from '../../app/gameStore';
+import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
 import { deleteGame, listGames, type GameListing } from '../../app/persistence/db';
-import { SCRIPT_LISTINGS } from '../../data/scripts';
+import { getScript, SCRIPT_LISTINGS } from '../../data/scripts';
+import { dealGameEvents } from '../../engine/setup/randomDeal';
 import { replay } from '../../engine/reducer';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 
@@ -13,11 +15,15 @@ export function Home() {
   const friends = useFriends((s) => s.friends);
   const tonight = friends?.filter((f) => f.active).length ?? 0;
 
-  /** A new game starts with one empty seat per friend playing tonight. */
+  /**
+   * A new game is dealt: everyone playing tonight in a random seat with a random legal role,
+   * for the Storyteller to drag into place.
+   */
   const start = (scriptId: string) => {
-    const gameId = create(scriptId, [
-      { type: 'SeatsArranged', seats: Array.from({ length: tonight }, () => null) },
-    ]);
+    const people = (friends ?? [])
+      .filter((f) => f.active)
+      .map((f) => ({ name: f.name, rosterId: f.id }));
+    const gameId = create(scriptId, dealGameEvents(getScript(scriptId), people, newId));
     navigate({ name: 'setup', gameId, step: 'grimoire' });
   };
 
@@ -35,7 +41,7 @@ export function Home() {
 
       <SavedGames />
 
-      <FriendsList />
+      <TonightSummary />
 
       <section>
         <h2 className="section-title">New game</h2>
@@ -73,118 +79,33 @@ export function Home() {
   );
 }
 
-/** Everyone the Storyteller plays with, and a switch for who's playing tonight. */
-function FriendsList() {
-  const { friends, load, add, rename, setActive, remove, error } = useFriends();
-  const [name, setName] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-
+/** Who's playing tonight, with a link to the full Players page. */
+function TonightSummary() {
+  const navigate = useNavigation((s) => s.navigate);
+  const { friends, load } = useFriends();
   useEffect(() => {
     if (friends === null) void load();
   }, [friends, load]);
-
   if (friends === null) return null;
-  const tonight = friends.filter((f) => f.active).length;
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    add(trimmed);
-    setName('');
-  };
+  const tonight = friends.filter((f) => f.active);
 
   return (
     <section>
-      <div className="row" style={{ marginBottom: 8 }}>
-        <h2 className="section-title grow" style={{ margin: 0 }}>
-          Players · {tonight} of {friends.length} playing tonight
-        </h2>
-        {friends.length > 0 && (
-          <button
-            className="chip"
-            onClick={() => friends.forEach((f) => f.active && setActive(f.id, false))}
-          >
-            Clear
-          </button>
-        )}
-      </div>
-      {error && <p className="issue error">Couldn't save your player list: {error}</p>}
-      <ul className="list">
-        {friends.map((f) => (
-          <li key={f.id} className="card friend-row">
-            <button
-              className="switch"
-              role="switch"
-              aria-checked={f.active}
-              aria-label={`${f.name} is playing tonight`}
-              onClick={() => setActive(f.id, !f.active)}
-            />
-            {editingId === f.id ? (
-              <input
-                className="text-input grow"
-                defaultValue={f.name}
-                autoFocus
-                aria-label={`Rename ${f.name}`}
-                onBlur={(e) => {
-                  const next = e.target.value.trim();
-                  if (next && next !== f.name) rename(f.id, next);
-                  setEditingId(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.currentTarget.blur();
-                  if (e.key === 'Escape') setEditingId(null);
-                }}
-              />
-            ) : (
-              <button
-                className="grow"
-                style={{
-                  textAlign: 'left',
-                  background: 'none',
-                  border: 'none',
-                  padding: 8,
-                  color: f.active ? 'var(--text)' : 'var(--text-muted)',
-                }}
-                onClick={() => setEditingId(f.id)}
-                aria-label={`Rename ${f.name}`}
-              >
-                {f.name}
-              </button>
-            )}
-            {confirmRemove === f.id ? (
-              <>
-                <button onClick={() => setConfirmRemove(null)}>Keep</button>
-                <button className="danger-text" onClick={() => remove(f.id)}>
-                  Remove
-                </button>
-              </>
-            ) : (
-              <button
-                className="icon-button danger-text"
-                aria-label={`Remove ${f.name} from your list`}
-                onClick={() => setConfirmRemove(f.id)}
-              >
-                ✕
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <form className="row" onSubmit={submit} style={{ marginTop: 8 }}>
-        <input
-          className="text-input grow"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Add a player"
-          autoCapitalize="words"
-          autoComplete="off"
-          enterKeyHint="done"
-          aria-label="New player's name"
-        />
-        <button type="submit">Add</button>
-      </form>
+      <h2 className="section-title">Playing tonight ({tonight.length})</h2>
+      <button
+        className="list-button"
+        onClick={() => navigate({ name: 'players' })}
+        style={{ textAlign: 'left' }}
+      >
+        <span className={tonight.length ? '' : 'muted'}>
+          {tonight.length
+            ? tonight.map((f) => f.name).join(', ')
+            : friends.length
+              ? 'Nobody yet. Choose who is playing.'
+              : 'Add the people you play with.'}
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
     </section>
   );
 }

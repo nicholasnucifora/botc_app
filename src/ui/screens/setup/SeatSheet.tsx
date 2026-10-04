@@ -1,72 +1,67 @@
 import { useState, type FormEvent } from 'react';
 import { useFriends } from '../../../app/friends';
-import { useGameStore } from '../../../app/gameStore';
 import { newId } from '../../../app/ids';
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
 import type { CharacterDef } from '../../../data/schema';
 import type { GameEvent } from '../../../engine/model/events';
-import type { GameState } from '../../../engine/model/state';
+import type { GameState, PlayerState } from '../../../engine/model/state';
 import type { Alignment } from '../../../engine/model/types';
-import { playerLabel, seatedPlayers } from '../../../engine/selectors/players';
+import { seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid, type CharacterChoice } from '../../components/CharacterGrid';
 import { useSetup } from './useSetup';
 
 type Stage =
-  | { kind: 'who' }
   | { kind: 'character' }
-  /** Confirm taking a character away from the player who has it. */
-  | { kind: 'move'; character: CharacterDef; fromId: string }
+  /** Pick who sits here (an empty seat), or who replaces the current person. */
+  | { kind: 'who' }
   /** Pick the Townsfolk the Drunk believes they are. */
   | { kind: 'drunk'; pending: GameEvent[] }
   | { kind: 'traveller'; character: CharacterDef; pending: GameEvent[] };
 
 /**
- * Fills in one seat in a single motion: who sits there, then their character (plus the Drunk's
- * believed Townsfolk or a Traveller's alignment). Then it moves on to the next unfinished seat
- * clockwise, so the Storyteller can go round the grimoire without closing anything.
+ * One seat's details: pick a role that wasn't dealt (taking one someone else has swaps the
+ * two), set the Drunk's believed Townsfolk or a Traveller's alignment, or change who sits here.
  */
 export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose: () => void }) {
   const { state, script, dispatch } = useSetup();
-  const [index, setIndex] = useState(startIndex);
-  const [stage, setStage] = useState<Stage>(
-    state.seats[startIndex] ? { kind: 'character' } : { kind: 'who' },
-  );
-  const [showTravellers, setShowTravellers] = useState(false);
+  const index = startIndex;
   const playerId = state.seats[index] ?? null;
   const player = playerId ? state.players[playerId] : undefined;
+  const [stage, setStage] = useState<Stage>(player ? { kind: 'character' } : { kind: 'who' });
+  const [showTravellers, setShowTravellers] = useState(false);
   const players = seatedPlayers(state);
 
-  const goToSeat = (i: number, current: GameState) => {
-    setIndex(i);
-    setStage(current.seats[i] ? { kind: 'character' } : { kind: 'who' });
-    setShowTravellers(false);
-  };
-
-  /** Records the events, then moves on to the next unfinished seat (or closes). */
   const finish = (...events: GameEvent[]) => {
     dispatch(...events);
-    const after = useGameStore.getState().state!;
-    const next = nextUnfinishedSeat(after, index);
-    if (next === null) onClose();
-    else goToSeat(next, after);
+    onClose();
   };
 
   const holderOf = (id: string) => players.find((p) => p.characterId === id && p.id !== playerId);
 
-  /** Assign, after any follow-up questions the character needs. */
-  const proceed = (character: CharacterDef, pending: GameEvent[]) => {
+  const choose = (character: CharacterDef) => {
     if (!playerId) return;
+    const holder = holderOf(character.id);
+    if (holder) {
+      finish({ type: 'CharactersSwapped', playerIds: [playerId, holder.id] });
+      return;
+    }
     const assign: GameEvent = { type: 'CharacterAssigned', playerId, characterId: character.id };
-    if (character.id === 'drunk') setStage({ kind: 'drunk', pending: [...pending, assign] });
+    if (character.id === 'drunk') setStage({ kind: 'drunk', pending: [assign] });
     else if (character.team === 'traveller') {
-      setStage({ kind: 'traveller', character, pending: [...pending, assign] });
-    } else finish(...pending, assign);
+      setStage({ kind: 'traveller', character, pending: [assign] });
+    } else finish(assign);
   };
 
-  const choose = (character: CharacterDef) => {
-    const holder = holderOf(character.id);
-    if (holder) setStage({ kind: 'move', character, fromId: holder.id });
-    else proceed(character, []);
+  /** Seat someone here: a new person in an empty seat, or replacing who's here (keeping the role). */
+  const seatPerson = (name: string, rosterId: string | null) => {
+    const newPlayerId = newId();
+    const events: GameEvent[] = [];
+    if (player) events.push({ type: 'PlayerUnseated', playerId: player.id });
+    events.push({ type: 'PlayerSat', playerId: newPlayerId, name, rosterId, seatIndex: index });
+    if (player) events.push(...roleEvents(player, newPlayerId));
+    dispatch(...events);
+    setStage({ kind: 'character' });
+    if (player) onClose();
   };
 
   const choiceFor = (character: CharacterDef): CharacterChoice => {
@@ -87,33 +82,16 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
   let body;
 
   if (stage.kind === 'who') {
-    title = 'Who sits here?';
-    body = (
-      <WhoSitsHere
-        state={state}
-        onPick={(name, rosterId) => {
-          dispatch({ type: 'PlayerSat', playerId: newId(), name, rosterId, seatIndex: index });
-          setStage({ kind: 'character' });
-        }}
-      />
-    );
-  } else if (stage.kind === 'move') {
-    title = 'Move character?';
+    title = player ? `Who replaces ${player.name}?` : 'Who sits here?';
     body = (
       <>
-        <p className="card" style={{ margin: 0 }}>
-          {playerLabel(state, stage.fromId)} already has the {stage.character.name}. Give it to{' '}
-          {player?.name} instead? {state.players[stage.fromId]?.name} will have no character.
-        </p>
-        <button
-          className="primary"
-          onClick={() =>
-            proceed(stage.character, [{ type: 'CharacterCleared', playerId: stage.fromId }])
-          }
-        >
-          Move to {player?.name}
-        </button>
-        <button onClick={() => setStage({ kind: 'character' })}>Cancel</button>
+        {player && (
+          <p className="muted" style={{ margin: 0 }}>
+            They take over this seat and its token.
+          </p>
+        )}
+        <WhoSitsHere state={state} onPick={seatPerson} />
+        {player && <button onClick={() => setStage({ kind: 'character' })}>Cancel</button>}
       </>
     );
   } else if (stage.kind === 'drunk') {
@@ -157,7 +135,7 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
       </>
     );
   } else {
-    title = player ? `${player.name}'s character` : 'Character';
+    title = player ? `${player.name}'s role` : 'Role';
     const current = player?.characterId ? getCharacter(player.characterId) : undefined;
     // Trouble Brewing's own Travellers first, then the rest alphabetically.
     const travellers = [...TRAVELLERS].sort(
@@ -166,38 +144,35 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
     );
     body = (
       <>
-        <div className="row" style={{ flexWrap: 'wrap' }}>
-          <button
-            className="grow"
-            onClick={() => {
-              if (playerId) dispatch({ type: 'PlayerUnseated', playerId });
-              setStage({ kind: 'who' });
-            }}
-          >
-            Change person
-          </button>
+        <div className="chip-row">
           {current?.id === 'drunk' && (
-            <button className="grow" onClick={() => setStage({ kind: 'drunk', pending: [] })}>
+            <button className="chip" onClick={() => setStage({ kind: 'drunk', pending: [] })}>
               Drunk thinks they're…
             </button>
           )}
           {current?.team === 'traveller' && (
             <button
-              className="grow"
+              className="chip"
               onClick={() => setStage({ kind: 'traveller', character: current, pending: [] })}
             >
               Good or evil
             </button>
           )}
-          {current && (
+          <button className="chip" onClick={() => setStage({ kind: 'who' })}>
+            Replace person
+          </button>
+          {playerId && (
             <button
-              className="grow danger-text"
-              onClick={() => playerId && dispatch({ type: 'CharacterCleared', playerId })}
+              className="chip danger-text"
+              onClick={() => finish({ type: 'PlayerRemoved', playerId })}
             >
-              Clear character
+              Remove from game
             </button>
           )}
         </div>
+        <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+          Picking a role someone else has swaps your two roles.
+        </p>
         <CharacterGrid
           choices={[
             ...script.characterIds.map(getCharacter).map(choiceFor),
@@ -212,31 +187,44 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
     );
   }
 
-  const n = state.seats.length;
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={title}>
       <div className="overlay-header">
         <div className="grow">
           <div className="muted" style={{ fontSize: '0.85rem' }}>
-            Seat {index + 1} of {n}
+            Seat {index + 1}
             {player && ` · ${player.name}`}
           </div>
           <div style={{ fontWeight: 600 }}>{title}</div>
         </div>
-        {n > 1 && (
-          <button
-            onClick={() => goToSeat((index + 1) % n, state)}
-            aria-label="Next seat"
-            style={{ padding: '8px 12px' }}
-          >
-            Next ›
-          </button>
-        )}
         <button onClick={onClose}>Done</button>
       </div>
       <div className="overlay-body">{body}</div>
     </div>
   );
+}
+
+/** Events that give a new player the same role as an old one. */
+function roleEvents(from: PlayerState, toId: string): GameEvent[] {
+  if (!from.characterId) return [];
+  const events: GameEvent[] = [
+    { type: 'CharacterAssigned', playerId: toId, characterId: from.characterId },
+  ];
+  if (from.characterId === 'drunk' && from.believedCharacterId) {
+    events.push({
+      type: 'DrunkCharacterChosen',
+      playerId: toId,
+      believedCharacterId: from.believedCharacterId,
+    });
+  }
+  if (from.travellerAlignment) {
+    events.push({
+      type: 'TravellerAlignmentSet',
+      playerId: toId,
+      alignment: from.travellerAlignment,
+    });
+  }
+  return events;
 }
 
 /** Friends who are playing tonight and not yet seated, plus a way to add someone new. */
@@ -250,12 +238,9 @@ function WhoSitsHere({
   const friends = useFriends((s) => s.friends) ?? [];
   const addFriend = useFriends((s) => s.add);
   const setActive = useFriends((s) => s.setActive);
-  const [showAll, setShowAll] = useState(false);
   const [name, setName] = useState('');
   const seatedRosterIds = new Set(seatedPlayers(state).map((p) => p.rosterId));
   const available = friends.filter((f) => !seatedRosterIds.has(f.id));
-  const tonight = available.filter((f) => f.active);
-  const others = available.filter((f) => !f.active);
 
   const addNew = (e: FormEvent) => {
     e.preventDefault();
@@ -267,49 +252,23 @@ function WhoSitsHere({
 
   return (
     <>
-      {tonight.length > 0 ? (
+      {available.length > 0 && (
         <div className="chip-row">
-          {tonight.map((f) => (
+          {available.map((f) => (
             <button
               key={f.id}
               className="chip"
-              style={{ fontSize: '1.1rem', minHeight: 52, padding: '8px 18px' }}
-              onClick={() => onPick(f.name, f.id)}
+              style={{ fontSize: '1.05rem', minHeight: 48, opacity: f.active ? 1 : 0.6 }}
+              onClick={() => {
+                if (!f.active) setActive(f.id, true);
+                onPick(f.name, f.id);
+              }}
             >
               {f.name}
             </button>
           ))}
         </div>
-      ) : (
-        <p className="muted" style={{ margin: 0 }}>
-          Everyone playing tonight is seated.
-        </p>
       )}
-
-      {others.length > 0 && (
-        <>
-          <button onClick={() => setShowAll((v) => !v)}>
-            {showAll ? 'Hide others' : `Someone else from your list (${others.length})`}
-          </button>
-          {showAll && (
-            <div className="chip-row">
-              {others.map((f) => (
-                <button
-                  key={f.id}
-                  className="chip"
-                  onClick={() => {
-                    setActive(f.id, true);
-                    onPick(f.name, f.id);
-                  }}
-                >
-                  {f.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
       <form className="row" onSubmit={addNew}>
         <input
           className="text-input grow"
@@ -324,15 +283,4 @@ function WhoSitsHere({
       </form>
     </>
   );
-}
-
-/** The next seat clockwise that's empty or still needs a character, or null if all are done. */
-function nextUnfinishedSeat(state: GameState, from: number): number | null {
-  const n = state.seats.length;
-  for (let k = 1; k <= n; k++) {
-    const i = (from + k) % n;
-    const id = state.seats[i];
-    if (!id || !state.players[id]?.characterId) return i;
-  }
-  return null;
 }

@@ -3,14 +3,21 @@ import { SAVE_FORMAT_VERSION, type SavedGame } from './persistence/saveFormat';
 
 /** Pure helpers for a saved game's event log. The store wraps these with state and saving. */
 
-export function newGame(id: string, scriptId: string, at: string): SavedGame {
+/** A new game's log. `initial` events (e.g. laying out the seats) are part of creating it. */
+export function newGame(
+  id: string,
+  scriptId: string,
+  at: string,
+  initial: readonly GameEvent[] = [],
+): SavedGame {
+  const events: GameEvent[] = [{ type: 'GameCreated', gameId: id, scriptId }, ...initial];
   return {
     formatVersion: SAVE_FORMAT_VERSION,
     id,
     scriptId,
     createdAt: at,
     updatedAt: at,
-    events: [{ seq: 1, action: 1, at, event: { type: 'GameCreated', gameId: id, scriptId } }],
+    events: events.map((event, i) => ({ seq: i + 1, action: 1, at, event })),
   };
 }
 

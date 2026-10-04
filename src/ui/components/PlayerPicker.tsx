@@ -29,13 +29,13 @@ export function PlayerPicker({ players, selfId, count, allowSelf, selected, onCh
     <>
       <SeatCircle
         seats={players.map((p, i) => ({
-          id: p.id,
+          key: p.id,
           name: p.id === selfId ? `${p.name} (you)` : p.name,
           seatNumber: i + 1,
           highlight: selected.includes(p.id),
           ...(!p.alive && { badge: <span className="seat-badge evil">DEAD</span> }),
         }))}
-        onSeatTap={toggle}
+        onSeatTap={(index) => toggle(players[index]!.id)}
       />
       <div className="chip-row" style={{ justifyContent: 'center' }}>
         {players.map((p) => {

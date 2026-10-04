@@ -31,8 +31,8 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 
 **In v1**
 
-1. **New game**: pick a script, enter names clockwise, and see them laid out as a circle (the grimoire).
-2. **Assign characters**: tap a seat and pick a character. Picking the Drunk also asks which Townsfolk they think they are; both show on the seat. A "Travellers" toggle in the picker shows all travellers.
+1. **Friends list** on the home screen: everyone you play with, each with a "playing tonight" switch. A new game lays out one empty seat per person switched on.
+2. **Grimoire, in one motion per seat**: tap a seat, pick who sits there, then their character from a compact token grid (abilities behind a toggle). It then moves on to the next unfinished seat clockwise. Picking the Drunk also asks which Townsfolk they think they are; Travellers are behind a toggle and ask good or evil. Drag a person onto another seat to swap them. Rotate the table so it matches where you sit: you're shown at the bottom, and seat 1 is the first person clockwise from you.
 3. **Night-1 prep**: red herring, 3 demon bluffs, and the Washerwoman/Librarian/Investigator info. Everything is checked against the rules (counts, Baron, Drunk's character not in play, and so on).
 4. **Night runner**: one step per character, in official order, showing only the characters in play and awake tonight. **You hand the phone to the woken player**, and they make their own choice on it. Each step goes:
    1. **Storyteller brief** (only you see it): e.g. "⚠ Monk is POISONED (Poisoner, night 2)" or "Red herring: Mia · Demon: Zoe · Recluse: Ben may ping".

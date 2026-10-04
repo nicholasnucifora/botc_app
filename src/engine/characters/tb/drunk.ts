@@ -15,7 +15,7 @@ export const drunk: CharacterModule = {
       const believed = player.believedCharacterId;
       const def = believed ? findCharacter(believed) : undefined;
       const fail = (message: string) =>
-        issues.push({ severity: 'error', section: 'characters', message, playerIds: [player.id] });
+        issues.push({ severity: 'error', section: 'grimoire', message, playerIds: [player.id] });
 
       if (!believed || !def) {
         fail(`${who} is the Drunk: choose which Townsfolk they think they are.`);

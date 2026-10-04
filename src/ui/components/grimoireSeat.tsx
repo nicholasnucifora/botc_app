@@ -29,7 +29,7 @@ export function grimoireSeat(player: PlayerState, index: number): SeatView {
   }
 
   return {
-    id: player.id,
+    key: player.id,
     name: player.name,
     seatNumber: index + 1,
     token: shown ? (

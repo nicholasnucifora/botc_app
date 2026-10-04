@@ -54,16 +54,24 @@ export function hasBlockingIssues(issues: readonly SetupIssue[]): boolean {
   return issues.some((i) => i.severity === 'error');
 }
 
-function checkPlayers({ players, label }: SetupContext): SetupIssue[] {
+function checkPlayers({ state, players, label }: SetupContext): SetupIssue[] {
   const issues: SetupIssue[] = [];
-  if (players.length === 0) {
-    return [{ severity: 'error', section: 'players', message: 'Add the players, clockwise.' }];
+  const empty = state.seats.flatMap((id, i) => (id === null ? [i + 1] : []));
+  if (empty.length > 0) {
+    issues.push({
+      severity: 'error',
+      section: 'grimoire',
+      message: `${empty.length === 1 ? `Seat ${empty[0]} is` : `Seats ${empty.join(', ')} are`} empty. Choose who sits there, or remove the seat.`,
+    });
+  }
+  if (state.seats.length === 0) {
+    return [{ severity: 'error', section: 'grimoire', message: 'Add seats for the players.' }];
   }
   for (const p of players) {
     if (!p.name.trim()) {
       issues.push({
         severity: 'error',
-        section: 'players',
+        section: 'grimoire',
         message: `${label(p.id)} needs a name.`,
         playerIds: [p.id],
       });
@@ -77,7 +85,7 @@ function checkPlayers({ players, label }: SetupContext): SetupIssue[] {
     if (group.length > 1) {
       issues.push({
         severity: 'warning',
-        section: 'players',
+        section: 'grimoire',
         message: `Two players share a name: ${group.map((p) => label(p.id)).join(', ')}. Consider adding an initial.`,
         playerIds: group.map((p) => p.id),
       });
@@ -92,7 +100,7 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
   const error = (message: string, playerIds?: string[]) =>
     issues.push({
       severity: 'error',
-      section: 'characters',
+      section: 'grimoire',
       message,
       ...(playerIds && { playerIds }),
     });
@@ -106,7 +114,8 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
   }
 
   const travellers = players.filter(isTraveller);
-  const counted = players.length - travellers.length;
+  // Every seat will hold a player, so count seats (empty ones are reported separately).
+  const counted = ctx.state.seats.length - travellers.length;
   if (counted < MIN_PLAYERS || counted > MAX_PLAYERS) {
     error(
       `${script.name} needs ${MIN_PLAYERS}–${MAX_PLAYERS} players, not counting Travellers. There are ${counted}.`,
@@ -115,7 +124,7 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
   if (travellers.length > MAX_TRAVELLERS) {
     issues.push({
       severity: 'warning',
-      section: 'characters',
+      section: 'grimoire',
       message: `${travellers.length} Travellers: the rules suggest at most ${MAX_TRAVELLERS}.`,
     });
   }
@@ -148,7 +157,8 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
   }
 
   // Character counts only make sense once everyone has a character and the count is legal.
-  if (unassigned.length === 0 && counted >= MIN_PLAYERS && counted <= MAX_PLAYERS) {
+  const complete = unassigned.length === 0 && !ctx.state.seats.includes(null);
+  if (complete && counted >= MIN_PLAYERS && counted <= MAX_PLAYERS) {
     const inPlay = players.flatMap((p) => (p.characterId ? [p.characterId] : []));
     const expected = expectedTeamCounts(counted, inPlay);
     const actual = countTeams(players.filter((p) => !isTraveller(p)));

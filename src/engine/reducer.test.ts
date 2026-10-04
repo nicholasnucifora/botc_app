@@ -79,6 +79,53 @@ describe('reducer', () => {
     expect(state.startingInfo.washerwoman?.playerIds).toEqual(['a']);
   });
 
+  describe('laid-out seats (friends list flow)', () => {
+    const laidOut: GameEvent[] = [created, { type: 'SeatsArranged', seats: [null, null, null] }];
+    const sit = (playerId: string, seatIndex: number): GameEvent => ({
+      type: 'PlayerSat',
+      playerId,
+      name: playerId.toUpperCase(),
+      rosterId: `friend-${playerId}`,
+      seatIndex,
+    });
+
+    it('seats people in empty seats in any order; seating skips empty seats', () => {
+      const state = replay([...laidOut, sit('c', 2), sit('a', 0)]);
+      expect(state.seats).toEqual(['a', null, 'c']);
+      expect(state.seating).toEqual(['a', 'c']);
+      expect(state.players.a?.rosterId).toBe('friend-a');
+    });
+
+    it("won't seat someone in an occupied seat", () => {
+      expect(() => replay([...laidOut, sit('a', 0), sit('b', 0)])).toThrow(InvalidEventError);
+    });
+
+    it('rearranges (swap, rotate, add/remove empty seats) but must keep every player', () => {
+      const base = [...laidOut, sit('a', 0), sit('b', 1)];
+      const rotated = replay([...base, { type: 'SeatsArranged', seats: [null, 'a', 'b', null] }]);
+      expect(rotated.seats).toEqual([null, 'a', 'b', null]);
+      expect(() => replay([...base, { type: 'SeatsArranged', seats: ['a', null] }])).toThrow(
+        InvalidEventError,
+      );
+      expect(() => replay([...base, { type: 'SeatsArranged', seats: ['a', 'a', 'b'] }])).toThrow(
+        InvalidEventError,
+      );
+    });
+
+    it('unseating leaves the seat empty and clears references', () => {
+      const state = replay([
+        ...laidOut,
+        sit('a', 0),
+        sit('b', 1),
+        { type: 'RedHerringSet', playerId: 'b' },
+        { type: 'PlayerUnseated', playerId: 'b' },
+      ]);
+      expect(state.seats).toEqual(['a', null, null]);
+      expect(state.players.b).toBeUndefined();
+      expect(state.redHerringId).toBeNull();
+    });
+  });
+
   it('never mutates the previous state', () => {
     const before = replay([created, seat('a', 0)]);
     const snapshot = structuredClone(before);

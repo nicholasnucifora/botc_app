@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import type { CharacterDef, Team } from '../../data/schema';
+import { CharacterRow } from './CharacterRow';
+import { CharacterToken } from './CharacterToken';
+
+export interface CharacterChoice {
+  character: CharacterDef;
+  /** e.g. "Lee has this". Shown small under the name. */
+  note?: string;
+  /** Already given to someone else (still pickable: it asks to move it). */
+  taken?: boolean;
+  selected?: boolean;
+}
+
+const HEADINGS: Partial<Record<Team, string>> = {
+  townsfolk: 'Townsfolk',
+  outsider: 'Outsiders',
+  minion: 'Minions',
+  demon: 'Demon',
+  traveller: 'Travellers',
+};
+
+/**
+ * Characters as a compact grid of tokens with names, grouped by type, so the whole script fits
+ * on a phone screen. "Show abilities" switches to a list with each ability's text.
+ */
+export function CharacterGrid({
+  choices,
+  onPick,
+}: {
+  choices: readonly CharacterChoice[];
+  onPick: (character: CharacterDef) => void;
+}) {
+  const [showAbilities, setShowAbilities] = useState(false);
+  const teams = [...new Set(choices.map((c) => c.character.team))];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <button
+        className="chip"
+        style={{ alignSelf: 'flex-end' }}
+        aria-pressed={showAbilities}
+        onClick={() => setShowAbilities((v) => !v)}
+      >
+        {showAbilities ? 'Hide abilities' : 'Show abilities'}
+      </button>
+      {teams.map((team) => (
+        <section key={team}>
+          <h3 className="section-title">{HEADINGS[team] ?? team}</h3>
+          {showAbilities ? (
+            <div className="list">
+              {choices
+                .filter((c) => c.character.team === team)
+                .map((c) => (
+                  <CharacterRow
+                    key={c.character.id}
+                    character={c.character}
+                    selected={c.selected}
+                    {...(c.note && { note: c.note })}
+                    onClick={() => onPick(c.character)}
+                  />
+                ))}
+            </div>
+          ) : (
+            <div className="character-grid">
+              {choices
+                .filter((c) => c.character.team === team)
+                .map((c) => (
+                  <button
+                    key={c.character.id}
+                    className={`character-tile${c.selected ? ' selected' : ''}${c.taken ? ' taken' : ''}`}
+                    aria-pressed={c.selected}
+                    onClick={() => onPick(c.character)}
+                  >
+                    <CharacterToken character={c.character} size={52} />
+                    <span>{c.character.name}</span>
+                    {c.note && <span className="tile-note">{c.note}</span>}
+                  </button>
+                ))}
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}

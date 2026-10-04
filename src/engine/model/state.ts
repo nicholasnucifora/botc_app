@@ -4,6 +4,8 @@ import type { Alignment, CharacterId, PlayerId } from './types';
 export interface PlayerState {
   id: PlayerId;
   name: string;
+  /** The friends-list entry this player came from, if any. */
+  rosterId: string | null;
   /** Their true character. Null until assigned. */
   characterId: CharacterId | null;
   /**
@@ -53,7 +55,12 @@ export interface GameState {
   id: string;
   scriptId: string;
   phase: Phase;
-  /** Player ids clockwise, starting from seat 1 at the top of the circle. */
+  /**
+   * The circle as laid out, clockwise from seat 1 (the first seat clockwise from the
+   * Storyteller). Null is an empty seat; there should be none once setup is complete.
+   */
+  seats: Array<PlayerId | null>;
+  /** The seated players in clockwise order (`seats` without empty seats). Rules use this. */
   seating: PlayerId[];
   players: Record<PlayerId, PlayerState>;
   redHerringId: PlayerId | null;

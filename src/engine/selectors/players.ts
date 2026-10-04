@@ -42,6 +42,6 @@ export function countTeams(players: readonly PlayerState[]): TeamCounts {
 /** "Mia (seat 3)": how players are named in Storyteller-facing messages. */
 export function playerLabel(state: GameState, playerId: PlayerId): string {
   const player = state.players[playerId];
-  const seat = state.seating.indexOf(playerId) + 1;
+  const seat = state.seats.indexOf(playerId) + 1;
   return `${player?.name || 'Unnamed'} (seat ${seat})`;
 }

@@ -26,6 +26,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       id: event.gameId,
       scriptId: event.scriptId,
       phase: { kind: 'setup' },
+      seats: [],
       seating: [],
       players: {},
       redHerringId: null,
@@ -40,45 +41,59 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
   switch (event.type) {
     case 'PlayerSeated': {
       if (state.players[event.playerId]) throw new InvalidEventError(event, 'player exists');
-      const player: PlayerState = {
-        id: event.playerId,
-        name: event.name,
-        characterId: null,
-        believedCharacterId: null,
-        travellerAlignment: null,
-        alive: true,
-      };
-      return {
-        ...state,
-        seating: insertAt(state.seating, event.seatIndex, event.playerId),
-        players: { ...state.players, [event.playerId]: player },
-      };
+      const player = newPlayer(event.playerId, event.name, null);
+      return withSeats(
+        { ...state, players: { ...state.players, [event.playerId]: player } },
+        insertAt(state.seats, event.seatIndex, event.playerId),
+      );
+    }
+    case 'PlayerSat': {
+      if (state.players[event.playerId]) throw new InvalidEventError(event, 'player exists');
+      if (state.seats[event.seatIndex] !== null) {
+        throw new InvalidEventError(event, `seat ${event.seatIndex + 1} isn't empty`);
+      }
+      const seats = [...state.seats];
+      seats[event.seatIndex] = event.playerId;
+      const player = newPlayer(event.playerId, event.name, event.rosterId);
+      return withSeats(
+        { ...state, players: { ...state.players, [event.playerId]: player } },
+        seats,
+      );
+    }
+    case 'SeatsArranged': {
+      const placed = event.seats.filter((id): id is string => id !== null);
+      const current = Object.keys(state.players);
+      if (
+        placed.length !== current.length ||
+        new Set(placed).size !== placed.length ||
+        placed.some((id) => !state.players[id])
+      ) {
+        throw new InvalidEventError(event, 'must place every current player exactly once');
+      }
+      return withSeats(state, [...event.seats]);
+    }
+    case 'PlayerUnseated': {
+      requirePlayer(state, event, event.playerId);
+      return withoutPlayer(
+        state,
+        event.playerId,
+        state.seats.map((id) => (id === event.playerId ? null : id)),
+      );
     }
     case 'PlayerRenamed':
       return updatePlayer(state, event, (p) => ({ ...p, name: event.name }));
     case 'PlayerMoved': {
       requirePlayer(state, event, event.playerId);
-      const without = state.seating.filter((id) => id !== event.playerId);
-      return { ...state, seating: insertAt(without, event.seatIndex, event.playerId) };
+      const without = state.seats.filter((id) => id !== event.playerId);
+      return withSeats(state, insertAt(without, event.seatIndex, event.playerId));
     }
     case 'PlayerRemoved': {
       requirePlayer(state, event, event.playerId);
-      const players = { ...state.players };
-      delete players[event.playerId];
-      const startingInfo = Object.fromEntries(
-        Object.entries(state.startingInfo).map(([k, info]) => [
-          k,
-          { ...info, playerIds: info.playerIds.filter((id) => id !== event.playerId) },
-        ]),
+      return withoutPlayer(
+        state,
+        event.playerId,
+        state.seats.filter((id) => id !== event.playerId),
       );
-      return {
-        ...state,
-        seating: state.seating.filter((id) => id !== event.playerId),
-        players,
-        redHerringId: state.redHerringId === event.playerId ? null : state.redHerringId,
-        startingInfo,
-        reminders: state.reminders.filter((r) => r.playerId !== event.playerId),
-      };
     }
     case 'CharacterAssigned':
       return updatePlayer(state, event, (p) => ({
@@ -171,6 +186,49 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     default:
       return assertNever(event);
   }
+}
+
+function newPlayer(id: PlayerId, name: string, rosterId: string | null): PlayerState {
+  return {
+    id,
+    name,
+    rosterId,
+    characterId: null,
+    believedCharacterId: null,
+    travellerAlignment: null,
+    alive: true,
+  };
+}
+
+/** Sets the seat layout, keeping the compact clockwise `seating` in step with it. */
+function withSeats(state: GameState, seats: Array<PlayerId | null>): GameState {
+  return { ...state, seats, seating: seats.filter((id): id is PlayerId => id !== null) };
+}
+
+/** Removes a player and everything that refers to them. */
+function withoutPlayer(
+  state: GameState,
+  playerId: PlayerId,
+  seats: Array<PlayerId | null>,
+): GameState {
+  const players = { ...state.players };
+  delete players[playerId];
+  const startingInfo = Object.fromEntries(
+    Object.entries(state.startingInfo).map(([k, info]) => [
+      k,
+      { ...info, playerIds: info.playerIds.filter((id) => id !== playerId) },
+    ]),
+  );
+  return withSeats(
+    {
+      ...state,
+      players,
+      redHerringId: state.redHerringId === playerId ? null : state.redHerringId,
+      startingInfo,
+      reminders: state.reminders.filter((r) => r.playerId !== playerId),
+    },
+    seats,
+  );
 }
 
 function insertAt<T>(list: readonly T[], index: number, item: T): T[] {

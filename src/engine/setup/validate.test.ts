@@ -46,6 +46,17 @@ describe('validateSetup', () => {
       expect(messages(issues).join()).toContain('no character yet: Sam');
     });
 
+    it('flags empty seats', () => {
+      const state = buildGame(SEVEN, [
+        ...READY,
+        { type: 'SeatsArranged', seats: [...buildGame(SEVEN).seating, null] },
+      ]);
+      const issues = validateSetup(state, TROUBLE_BREWING);
+      expect(messages(issues, 'error')).toContain(
+        'Seat 8 is empty. Choose who sits there, or remove the seat.',
+      );
+    });
+
     it('requires 5–15 non-Traveller players', () => {
       const issues = issuesFor(SEVEN.slice(0, 4), []);
       expect(messages(issues, 'error').join()).toContain('needs 5–15 players');

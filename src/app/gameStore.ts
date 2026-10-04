@@ -16,8 +16,8 @@ interface GameStore {
   state: GameState | null;
   /** Shown to the Storyteller if saving fails, so they never lose a game silently. */
   saveError: string | null;
-  /** Creates and opens a new game. Returns its id. */
-  create: (scriptId: string) => string;
+  /** Creates and opens a new game (with any setup events, e.g. its seats). Returns its id. */
+  create: (scriptId: string, initial?: GameEvent[]) => string;
   open: (id: string) => Promise<boolean>;
   close: () => void;
   /** Records one Storyteller action, made of one or more events. Undo reverts it as a whole. */
@@ -32,8 +32,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   state: null,
   saveError: null,
 
-  create: (scriptId) => {
-    const game = newGame(newId(), scriptId, new Date().toISOString());
+  create: (scriptId, initial = []) => {
+    const game = newGame(newId(), scriptId, new Date().toISOString(), initial);
     set({ game, state: stateOf(game), saveError: null });
     save(game);
     void requestPersistentStorage();

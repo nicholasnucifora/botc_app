@@ -41,6 +41,22 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     name: z.string(),
     seatIndex: z.number().int().min(0),
   }),
+  /** Seats a new player in an empty seat (setup), optionally linked to the friends list. */
+  z.object({
+    type: z.literal('PlayerSat'),
+    playerId: id,
+    name: z.string(),
+    rosterId: id.nullable(),
+    seatIndex: z.number().int().min(0),
+  }),
+  /** Takes a player out of the game, leaving their seat empty. */
+  z.object({ type: z.literal('PlayerUnseated'), playerId: id }),
+  /**
+   * The whole circle, clockwise from seat 1 (the first seat clockwise from the Storyteller):
+   * every current player exactly once, null for empty seats. Covers laying out seats, adding
+   * or removing empty seats, swapping players and rotating the table.
+   */
+  z.object({ type: z.literal('SeatsArranged'), seats: z.array(id.nullable()) }),
   z.object({ type: z.literal('PlayerRenamed'), playerId: id, name: z.string() }),
   z.object({ type: z.literal('PlayerMoved'), playerId: id, seatIndex: z.number().int().min(0) }),
   z.object({ type: z.literal('PlayerRemoved'), playerId: id }),

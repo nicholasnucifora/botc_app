@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { z } from 'zod';
 import { readSavedGame, type SavedGame } from './saveFormat';
 
 /** Rows are stored as written and validated on the way out (see readSavedGame). */
@@ -8,12 +9,25 @@ interface GameRow {
   [key: string]: unknown;
 }
 
+/** Someone on the friends list: the people the Storyteller usually plays with. */
+export const friendSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  /** Playing tonight. Active friends fill the seats of a new game. */
+  active: z.boolean(),
+  addedAt: z.string(),
+});
+export type Friend = z.infer<typeof friendSchema>;
+
 class StorytellerDb extends Dexie {
   games!: EntityTable<GameRow, 'id'>;
+  friends!: EntityTable<Friend, 'id'>;
 
   constructor() {
     super('botc-storyteller');
+    // Never edit an existing version: add a new one, so installed apps upgrade in place.
     this.version(1).stores({ games: 'id, updatedAt' });
+    this.version(2).stores({ games: 'id, updatedAt', friends: 'id' });
   }
 }
 
@@ -50,6 +64,22 @@ export async function listGames(): Promise<GameListing[]> {
       return { id: row.id, updatedAt: row.updatedAt, error: (err as Error).message };
     }
   });
+}
+
+export async function listFriends(): Promise<Friend[]> {
+  const rows = await db.friends.toArray();
+  return rows.flatMap((row) => {
+    const parsed = friendSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+export async function putFriend(friend: Friend): Promise<void> {
+  await db.friends.put(friend);
+}
+
+export async function deleteFriend(id: string): Promise<void> {
+  await db.friends.delete(id);
 }
 
 /**

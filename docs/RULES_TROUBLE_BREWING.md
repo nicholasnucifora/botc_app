@@ -1,0 +1,278 @@
+# Trouble Brewing — Rules Reference (engine spec)
+
+This is the rules spec the app is built and tested against. Every rule the engine enforces should trace back to a line here, and every line here should be backed by an official source (listed at the bottom). If the app ever disagrees with this document, one of them is a bug.
+
+**Legend**
+
+- ★ **Storyteller's choice.** The app must _ask_, never decide. It may list the legal options.
+- ⚠ **Easy to get wrong.** Needs a dedicated test.
+
+---
+
+## 1. Setup
+
+### 1.1 Character counts (Trouble Brewing, 5–15 players)
+
+Travellers are **not** counted here. Up to 5 Travellers may be added on top (max 20 people).
+
+| Players | Townsfolk | Outsiders | Minions | Demon |
+| ------- | --------- | --------- | ------- | ----- |
+| 5       | 3         | 0         | 1       | 1     |
+| 6       | 3         | 1         | 1       | 1     |
+| 7       | 5         | 0         | 1       | 1     |
+| 8       | 5         | 1         | 1       | 1     |
+| 9       | 5         | 2         | 1       | 1     |
+| 10      | 7         | 0         | 2       | 1     |
+| 11      | 7         | 1         | 2       | 1     |
+| 12      | 7         | 2         | 2       | 1     |
+| 13      | 9         | 0         | 3       | 1     |
+| 14      | 9         | 1         | 3       | 1     |
+| 15      | 9         | 2         | 3       | 1     |
+
+**Baron** (setup ability): +2 Outsiders, −2 Townsfolk. Example: 7 players with Baron = 3 TF / 2 OS / 1 MN / 1 DM.
+
+No duplicate characters in Trouble Brewing.
+
+### 1.2 Setup steps the app walks through
+
+1. Pick the script (Trouble Brewing).
+2. Enter player names **clockwise**. Seat 1 sits at 12 o'clock, and seats increase clockwise.
+3. Assign each seat the character they drew from the bag.
+4. **Drunk** ⚠: the Drunk never goes in the bag. The ST puts a **Townsfolk token that is not otherwise in play** in the bag instead. The player who draws it _is_ the Drunk and _thinks_ they are that Townsfolk. In the app, the ST assigns "Drunk" and also picks the believed Townsfolk. The grimoire shows both.
+5. **Fortune Teller red herring** ★: if a Fortune Teller is in play, pick one **good** player. Any good player is allowed, **including the Fortune Teller themself**. It is fixed for the whole game.
+6. **Demon bluffs** ★: pick 3 **good characters not in play** (Townsfolk or Outsiders). These are only shown if there are 7+ players (see 2.2).
+   - Warn (but allow) if a bluff is the Drunk's believed character. It is technically "not in play", but it will clash with the Drunk's claim.
+7. **Washerwoman / Librarian / Investigator info** ★ (prepared at setup, editable at the night step). See section 3 for what's legal.
+8. Review screen: counts vs. table, Baron adjustment, Drunk's fake character not in play, red herring is good, bluffs legal, starting info legal. Errors block; warnings don't.
+
+---
+
+## 2. Night order
+
+The order comes from the **official master night sheet** (`nightsheet.json`), filtered to the characters actually in play. It is never hand-written per script, so custom scripts later get correct ordering for free.
+
+### 2.1 First night (Trouble Brewing + Trouble Brewing travellers)
+
+| #   | Step            | Notes                                                                                                                                                                                         |
+| --- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —   | **Dusk**        | Everyone's eyes closed.                                                                                                                                                                       |
+| T   | Bureaucrat*     | Traveller, only if in play.                                                                                                                                                                   |
+| T   | Thief*          | Traveller, only if in play.                                                                                                                                                                   |
+| 1   | **Minion Info** | **Only if 7+ players** (Travellers not counted). Wake all Minions. If there's more than one Minion, they make eye contact with each other. Show _THIS IS THE DEMON_, then point to the Demon. |
+| 2   | **Demon Info**  | **Only if 7+ players.** Wake the Demon. Show _THESE ARE YOUR MINIONS_, then point to each Minion. Show _THESE CHARACTERS ARE NOT IN PLAY_ plus the 3 bluff tokens.                            |
+| 3   | Poisoner        | Chooses a player.                                                                                                                                                                             |
+| 4   | Washerwoman     |                                                                                                                                                                                               |
+| 5   | Librarian       |                                                                                                                                                                                               |
+| 6   | Investigator    |                                                                                                                                                                                               |
+| 7   | Chef            |                                                                                                                                                                                               |
+| 8   | Empath          |                                                                                                                                                                                               |
+| 9   | Fortune Teller  |                                                                                                                                                                                               |
+| 10  | Butler          |                                                                                                                                                                                               |
+| 11  | Spy             | Show the Grimoire.                                                                                                                                                                            |
+| —   | **Dawn**        |                                                                                                                                                                                               |
+
+*Other travellers, if used, slot in from the master sheet too (e.g. Apprentice and Barista come before Bureaucrat).
+
+Evil Travellers learn who the Demon is (no Minions, no bluffs).
+
+### 2.2 Other nights
+
+| #   | Step               | Wakes when…                                                                                                 |
+| --- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| —   | **Dusk**           | Remove all POISONED (poison ends at dusk).                                                                  |
+| T   | Bureaucrat / Thief | in play and alive                                                                                           |
+| 1   | Poisoner           | alive                                                                                                       |
+| 2   | Monk               | alive                                                                                                       |
+| 3   | Scarlet Woman      | **only if she became the Demon today** (the Demon died during the day). Show _YOU ARE_, then the Imp token. |
+| 4   | Imp                | alive (if the Imp chooses themself, see 4.4)                                                                |
+| 5   | Ravenkeeper        | **only if they died tonight** (dead players otherwise never wake)                                           |
+| 6   | Empath             | alive                                                                                                       |
+| 7   | Fortune Teller     | alive                                                                                                       |
+| 8   | Undertaker         | alive **and** a player died by execution today                                                              |
+| 9   | Butler             | alive                                                                                                       |
+| 10  | Spy                | alive                                                                                                       |
+| —   | **Dawn**           | Remove SAFE (Monk). Announce who died (never the cause).                                                    |
+
+### 2.3 General waking rules ⚠
+
+- **Dead players don't wake**, except the Ravenkeeper on the night they die.
+- **The Drunk wakes as their believed Townsfolk**, in that Townsfolk's slot.
+- Poisoned or drunk players **still wake** and are run exactly as normal. Their ability just doesn't work, and their info may be false ★.
+- "Night\*" means every night except the first.
+
+---
+
+## 3. Character rules
+
+### Townsfolk
+
+**Washerwoman** (night 1) ★ Show a Townsfolk token and point to 2 players: one _is_ that Townsfolk, the other is any other player.
+
+- The Drunk is **not** a Townsfolk. They can be the "wrong" player, but not the Townsfolk they believe they are.
+- The Spy may register as a Townsfolk ★, so it can be the "right" player.
+- ⚠ The Poisoner acts **before** the Washerwoman on night 1, so info prepared at setup must be re-flagged if she gets poisoned that night.
+
+**Librarian** (night 1) ★ Show an Outsider token plus 2 players, or a **"0"** if no Outsiders are in play.
+
+- If the Drunk is the right player, the token shown is **the Drunk**, not their believed Townsfolk.
+- The Spy may register as an Outsider ★.
+
+**Investigator** (night 1) ★ Show a Minion token plus 2 players.
+
+- The Recluse may register as a specific Minion ★.
+
+**Chef** (night 1) Count the pairs of evil players sitting next to each other. The circle wraps around.
+
+- 2 evil in a row = 1 pair; 3 in a row = 2 pairs; 4 in a row = 3 pairs. ⚠
+- Evil Travellers count if they joined before the Chef acts. The Recluse may count as evil, and the Spy may count as good ★.
+
+**Empath** (each night) How many of the Empath's **two nearest alive neighbours** are evil (0–2).
+
+- Skip over dead players to the nearest alive player in each direction. ⚠
+- Travellers count. The Spy may count as good and the Recluse as evil ★.
+
+**Fortune Teller** (each night) Chooses any 2 players (alive or dead, may include themself). Answer "yes" if either is the Demon **or the red herring**.
+
+- The Recluse may register as the Demon ★. This is separate from the red herring.
+- ⚠ To verify during build: whether a dead former Imp (after a starpass) still registers as "a Demon".
+
+**Undertaker** (each night\*) If a player **died by execution** today, show their character token.
+
+- Executed Drunk: show **the Drunk** token. Spy and Recluse register ★.
+- No execution death means no info. An exile is **not** an execution. A Virgin-triggered execution **does** count.
+- Executing an already-dead player isn't a death, so there's no info.
+
+**Monk** (each night\*) Chooses a player (not themself), who is safe from the Demon tonight.
+
+- Protects against the Imp's kill. If the Imp chooses themself while Monk-protected, there's **no death and no starpass**. ⚠
+- If the Mayor is protected, the bounce never triggers.
+- A poisoned or drunk Monk protects nobody.
+
+**Ravenkeeper** If they die **at night** (Imp kill or Mayor bounce), they wake that night, choose any player, and see that player's character.
+
+- Shows the target's registration: the Drunk shows as Drunk; Spy and Recluse register ★.
+- Poisoned or drunk: info may be false ★. Execution doesn't trigger it.
+
+**Virgin** The **first time** they are nominated, if the nominator is a **Townsfolk**, the nominator is executed immediately and the day ends.
+
+- The ability is used up after the first nomination **whatever happens**: non-Townsfolk nominator, Virgin poisoned or drunk. ⚠
+- The Drunk is not a Townsfolk, so nothing happens. The Spy may register as a Townsfolk ★.
+- A nomination by a dead player doesn't count, and the ability isn't used up.
+
+**Slayer** Once per game, by day, publicly chooses a player. If they're the Demon, they die.
+
+- Used up **even if it fails** or the Slayer is poisoned or drunk.
+- The Recluse may register as the Demon and die ★. If the Imp dies, check the Scarlet Woman (4.5).
+
+**Soldier** Safe from the Demon (only while sober and healthy).
+
+**Mayor**
+
+- If exactly **3 players are alive** (Travellers **do** count here) and **no execution** happens today, good wins. A failed or tied vote counts as "no execution". Executing a dead player **is** an execution.
+- If attacked by the Demon at night ★, the ST may have another player die instead. If the ST picks a dead player, the Soldier or a Monk-protected player, nobody dies. A poisoned or drunk Mayor has neither ability.
+
+### Outsiders
+
+**Butler** (each night) Chooses a Master (not themself, can be dead). Tomorrow the Butler may only vote if the Master votes. The app records and reminds; it doesn't police votes.
+
+**Drunk** See setup (1.2). The ST runs them as their believed Townsfolk. Their ability never works, and their info is ★. They register as **Drunk** (an Outsider) to every ability.
+
+**Recluse** Might register as evil, and as a Minion or Demon, **even if dead** ★. This is decided fresh every time.
+
+**Saint** If they die by execution while sober and healthy, **evil wins**.
+
+### Minions
+
+**Poisoner** (each night) Chooses any player (including themself or an evil player), who is poisoned tonight and tomorrow day.
+
+- Poison ends at the **next dusk**, ⚠ or **immediately if the Poisoner loses their ability**: dies, becomes the Imp, or is otherwise no longer the Poisoner.
+
+**Spy** (each night) Sees the Grimoire. Might register as good, and as a Townsfolk or Outsider, even if dead ★.
+
+**Scarlet Woman** If **5 or more players are alive** (Travellers **not** counted, counted **immediately before** the Demon died) and the Demon dies, she becomes the Imp **immediately**.
+
+- If it happened by day, she's told at her night step. If it happened at night (a starpass), she's told at the Imp step.
+- With fewer than 5 alive, the Demon's death means **good wins**.
+
+**Baron** Setup only: +2 Outsiders.
+
+### Demon
+
+**Imp** (each night\*) Chooses a player, who dies. The Imp doesn't act on night 1.
+
+- **Blocked by**: Monk protection, a sober and healthy Soldier, the Imp being poisoned (or, for the Mayor, the ★ bounce).
+- Choosing a dead player does nothing.
+- **Starpass** ⚠: if the Imp kills themself, an **alive Minion becomes the Imp**. The ST picks which ★, **except** that the Scarlet Woman must take it if her ability applies (4.5). The new Imp is woken and told (_YOU ARE_, then the Imp token) but doesn't kill that night. If there's no alive Minion, the Demon is dead and good wins.
+
+### Travellers (Trouble Brewing set)
+
+| Traveller  | Ability                                                                                                    | Wakes?           |
+| ---------- | ---------------------------------------------------------------------------------------------------------- | ---------------- |
+| Scapegoat  | If a player of your alignment is executed, you might be executed instead ★.                                | No               |
+| Gunslinger | Each day, after the 1st vote is tallied, may choose a player who voted, who dies (not an execution).       | No               |
+| Beggar     | Must be given a vote token to vote. Learns the alignment of dead players who give theirs. Sober & healthy. | No               |
+| Bureaucrat | Each night, chooses a player (not self) whose vote counts as 3 tomorrow.                                   | Yes, every night |
+| Thief      | Each night, chooses a player (not self) whose vote counts negatively tomorrow.                             | Yes, every night |
+
+**Traveller rules**
+
+- They can join or leave at any time and are seated into the circle. The ST chooses their alignment ★ and tells them privately. **Evil Travellers learn who the Demon is.**
+- They don't count for: setup counts, the Scarlet Woman's 5-alive check, or evil's "2 alive" win.
+- They **do** count for: the Mayor's 3-alive win, and Chef/Empath neighbours.
+- They are removed by **exile**. Exile is not an execution: any number per day is allowed, it can't be affected by abilities, and it doesn't trigger the Undertaker, Saint or Virgin.
+
+---
+
+## 4. Resolution rules the engine applies
+
+### 4.1 Effective state
+
+- **Drunk / poisoned**: no ability, but they _think_ they have it and the ST runs them as if they do.
+- **When an ability ends** (death, character change), its ongoing effects end. Example: the Poisoner becomes the Imp, so the poisoned player is healthy again.
+- **Registration** (Spy, Recluse): never auto-resolved. Any calculation touching them returns _every_ legal answer, labelled.
+
+### 4.2 Night death resolution (Imp target T)
+
+1. Imp dead, drunk or poisoned: no kill.
+2. T is dead: nothing.
+3. T is Monk-protected (Monk alive, sober, healthy): nothing.
+4. T is a sober, healthy Soldier: nothing.
+5. T is a sober, healthy Mayor: ★ ST picks who dies. It may be the Mayor, or someone else. If the replacement is dead, a Soldier or Monk-protected, nobody dies.
+6. T is the Imp: starpass (4.4).
+7. Otherwise T dies. If T is the Ravenkeeper, add their step this night.
+
+### 4.3 Death by day
+
+- **Execution** (vote or Virgin): record "died by execution" for the Undertaker. Saint executed: evil wins. Imp executed: check the Scarlet Woman.
+- **Slayer, Gunslinger**: death, but not an execution.
+
+### 4.4 Starpass
+
+The Imp targets themself (and isn't protected or poisoned), so the Imp dies. Then:
+
+- If the Scarlet Woman's ability applies, she becomes the Imp.
+- Otherwise ★ the ST picks an alive Minion to become the Imp.
+- If there's no alive Minion, good wins.
+
+### 4.5 Scarlet Woman check (whenever the Demon dies)
+
+She takes over when she's alive, sober and healthy, **and** 5+ non-traveller players were alive just before the death. Otherwise, good wins.
+
+### 4.6 Win checks (after every death, and at end of day)
+
+- **Good**: the Demon is dead and nobody takes over.
+- **Evil**: only **2** non-traveller players are alive.
+- **Evil**: the Saint was executed while sober and healthy.
+- **Good**: at the end of the day, the Mayor is alive, sober and healthy, exactly 3 players are alive (Travellers counted), and there was no execution today.
+
+The app **announces** a detected win and asks the ST to confirm. It never ends the game silently.
+
+---
+
+## 5. Sources
+
+- Official character data, night order and jinxes, published by The Pandemonium Institute for toolmakers: <https://github.com/ThePandemoniumInstitute/botc-release/tree/main/resources/data> (`roles.json`, `nightsheet.json`, `jinxes.json`). Character icons are under `resources/characters/tb/`. Use is subject to the [Community Created Content Policy](https://bloodontheclocktower.com/pages/community-created-content-policy).
+- Official wiki character pages (Summary, How to Run, Examples): Imp, Scarlet Woman, Fortune Teller, Drunk, Spy, Recluse, Chef, Empath, Mayor, Virgin, Slayer, Monk, Poisoner, Ravenkeeper, Undertaker, Librarian, Butler, at `https://wiki.bloodontheclocktower.com/<Name>`.
+- Official wiki Glossary (alive/dead, neighbour, Minion/Demon Info 7+, win conditions): <https://wiki.bloodontheclocktower.com/Glossary>
+- Official wiki Travellers and Fabled pages.
+- Minion/Demon Info wording cross-checked against the community Town Square grimoire (bra1n/townsquare).

@@ -1,0 +1,234 @@
+# BOTC Storyteller App — Plan
+
+A phone app that runs a Blood on the Clocktower game for the Storyteller. You set up the grimoire once, then it steps you through every night in the correct order. Before each prompt it reminds you of the current situation (poisoned, drunk, red herring, protections). It works out true info where it can, and asks you whenever something is your call. **It never invents false info.**
+
+Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
+
+---
+
+## 1. Decisions so far
+
+| Topic                                   | Decision                                                                                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform                                | Installable web app (PWA), fully offline once installed. Target phone: **Android** (Chrome).                                                                                       |
+| Scripts                                 | **Trouble Brewing** in v1. Bad Moon Rising, Sects & Violets and Custom appear as "coming later".                                                                                   |
+| Custom (far future)                     | Build your own script from any official characters, including experimental ones. Night order comes automatically from the official master night sheet.                             |
+| Handing out characters                  | Physical bag. You enter what each seat drew.                                                                                                                                       |
+| Info for sober, healthy players         | The app **suggests the true info** and you can change it. Spy/Recluse cases show every legal answer and you pick.                                                                  |
+| Info for poisoned/drunk players         | Big warning only. **No suggestion, nothing made up.**                                                                                                                              |
+| Night deaths                            | The app resolves them (Monk, Soldier, poison, starpass) and **you confirm**. It asks you for Mayor bounces and which Minion becomes the Imp.                                       |
+| Washerwoman/Librarian/Investigator info | Chosen at setup, checked by the app, editable at the night step.                                                                                                                   |
+| Day tracking (v1)                       | Executions, deaths, Slayer shot, Virgin trigger, exiles, win alerts. **No** nominations, votes or ghost votes, but designed so they can be added later (e.g. for Sects & Violets). |
+| Users                                   | Just you, one phone. No accounts, no server.                                                                                                                                       |
+| Artwork                                 | Official character icons from The Pandemonium Institute's toolmaker resources, with the "Community Created Content" logo shown on the About screen.                                |
+| Fabled                                  | Later. The data model leaves room.                                                                                                                                                 |
+| Who builds                              | I build and test. You test on your phone and direct.                                                                                                                               |
+| Night steps                             | You **hand the phone to the woken player**, who taps their own choice in a locked player mode (§2a).                                                                               |
+
+---
+
+## 2. What v1 does
+
+**In v1**
+
+1. **New game**: pick a script, enter names clockwise, and see them laid out as a circle (the grimoire).
+2. **Assign characters**: tap a seat and pick a character. Picking the Drunk also asks which Townsfolk they think they are; both show on the seat. A "Travellers" toggle in the picker shows all travellers.
+3. **Night-1 prep**: red herring, 3 demon bluffs, and the Washerwoman/Librarian/Investigator info. Everything is checked against the rules (counts, Baron, Drunk's character not in play, and so on).
+4. **Night runner**: one step per character, in official order, showing only the characters in play and awake tonight. **You hand the phone to the woken player**, and they make their own choice on it. Each step goes:
+   1. **Storyteller brief** (only you see it): e.g. "⚠ Monk is POISONED (Poisoner, night 2)" or "Red herring: Mia · Demon: Zoe · Recluse: Ben may ping".
+   2. **Player screen** (locked, see §2a): the message for the player, e.g. "You are the Fortune Teller. Choose 2 players.", with the seat circle (names only) to tap. For info-only steps (Washerwoman, Empath, Chef, bluffs) it just shows the info.
+   3. **Back to you**: their choice and the answer (the true answer for a sober, healthy player; the warning for a poisoned/drunk one). You tell them, or show them a result screen. You can step back to the brief at any time.
+   4. **Next step.**
+5. **Dawn**: "Announce: Zoe died." Deaths are confirmed by you.
+6. **Day screen**: grimoire plus quick actions: _Executed…_, _Slayer shot…_, _Virgin nominated by…_, _Exile traveller…_, _Traveller joins…_, _Player died (other)…_, _Edit anything_.
+7. **Win alerts**: "Saint executed: evil wins?" or "Imp died, 6 alive: Scarlet Woman becomes the Imp." Always confirmed by you.
+8. **Undo** for any action. **Auto-save**, so closing the app mid-game loses nothing. Multiple saved games.
+9. **Spy view**: a read-only grimoire you can hand to the Spy.
+10. **Screen stays awake** during the night (Android Wake Lock). Dark theme by default.
+
+### 2a. Handing the phone to a player (player mode)
+
+The phone is literally in a player's hands, so player mode is a **locked kiosk**:
+
+- **Nothing secret is reachable.** The player screen shows names, seats and dead/alive (public info only), plus their message and choices. No roles, no grimoire, no back/next buttons.
+- **No accidental navigation.** No Storyteller controls exist on the screen. The Android back gesture is captured and does nothing. Pull-to-refresh, double-tap zoom, long-press menus and text selection are all disabled.
+- **The player confirms their choice.** "You chose Mia and Lee", with _Change_ or _Confirm_. Illegal picks are blocked (e.g. the Monk can't pick themself).
+- **Confirming locks the phone.** It shows "Hand the phone back to the Storyteller". Getting back to your screens takes a deliberate **press-and-hold (~1.5 s)**, so a stray tap does nothing.
+- **Crash-safe.** If the app is closed or reloaded during player mode, it reopens on the locked hand-back screen, never on the grimoire.
+
+**Not in v1** (but planned for): game history and day-by-day timeline (the data is recorded from day one, so this is just a screen later), nominations and votes, Fabled, other scripts, the custom script builder.
+
+---
+
+## 3. How it's built
+
+### 3.1 Stack
+
+| Piece               | Choice                                                                    | Why                                                                                               |
+| ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Language            | TypeScript, strict mode                                                   | The rules engine is complicated, so types catch mistakes early.                                   |
+| UI                  | React + Vite                                                              | Mainstream, fast, easy to find help for.                                                          |
+| Offline/installable | `vite-plugin-pwa` (service worker + manifest)                             | Works with no signal mid-game, and installs to the home screen.                                   |
+| State               | Small Zustand store wrapping the engine                                   | Kept thin, because the logic lives in the engine.                                                 |
+| Navigation          | Screens are chosen from saved app state, not from URLs                    | Reloading resumes exactly where you were, and the back gesture can't jump you out of player mode. |
+| Storage             | IndexedDB via Dexie                                                       | Reliable on-device storage for saved games.                                                       |
+| Validation          | zod                                                                       | Checks saved games and imported scripts before trusting them.                                     |
+| Tests               | Vitest (engine scenarios), Playwright later (phone-sized end-to-end runs) |                                                                                                   |
+| Hosting             | Cloudflare Pages, from the private GitHub repo                            | Free, HTTPS (required for install), deploys on every push, and preview URLs for branches.         |
+| CI                  | GitHub Actions: type-check, lint, test, build on every push               |                                                                                                   |
+
+### 3.2 Layers (the main defence against technical debt)
+
+```
+ official data  ──►  ENGINE (pure TypeScript)  ──►  APP (store + storage)  ──►  UI (React)
+ roles.json         rules, night order,             events in, state out,       screens only,
+ nightsheet.json    validation, suggestions         undo, auto-save             no rules logic
+```
+
+- **Engine** has **no React and no browser code**. It's plain functions you can test in isolation. All the rules live here.
+- **UI** never contains rules. If a screen needs to know "is this player poisoned?", it asks the engine.
+- **Official data is generated, never hand-edited.** A script (`scripts/sync-official-data.ts`) downloads The Pandemonium Institute's `roles.json`, `nightsheet.json` and `jinxes.json`, validates them, and commits them. New characters or night-order changes are one command away.
+
+### 3.3 Event log as the source of truth
+
+Every Storyteller action is saved as an **event**: `CharacterAssigned`, `PoisonerChose`, `PlayerDied`, `SlayerShot`, and so on. The current game state is always _calculated_ by replaying the events.
+
+That one decision gives us:
+
+- **Undo**: drop the last event.
+- **History later for free**: the day-by-day view just reads the log.
+- **Crash safety**: events are appended to storage as they happen.
+- **Testability**: a test is a list of events plus "the engine should say X".
+- **Future sync** (if ever needed): send events between devices.
+
+Saved games carry a **format version** with migration functions, so old saves keep loading as the app evolves.
+
+### 3.4 Propose → confirm → commit
+
+The engine never quietly changes the game. For anything with consequences, it **proposes** ("Imp chose Zoe. Zoe is the sober Soldier, so no death"), shows you, and only **commits** the events once you confirm. Wherever the rules say "Storyteller's choice", the proposal is a question with the legal options, not an answer.
+
+### 3.5 Character modules
+
+Every character is a small module implementing one interface:
+
+```ts
+interface CharacterModule {
+  id: CharacterId; // "fortuneteller"
+  nightStep?(ctx: NightContext): NightStepSpec | null; // null = doesn't wake tonight
+  notices?(ctx: NightContext): Notice[]; // context shown before the prompt
+  suggest?(ctx: NightContext, input: StepInput): Suggestion; // true info, or choice points
+  resolve?(ctx: NightContext, input: StepInput): Proposal; // what happens, for you to confirm
+  setupModifier?(counts: TeamCounts): TeamCounts; // Baron: +2 Outsiders
+  validateSetup?(state: GameState): Issue[];
+}
+```
+
+There is also a **generic fallback module** used for any character without a dedicated one. It shows the official reminder text in the correct night-order slot. So a custom script with any official character works on day one in a basic way, and dedicated modules add the smart parts over time. This is how Bad Moon Rising, Sects & Violets and Custom get added without touching the core.
+
+### 3.6 Status and registration model
+
+- **Statuses** (poisoned, drunk, safe, master, used ability, died today, …) are reminder tokens with a **source** and an **expiry** ("until dusk", "until dawn", "permanent"). If the source loses their ability (e.g. the Poisoner dies), its effects end automatically.
+- **Registration** (Spy, Recluse) is never auto-decided. Any calculation that touches them returns every legal answer, labelled, e.g. _"Empath: 0, or 1 if Ben (Recluse) registers evil."_
+
+---
+
+## 4. Scaffold
+
+```
+BOTC_App/
+├─ docs/
+│  ├─ PLAN.md                     ← this file
+│  ├─ RULES_TROUBLE_BREWING.md    ← rules spec the tests are written against
+│  └─ decisions/                  ← short notes on why big choices were made
+├─ scripts/
+│  └─ sync-official-data.ts       ← pulls official roles/night order/jinxes
+├─ public/                        ← app icons, manifest images, CCC logo
+├─ src/
+│  ├─ data/
+│  │  ├─ official/                ← generated JSON (never hand-edited)
+│  │  ├─ scripts/                 ← trouble-brewing.json (official script format)
+│  │  └─ setupTable.ts            ← player count → TF/OS/MN/DM
+│  ├─ engine/                     ← pure TypeScript, no React
+│  │  ├─ model/                   ← types, events, derived state
+│  │  ├─ reducer.ts               ← applyEvent(state, event) → state
+│  │  ├─ selectors/               ← seating & neighbours, alive counts, statuses
+│  │  ├─ setup/                   ← count rules, setup validation
+│  │  ├─ night/                   ← build tonight's step list from the master order
+│  │  ├─ day/                     ← execution, Slayer, Virgin, exile, traveller join
+│  │  ├─ resolution/              ← demon attack, starpass, Scarlet Woman, win checks
+│  │  ├─ characters/
+│  │  │  ├─ tb/                   ← 22 modules: washerwoman.ts … imp.ts
+│  │  │  ├─ travellers/           ← scapegoat.ts, bureaucrat.ts, thief.ts, …
+│  │  │  ├─ generic.ts            ← fallback for any official character
+│  │  │  └─ registry.ts
+│  │  └─ __tests__/scenarios/     ← e.g. imp-starpass-scarlet-woman.test.ts
+│  ├─ app/
+│  │  ├─ store.ts                 ← events, dispatch, undo, derived state
+│  │  ├─ persistence/             ← IndexedDB, versioned save format, migrations
+│  │  └─ wakeLock.ts
+│  └─ ui/
+│     ├─ screens/                 ← Home, NewGame/*, Grimoire, Night/*, Day, GameOver, About
+│     └─ components/              ← Token, SeatCircle, PlayerPicker, CharacterPicker,
+│                                    NoticeBanner, ShowToPlayer, ConfirmSheet
+├─ .github/workflows/             ← ci.yml (checks; Cloudflare Pages does the deploying)
+└─ package.json, vite.config.ts, tsconfig.json
+```
+
+---
+
+## 5. Screens (phone, portrait)
+
+```
+ 1. YOUR BRIEF                      2. PLAYER SCREEN (locked)          3. BACK TO YOU
+┌─ NIGHT 2 · step 5 of 9 ────────┐ ┌────────────────────────────────┐ ┌─ NIGHT 2 · step 5 of 9 ────────┐
+│ FORTUNE TELLER — Steve (3)     │ │  You are the Fortune Teller.   │ │ Steve chose: Mia, Lee          │
+│ ✔ Sober & healthy              │ │  Choose 2 players.             │ │ ┌────────────────────────────┐ │
+│ Red herring: Mia (4)           │ │                                │ │ │ NOD: YES                   │ │
+│ Demon: Zoe (1)                 │ │   [ seat circle, names only ]  │ │ │ Mia is the red herring     │ │
+│ ⚠ Recluse Ben (5) may ping     │ │                                │ │ └────────────────────────────┘ │
+│                                │ │  Mia ✓  Lee ✓                  │ │                                │
+│                                │ │  [ Change ]     [ Confirm ]    │ │ [ Brief ] [ Show result ] [Next▶]│
+│ [ Hand to player ▶ ]           │ │ → then "Hand the phone back"   │ │                                │
+└────────────────────────────────┘ │   (hold 1.5 s to unlock)       │ └────────────────────────────────┘
+                                   └────────────────────────────────┘
+```
+
+---
+
+## 6. Correctness strategy
+
+1. **The rules doc is the spec.** Every ★ (Storyteller's choice) in it becomes a question in the app, and every ⚠ becomes a test.
+2. **Scenario tests** for the tricky stuff: Drunk Washerwoman; Poisoner hits the Monk; Imp kills a Monk-protected player; Imp kills the Soldier while the Soldier is poisoned; Mayor bounce onto the Ravenkeeper; starpass with and without the Scarlet Woman; the Scarlet Woman at exactly 5 alive versus 4; Virgin nominated by the Spy and by the Drunk; Slayer shoots the Recluse; Empath skipping dead neighbours; Chef pairs wrapping round the circle; Undertaker after an exile; Saint executed while poisoned; evil wins at 2 alive with a Traveller still alive.
+3. **The night order comes from official data**, not from my memory, and the sync script fails loudly if the official file changes shape.
+4. **When in doubt, the app asks.** A wrong automatic decision is worse than one extra tap.
+
+---
+
+## 7. Roadmap
+
+| Phase                     | Delivers                                                                                                           | You can test                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| **0. Scaffold** ✅ local  | Project, CI, data sync, engine types, empty screens, deployed to a URL                                             | Install it on your Android phone |
+| **1. Setup + grimoire**   | Players clockwise, circle view, character picker (incl. Drunk & travellers), night-1 prep, validation, save/resume | Set up a real game end-to-end    |
+| **2. First night**        | Night runner for night 1, show-to-player screens, true-info suggestions, poison/drunk warnings                     | Run night 1 of a real game       |
+| **3. Other nights + day** | Night\* steps, death resolution, starpass, Scarlet Woman, Ravenkeeper, Undertaker, day actions, win alerts, undo   | **Run a full game: v1**          |
+| **4. Hardening**          | Phone end-to-end tests, offline checks, polish from your playtest feedback                                         |                                  |
+| Later                     | History timeline, Fabled, nominations & votes, BMR, S&V, custom script builder                                     |                                  |
+
+---
+
+## 8. Assumptions (agreed 2026-10-05)
+
+1. Seat 1 is at the top of the circle and seats go clockwise. You can reorder seats and insert travellers between any two seats, mid-game too.
+2. For poisoned/drunk players, a small **"show true info (reference)"** toggle is OK. It's hidden by default and never pre-filled.
+3. 5–15 players plus up to 5 travellers.
+4. The Undertaker step is skipped automatically when nobody died by execution (shown as "skipped" so you know).
+5. All 18 official travellers are pickable. The 5 Trouble Brewing travellers get full support in v1; others show their official text and night prompt via the generic module.
+6. Evil travellers are reminded to be shown the Demon when they join.
+7. English only.
+8. **No house rules.** Official rules only.
+9. Edge cases won't all be right first time. Playtest findings become new scenario tests, so a bug that's fixed stays fixed.
+
+## 9. Open questions
+
+None right now. (Hosting is settled: private GitHub repo `nicholasnucifora/botc_app`, deployed by Cloudflare Pages.)

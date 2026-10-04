@@ -1,0 +1,239 @@
+import { findCharacter, getCharacter } from '../../data/characters';
+import type { Script } from '../../data/scripts';
+import { characterModule } from '../characters/registry';
+import type { GameState } from '../model/state';
+import type { CharacterId } from '../model/types';
+import {
+  characterOf,
+  countTeams,
+  isTraveller,
+  playerLabel,
+  seatedPlayers,
+} from '../selectors/players';
+import { registersAs } from '../selectors/registration';
+import {
+  expectedTeamCounts,
+  MAX_PLAYERS,
+  MAX_TRAVELLERS,
+  MIN_PLAYERS,
+  type TeamCounts,
+} from './counts';
+import type { SetupContext, SetupIssue } from './issues';
+
+/** Minion Info and Demon Info (including bluffs) only happen with this many players or more. */
+export const EVIL_INFO_MIN_PLAYERS = 7;
+
+/**
+ * Checks a game's setup against the rules (docs/RULES_TROUBLE_BREWING.md §1). Errors block
+ * starting the game; warnings are shown but don't.
+ */
+export function validateSetup(state: GameState, script: Script): SetupIssue[] {
+  const players = seatedPlayers(state);
+  const ctx: SetupContext = {
+    state,
+    script,
+    players,
+    withCharacter: (id) => players.filter((p) => p.characterId === id),
+    believing: (id) => players.filter((p) => p.believedCharacterId === id),
+    registersAs,
+    label: (id) => playerLabel(state, id),
+  };
+
+  const issues = [...checkPlayers(ctx), ...checkCharacters(ctx), ...checkBluffs(ctx)];
+
+  // Character-specific checks, for every character someone has or believes they have.
+  const involved = new Set<CharacterId>();
+  for (const p of players) {
+    if (p.characterId) involved.add(p.characterId);
+    if (p.believedCharacterId) involved.add(p.believedCharacterId);
+  }
+  for (const id of involved) issues.push(...(characterModule(id).validateSetup?.(ctx) ?? []));
+
+  return issues;
+}
+
+export function hasBlockingIssues(issues: readonly SetupIssue[]): boolean {
+  return issues.some((i) => i.severity === 'error');
+}
+
+function checkPlayers({ players, label }: SetupContext): SetupIssue[] {
+  const issues: SetupIssue[] = [];
+  if (players.length === 0) {
+    return [{ severity: 'error', section: 'players', message: 'Add the players, clockwise.' }];
+  }
+  for (const p of players) {
+    if (!p.name.trim()) {
+      issues.push({
+        severity: 'error',
+        section: 'players',
+        message: `${label(p.id)} needs a name.`,
+        playerIds: [p.id],
+      });
+    }
+  }
+  const byName = Map.groupBy(
+    players.filter((p) => p.name.trim()),
+    (p) => p.name.trim().toLowerCase(),
+  );
+  for (const group of byName.values()) {
+    if (group.length > 1) {
+      issues.push({
+        severity: 'warning',
+        section: 'players',
+        message: `Two players share a name: ${group.map((p) => label(p.id)).join(', ')}. Consider adding an initial.`,
+        playerIds: group.map((p) => p.id),
+      });
+    }
+  }
+  return issues;
+}
+
+function checkCharacters(ctx: SetupContext): SetupIssue[] {
+  const { players, script, label } = ctx;
+  const issues: SetupIssue[] = [];
+  const error = (message: string, playerIds?: string[]) =>
+    issues.push({
+      severity: 'error',
+      section: 'characters',
+      message,
+      ...(playerIds && { playerIds }),
+    });
+
+  const unassigned = players.filter((p) => !p.characterId);
+  if (unassigned.length > 0) {
+    error(
+      `${unassigned.length === 1 ? '1 player has' : `${unassigned.length} players have`} no character yet: ${unassigned.map((p) => p.name || 'unnamed').join(', ')}.`,
+      unassigned.map((p) => p.id),
+    );
+  }
+
+  const travellers = players.filter(isTraveller);
+  const counted = players.length - travellers.length;
+  if (counted < MIN_PLAYERS || counted > MAX_PLAYERS) {
+    error(
+      `${script.name} needs ${MIN_PLAYERS}–${MAX_PLAYERS} players, not counting Travellers. There are ${counted}.`,
+    );
+  }
+  if (travellers.length > MAX_TRAVELLERS) {
+    issues.push({
+      severity: 'warning',
+      section: 'characters',
+      message: `${travellers.length} Travellers: the rules suggest at most ${MAX_TRAVELLERS}.`,
+    });
+  }
+
+  for (const p of players) {
+    const def = characterOf(p);
+    if (!p.characterId) continue;
+    if (!def) {
+      error(`${label(p.id)} has an unknown character "${p.characterId}".`, [p.id]);
+    } else if (def.team === 'fabled' || def.team === 'loric') {
+      error(`${def.name} is a Storyteller character and can't be given to a player.`, [p.id]);
+    } else if (def.team !== 'traveller' && !script.characterIds.includes(def.id)) {
+      error(`${label(p.id)} is the ${def.name}, which isn't on ${script.name}.`, [p.id]);
+    } else if (def.team === 'traveller' && !p.travellerAlignment) {
+      error(`${label(p.id)} is a Traveller: choose whether they're good or evil.`, [p.id]);
+    }
+  }
+
+  const byCharacter = Map.groupBy(
+    players.filter((p) => p.characterId),
+    (p) => p.characterId!,
+  );
+  for (const [id, group] of byCharacter) {
+    if (group.length > 1) {
+      error(
+        `${findCharacter(id)?.name ?? id} is given to ${group.length} players: ${group.map((p) => label(p.id)).join(', ')}.`,
+        group.map((p) => p.id),
+      );
+    }
+  }
+
+  // Character counts only make sense once everyone has a character and the count is legal.
+  if (unassigned.length === 0 && counted >= MIN_PLAYERS && counted <= MAX_PLAYERS) {
+    const inPlay = players.flatMap((p) => (p.characterId ? [p.characterId] : []));
+    const expected = expectedTeamCounts(counted, inPlay);
+    const actual = countTeams(players.filter((p) => !isTraveller(p)));
+    const mismatches = (Object.keys(expected) as Array<keyof TeamCounts>).filter(
+      (team) => expected[team] !== actual[team],
+    );
+    if (mismatches.length > 0) {
+      const modifiers = inPlay
+        .filter((id) => characterModule(id).setupModifier)
+        .map((id) => getCharacter(id).name);
+      error(
+        `Character counts don't match ${counted} players${modifiers.length ? ` with ${modifiers.join(', ')}` : ''}: ${mismatches
+          .map((team) => `${TEAM_NAMES[team]} ${actual[team]}, should be ${expected[team]}`)
+          .join('; ')}.`,
+      );
+    }
+  }
+  return issues;
+}
+
+function checkBluffs({ state, script, players, label }: SetupContext): SetupIssue[] {
+  const issues: SetupIssue[] = [];
+  const counted = players.filter((p) => !isTraveller(p)).length;
+  const issue = (severity: SetupIssue['severity'], message: string, playerIds?: string[]) =>
+    issues.push({
+      severity,
+      section: 'prep',
+      topic: 'bluffs',
+      message,
+      ...(playerIds && { playerIds }),
+    });
+
+  if (counted < EVIL_INFO_MIN_PLAYERS) {
+    if (state.bluffs.length > 0) {
+      issue(
+        'warning',
+        `With fewer than ${EVIL_INFO_MIN_PLAYERS} players there's no Demon Info, so the bluffs won't be shown.`,
+      );
+    }
+    return issues;
+  }
+
+  if (state.bluffs.length !== 3) {
+    issue(
+      'error',
+      `Choose 3 Demon bluffs (good characters not in play). ${state.bluffs.length} chosen.`,
+    );
+  }
+  if (new Set(state.bluffs).size !== state.bluffs.length) {
+    issue('error', 'The same bluff is chosen twice.');
+  }
+  for (const id of state.bluffs) {
+    const def = findCharacter(id);
+    if (!def) {
+      issue('error', `Unknown bluff "${id}".`);
+      continue;
+    }
+    if (def.team !== 'townsfolk' && def.team !== 'outsider') {
+      issue('error', `${def.name} can't be a bluff: bluffs must be good characters.`);
+    } else if (!script.characterIds.includes(id)) {
+      issue('error', `${def.name} isn't on ${script.name}, so it can't be a bluff.`);
+    }
+    const holder = players.find((p) => p.characterId === id);
+    if (holder) {
+      issue('error', `${def.name} is in play (${label(holder.id)}), so it can't be a bluff.`, [
+        holder.id,
+      ]);
+    }
+    const drunk = players.find((p) => p.characterId === 'drunk' && p.believedCharacterId === id);
+    if (drunk) {
+      issue(
+        'warning',
+        `The Drunk, ${label(drunk.id)}, thinks they're the ${def.name}. Bluffing it will clash with their claim.`,
+        [drunk.id],
+      );
+    }
+  }
+  return issues;
+}
+
+const TEAM_NAMES: Record<keyof TeamCounts, string> = {
+  townsfolk: 'Townsfolk',
+  outsider: 'Outsiders',
+  minion: 'Minions',
+  demon: 'Demons',
+};

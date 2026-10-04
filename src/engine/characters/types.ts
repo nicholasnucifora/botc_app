@@ -1,5 +1,7 @@
+import type { CharacterDef } from '../../data/schema';
 import type { CharacterId } from '../model/types';
 import type { TeamCounts } from '../setup/counts';
+import type { SetupContext, SetupIssue } from '../setup/issues';
 
 /**
  * Character-specific rules. Every hook is optional: a character with no module (or no hook)
@@ -13,4 +15,14 @@ export interface CharacterModule {
   readonly id: CharacterId;
   /** Setup abilities that change the character-type counts, e.g. Baron: +2 Outsiders. */
   setupModifier?(counts: TeamCounts): TeamCounts;
+  /**
+   * Whether this character *might* register as another character (Storyteller's choice each
+   * time), e.g. the Spy as a Townsfolk or Outsider, the Recluse as a Minion or Demon.
+   */
+  mightRegisterAs?(target: CharacterDef): boolean;
+  /**
+   * Setup checks for this character. Called once if anyone has this character, or believes
+   * they do (the Drunk).
+   */
+  validateSetup?(ctx: SetupContext): SetupIssue[];
 }

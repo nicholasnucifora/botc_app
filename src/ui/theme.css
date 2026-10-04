@@ -158,3 +158,346 @@ button:active {
   min-height: 40px;
   padding: 6px 12px;
 }
+
+/* --- Shared controls ------------------------------------------------------------------ */
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a140c;
+  font-weight: 600;
+}
+
+.danger-text {
+  color: var(--evil);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.text-input {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  min-height: 48px;
+  width: 100%;
+}
+
+.text-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+
+.chip.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a140c;
+}
+
+.icon-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- Issues --------------------------------------------------------------------------- */
+
+.issue {
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.issue.error {
+  background: var(--evil-bg);
+  color: var(--evil);
+}
+
+.issue.warning {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- Setup steps ---------------------------------------------------------------------- */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.step-tab {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+
+.step-tab.active {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.step-tab.has-error {
+  color: var(--evil);
+}
+
+/* --- Full-screen overlay (pickers) ---------------------------------------------------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.overlay-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--border);
+}
+
+.overlay-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--gutter) 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* --- Character tokens ----------------------------------------------------------------- */
+
+.token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #d9ccb4;
+  overflow: hidden;
+}
+
+.token img {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+}
+
+.token.fallback {
+  font-weight: 700;
+}
+
+.character-row {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+}
+
+.character-row.selected {
+  border-color: var(--accent);
+}
+
+.character-row .ability {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.token-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.token-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.token-choice.selected {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+/* --- Seat circle (grimoire) ----------------------------------------------------------- */
+
+.seat-circle {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+}
+
+.seat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  padding: 0;
+  min-height: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+}
+
+.seat-token {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  border-radius: 50%;
+}
+
+.seat.highlight .seat-token {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.seat-empty {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.seat-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 170%;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  margin-top: 2px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seat-badge {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.seat-badge.drunk {
+  background: var(--warn);
+  color: #2a1d05;
+}
+
+.seat-badge.good {
+  background: var(--good);
+  color: #0b1a2c;
+}
+
+.seat-badge.evil {
+  background: var(--evil);
+  color: #2c0b07;
+}
+
+.seat-circle-center {
+  position: absolute;
+  inset: 28%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.count {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 2px;
+}
+
+.count strong {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.count.ok strong {
+  color: var(--good);
+}
+
+.count.off strong {
+  color: var(--evil);
+}

@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { replay } from '../engine/reducer';
+import { appendAction, canUndo, newGame, undoLastAction } from './gameLog';
+import { readSavedGame } from './persistence/saveFormat';
+
+const T = '2026-10-05T10:00:00.000Z';
+
+describe('game log', () => {
+  it('a new game can be saved, read back and replayed', () => {
+    const game = newGame('g1', 'trouble-brewing', T);
+    const read = readSavedGame(JSON.parse(JSON.stringify(game)));
+    expect(replay(read.events.map((e) => e.event)).scriptId).toBe('trouble-brewing');
+    expect(canUndo(game)).toBe(false);
+  });
+
+  it('undo removes a whole multi-event action, and only that action', () => {
+    let game = newGame('g1', 'trouble-brewing', T);
+    game = appendAction(
+      game,
+      [{ type: 'PlayerSeated', playerId: 'a', name: 'A', seatIndex: 0 }],
+      T,
+    );
+    game = appendAction(
+      game,
+      [
+        { type: 'PlayerSeated', playerId: 'b', name: 'B', seatIndex: 1 },
+        { type: 'CharacterAssigned', playerId: 'b', characterId: 'chef' },
+      ],
+      T,
+    );
+    expect(game.events.map((e) => e.seq)).toEqual([1, 2, 3, 4]);
+
+    const undone = undoLastAction(game, T);
+    expect(replay(undone.events.map((e) => e.event)).seating).toEqual(['a']);
+    const twice = undoLastAction(undone, T);
+    expect(twice.events).toHaveLength(1);
+    expect(undoLastAction(twice, T)).toBe(twice); // creation can't be undone
+  });
+
+  it('rejects saved data that is not a valid game', () => {
+    expect(() => readSavedGame({ id: 'x' })).toThrow();
+    const game = newGame('g1', 'trouble-brewing', T);
+    const corrupt = { ...game, events: [{ ...game.events[0], event: { type: 'Nonsense' } }] };
+    expect(() => readSavedGame(corrupt)).toThrow();
+  });
+});

@@ -59,6 +59,13 @@ export interface ScriptListing {
   script?: Script;
 }
 
+/** A script the app can run. Throws for unknown or not-yet-supported scripts. */
+export function getScript(id: string): Script {
+  const script = SCRIPT_LISTINGS.find((l) => l.id === id)?.script;
+  if (!script) throw new Error(`Script "${id}" is not available`);
+  return script;
+}
+
 export const SCRIPT_LISTINGS: readonly ScriptListing[] = [
   { id: TROUBLE_BREWING.id, name: TROUBLE_BREWING.name, status: 'ready', script: TROUBLE_BREWING },
   { id: 'bad-moon-rising', name: 'Bad Moon Rising', status: 'coming-later' },

@@ -114,6 +114,11 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
           },
         },
       };
+    case 'StartingInfoCleared': {
+      const startingInfo = { ...state.startingInfo };
+      delete startingInfo[event.characterId];
+      return { ...state, startingInfo };
+    }
     default:
       return assertNever(event);
   }

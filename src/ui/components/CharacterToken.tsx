@@ -5,31 +5,28 @@ import { startingAlignment, type Alignment } from '../../engine/model/types';
 interface Props {
   character: CharacterDef;
   /** Which artwork to show. Defaults to the character's starting alignment. */
-  alignment?: Alignment;
-  size?: number;
+  alignment?: Alignment | null;
+  /** Pixels, or any CSS length (e.g. "100%" to fill a seat). */
+  size?: number | string;
 }
 
-/** The character's official token art, falling back to a coloured initial if there's no icon. */
+/** A round token with the character's official art, or a coloured initial if there's no icon. */
 export function CharacterToken({ character, alignment, size = 48 }: Props) {
   const [failed, setFailed] = useState(false);
   const side = alignment ?? startingAlignment(character.team);
   const suffix = side === 'good' ? '_g' : side === 'evil' ? '_e' : '';
   const src = `${import.meta.env.BASE_URL}characters/${character.id}${suffix}.webp`;
+  const style = { width: size, height: size };
 
   if (failed) {
     const isEvil = side === 'evil';
     return (
       <span
+        className="token fallback"
+        role="img"
         aria-label={character.name}
         style={{
-          width: size,
-          height: size,
-          borderRadius: '50%',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          fontWeight: 600,
+          ...style,
           background: isEvil ? 'var(--evil-bg)' : 'var(--good-bg)',
           color: isEvil ? 'var(--evil)' : 'var(--good)',
         }}
@@ -40,13 +37,8 @@ export function CharacterToken({ character, alignment, size = 48 }: Props) {
   }
 
   return (
-    <img
-      src={src}
-      alt={character.name}
-      width={size}
-      height={size}
-      style={{ flexShrink: 0 }}
-      onError={() => setFailed(true)}
-    />
+    <span className="token" style={style}>
+      <img src={src} alt={character.name} draggable={false} onError={() => setFailed(true)} />
+    </span>
   );
 }

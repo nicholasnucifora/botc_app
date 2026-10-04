@@ -1,0 +1,88 @@
+import { create } from 'zustand';
+import type { GameEvent } from '../engine/model/events';
+import type { GameState } from '../engine/model/state';
+import { applyEvent, replay } from '../engine/reducer';
+import { appendAction, canUndo, newGame, undoLastAction } from './gameLog';
+import { newId } from './ids';
+import { getGame, putGame, requestPersistentStorage } from './persistence/db';
+import type { SavedGame } from './persistence/saveFormat';
+
+/**
+ * The open game: its event log (the source of truth) and the state derived from it. Every
+ * change is saved to the device straight away.
+ */
+interface GameStore {
+  game: SavedGame | null;
+  state: GameState | null;
+  /** Shown to the Storyteller if saving fails, so they never lose a game silently. */
+  saveError: string | null;
+  /** Creates and opens a new game. Returns its id. */
+  create: (scriptId: string) => string;
+  open: (id: string) => Promise<boolean>;
+  close: () => void;
+  /** Records one Storyteller action, made of one or more events. Undo reverts it as a whole. */
+  dispatch: (...events: GameEvent[]) => void;
+  undo: () => void;
+}
+
+const stateOf = (game: SavedGame) => replay(game.events.map((e) => e.event));
+
+export const useGameStore = create<GameStore>((set, get) => ({
+  game: null,
+  state: null,
+  saveError: null,
+
+  create: (scriptId) => {
+    const game = newGame(newId(), scriptId, new Date().toISOString());
+    set({ game, state: stateOf(game), saveError: null });
+    save(game);
+    void requestPersistentStorage();
+    return game.id;
+  },
+
+  open: async (id) => {
+    if (get().game?.id === id) return true;
+    const game = await getGame(id);
+    if (!game) return false;
+    set({ game, state: stateOf(game), saveError: null });
+    return true;
+  },
+
+  close: () => set({ game: null, state: null, saveError: null }),
+
+  dispatch: (...events) => {
+    const { game, state } = get();
+    if (!game || !state || events.length === 0) return;
+    // Apply first: if an event is invalid this throws and nothing is recorded.
+    let next = state;
+    for (const event of events) next = applyEvent(next, event);
+    const updated = appendAction(game, events, new Date().toISOString());
+    set({ game: updated, state: next });
+    save(updated);
+  },
+
+  undo: () => {
+    const { game } = get();
+    if (!game || !canUndo(game)) return;
+    const updated = undoLastAction(game, new Date().toISOString());
+    set({ game: updated, state: stateOf(updated) });
+    save(updated);
+  },
+}));
+
+export function useCanUndo(): boolean {
+  return useGameStore((s) => (s.game ? canUndo(s.game) : false));
+}
+
+// Saves run one at a time, in order, so an older write can never land after a newer one.
+let saveQueue: Promise<void> = Promise.resolve();
+function save(game: SavedGame): void {
+  saveQueue = saveQueue
+    .then(() => putGame(game))
+    .then(
+      () => {
+        if (useGameStore.getState().saveError) useGameStore.setState({ saveError: null });
+      },
+      (err: unknown) => useGameStore.setState({ saveError: (err as Error).message }),
+    );
+}

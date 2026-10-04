@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import { useCanUndo, useGameStore } from '../../../app/gameStore';
+import { useNavigation, type SetupStep } from '../../../app/navigation';
+import type { SetupSection } from '../../../engine/setup/issues';
+import { CharactersStep } from './CharactersStep';
+import { PlayersStep } from './PlayersStep';
+import { PrepStep } from './PrepStep';
+import { ReviewStep } from './ReviewStep';
+import { useSetup } from './useSetup';
+
+const STEPS: ReadonlyArray<{ step: SetupStep; label: string; section?: SetupSection }> = [
+  { step: 'players', label: 'Players', section: 'players' },
+  { step: 'characters', label: 'Characters', section: 'characters' },
+  { step: 'prep', label: 'Night 1 prep', section: 'prep' },
+  { step: 'review', label: 'Review' },
+];
+
+/** Loads the game (e.g. after a reload), then shows the setup step. */
+export function SetupScreen({ gameId, step }: { gameId: string; step: SetupStep }) {
+  const loadedId = useGameStore((s) => s.state?.id);
+  const open = useGameStore((s) => s.open);
+  const reset = useNavigation((s) => s.reset);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    if (loadedId === gameId) return;
+    let cancelled = false;
+    void open(gameId).then((found) => {
+      if (!cancelled && !found) setMissing(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [gameId, loadedId, open]);
+
+  if (missing) {
+    return (
+      <main className="screen">
+        <p className="card">This game isn't on this device any more.</p>
+        <button onClick={() => reset({ name: 'home' })}>Home</button>
+      </main>
+    );
+  }
+  if (loadedId !== gameId) {
+    return (
+      <main className="screen">
+        <p className="muted">Loading…</p>
+      </main>
+    );
+  }
+  return <SetupContent gameId={gameId} step={step} />;
+}
+
+function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
+  const { script, issues } = useSetup();
+  const saveError = useGameStore((s) => s.saveError);
+  const undo = useGameStore((s) => s.undo);
+  const canUndo = useCanUndo();
+  const { replace, reset } = useNavigation();
+  const index = STEPS.findIndex((s) => s.step === step);
+  const goTo = (next: SetupStep) => {
+    replace({ name: 'setup', gameId, step: next });
+    window.scrollTo(0, 0);
+  };
+
+  return (
+    <main className="screen">
+      <header className="screen-header">
+        <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
+          ‹
+        </button>
+        <div className="grow">
+          <h1 style={{ fontSize: '1.3rem' }}>{script.name}</h1>
+          <div className="muted" style={{ fontSize: '0.85rem' }}>
+            Game setup
+          </div>
+        </div>
+        <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
+          Undo
+        </button>
+      </header>
+
+      {saveError && <p className="issue error">Couldn't save to this device: {saveError}</p>}
+
+      <nav className="steps" aria-label="Setup steps">
+        {STEPS.map((s) => {
+          const hasError = issues.some((i) => i.section === s.section && i.severity === 'error');
+          return (
+            <button
+              key={s.step}
+              className={`step-tab${s.step === step ? ' active' : ''}${hasError && s.step !== step ? ' has-error' : ''}`}
+              aria-current={s.step === step ? 'step' : undefined}
+              onClick={() => goTo(s.step)}
+            >
+              {s.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {step === 'players' && <PlayersStep />}
+      {step === 'characters' && <CharactersStep />}
+      {step === 'prep' && <PrepStep />}
+      {step === 'review' && <ReviewStep onGoTo={goTo} />}
+
+      {index < STEPS.length - 1 && (
+        <button className="primary" onClick={() => goTo(STEPS[index + 1]!.step)}>
+          Next: {STEPS[index + 1]!.label}
+        </button>
+      )}
+    </main>
+  );
+}

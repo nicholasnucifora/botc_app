@@ -1,5 +1,10 @@
+import { useEffect, useState } from 'react';
+import { useGameStore } from '../../app/gameStore';
 import { useNavigation } from '../../app/navigation';
+import { deleteGame, listGames, type GameListing } from '../../app/persistence/db';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
+import { replay } from '../../engine/reducer';
+import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 
 export function Home() {
   const navigate = useNavigation((s) => s.navigate);
@@ -15,6 +20,8 @@ export function Home() {
           </p>
         </div>
       </header>
+
+      <SavedGames />
 
       <section>
         <h2 className="section-title">New game</h2>
@@ -40,14 +47,90 @@ export function Home() {
         </ul>
       </section>
 
-      <section>
-        <h2 className="section-title">Saved games</h2>
-        <p className="card muted" style={{ margin: 0 }}>
-          No saved games yet.
-        </p>
-      </section>
-
       <button onClick={() => navigate({ name: 'about' })}>About</button>
     </main>
   );
+}
+
+function SavedGames() {
+  const navigate = useNavigation((s) => s.navigate);
+  const open = useGameStore((s) => s.open);
+  const openGameId = useGameStore((s) => s.game?.id);
+  const close = useGameStore((s) => s.close);
+  const [games, setGames] = useState<GameListing[] | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void listGames().then((list) => !cancelled && setGames(list));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!games || games.length === 0) return null;
+
+  const resume = async (id: string) => {
+    if (await open(id)) navigate({ name: 'setup', gameId: id, step: 'characters' });
+  };
+
+  const remove = async (id: string) => {
+    await deleteGame(id);
+    if (openGameId === id) close();
+    setGames((list) => list?.filter((g) => g.id !== id) ?? null);
+    setConfirmDelete(null);
+  };
+
+  return (
+    <section>
+      <h2 className="section-title">Saved games</h2>
+      <ul className="list">
+        {games.map((listing) => (
+          <li key={listing.id} className="card" style={{ padding: 12 }}>
+            <div className="row">
+              <div className="grow">
+                <div style={{ fontWeight: 600 }}>{describe(listing)}</div>
+                <div className="muted" style={{ fontSize: '0.85rem' }}>
+                  Setup · {new Date(listing.updatedAt).toLocaleString()}
+                </div>
+              </div>
+              {listing.game && <button onClick={() => void resume(listing.id)}>Continue</button>}
+            </div>
+            {confirmDelete === listing.id ? (
+              <div className="row" style={{ marginTop: 8 }}>
+                <span className="grow danger-text">Delete this game for good?</span>
+                <button onClick={() => setConfirmDelete(null)}>Keep</button>
+                <button className="danger-text" onClick={() => void remove(listing.id)}>
+                  Delete
+                </button>
+              </div>
+            ) : (
+              <button
+                className="danger-text"
+                style={{ marginTop: 8, minHeight: 36, padding: '4px 10px', fontSize: '0.85rem' }}
+                onClick={() => setConfirmDelete(listing.id)}
+              >
+                Delete
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function describe(listing: GameListing): string {
+  if (!listing.game) return `Unreadable saved game (${listing.error ?? 'unknown error'})`;
+  const scriptName =
+    SCRIPT_LISTINGS.find((s) => s.id === listing.game!.scriptId)?.name ?? listing.game.scriptId;
+  try {
+    const state = replay(listing.game.events.map((e) => e.event));
+    const players = seatedPlayers(state);
+    const names = players.slice(0, 3).map((p) => p.name);
+    const counted = players.filter((p) => !isTraveller(p)).length;
+    return `${scriptName} · ${counted} players${names.length ? ` · ${names.join(', ')}${players.length > 3 ? '…' : ''}` : ''}`;
+  } catch {
+    return `${scriptName} · damaged save`;
+  }
 }

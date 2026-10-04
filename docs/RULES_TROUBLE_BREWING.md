@@ -43,6 +43,7 @@ No duplicate characters in Trouble Brewing.
 6. **Demon bluffs** ★: pick 3 **good characters not in play** (Townsfolk or Outsiders). These are only shown if there are 7+ players (see 2.2).
    - Warn (but allow) if a bluff is the Drunk's believed character. It is technically "not in play", but it will clash with the Drunk's claim.
 7. **Washerwoman / Librarian / Investigator info** ★ (prepared at setup, editable at the night step). See section 3 for what's legal.
+   - App choice (rules are silent): info that points at the info character themself is allowed but warned about.
 8. Review screen: counts vs. table, Baron adjustment, Drunk's fake character not in play, red herring is good, bluffs legal, starting info legal. Errors block; warnings don't.
 
 ---

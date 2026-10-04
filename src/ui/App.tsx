@@ -3,6 +3,7 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { About } from './screens/About';
 import { Home } from './screens/Home';
 import { ScriptOverview } from './screens/ScriptOverview';
+import { GameScreen } from './screens/game/GameScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
 
 export function App() {
@@ -16,6 +17,7 @@ export function App() {
       {screen.name === 'setup' && (
         <SetupScreen key={screen.gameId} gameId={screen.gameId} step={screen.step} />
       )}
+      {screen.name === 'game' && <GameScreen key={screen.gameId} gameId={screen.gameId} />}
     </>
   );
 }

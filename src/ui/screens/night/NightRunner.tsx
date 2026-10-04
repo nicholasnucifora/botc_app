@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useCanUndo, useGameStore } from '../../../app/gameStore';
+import { newId } from '../../../app/ids';
+import { useNavigation } from '../../../app/navigation';
+import { runnerFor, useRunnerStore } from '../../../app/nightRunner';
+import { characterModule } from '../../../engine/characters/registry';
+import { nightContext, stepNotices } from '../../../engine/night/brief';
+import { buildNightPlan, currentStep, stepTitle } from '../../../engine/night/plan';
+import { GrimoireView } from '../../components/GrimoireView';
+import { useWakeLock } from '../../hooks/useWakeLock';
+import { useGame } from '../../useGame';
+import { HandBack } from './PlayerMode';
+import { PlayerStage } from './PlayerStage';
+import { StepBrief } from './StepBrief';
+import { StepResultView } from './StepResult';
+import type { StepEnv } from './stepEnv';
+
+export function NightRunner({ gameId, night }: { gameId: string; night: number }) {
+  const { state, script, dispatch } = useGame();
+  const undo = useGameStore((s) => s.undo);
+  const canUndo = useCanUndo();
+  const reset = useNavigation((s) => s.reset);
+  const setLocked = useNavigation((s) => s.setLocked);
+  const stored = useRunnerStore((s) => s.runner);
+  const update = useRunnerStore((s) => s.update);
+  const [showGrimoire, setShowGrimoire] = useState(false);
+
+  const plan = useMemo(() => buildNightPlan(state, script, night), [state, script, night]);
+  const step = currentStep(state, plan, night) ?? plan[plan.length - 1]!;
+  const runner = runnerFor(stored, gameId, night, step.id);
+  const locked = runner.stage === 'player' || runner.stage === 'handback';
+
+  useWakeLock(true);
+  useEffect(() => {
+    setLocked(locked);
+  }, [locked, setLocked]);
+  useEffect(() => () => setLocked(false), [setLocked]);
+
+  const actor = step.actorIds[0] ? state.players[step.actorIds[0]] : undefined;
+  const env: StepEnv = {
+    state,
+    night,
+    step,
+    runner,
+    behaviour: step.characterId ? characterModule(step.characterId).night : undefined,
+    ctx: actor && step.kind === 'character' ? nightContext(state, night, actor, newId) : undefined,
+    set: (patch) => update({ ...runner, ...patch }),
+    complete: (result, effects = []) => {
+      dispatch(...effects, { type: 'NightStepCompleted', night, stepId: step.id, result });
+      window.scrollTo(0, 0);
+    },
+  };
+
+  if (runner.stage === 'player') return <PlayerStage env={env} />;
+  if (runner.stage === 'handback')
+    return <HandBack onUnlock={() => env.set({ stage: 'result' })} />;
+
+  const index = plan.findIndex((s) => s.id === step.id);
+  const actorNames = step.actorIds.map((id) => state.players[id]?.name).join(', ');
+
+  return (
+    <main className="screen">
+      <header className="screen-header">
+        <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
+          ‹
+        </button>
+        <div className="grow">
+          <div className="muted" style={{ fontSize: '0.85rem' }}>
+            Night {night} · step {index + 1} of {plan.length}
+          </div>
+          <h1 style={{ fontSize: '1.4rem' }}>{stepTitle(step)}</h1>
+          {actorNames && <div className="muted">{actorNames}</div>}
+        </div>
+        <button onClick={() => setShowGrimoire(true)}>Grimoire</button>
+        <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
+          Undo
+        </button>
+      </header>
+      <div className="progress-bar" aria-hidden="true">
+        <span style={{ width: `${(index / Math.max(1, plan.length - 1)) * 100}%` }} />
+      </div>
+
+      {runner.stage === 'brief' ? (
+        <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />
+      ) : (
+        <StepResultView env={env} />
+      )}
+
+      {showGrimoire && (
+        <div className="overlay" role="dialog" aria-modal="true" aria-label="Grimoire">
+          <div className="overlay-header">
+            <div className="grow" style={{ fontWeight: 600 }}>
+              Grimoire
+            </div>
+            <button
+              className="icon-button"
+              onClick={() => setShowGrimoire(false)}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="overlay-body">
+            <GrimoireView state={state} />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

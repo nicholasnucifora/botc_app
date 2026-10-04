@@ -12,6 +12,7 @@ import {
 } from '../selectors/players';
 import { registersAs } from '../selectors/registration';
 import {
+  EVIL_INFO_MIN_PLAYERS,
   expectedTeamCounts,
   MAX_PLAYERS,
   MAX_TRAVELLERS,
@@ -19,9 +20,6 @@ import {
   type TeamCounts,
 } from './counts';
 import type { SetupContext, SetupIssue } from './issues';
-
-/** Minion Info and Demon Info (including bluffs) only happen with this many players or more. */
-export const EVIL_INFO_MIN_PLAYERS = 7;
 
 /**
  * Checks a game's setup against the rules (docs/RULES_TROUBLE_BREWING.md §1). Errors block

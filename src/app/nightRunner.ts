@@ -1,0 +1,71 @@
+import { create } from 'zustand';
+import type { PlayerId } from '../engine/model/types';
+
+/**
+ * Where the Storyteller is within the current night step. Which step it is comes from the game
+ * log; this only tracks progress inside it, and is saved so a reload resumes in place.
+ *
+ * - brief: the Storyteller's reminders, before waking anyone.
+ * - player: the phone is with the player (locked: no Storyteller controls).
+ * - handback: the player has finished; locked until the Storyteller holds to unlock.
+ * - result: back with the Storyteller, to see the outcome and move on.
+ */
+export type RunnerStage = 'brief' | 'player' | 'handback' | 'result';
+
+/** What the player screen is showing: their prompt, or a result being shown afterwards. */
+export type PlayerView = 'prompt' | 'answer';
+
+export interface RunnerState {
+  gameId: string;
+  night: number;
+  stepId: string;
+  stage: RunnerStage;
+  view: PlayerView;
+  /** Players the player chose (confirmed). */
+  choices: PlayerId[];
+  /** The answer the Storyteller picked (number for Chef/Empath, boolean for Fortune Teller). */
+  answer: number | boolean | null;
+}
+
+const STORAGE_KEY = 'botc.nightRunner';
+
+interface RunnerStore {
+  runner: RunnerState | null;
+  update: (runner: RunnerState) => void;
+}
+
+export const useRunnerStore = create<RunnerStore>(() => ({
+  runner: load(),
+  update: (runner) => {
+    useRunnerStore.setState({ runner });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(runner));
+    } catch {
+      // Storage unavailable: progress within a step just won't survive a reload.
+    }
+  },
+}));
+
+/** Progress for this exact step, starting fresh at the brief if it's a different step. */
+export function runnerFor(
+  runner: RunnerState | null,
+  gameId: string,
+  night: number,
+  stepId: string,
+): RunnerState {
+  if (runner && runner.gameId === gameId && runner.night === night && runner.stepId === stepId) {
+    return runner;
+  }
+  return { gameId, night, stepId, stage: 'brief', view: 'prompt', choices: [], answer: null };
+}
+
+function load(): RunnerState | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as RunnerState | null;
+    if (!saved || typeof saved.stepId !== 'string') return null;
+    // Reloaded while the phone was with a player: reopen locked, never on Storyteller screens.
+    return saved.stage === 'player' ? { ...saved, stage: 'handback' } : saved;
+  } catch {
+    return null;
+  }
+}

@@ -1,4 +1,4 @@
-import type { SetupStep } from '../../../app/navigation';
+import { useNavigation, type SetupStep } from '../../../app/navigation';
 import type { SetupIssue, SetupSection } from '../../../engine/setup/issues';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { isTraveller, seatedPlayers } from '../../../engine/selectors/players';
@@ -12,7 +12,13 @@ const SECTIONS: ReadonlyArray<[SetupSection, SetupStep, string]> = [
 ];
 
 export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
-  const { state, issues } = useSetup();
+  const { state, issues, dispatch } = useSetup();
+  const replace = useNavigation((s) => s.replace);
+  const startNight = () => {
+    dispatch({ type: 'NightStarted', night: 1 });
+    replace({ name: 'game', gameId: state.id });
+    window.scrollTo(0, 0);
+  };
   const players = seatedPlayers(state);
   const travellers = players.filter(isTraveller).length;
   const blocked = hasBlockingIssues(issues);
@@ -43,12 +49,17 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
       {blocked ? (
         <p className="issue error">Fix the red items above before starting.</p>
       ) : (
-        <div className="card" style={{ borderColor: 'var(--good)' }}>
-          <strong>Setup looks good.</strong>
-          <p className="muted" style={{ marginBottom: 0 }}>
-            Running night 1 is the next thing being built. Your setup is saved on this device.
-          </p>
-        </div>
+        <>
+          <div className="card" style={{ borderColor: 'var(--good)' }}>
+            <strong>Setup looks good.</strong>
+            <p className="muted" style={{ marginBottom: 0 }}>
+              Starting the night locks in the setup. You can still undo it.
+            </p>
+          </div>
+          <button className="primary" onClick={startNight}>
+            Start night 1
+          </button>
+        </>
       )}
     </>
   );

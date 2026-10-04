@@ -11,4 +11,5 @@ export const investigatorRules: OneOfTwoRules = {
 export const investigator: CharacterModule = {
   id: 'investigator',
   validateSetup: (ctx) => validateOneOfTwo(ctx, investigatorRules),
+  night: { kind: 'oneOfTwo', rules: investigatorRules },
 };

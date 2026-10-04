@@ -76,6 +76,8 @@ The order comes from the **official master night sheet** (`nightsheet.json`), fi
 
 Evil Travellers learn who the Demon is (no Minions, no bluffs).
 
+- App choice (the night sheet has no slot for it): evil Travellers present at the start are shown the Demon in an extra step straight after Demon Info.
+
 ### 2.2 Other nights
 
 | #   | Step               | Wakes when…                                                                                                 |

@@ -1,0 +1,113 @@
+import { getCharacter } from '../../data/characters';
+import type { Script } from '../../data/scripts';
+import type { GameState, PlayerState } from '../model/state';
+import type { CharacterId, PlayerId } from '../model/types';
+import { alignmentOf, characterOf, isTraveller, seatedPlayers } from '../selectors/players';
+import { EVIL_INFO_MIN_PLAYERS } from '../setup/counts';
+import { masterNightOrder, orderNightSteps, type NightKind } from './nightOrder';
+
+export type NightStepKind =
+  'dusk' | 'minioninfo' | 'demoninfo' | 'travellerinfo' | 'character' | 'dawn';
+
+export interface NightStep {
+  /** Unique within the night: the character id, or the special step's name. */
+  id: string;
+  kind: NightStepKind;
+  /** For character steps: the character that wakes (the Drunk wakes as their believed one). */
+  characterId?: CharacterId;
+  /** The players woken for this step. */
+  actorIds: PlayerId[];
+}
+
+/**
+ * Evil Travellers learn who the Demon is. The night sheet has no slot for it, so the app does
+ * it straight after the Demon's first-night info.
+ */
+const TRAVELLER_INFO_AFTER = ['demoninfo', 'minioninfo', 'dusk'];
+
+/**
+ * Tonight's steps in the official order: only characters in play, alive and awake tonight.
+ * See docs/RULES_TROUBLE_BREWING.md §2.
+ */
+export function buildNightPlan(state: GameState, script: Script, night: number): NightStep[] {
+  const kind: NightKind = night === 1 ? 'first' : 'other';
+  const players = seatedPlayers(state);
+  const info = evilTeam(state);
+  const steps = new Map<string, NightStep>();
+  const add = (step: NightStep) => steps.set(step.id, step);
+
+  add({ id: 'dusk', kind: 'dusk', actorIds: [] });
+  add({ id: 'dawn', kind: 'dawn', actorIds: [] });
+
+  if (night === 1) {
+    const counted = players.filter((p) => !isTraveller(p)).length;
+    if (counted >= EVIL_INFO_MIN_PLAYERS) {
+      if (info.minions.length > 0) {
+        add({ id: 'minioninfo', kind: 'minioninfo', actorIds: info.minions.map((p) => p.id) });
+      }
+      if (info.demon) add({ id: 'demoninfo', kind: 'demoninfo', actorIds: [info.demon.id] });
+    }
+  }
+
+  // Each living player wakes as the character they believe they are.
+  for (const player of players) {
+    const wakesAs = player.believedCharacterId;
+    if (!player.alive || !wakesAs) continue;
+    add({ id: wakesAs, kind: 'character', characterId: wakesAs, actorIds: [player.id] });
+  }
+
+  const ordered = orderNightSteps(steps.keys(), masterNightOrder(kind, script)).map((id) =>
+    steps.get(id)!,
+  );
+
+  if (night === 1 && info.evilTravellers.length > 0 && info.demon) {
+    const after = TRAVELLER_INFO_AFTER.map((id) => ordered.findIndex((s) => s.id === id)).find(
+      (i) => i >= 0,
+    )!;
+    ordered.splice(after + 1, 0, {
+      id: 'travellerinfo',
+      kind: 'travellerinfo',
+      actorIds: info.evilTravellers.map((p) => p.id),
+    });
+  }
+  return ordered;
+}
+
+/** The first step of the night that hasn't been completed, or undefined when only dawn is left. */
+export function currentStep(state: GameState, plan: readonly NightStep[], night: number) {
+  const done = new Set(state.completedSteps.filter((s) => s.night === night).map((s) => s.stepId));
+  return plan.find((s) => !done.has(s.id));
+}
+
+export interface EvilTeam {
+  demon: PlayerState | undefined;
+  minions: PlayerState[];
+  evilTravellers: PlayerState[];
+}
+
+export function evilTeam(state: GameState): EvilTeam {
+  const players = seatedPlayers(state);
+  return {
+    demon: players.find((p) => characterOf(p)?.team === 'demon'),
+    minions: players.filter((p) => characterOf(p)?.team === 'minion'),
+    evilTravellers: players.filter((p) => isTraveller(p) && alignmentOf(p) === 'evil'),
+  };
+}
+
+/** Display name for a step, e.g. "Fortune Teller", "Minion info". */
+export function stepTitle(step: NightStep): string {
+  switch (step.kind) {
+    case 'dusk':
+      return 'Dusk';
+    case 'dawn':
+      return 'Dawn';
+    case 'minioninfo':
+      return 'Minion info';
+    case 'demoninfo':
+      return 'Demon info';
+    case 'travellerinfo':
+      return 'Evil Travellers';
+    case 'character':
+      return getCharacter(step.characterId!).name;
+  }
+}

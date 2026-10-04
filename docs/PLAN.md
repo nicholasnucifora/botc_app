@@ -210,7 +210,7 @@ BOTC_App/
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
 | **0. Scaffold** ✅         | Project, CI, data sync, engine types, empty screens, deployed to a URL                                             | Install it on your Android phone |
 | **1. Setup + grimoire** ✅ | Players clockwise, circle view, character picker (incl. Drunk & travellers), night-1 prep, validation, save/resume | Set up a real game end-to-end    |
-| **2. First night**         | Night runner for night 1, show-to-player screens, true-info suggestions, poison/drunk warnings                     | Run night 1 of a real game       |
+| **2. First night** ✅      | Night runner for night 1, show-to-player screens, true-info suggestions, poison/drunk warnings                     | Run night 1 of a real game       |
 | **3. Other nights + day**  | Night\* steps, death resolution, starpass, Scarlet Woman, Ravenkeeper, Undertaker, day actions, win alerts, undo   | **Run a full game: v1**          |
 | **4. Hardening**           | Phone end-to-end tests, offline checks, polish from your playtest feedback                                         |                                  |
 | Later                      | History timeline, Fabled, nominations & votes, BMR, S&V, custom script builder                                     |                                  |

@@ -2,6 +2,7 @@ import { getCharacter } from '../../../data/characters';
 import { suggestOneOfTwo, type OneOfTwoRules } from '../../../engine/characters/tb/oneOfTwo';
 import type { GameEvent } from '../../../engine/model/events';
 import { playerLabel, seatedPlayers } from '../../../engine/selectors/players';
+import { abilityWorks } from '../../../engine/selectors/status';
 import { CharacterToken } from '../../components/CharacterToken';
 import { IssueList } from '../../components/IssueList';
 import { useSetup } from './useSetup';
@@ -18,6 +19,7 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
 
   const def = getCharacter(rules.holderId);
   const isDrunk = holder.characterId === 'drunk';
+  const sober = abilityWorks(state, holder.id);
   const info = state.startingInfo[rules.holderId];
   const shownId = info?.shownCharacterId;
   const isZero = info !== undefined && shownId === null;
@@ -59,10 +61,10 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
         </div>
       </div>
 
-      {isDrunk && (
+      {!sober && (
         <p className="issue warning">
-          {holder.name} is the Drunk. Their info can be anything: your call. The app won't suggest
-          any.
+          {holder.name} is {isDrunk ? 'the Drunk' : 'poisoned'}. Their info can be anything: your
+          call. The app won't suggest any.
         </p>
       )}
 
@@ -129,7 +131,7 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
       )}
 
       <div className="row">
-        {!isDrunk && (
+        {sober && (
           <button className="grow" onClick={suggest}>
             Suggest true info
           </button>

@@ -13,6 +13,9 @@ export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 15;
 export const MAX_TRAVELLERS = 5;
 
+/** Minion Info and Demon Info (including bluffs) only happen with this many players or more. */
+export const EVIL_INFO_MIN_PLAYERS = 7;
+
 /** The official setup table (printed on every script sheet). */
 const BASE_COUNTS: Readonly<Record<number, TeamCounts>> = {
   5: { townsfolk: 3, outsider: 0, minion: 1, demon: 1 },

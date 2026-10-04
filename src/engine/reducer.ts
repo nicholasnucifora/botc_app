@@ -25,11 +25,14 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     return {
       id: event.gameId,
       scriptId: event.scriptId,
+      phase: { kind: 'setup' },
       seating: [],
       players: {},
       redHerringId: null,
       bluffs: [],
       startingInfo: {},
+      reminders: [],
+      completedSteps: [],
     };
   }
   if (!state) throw new InvalidEventError(event, 'no GameCreated event first');
@@ -74,6 +77,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         players,
         redHerringId: state.redHerringId === event.playerId ? null : state.redHerringId,
         startingInfo,
+        reminders: state.reminders.filter((r) => r.playerId !== event.playerId),
       };
     }
     case 'CharacterAssigned':
@@ -119,6 +123,51 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       delete startingInfo[event.characterId];
       return { ...state, startingInfo };
     }
+    case 'NightStarted': {
+      const expected =
+        state.phase.kind === 'setup' ? 1 : state.phase.kind === 'day' ? state.phase.day + 1 : null;
+      if (event.night !== expected)
+        throw new InvalidEventError(event, `expected night ${expected}`);
+      return {
+        ...state,
+        phase: { kind: 'night', night: event.night },
+        reminders: state.reminders.filter((r) => r.expires !== 'dusk'),
+      };
+    }
+    case 'NightStepCompleted': {
+      if (state.phase.kind !== 'night' || state.phase.night !== event.night) {
+        throw new InvalidEventError(event, `it isn't night ${event.night}`);
+      }
+      if (state.completedSteps.some((s) => s.night === event.night && s.stepId === event.stepId)) {
+        throw new InvalidEventError(event, `step ${event.stepId} already completed`);
+      }
+      const step = { night: event.night, stepId: event.stepId, result: event.result };
+      return { ...state, completedSteps: [...state.completedSteps, step] };
+    }
+    case 'DawnReached':
+      if (state.phase.kind !== 'night' || state.phase.night !== event.night) {
+        throw new InvalidEventError(event, `it isn't night ${event.night}`);
+      }
+      return {
+        ...state,
+        phase: { kind: 'day', day: event.night },
+        reminders: state.reminders.filter((r) => r.expires !== 'dawn'),
+      };
+    case 'ReminderAdded': {
+      requirePlayer(state, event, event.playerId);
+      const { reminderId, playerId, label, sourceCharacterId, sourcePlayerId, expires } = event;
+      const reminder = {
+        id: reminderId,
+        playerId,
+        label,
+        sourceCharacterId,
+        sourcePlayerId,
+        expires,
+      };
+      return { ...state, reminders: [...state.reminders, reminder] };
+    }
+    case 'ReminderRemoved':
+      return { ...state, reminders: state.reminders.filter((r) => r.id !== event.reminderId) };
     default:
       return assertNever(event);
   }

@@ -13,6 +13,25 @@ import { z } from 'zod';
 const id = z.string().min(1);
 const alignment = z.enum(['good', 'evil']);
 
+/** What happened at a night step, for the game history and to know which steps are done. */
+export const stepResultSchema = z.discriminatedUnion('kind', [
+  /** The player chose these players (Poisoner, Butler, Monk, Imp, …). */
+  z.object({ kind: z.literal('choice'), playerIds: z.array(id) }),
+  /** The Fortune Teller chose 2 players and was told yes or no. */
+  z.object({ kind: z.literal('yesno'), playerIds: z.array(id), value: z.boolean() }),
+  /** A number was shown (Chef, Empath). */
+  z.object({ kind: z.literal('number'), value: z.number().int().min(0) }),
+  /** "1 of 2 players is a particular X" (Washerwoman, Librarian, Investigator). */
+  z.object({
+    kind: z.literal('oneOfTwo'),
+    shownCharacterId: id.nullable(),
+    playerIds: z.array(id),
+  }),
+  /** Info shown or step run with nothing to record (Minion/Demon info, Spy, dusk, …). */
+  z.object({ kind: z.literal('done') }),
+]);
+export type StepResult = z.infer<typeof stepResultSchema>;
+
 export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('GameCreated'), gameId: id, scriptId: id }),
   /** Inserts a player at a seat index (0 = seat 1, top of the circle; clockwise). */
@@ -44,6 +63,28 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     playerIds: z.array(id),
   }),
   z.object({ type: z.literal('StartingInfoCleared'), characterId: id }),
+
+  // --- Nights ------------------------------------------------------------------------------
+  /** Dusk: a night begins. Reminders that last "until dusk" (e.g. Poisoned) come off. */
+  z.object({ type: z.literal('NightStarted'), night: z.number().int().min(1) }),
+  z.object({
+    type: z.literal('NightStepCompleted'),
+    night: z.number().int().min(1),
+    stepId: id,
+    result: stepResultSchema,
+  }),
+  /** Dawn: the night ends and the day begins. Reminders that last "until dawn" come off. */
+  z.object({ type: z.literal('DawnReached'), night: z.number().int().min(1) }),
+  z.object({
+    type: z.literal('ReminderAdded'),
+    reminderId: id,
+    playerId: id,
+    label: z.string(),
+    sourceCharacterId: id,
+    sourcePlayerId: id.nullable(),
+    expires: z.enum(['dusk', 'dawn', 'never']),
+  }),
+  z.object({ type: z.literal('ReminderRemoved'), reminderId: id }),
 ]);
 
 export type GameEvent = z.infer<typeof gameEventSchema>;

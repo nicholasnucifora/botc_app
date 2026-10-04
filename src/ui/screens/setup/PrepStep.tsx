@@ -8,7 +8,7 @@ import {
   playerLabel,
   seatedPlayers,
 } from '../../../engine/selectors/players';
-import { EVIL_INFO_MIN_PLAYERS } from '../../../engine/setup/validate';
+import { EVIL_INFO_MIN_PLAYERS } from '../../../engine/setup/counts';
 import { CharacterToken } from '../../components/CharacterToken';
 import { IssueList } from '../../components/IssueList';
 import { StartingInfoEditor } from './StartingInfoEditor';

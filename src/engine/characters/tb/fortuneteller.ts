@@ -1,4 +1,7 @@
-import { alignmentOf } from '../../selectors/players';
+import { getCharacter } from '../../../data/characters';
+import type { AnswerOption } from '../../night/behaviour';
+import { alignmentOf, characterOf, seatedPlayers } from '../../selectors/players';
+import { registersAs } from '../../selectors/registration';
 import type { SetupIssue } from '../../setup/issues';
 import type { CharacterModule } from '../types';
 
@@ -9,6 +12,7 @@ import type { CharacterModule } from '../types';
  */
 export const fortuneteller: CharacterModule = {
   id: 'fortuneteller',
+
   validateSetup(ctx) {
     const issues: SetupIssue[] = [];
     const redHerringId = ctx.state.redHerringId;
@@ -38,5 +42,74 @@ export const fortuneteller: CharacterModule = {
       });
     }
     return issues;
+  },
+
+  night: {
+    kind: 'choose',
+    prompt: 'Choose 2 players. You will learn if either is a Demon.',
+    count: 2,
+    allowSelf: true,
+
+    notices(ctx) {
+      const { state } = ctx;
+      const players = seatedPlayers(state);
+      const demon = players.find((p) => characterOf(p)?.team === 'demon');
+      const notices = [];
+      if (state.redHerringId) {
+        notices.push({
+          tone: 'info' as const,
+          text: `Red herring: ${ctx.label(state.redHerringId)}.`,
+        });
+      }
+      if (demon) notices.push({ tone: 'info' as const, text: `Demon: ${ctx.label(demon.id)}.` });
+      for (const p of players) {
+        if (registersAs(p, demon?.characterId ?? 'imp', state) === 'maybe') {
+          notices.push({
+            tone: 'info' as const,
+            text: `${ctx.label(p.id)} is the ${getCharacter(p.characterId!).name} and might register as the Demon (your call).`,
+          });
+        }
+      }
+      return notices;
+    },
+
+    resolve(ctx, choices) {
+      const { state } = ctx;
+      const chosen = choices.map((id) => state.players[id]!);
+      const names = choices.map(ctx.label).join(' and ');
+      if (!ctx.sober) {
+        return {
+          summary: `${ctx.actor.name} chose ${names}.`,
+          events: [],
+          yesNo: { truth: null, options: [] },
+        };
+      }
+
+      const demon = chosen.find((p) => characterOf(p)?.team === 'demon');
+      const redHerring = chosen.find((p) => p.id === state.redHerringId);
+      const truth = Boolean(demon || redHerring);
+      const options: AnswerOption<boolean>[] = [];
+      if (!truth) {
+        const recluse = chosen.find(
+          (p) => p.characterId && registersAs(p, 'imp', state) === 'maybe',
+        );
+        if (recluse) {
+          options.push({
+            value: true,
+            reason: `If ${ctx.label(recluse.id)} (${getCharacter(recluse.characterId!).name}) registers as the Demon`,
+          });
+        }
+      }
+      const why = demon
+        ? `${ctx.label(demon.id)} is the Demon`
+        : redHerring
+          ? `${ctx.label(redHerring.id)} is the red herring`
+          : 'neither is the Demon or the red herring';
+      return {
+        summary: `${ctx.actor.name} chose ${names}: ${why}.`,
+        events: [],
+        yesNo: { truth, options },
+      };
+    },
   },
 };

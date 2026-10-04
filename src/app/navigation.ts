@@ -14,10 +14,17 @@ export type Screen =
   | { name: 'home' }
   | { name: 'script'; scriptId: string }
   | { name: 'about' }
-  | { name: 'setup'; gameId: string; step: SetupStep };
+  | { name: 'setup'; gameId: string; step: SetupStep }
+  | { name: 'game'; gameId: string };
 
 interface NavigationState {
   stack: Screen[];
+  /**
+   * True while the phone is with a player: the back gesture is swallowed so they can't leave
+   * player mode.
+   */
+  locked: boolean;
+  setLocked: (locked: boolean) => void;
   /** Opens a screen on top of the current one. */
   navigate: (screen: Screen) => void;
   /** Swaps the current screen without adding a back step (e.g. switching setup tabs). */
@@ -33,6 +40,14 @@ const HOME: Screen = { name: 'home' };
 
 export const useNavigation = create<NavigationState>(() => ({
   stack: loadStack(),
+  locked: false,
+  setLocked: (locked) => {
+    if (locked === useNavigation.getState().locked) return;
+    // A spare history entry guarantees the back gesture has something to consume, so it can't
+    // close the app while a player holds the phone.
+    if (locked) history.pushState(null, '');
+    useNavigation.setState({ locked });
+  },
   navigate: (screen) => {
     setStack((s) => [...s, screen]);
     history.pushState(null, '');
@@ -41,7 +56,8 @@ export const useNavigation = create<NavigationState>(() => ({
   reset: (screen) => setStack(() => [screen]),
   back: () => {
     // Let the browser drive it so its history stays in step; popstate pops our stack.
-    if (useNavigation.getState().stack.length > 1) history.back();
+    const { stack, locked } = useNavigation.getState();
+    if (stack.length > 1 && !locked) history.back();
   },
 }));
 
@@ -56,6 +72,11 @@ export function installBackGestureHandler(): void {
   for (let i = 1; i < depth; i++) history.pushState(null, '');
 
   window.addEventListener('popstate', () => {
+    if (useNavigation.getState().locked) {
+      // Player mode: undo the back gesture by re-adding the history entry it consumed.
+      history.pushState(null, '');
+      return;
+    }
     setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
   });
 }
@@ -89,6 +110,8 @@ function isScreen(value: unknown): value is Screen {
       return true;
     case 'script':
       return typeof v.scriptId === 'string';
+    case 'game':
+      return typeof v.gameId === 'string';
     case 'setup':
       return (
         typeof v.gameId === 'string' &&

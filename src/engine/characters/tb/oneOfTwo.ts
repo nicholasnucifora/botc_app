@@ -3,6 +3,7 @@ import type { Team } from '../../../data/schema';
 import type { GameState, PlayerState, StartingInfo } from '../../model/state';
 import type { CharacterId } from '../../model/types';
 import { seatedPlayers } from '../../selectors/players';
+import { abilityWorks } from '../../selectors/status';
 import type { SetupContext, SetupIssue } from '../../setup/issues';
 
 /**
@@ -44,7 +45,9 @@ export function validateOneOfTwo(ctx: SetupContext, rules: OneOfTwoRules): Setup
 
   const issues: SetupIssue[] = [];
   const holder = holders[0]!;
+  // Drunk or poisoned (poisoning happens on night 1, after setup): any info is the ST's call.
   const isDrunk = holder.characterId === 'drunk';
+  const sober = !isDrunk && abilityWorks(ctx.state, holder.id);
   const shown = info.shownCharacterId ? findCharacter(info.shownCharacterId) : undefined;
 
   // Structure: either "0" (Librarian) or a character of the right type plus 2 different players.
@@ -69,9 +72,8 @@ export function validateOneOfTwo(ctx: SetupContext, rules: OneOfTwoRules): Setup
   }
   if (issues.length > 0) return issues;
 
-  // Truth. The Drunk's info can be anything (Storyteller's choice), so there's nothing to check.
-  // Poisoning happens later, on night 1, so the night step re-checks this.
-  if (isDrunk) return issues;
+  // Truth. A drunk or poisoned holder's info can be anything (Storyteller's choice).
+  if (!sober) return issues;
 
   if (info.shownCharacterId === null) {
     const inPlay = ctx.players.filter((p) => findTeam(p) === rules.team);
@@ -129,7 +131,7 @@ export function suggestOneOfTwo(
 ): StartingInfo | null {
   const players = seatedPlayers(state);
   const holder = players.find((p) => p.believedCharacterId === rules.holderId);
-  if (!holder || holder.characterId === 'drunk') return null;
+  if (!holder || !abilityWorks(state, holder.id)) return null;
 
   const others = players.filter((p) => p.id !== holder.id);
   const candidates = others.filter((p) => findTeam(p) === rules.team);

@@ -11,4 +11,5 @@ export const washerwomanRules: OneOfTwoRules = {
 export const washerwoman: CharacterModule = {
   id: 'washerwoman',
   validateSetup: (ctx) => validateOneOfTwo(ctx, washerwomanRules),
+  night: { kind: 'oneOfTwo', rules: washerwomanRules },
 };

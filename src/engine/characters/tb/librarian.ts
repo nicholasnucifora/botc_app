@@ -11,4 +11,5 @@ export const librarianRules: OneOfTwoRules = {
 export const librarian: CharacterModule = {
   id: 'librarian',
   validateSetup: (ctx) => validateOneOfTwo(ctx, librarianRules),
+  night: { kind: 'oneOfTwo', rules: librarianRules },
 };

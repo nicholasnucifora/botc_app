@@ -71,7 +71,13 @@ function SavedGames() {
   if (!games || games.length === 0) return null;
 
   const resume = async (id: string) => {
-    if (await open(id)) navigate({ name: 'setup', gameId: id, step: 'characters' });
+    if (!(await open(id))) return;
+    const phase = useGameStore.getState().state?.phase;
+    navigate(
+      phase?.kind === 'setup'
+        ? { name: 'setup', gameId: id, step: 'characters' }
+        : { name: 'game', gameId: id },
+    );
   };
 
   const remove = async (id: string) => {
@@ -91,7 +97,7 @@ function SavedGames() {
               <div className="grow">
                 <div style={{ fontWeight: 600 }}>{describe(listing)}</div>
                 <div className="muted" style={{ fontSize: '0.85rem' }}>
-                  Setup · {new Date(listing.updatedAt).toLocaleString()}
+                  {phaseLabel(listing)} · {new Date(listing.updatedAt).toLocaleString()}
                 </div>
               </div>
               {listing.game && <button onClick={() => void resume(listing.id)}>Continue</button>}
@@ -118,6 +124,20 @@ function SavedGames() {
       </ul>
     </section>
   );
+}
+
+function phaseLabel(listing: GameListing): string {
+  if (!listing.game) return 'Unknown';
+  try {
+    const { phase } = replay(listing.game.events.map((e) => e.event));
+    return phase.kind === 'setup'
+      ? 'Setup'
+      : phase.kind === 'night'
+        ? `Night ${phase.night}`
+        : `Day ${phase.day}`;
+  } catch {
+    return 'Unknown';
+  }
 }
 
 function describe(listing: GameListing): string {

@@ -1,3 +1,4 @@
+import type { StepResult } from './events';
 import type { Alignment, CharacterId, PlayerId } from './types';
 
 export interface PlayerState {
@@ -21,10 +22,37 @@ export interface StartingInfo {
   playerIds: PlayerId[];
 }
 
+export type Phase =
+  { kind: 'setup' } | { kind: 'night'; night: number } | { kind: 'day'; day: number };
+
+/** When a reminder token comes off the grimoire by itself. */
+export type ReminderExpiry = 'dusk' | 'dawn' | 'never';
+
+/** A reminder token on a player, like in a physical grimoire ("Poisoned", "Safe", "Master"). */
+export interface Reminder {
+  id: string;
+  playerId: PlayerId;
+  /** The token's text, from the source character's official reminders. */
+  label: string;
+  /** The character whose ability placed it. */
+  sourceCharacterId: CharacterId;
+  /** The player whose ability placed it. Its effect ends if they lose that ability. */
+  sourcePlayerId: PlayerId | null;
+  expires: ReminderExpiry;
+}
+
+/** A night step the Storyteller has finished. */
+export interface CompletedStep {
+  night: number;
+  stepId: string;
+  result: StepResult;
+}
+
 /** Derived game state. Never persisted: always rebuilt from the event log. */
 export interface GameState {
   id: string;
   scriptId: string;
+  phase: Phase;
   /** Player ids clockwise, starting from seat 1 at the top of the circle. */
   seating: PlayerId[];
   players: Record<PlayerId, PlayerState>;
@@ -32,4 +60,6 @@ export interface GameState {
   bluffs: CharacterId[];
   /** Prepared first-night info, keyed by the character it's for (e.g. "washerwoman"). */
   startingInfo: Record<CharacterId, StartingInfo>;
+  reminders: Reminder[];
+  completedSteps: CompletedStep[];
 }

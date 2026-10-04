@@ -1,5 +1,6 @@
 import type { CharacterDef } from '../../data/schema';
-import type { CharacterId } from '../model/types';
+import type { NightBehaviour } from '../night/behaviour';
+import type { Alignment, CharacterId } from '../model/types';
 import type { TeamCounts } from '../setup/counts';
 import type { SetupContext, SetupIssue } from '../setup/issues';
 
@@ -8,8 +9,7 @@ import type { SetupContext, SetupIssue } from '../setup/issues';
  * falls back to generic behaviour driven by the official data, so any official character can
  * appear on a script before it has dedicated support.
  *
- * Hooks are added here as each phase needs them (night steps, notices, true-info suggestions,
- * resolution); see docs/PLAN.md §3.5 for the target shape.
+ * Hooks are added here as each phase needs them; see docs/PLAN.md §3.5 for the target shape.
  */
 export interface CharacterModule {
   readonly id: CharacterId;
@@ -20,9 +20,13 @@ export interface CharacterModule {
    * time), e.g. the Spy as a Townsfolk or Outsider, the Recluse as a Minion or Demon.
    */
   mightRegisterAs?(target: CharacterDef): boolean;
+  /** An alignment this character might register as instead of their own (Spy: good). */
+  mightRegisterAlignment?: Alignment;
   /**
    * Setup checks for this character. Called once if anyone has this character, or believes
    * they do (the Drunk).
    */
   validateSetup?(ctx: SetupContext): SetupIssue[];
+  /** What happens when this character wakes at night. */
+  night?: NightBehaviour;
 }

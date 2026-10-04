@@ -13,7 +13,10 @@ export default defineConfig({
   },
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
-    __BUILD_ID__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) ?? 'dev'),
+    // Cloudflare Pages and GitHub Actions each expose the commit being built.
+    __BUILD_ID__: JSON.stringify(
+      (process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA)?.slice(0, 7) ?? 'dev',
+    ),
   },
   plugins: [
     react(),

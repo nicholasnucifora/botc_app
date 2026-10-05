@@ -7,7 +7,7 @@ import type { Registration } from '../selectors/registration';
 export type IssueSeverity = 'error' | 'warning';
 
 /** Which setup step the issue belongs to, so the UI can show it in the right place. */
-export type SetupSection = 'grimoire' | 'prep';
+export type SetupSection = 'bag' | 'grimoire' | 'prep';
 
 export interface SetupIssue {
   severity: IssueSeverity;

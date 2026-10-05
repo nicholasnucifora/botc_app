@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { getCharacter, TRAVELLERS } from '../../../data/characters';
+import type { CharacterDef } from '../../../data/schema';
+import type { Bag } from '../../../engine/model/state';
+import { bagEvents, effectiveBag, randomBag } from '../../../engine/setup/bag';
+import {
+  expectedTeamCounts,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  type TeamCounts,
+} from '../../../engine/setup/counts';
+import { CharacterGrid } from '../../components/CharacterGrid';
+import { IssueList } from '../../components/IssueList';
+import { TeamCountsBar } from '../../components/TeamCountsBar';
+import { useSetup } from './useSetup';
+
+/**
+ * The characters in play: tap the tokens that went in the bag (plus any Travellers). The
+ * grimoire always matches: new characters are dealt to whoever doesn't have one yet.
+ */
+export function BagStep() {
+  const { state, script, issues, dispatch } = useSetup();
+  const bag = effectiveBag(state);
+  const people = state.seats.length;
+  const chosen = new Set(bag.characterIds);
+  const defs = bag.characterIds.map(getCharacter);
+  const travellersChosen = defs.filter((d) => d.team === 'traveller');
+  const [showTravellers, setShowTravellers] = useState(travellersChosen.length > 0);
+
+  const update = (next: Bag) => dispatch(...bagEvents(state, next));
+
+  const toggle = (character: CharacterDef) => {
+    const ids = chosen.has(character.id)
+      ? bag.characterIds.filter((id) => id !== character.id)
+      : [...bag.characterIds, character.id];
+    // The Drunk's token only matters while the Drunk is in, and can't be a character in play.
+    const believes =
+      ids.includes('drunk') && bag.drunkBelieves && !ids.includes(bag.drunkBelieves)
+        ? bag.drunkBelieves
+        : null;
+    update({ characterIds: ids, drunkBelieves: believes });
+  };
+
+  const randomise = () => {
+    const keepTravellers = travellersChosen.map((d) => d.id);
+    const random = randomBag(script, people - keepTravellers.length);
+    if (random) {
+      update({ ...random, characterIds: [...random.characterIds, ...keepTravellers] });
+    }
+  };
+
+  const counted = people - travellersChosen.length;
+  const actual: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
+  for (const d of defs) if (d.team in actual) actual[d.team as keyof TeamCounts]++;
+  const expected =
+    counted >= MIN_PLAYERS && counted <= MAX_PLAYERS
+      ? expectedTeamCounts(counted, bag.characterIds)
+      : null;
+
+  const scriptCharacters = script.characterIds.map(getCharacter);
+  const drunkOptions = scriptCharacters.filter((c) => c.team === 'townsfolk' && !chosen.has(c.id));
+  const travellers = [...TRAVELLERS].sort(
+    (a, b) =>
+      Number(b.edition === 'tb') - Number(a.edition === 'tb') || a.name.localeCompare(b.name),
+  );
+
+  return (
+    <>
+      <div className="row">
+        <p className="grow" style={{ margin: 0 }}>
+          <strong>
+            {bag.characterIds.length}/{people}
+          </strong>{' '}
+          <span className="muted">
+            characters for {people} {people === 1 ? 'person' : 'people'}
+          </span>
+        </p>
+        <button className="chip" onClick={randomise} disabled={counted < MIN_PLAYERS}>
+          Random legal bag
+        </button>
+      </div>
+      <TeamCountsBar actual={actual} expected={expected} />
+      <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+        Tap the tokens you put in the bag. They're dealt at random; you'll drag them to the right
+        people next.
+      </p>
+
+      <CharacterGrid
+        choices={scriptCharacters.map((c) => ({ character: c, selected: chosen.has(c.id) }))}
+        onPick={toggle}
+      />
+
+      {chosen.has('drunk') && (
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <strong>Which Townsfolk token went in the bag instead of the Drunk?</strong>
+          <CharacterGrid
+            choices={drunkOptions.map((c) => ({
+              character: c,
+              selected: bag.drunkBelieves === c.id,
+            }))}
+            onPick={(c) => update({ ...bag, drunkBelieves: c.id })}
+          />
+        </section>
+      )}
+
+      <button onClick={() => setShowTravellers((v) => !v)}>
+        {showTravellers
+          ? 'Hide Travellers'
+          : `Travellers${travellersChosen.length ? ` (${travellersChosen.length} in)` : ''}`}
+      </button>
+      {showTravellers && (
+        <CharacterGrid
+          choices={travellers.map((c) => ({ character: c, selected: chosen.has(c.id) }))}
+          onPick={toggle}
+        />
+      )}
+
+      <IssueList issues={issues.filter((i) => i.section === 'bag')} />
+    </>
+  );
+}

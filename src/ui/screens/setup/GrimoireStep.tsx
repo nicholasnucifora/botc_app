@@ -1,26 +1,12 @@
 import { useState } from 'react';
 import type { GameEvent } from '../../../engine/model/events';
 import type { PlayerId } from '../../../engine/model/types';
-import { countTeams, isTraveller, seatedPlayers } from '../../../engine/selectors/players';
-import {
-  expectedTeamCounts,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-  type TeamCounts,
-} from '../../../engine/setup/counts';
 import { IssueList } from '../../components/IssueList';
 import { SeatCircle, type SeatView } from '../../components/SeatCircle';
 import { storytellerSlotFor } from '../../components/seatLayout';
 import { grimoireSeat } from '../../components/grimoireSeat';
 import { SeatSheet } from './SeatSheet';
 import { useSetup } from './useSetup';
-
-const TEAMS: ReadonlyArray<[keyof TeamCounts, string]> = [
-  ['townsfolk', 'Townsfolk'],
-  ['outsider', 'Outsiders'],
-  ['minion', 'Minions'],
-  ['demon', 'Demon'],
-];
 
 /** What a drag moves: the person (their token stays at the seat) or the token (person stays). */
 type DragMode = 'people' | 'roles';
@@ -35,7 +21,6 @@ export function GrimoireStep() {
   const { state, issues, dispatch } = useSetup();
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [mode, setMode] = useState<DragMode>('people');
-  const players = seatedPlayers(state);
   const seats = state.seats;
 
   const dropSeat = (from: number, to: number) => {
@@ -75,35 +60,8 @@ export function GrimoireStep() {
     id ? grimoireSeat(state.players[id]!, i) : { key: `empty-${i}`, seatNumber: i + 1 },
   );
 
-  const counted = players.filter((p) => !isTraveller(p));
-  const travellers = players.length - counted.length;
-  const actual = countTeams(counted);
-  const countedSeats = seats.length - travellers;
-  const expected =
-    countedSeats >= MIN_PLAYERS && countedSeats <= MAX_PLAYERS
-      ? expectedTeamCounts(
-          countedSeats,
-          players.flatMap((p) => (p.characterId ? [p.characterId] : [])),
-        )
-      : null;
-
   return (
     <>
-      <div className="counts" aria-label="Character counts">
-        {TEAMS.map(([team, label]) => {
-          const status = !expected ? '' : actual[team] === expected[team] ? 'ok' : 'off';
-          return (
-            <div key={team} className={`count ${status}`}>
-              <strong>
-                {actual[team]}
-                {expected && <span className="muted">/{expected[team]}</span>}
-              </strong>
-              {label}
-            </div>
-          );
-        })}
-      </div>
-
       {seats.length === 0 ? (
         <p className="card" style={{ margin: 0 }}>
           Nobody's playing yet. Choose who's playing tonight on the home screen, then start a new
@@ -137,8 +95,8 @@ export function GrimoireStep() {
             </span>
           </SeatCircle>
           <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-            Drag “You” to where you sit. Tap a seat to pick a role that wasn't dealt, or to change
-            or remove the person.
+            Drag “You” to where you sit. Tap a seat to see the role, set a Traveller's alignment, or
+            replace the person.
           </p>
         </>
       )}

@@ -8,13 +8,14 @@ import { create } from 'zustand';
  * Each push also adds a browser history entry, so the Android back gesture steps back through
  * screens instead of closing the app.
  */
-export type SetupStep = 'grimoire' | 'prep' | 'review';
+export type SetupStep = 'bag' | 'grimoire' | 'prep' | 'review';
 
 export type Screen =
   | { name: 'home' }
   | { name: 'script'; scriptId: string }
   | { name: 'about' }
   | { name: 'players' }
+  | { name: 'settings' }
   | { name: 'setup'; gameId: string; step: SetupStep }
   | { name: 'game'; gameId: string };
 
@@ -109,6 +110,7 @@ function isScreen(value: unknown): value is Screen {
     case 'home':
     case 'about':
     case 'players':
+    case 'settings':
       return true;
     case 'script':
       return typeof v.scriptId === 'string';
@@ -116,7 +118,8 @@ function isScreen(value: unknown): value is Screen {
       return typeof v.gameId === 'string';
     case 'setup':
       return (
-        typeof v.gameId === 'string' && ['grimoire', 'prep', 'review'].includes(v.step as string)
+        typeof v.gameId === 'string' &&
+        ['bag', 'grimoire', 'prep', 'review'].includes(v.step as string)
       );
     default:
       return false;

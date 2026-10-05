@@ -4,6 +4,7 @@ import { About } from './screens/About';
 import { Home } from './screens/Home';
 import { PlayersScreen } from './screens/PlayersScreen';
 import { ScriptOverview } from './screens/ScriptOverview';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { GameScreen } from './screens/game/GameScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
 
@@ -16,6 +17,7 @@ export function App() {
       {screen.name === 'script' && <ScriptOverview scriptId={screen.scriptId} />}
       {screen.name === 'about' && <About />}
       {screen.name === 'players' && <PlayersScreen />}
+      {screen.name === 'settings' && <SettingsScreen />}
       {screen.name === 'setup' && (
         <SetupScreen key={screen.gameId} gameId={screen.gameId} step={screen.step} />
       )}

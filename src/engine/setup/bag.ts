@@ -1,0 +1,151 @@
+import { findCharacter, getCharacter } from '../../data/characters';
+import type { Script } from '../../data/scripts';
+import type { GameEvent } from '../model/events';
+import type { Bag, GameState, PlayerState } from '../model/state';
+import type { PlayerId } from '../model/types';
+import { seatedPlayers } from '../selectors/players';
+import { expectedTeamCounts, MAX_PLAYERS, MIN_PLAYERS, type TeamCounts } from './counts';
+import type { SetupIssue } from './issues';
+import { randomDeal, shuffle } from './randomDeal';
+
+/**
+ * The characters in play. Games set up before bags existed get one derived from the
+ * characters already assigned.
+ */
+export function effectiveBag(state: GameState): Bag {
+  if (state.bag) return state.bag;
+  const players = seatedPlayers(state);
+  return {
+    characterIds: players.flatMap((p) => (p.characterId ? [p.characterId] : [])),
+    drunkBelieves: players.find((p) => p.characterId === 'drunk')?.believedCharacterId ?? null,
+  };
+}
+
+/**
+ * Changes the bag and keeps the grimoire matching it: players whose character is still in the
+ * bag keep it, characters taken out are cleared, and characters put in go to players without
+ * one, at random. So swapping one token for another gives the new one to the same player.
+ */
+export function bagEvents(
+  state: GameState,
+  next: Bag,
+  random: () => number = Math.random,
+): GameEvent[] {
+  const events: GameEvent[] = [{ type: 'BagChosen', ...next }];
+  const inBag = new Set(next.characterIds);
+  const kept = new Set<string>();
+  const roleless: PlayerId[] = [];
+  let drunkPlayer: PlayerState | undefined;
+
+  for (const p of seatedPlayers(state)) {
+    if (p.characterId && inBag.has(p.characterId) && !kept.has(p.characterId)) {
+      kept.add(p.characterId);
+      if (p.characterId === 'drunk') drunkPlayer = p;
+    } else {
+      if (p.characterId) events.push({ type: 'CharacterCleared', playerId: p.id });
+      roleless.push(p.id);
+    }
+  }
+
+  const toDeal = shuffle(
+    next.characterIds.filter((id) => !kept.has(id)),
+    random,
+  );
+  const takers = shuffle(roleless, random);
+  toDeal.forEach((characterId, i) => {
+    const playerId = takers[i];
+    if (!playerId) return; // more characters than players: validation reports it
+    events.push({ type: 'CharacterAssigned', playerId, characterId });
+    if (characterId === 'drunk') {
+      drunkPlayer = { ...state.players[playerId]!, believedCharacterId: null };
+    }
+  });
+
+  if (drunkPlayer && next.drunkBelieves && drunkPlayer.believedCharacterId !== next.drunkBelieves) {
+    events.push({
+      type: 'DrunkCharacterChosen',
+      playerId: drunkPlayer.id,
+      believedCharacterId: next.drunkBelieves,
+    });
+  }
+  return events;
+}
+
+/** A random legal bag for the number of players (for a quick deal). */
+export function randomBag(
+  script: Script,
+  playerCount: number,
+  random: () => number = Math.random,
+): Bag | null {
+  const deal = randomDeal(script, playerCount, random);
+  if (!deal) return null;
+  return {
+    characterIds: deal.map((d) => d.characterId),
+    drunkBelieves: deal.find((d) => d.believedCharacterId)?.believedCharacterId ?? null,
+  };
+}
+
+const TEAM_NAMES: Record<keyof TeamCounts, [one: string, many: string]> = {
+  townsfolk: ['Townsfolk', 'Townsfolk'],
+  outsider: ['Outsider', 'Outsiders'],
+  minion: ['Minion', 'Minions'],
+  demon: ['Demon', 'Demons'],
+};
+const teamName = (team: keyof TeamCounts, n: number) => TEAM_NAMES[team][n === 1 ? 0 : 1];
+
+/** Checks the bag against the number of players (docs/RULES_TROUBLE_BREWING.md §1). */
+export function validateBag(state: GameState, script: Script): SetupIssue[] {
+  if (!state.bag) return [];
+  const bag = state.bag;
+  const issues: SetupIssue[] = [];
+  const error = (message: string) => issues.push({ severity: 'error', section: 'bag', message });
+  const defs = bag.characterIds.map(getCharacter);
+  const people = state.seats.length;
+
+  if (bag.characterIds.length !== people) {
+    const diff = people - bag.characterIds.length;
+    error(
+      diff > 0
+        ? `Choose ${diff} more character${diff === 1 ? '' : 's'}: ${people} people are playing.`
+        : `Remove ${-diff} character${diff === -1 ? '' : 's'}: only ${people} people are playing.`,
+    );
+  }
+
+  for (const def of defs) {
+    if (def.team !== 'traveller' && !script.characterIds.includes(def.id)) {
+      error(`${def.name} isn't on ${script.name}.`);
+    }
+  }
+
+  const travellers = defs.filter((d) => d.team === 'traveller').length;
+  const counted = people - travellers;
+  if (counted < MIN_PLAYERS || counted > MAX_PLAYERS) {
+    error(
+      `${script.name} needs ${MIN_PLAYERS}–${MAX_PLAYERS} players, not counting Travellers. There are ${counted}.`,
+    );
+  } else if (bag.characterIds.length === people) {
+    // Only once the number is right; while picking, the counts bar shows progress.
+    const expected = expectedTeamCounts(counted, bag.characterIds);
+    const actual: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
+    for (const d of defs) if (d.team in actual) actual[d.team as keyof TeamCounts]++;
+    const off = (Object.keys(expected) as Array<keyof TeamCounts>).filter(
+      (t) => expected[t] !== actual[t],
+    );
+    if (off.length > 0) {
+      const baron = bag.characterIds.includes('baron') ? ' with the Baron' : '';
+      error(
+        `For ${counted} players${baron} you need ${off.map((t) => `${expected[t]} ${teamName(t, expected[t])}`).join(', ')} (you have ${off.map((t) => actual[t]).join(', ')}).`,
+      );
+    }
+  }
+
+  if (bag.characterIds.includes('drunk')) {
+    const believed = bag.drunkBelieves ? findCharacter(bag.drunkBelieves) : undefined;
+    if (!believed) {
+      error('Choose the Townsfolk token you put in the bag instead of the Drunk.');
+    } else if (believed.team !== 'townsfolk' || bag.characterIds.includes(believed.id)) {
+      error(`The Drunk's token must be a Townsfolk that isn't in play, not the ${believed.name}.`);
+    }
+  }
+  return issues;
+}

@@ -75,6 +75,15 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   /** The Townsfolk the Drunk believes they are (a Townsfolk not otherwise in play). */
   z.object({ type: z.literal('DrunkCharacterChosen'), playerId: id, believedCharacterId: id }),
   z.object({ type: z.literal('TravellerAlignmentSet'), playerId: id, alignment }),
+  /**
+   * The characters in play (the tokens in the bag, plus any Travellers), and the Townsfolk token
+   * that went in the bag instead of the Drunk.
+   */
+  z.object({
+    type: z.literal('BagChosen'),
+    characterIds: z.array(id),
+    drunkBelieves: id.nullable(),
+  }),
   z.object({ type: z.literal('RedHerringSet'), playerId: id.nullable() }),
   z.object({ type: z.literal('BluffsSet'), characterIds: z.array(id) }),
   /**

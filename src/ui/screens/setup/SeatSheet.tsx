@@ -1,88 +1,51 @@
 import { useState, type FormEvent } from 'react';
 import { useFriends } from '../../../app/friends';
 import { newId } from '../../../app/ids';
-import { getCharacter, TRAVELLERS } from '../../../data/characters';
-import type { CharacterDef } from '../../../data/schema';
+import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../../engine/model/events';
 import type { GameState, PlayerState } from '../../../engine/model/state';
 import type { Alignment } from '../../../engine/model/types';
 import { seatedPlayers } from '../../../engine/selectors/players';
-import { CharacterGrid, type CharacterChoice } from '../../components/CharacterGrid';
+import { CharacterToken } from '../../components/CharacterToken';
 import { useSetup } from './useSetup';
 
-type Stage =
-  | { kind: 'character' }
-  /** Pick who sits here (an empty seat), or who replaces the current person. */
-  | { kind: 'who' }
-  /** Pick the Townsfolk the Drunk believes they are. */
-  | { kind: 'drunk'; pending: GameEvent[] }
-  | { kind: 'traveller'; character: CharacterDef; pending: GameEvent[] };
-
 /**
- * One seat's details: pick a role that wasn't dealt (taking one someone else has swaps the
- * two), set the Drunk's believed Townsfolk or a Traveller's alignment, or change who sits here.
+ * One seat: the role's details for reference, a Traveller's alignment, and changing who sits
+ * here. Roles come from the bag, so they're moved by dragging, not picked here.
  */
 export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose: () => void }) {
-  const { state, script, dispatch } = useSetup();
-  const index = startIndex;
-  const playerId = state.seats[index] ?? null;
+  const { state, dispatch } = useSetup();
+  const playerId = state.seats[startIndex] ?? null;
   const player = playerId ? state.players[playerId] : undefined;
-  const [stage, setStage] = useState<Stage>(player ? { kind: 'character' } : { kind: 'who' });
-  const [showTravellers, setShowTravellers] = useState(false);
-  const players = seatedPlayers(state);
+  const [choosingPerson, setChoosingPerson] = useState(!player);
 
-  const finish = (...events: GameEvent[]) => {
-    dispatch(...events);
-    onClose();
-  };
-
-  const holderOf = (id: string) => players.find((p) => p.characterId === id && p.id !== playerId);
-
-  const choose = (character: CharacterDef) => {
-    if (!playerId) return;
-    const holder = holderOf(character.id);
-    if (holder) {
-      finish({ type: 'CharactersSwapped', playerIds: [playerId, holder.id] });
-      return;
-    }
-    const assign: GameEvent = { type: 'CharacterAssigned', playerId, characterId: character.id };
-    if (character.id === 'drunk') setStage({ kind: 'drunk', pending: [assign] });
-    else if (character.team === 'traveller') {
-      setStage({ kind: 'traveller', character, pending: [assign] });
-    } else finish(assign);
-  };
+  const character = player?.characterId ? getCharacter(player.characterId) : undefined;
+  const believed = player?.believedCharacterId
+    ? getCharacter(player.believedCharacterId)
+    : undefined;
 
   /** Seat someone here: a new person in an empty seat, or replacing who's here (keeping the role). */
   const seatPerson = (name: string, rosterId: string | null) => {
     const newPlayerId = newId();
     const events: GameEvent[] = [];
     if (player) events.push({ type: 'PlayerUnseated', playerId: player.id });
-    events.push({ type: 'PlayerSat', playerId: newPlayerId, name, rosterId, seatIndex: index });
+    events.push({
+      type: 'PlayerSat',
+      playerId: newPlayerId,
+      name,
+      rosterId,
+      seatIndex: startIndex,
+    });
     if (player) events.push(...roleEvents(player, newPlayerId));
     dispatch(...events);
-    setStage({ kind: 'character' });
-    if (player) onClose();
+    onClose();
   };
 
-  const choiceFor = (character: CharacterDef): CharacterChoice => {
-    const holder = holderOf(character.id);
-    const drunk = players.find(
-      (p) => p.characterId === 'drunk' && p.believedCharacterId === character.id,
-    );
-    const note = holder ? holder.name : drunk ? `${drunk.name} (Drunk) thinks` : undefined;
-    return {
-      character,
-      taken: Boolean(holder),
-      selected: player?.characterId === character.id,
-      ...(note && { note }),
-    };
-  };
+  const setAlignment = (alignment: Alignment) =>
+    playerId && dispatch({ type: 'TravellerAlignmentSet', playerId, alignment });
 
-  let title: string;
   let body;
-
-  if (stage.kind === 'who') {
-    title = player ? `Who replaces ${player.name}?` : 'Who sits here?';
+  if (choosingPerson) {
     body = (
       <>
         {player && (
@@ -91,109 +54,91 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
           </p>
         )}
         <WhoSitsHere state={state} onPick={seatPerson} />
-        {player && <button onClick={() => setStage({ kind: 'character' })}>Cancel</button>}
-      </>
-    );
-  } else if (stage.kind === 'drunk') {
-    title = `Which Townsfolk does ${player?.name} think they are?`;
-    const options = script.characterIds
-      .map(getCharacter)
-      .filter((c) => c.team === 'townsfolk' && !holderOf(c.id))
-      .filter((c) => !players.some((p) => p.id !== playerId && p.believedCharacterId === c.id));
-    body = (
-      <>
-        <p className="muted" style={{ margin: 0 }}>
-          The Townsfolk token you put in the bag instead of the Drunk. Only Townsfolk not in play
-          are listed.
-        </p>
-        <CharacterGrid
-          choices={options.map((c) => ({
-            character: c,
-            selected: player?.believedCharacterId === c.id,
-          }))}
-          onPick={(c) =>
-            finish(...stage.pending, {
-              type: 'DrunkCharacterChosen',
-              playerId: playerId!,
-              believedCharacterId: c.id,
-            })
-          }
-        />
-      </>
-    );
-  } else if (stage.kind === 'traveller') {
-    title = `Is ${player?.name} a good or evil ${stage.character.name}?`;
-    const pick = (alignment: Alignment) =>
-      finish(...stage.pending, { type: 'TravellerAlignmentSet', playerId: playerId!, alignment });
-    body = (
-      <>
-        <p className="muted" style={{ margin: 0 }}>
-          You choose a Traveller's alignment. Evil Travellers learn who the Demon is.
-        </p>
-        <button onClick={() => pick('good')}>Good</button>
-        <button onClick={() => pick('evil')}>Evil</button>
+        {player && <button onClick={() => setChoosingPerson(false)}>Cancel</button>}
       </>
     );
   } else {
-    title = player ? `${player.name}'s role` : 'Role';
-    const current = player?.characterId ? getCharacter(player.characterId) : undefined;
-    // Trouble Brewing's own Travellers first, then the rest alphabetically.
-    const travellers = [...TRAVELLERS].sort(
-      (a, b) =>
-        Number(b.edition === 'tb') - Number(a.edition === 'tb') || a.name.localeCompare(b.name),
-    );
     body = (
       <>
-        <div className="chip-row">
-          {current?.id === 'drunk' && (
-            <button className="chip" onClick={() => setStage({ kind: 'drunk', pending: [] })}>
-              Drunk thinks they're…
-            </button>
-          )}
-          {current?.team === 'traveller' && (
-            <button
-              className="chip"
-              onClick={() => setStage({ kind: 'traveller', character: current, pending: [] })}
-            >
-              Good or evil
-            </button>
-          )}
-          <button className="chip" onClick={() => setStage({ kind: 'who' })}>
+        {character ? (
+          <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <CharacterToken
+              character={character.id === 'drunk' && believed ? believed : character}
+              size={72}
+            />
+            <div>
+              <div style={{ fontWeight: 600, fontSize: '1.1rem' }}>{character.name}</div>
+              {character.id === 'drunk' && believed && (
+                <div style={{ color: 'var(--warn)' }}>Thinks they're the {believed.name}</div>
+              )}
+              <div className="muted" style={{ fontSize: '0.9rem' }}>
+                {character.ability}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="issue warning">
+            No role yet: add one on the Characters step, then drag it here.
+          </p>
+        )}
+
+        {character?.team === 'traveller' && (
+          <div>
+            <div className="section-title">Traveller alignment (your choice)</div>
+            <div className="segmented" role="group" aria-label="Traveller alignment">
+              <button
+                aria-pressed={player?.travellerAlignment === 'good'}
+                onClick={() => setAlignment('good')}
+              >
+                Good
+              </button>
+              <button
+                aria-pressed={player?.travellerAlignment === 'evil'}
+                onClick={() => setAlignment('evil')}
+              >
+                Evil
+              </button>
+            </div>
+          </div>
+        )}
+
+        <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+          To change which roles are in play, go to the Characters step. To give this role to someone
+          else, drag it on the circle.
+        </p>
+
+        <div className="row">
+          <button className="grow" onClick={() => setChoosingPerson(true)}>
             Replace person
           </button>
           {playerId && (
             <button
-              className="chip danger-text"
-              onClick={() => finish({ type: 'PlayerRemoved', playerId })}
+              className="grow danger-text"
+              onClick={() => {
+                dispatch({ type: 'PlayerRemoved', playerId });
+                onClose();
+              }}
             >
               Remove from game
             </button>
           )}
         </div>
-        <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-          Picking a role someone else has swaps your two roles.
-        </p>
-        <CharacterGrid
-          choices={[
-            ...script.characterIds.map(getCharacter).map(choiceFor),
-            ...(showTravellers ? travellers.map(choiceFor) : []),
-          ]}
-          onPick={choose}
-        />
-        <button onClick={() => setShowTravellers((v) => !v)}>
-          {showTravellers ? 'Hide Travellers' : `Show Travellers (${travellers.length})`}
-        </button>
       </>
     );
   }
+
+  const title = choosingPerson
+    ? player
+      ? `Who replaces ${player.name}?`
+      : 'Who sits here?'
+    : (player?.name ?? 'Empty seat');
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={title}>
       <div className="overlay-header">
         <div className="grow">
           <div className="muted" style={{ fontSize: '0.85rem' }}>
-            Seat {index + 1}
-            {player && ` · ${player.name}`}
+            Seat {startIndex + 1}
           </div>
           <div style={{ fontWeight: 600 }}>{title}</div>
         </div>
@@ -227,7 +172,7 @@ function roleEvents(from: PlayerState, toId: string): GameEvent[] {
   return events;
 }
 
-/** Friends who are playing tonight and not yet seated, plus a way to add someone new. */
+/** Friends not already in the game, plus a way to add someone new. */
 function WhoSitsHere({
   state,
   onPick,

@@ -3,6 +3,7 @@ import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
 import { GrimoireView } from '../../components/GrimoireView';
 import { useGame } from '../../useGame';
+import { DayTimerPanel } from '../day/DayTimerPanel';
 import { NightRunner } from '../night/NightRunner';
 
 /** A game in progress: loads it (e.g. after a reload) and shows the night or the day. */
@@ -53,6 +54,10 @@ export function GameScreen({ gameId }: { gameId: string }) {
 /** Days arrive in Phase 3. For now: the grimoire and a way back into the night. */
 function DayPlaceholder({ day }: { day: number }) {
   const { state } = useGame();
+  const events = useGameStore((s) => s.game?.events);
+  const dawnSeq =
+    events?.findLast((e) => e.event.type === 'DawnReached' && e.event.night === day)?.seq ?? 0;
+  const alive = Object.values(state.players).filter((p) => p.alive).length;
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
   const reset = useNavigation((s) => s.reset);
@@ -67,6 +72,7 @@ function DayPlaceholder({ day }: { day: number }) {
           Undo
         </button>
       </header>
+      <DayTimerPanel gameId={state.id} day={day} dawnSeq={dawnSeq} alive={alive} />
       <p className="card" style={{ margin: 0 }}>
         Night {day} is done. Running the day (executions, deaths, Slayer, Virgin) and night{' '}
         {day + 1} is the next thing being built.

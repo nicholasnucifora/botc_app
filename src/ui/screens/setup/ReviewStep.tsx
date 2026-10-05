@@ -6,6 +6,7 @@ import { IssueList } from '../../components/IssueList';
 import { useSetup } from './useSetup';
 
 const SECTIONS: ReadonlyArray<[SetupSection, SetupStep, string]> = [
+  ['bag', 'bag', 'Characters'],
   ['grimoire', 'grimoire', 'Grimoire'],
   ['prep', 'prep', 'Night 1 prep'],
 ];

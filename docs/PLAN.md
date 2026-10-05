@@ -32,19 +32,20 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 **In v1**
 
 1. **Players page**: everyone you play with, in two columns: playing tonight and not playing. Tap a name to move it across; hold a name to rename or remove it.
-2. **Dealt grimoire, fixed by dragging**: a new game seats everyone playing tonight at random, each with a random legal role (right counts, Baron, a believed Townsfolk for the Drunk). You then drag to match the table. In "Move people" mode a person moves and the tokens stay put; in "Move roles" mode a token moves and the people stay put. Drag "You" to where you sit; it never changes anyone's neighbours, and seat 1 is the first person clockwise from you. Tap a seat to pick a role that wasn't dealt (taking someone else's swaps the two), set the Drunk's believed Townsfolk or a Traveller's alignment, or replace or remove the person.
-3. **Night-1 prep**: red herring, 3 demon bluffs, and the Washerwoman/Librarian/Investigator info. Everything is checked against the rules (counts, Baron, Drunk's character not in play, and so on).
-4. **Night runner**: one step per character, in official order, showing only the characters in play and awake tonight. **You hand the phone to the woken player**, and they make their own choice on it. Each step goes:
+2. **Characters (the bag)**: tap the tokens you put in the bag (plus any Travellers). The app checks them against the player count (Baron, Drunk's Townsfolk token, Travellers not counted) and deals exactly those at random. Changing the bag later keeps the grimoire in step: a swapped token goes to the same player.
+3. **Grimoire, fixed by dragging**: everyone playing tonight is seated at random. In "Move people" mode a person moves and the tokens stay put; in "Move roles" mode a token moves and the people stay put. Drag "You" to where you sit; it never changes anyone's neighbours, and seat 1 is the first person clockwise from you. Tapping a seat shows the role and its ability, a Traveller's alignment, and replace/remove person. It never offers characters that aren't in the bag.
+4. **Night-1 prep**: red herring, 3 demon bluffs, and the Washerwoman/Librarian/Investigator info. Everything is checked against the rules (counts, Baron, Drunk's character not in play, and so on).
+5. **Night runner**: one step per character, in official order, showing only the characters in play and awake tonight. **You hand the phone to the woken player**, and they make their own choice on it. Each step goes:
    1. **Storyteller brief** (only you see it): e.g. "⚠ Monk is POISONED (Poisoner, night 2)" or "Red herring: Mia · Demon: Zoe · Recluse: Ben may ping".
    2. **Player screen** (locked, see §2a): the message for the player, e.g. "You are the Fortune Teller. Choose 2 players.", with the seat circle (names only) to tap. For info-only steps (Washerwoman, Empath, Chef, bluffs) it just shows the info.
    3. **Back to you**: their choice and the answer (the true answer for a sober, healthy player; the warning for a poisoned/drunk one). You tell them, or show them a result screen. You can step back to the brief at any time.
    4. **Next step.**
-5. **Dawn**: "Announce: Zoe died." Deaths are confirmed by you.
-6. **Day screen**: grimoire plus quick actions: _Executed…_, _Slayer shot…_, _Virgin nominated by…_, _Exile traveller…_, _Traveller joins…_, _Player died (other)…_, _Edit anything_.
-7. **Win alerts**: "Saint executed: evil wins?" or "Imp died, 6 alive: Scarlet Woman becomes the Imp." Always confirmed by you.
-8. **Undo** for any action. **Auto-save**, so closing the app mid-game loses nothing. Multiple saved games.
-9. **Spy view**: a read-only grimoire you can hand to the Spy.
-10. **Screen stays awake** during the night (Android Wake Lock). Dark theme by default.
+6. **Dawn**: "Announce: Zoe died." Deaths are confirmed by you.
+7. **Day screen**: grimoire plus quick actions: _Executed…_, _Slayer shot…_, _Virgin nominated by…_, _Exile traveller…_, _Traveller joins…_, _Player died (other)…_, _Edit anything_.
+8. **Win alerts**: "Saint executed: evil wins?" or "Imp died, 6 alive: Scarlet Woman becomes the Imp." Always confirmed by you.
+9. **Undo** for any action. **Auto-save**, so closing the app mid-game loses nothing. Multiple saved games.
+10. **Spy view**: a read-only grimoire you can hand to the Spy.
+11. **Screen stays awake** during the night (Android Wake Lock). Dark theme by default.
 
 ### 2a. Handing the phone to a player (player mode)
 
@@ -55,6 +56,13 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 - **The player confirms their choice.** "You chose Mia and Lee", with _Change_ or _Confirm_. Illegal picks are blocked (e.g. the Monk can't pick themself).
 - **Confirming locks the phone.** It shows "Hand the phone back to the Storyteller". Getting back to your screens takes a deliberate **press-and-hold (~1.5 s)**, so a stray tap does nothing.
 - **Crash-safe.** If the app is closed or reloaded during player mode, it reopens on the locked hand-back screen, never on the grimoire.
+
+### 2b. Day timer
+
+When the night ends, a countdown starts by itself: discussion, then (optionally) nominations. It beeps and vibrates a minute before and when time's up, and the screen stays awake while it runs. You can add 1 or 2 minutes, pause, or move on early. The defaults are the app's own suggestion (the rules leave timing to the Storyteller) and can be changed in Settings:
+
+- Discussion: 2 min + 30 s per living player, +2 min on day 1, between 3 and 12 min.
+- Nominations: 1 min + 20 s per living player, between 2 and 6 min (or off).
 
 **Not in v1** (but planned for): game history and day-by-day timeline (the data is recorded from day one, so this is just a screen later), nominations and votes, Fabled, other scripts, the custom script builder.
 

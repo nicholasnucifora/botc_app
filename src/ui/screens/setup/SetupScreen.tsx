@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation, type SetupStep } from '../../../app/navigation';
 import type { SetupSection } from '../../../engine/setup/issues';
+import { BagStep } from './BagStep';
 import { GrimoireStep } from './GrimoireStep';
 import { PrepStep } from './PrepStep';
 import { ReviewStep } from './ReviewStep';
 import { useSetup } from './useSetup';
 
 const STEPS: ReadonlyArray<{ step: SetupStep; label: string; section?: SetupSection }> = [
+  { step: 'bag', label: 'Characters', section: 'bag' },
   { step: 'grimoire', label: 'Grimoire', section: 'grimoire' },
-  { step: 'prep', label: 'Night 1 prep', section: 'prep' },
+  { step: 'prep', label: 'Night 1', section: 'prep' },
   { step: 'review', label: 'Review' },
 ];
 
@@ -96,6 +98,7 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
         })}
       </nav>
 
+      {step === 'bag' && <BagStep />}
       {step === 'grimoire' && <GrimoireStep />}
       {step === 'prep' && <PrepStep />}
       {step === 'review' && <ReviewStep onGoTo={goTo} />}

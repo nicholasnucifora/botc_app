@@ -24,6 +24,13 @@ export interface StartingInfo {
   playerIds: PlayerId[];
 }
 
+/** The characters in play, as chosen before dealing. */
+export interface Bag {
+  characterIds: CharacterId[];
+  /** The Townsfolk the Drunk believes they are (the token put in the bag instead). */
+  drunkBelieves: CharacterId | null;
+}
+
 export type Phase =
   { kind: 'setup' } | { kind: 'night'; night: number } | { kind: 'day'; day: number };
 
@@ -68,6 +75,8 @@ export interface GameState {
    */
   storytellerSlot: number | null;
   players: Record<PlayerId, PlayerState>;
+  /** The characters in play, once chosen. Null for games set up before bags existed. */
+  bag: Bag | null;
   redHerringId: PlayerId | null;
   bluffs: CharacterId[];
   /** Prepared first-night info, keyed by the character it's for (e.g. "washerwoman"). */

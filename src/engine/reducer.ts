@@ -30,6 +30,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       seating: [],
       storytellerSlot: null,
       players: {},
+      bag: null,
       redHerringId: null,
       bluffs: [],
       startingInfo: {},
@@ -126,7 +127,13 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         ...p,
         characterId: null,
         believedCharacterId: null,
+        travellerAlignment: null,
       }));
+    case 'BagChosen':
+      return {
+        ...state,
+        bag: { characterIds: [...event.characterIds], drunkBelieves: event.drunkBelieves },
+      };
     case 'DrunkCharacterChosen':
       return updatePlayer(state, event, (p) => {
         if (p.characterId !== 'drunk')

@@ -4,8 +4,8 @@ import { useGameStore } from '../../app/gameStore';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
 import { deleteGame, listGames, type GameListing } from '../../app/persistence/db';
-import { getScript, SCRIPT_LISTINGS } from '../../data/scripts';
-import { dealGameEvents } from '../../engine/setup/randomDeal';
+import { SCRIPT_LISTINGS } from '../../data/scripts';
+import { seatEventsFor } from '../../engine/setup/randomDeal';
 import { replay } from '../../engine/reducer';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 
@@ -15,16 +15,17 @@ export function Home() {
   const friends = useFriends((s) => s.friends);
   const tonight = friends?.filter((f) => f.active).length ?? 0;
 
-  /**
-   * A new game is dealt: everyone playing tonight in a random seat with a random legal role,
-   * for the Storyteller to drag into place.
-   */
+  /** A new game seats everyone playing tonight at random; next, the Storyteller picks the bag. */
   const start = (scriptId: string) => {
     const people = (friends ?? [])
       .filter((f) => f.active)
       .map((f) => ({ name: f.name, rosterId: f.id }));
-    const gameId = create(scriptId, dealGameEvents(getScript(scriptId), people, newId));
-    navigate({ name: 'setup', gameId, step: 'grimoire' });
+    const gameId = create(scriptId, [
+      ...seatEventsFor(people, newId),
+      // An empty bag, so the Characters step asks for the right number from the start.
+      { type: 'BagChosen', characterIds: [], drunkBelieves: null },
+    ]);
+    navigate({ name: 'setup', gameId, step: 'bag' });
   };
 
   return (
@@ -74,7 +75,14 @@ export function Home() {
         </ul>
       </section>
 
-      <button onClick={() => navigate({ name: 'about' })}>About</button>
+      <div className="row">
+        <button className="grow" onClick={() => navigate({ name: 'settings' })}>
+          Settings
+        </button>
+        <button className="grow" onClick={() => navigate({ name: 'about' })}>
+          About
+        </button>
+      </div>
     </main>
   );
 }

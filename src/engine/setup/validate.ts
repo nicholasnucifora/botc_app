@@ -19,6 +19,7 @@ import {
   MIN_PLAYERS,
   type TeamCounts,
 } from './counts';
+import { validateBag } from './bag';
 import type { SetupContext, SetupIssue } from './issues';
 
 /**
@@ -37,7 +38,12 @@ export function validateSetup(state: GameState, script: Script): SetupIssue[] {
     label: (id) => playerLabel(state, id),
   };
 
-  const issues = [...checkPlayers(ctx), ...checkCharacters(ctx), ...checkBluffs(ctx)];
+  const issues = [
+    ...validateBag(state, script),
+    ...checkPlayers(ctx),
+    ...checkCharacters(ctx),
+    ...checkBluffs(ctx),
+  ];
 
   // Character-specific checks, for every character someone has or believes they have.
   const involved = new Set<CharacterId>();
@@ -157,7 +163,9 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
   }
 
   // Character counts only make sense once everyone has a character and the count is legal.
-  const complete = unassigned.length === 0 && !ctx.state.seats.includes(null);
+  // With a bag, the bag check covers them.
+  const complete =
+    unassigned.length === 0 && !ctx.state.seats.includes(null) && ctx.state.bag === null;
   if (complete && counted >= MIN_PLAYERS && counted <= MAX_PLAYERS) {
     const inPlay = players.flatMap((p) => (p.characterId ? [p.characterId] : []));
     const expected = expectedTeamCounts(counted, inPlay);

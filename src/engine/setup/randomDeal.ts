@@ -64,38 +64,23 @@ export interface Person {
 }
 
 /**
- * The events that start a game "dealt": everyone seated in a random order with a random legal
- * role, ready for the Storyteller to drag people and tokens into place. Above 15 people, the
- * extra seats get no role (they're likely Travellers); below 5 nobody gets a role.
+ * The events that seat everyone playing tonight in a random order. Their roles come from the
+ * bag the Storyteller chooses next; then people and tokens are dragged into place.
  */
-export function dealGameEvents(
-  script: Script,
+export function seatEventsFor(
   people: readonly Person[],
   newId: () => PlayerId,
   random: () => number = Math.random,
 ): GameEvent[] {
   const seated = shuffle(people, random);
-  const deal = randomDeal(script, Math.min(seated.length, MAX_PLAYERS), random) ?? [];
-  const events: GameEvent[] = [{ type: 'SeatsArranged', seats: seated.map(() => null) }];
-  seated.forEach((person, seatIndex) => {
-    const playerId = newId();
-    events.push({
+  return [
+    { type: 'SeatsArranged', seats: seated.map(() => null) },
+    ...seated.map((person, seatIndex): GameEvent => ({
       type: 'PlayerSat',
-      playerId,
+      playerId: newId(),
       name: person.name,
       rosterId: person.rosterId,
       seatIndex,
-    });
-    const dealt = deal[seatIndex];
-    if (!dealt) return;
-    events.push({ type: 'CharacterAssigned', playerId, characterId: dealt.characterId });
-    if (dealt.believedCharacterId) {
-      events.push({
-        type: 'DrunkCharacterChosen',
-        playerId,
-        believedCharacterId: dealt.believedCharacterId,
-      });
-    }
-  });
-  return events;
+    })),
+  ];
 }

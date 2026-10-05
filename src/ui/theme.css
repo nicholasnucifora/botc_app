@@ -259,7 +259,7 @@ button:active {
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
 }
 
@@ -832,4 +832,46 @@ button:active {
 .friend-column.on .friend-name {
   background: var(--surface);
   border-color: var(--accent);
+}
+
+/* --- Day timer and settings --------------------------------------------------------- */
+
+.timer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.timer-card.over {
+  border-color: var(--evil);
+  animation: timer-flash 1s steps(2, start) infinite;
+}
+
+@keyframes timer-flash {
+  to {
+    background: var(--evil-bg);
+  }
+}
+
+.timer-clock {
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-card.over .timer-clock {
+  color: var(--evil);
+  font-size: 2.2rem;
+}
+
+.segmented.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }

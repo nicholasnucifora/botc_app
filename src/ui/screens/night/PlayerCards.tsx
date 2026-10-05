@@ -89,3 +89,21 @@ export function OneOfTwoView({ state, info }: { state: GameState; info: Starting
     </>
   );
 }
+
+/** A character token shown to a player: "You are" the Imp, or what the Ravenkeeper learns. */
+export function CharacterReveal({
+  characterId,
+  caption,
+}: {
+  characterId: string;
+  caption?: string;
+}) {
+  const def = getCharacter(characterId);
+  return (
+    <>
+      {caption && <div className="player-title">{caption}</div>}
+      <CharacterToken character={def} size={140} />
+      <div className="player-name-big">{def.name}</div>
+    </>
+  );
+}

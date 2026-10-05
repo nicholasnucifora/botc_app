@@ -1,6 +1,6 @@
 import type { CharacterDef } from '../../data/schema';
 import type { DayContext, DayNotice } from '../day/notices';
-import type { NightBehaviour } from '../night/behaviour';
+import type { NightBehaviour, WakeContext } from '../night/behaviour';
 import type { Alignment, CharacterId } from '../model/types';
 import type { TeamCounts } from '../setup/counts';
 import type { SetupContext, SetupIssue } from '../setup/issues';
@@ -30,6 +30,12 @@ export interface CharacterModule {
   validateSetup?(ctx: SetupContext): SetupIssue[];
   /** What happens when this character wakes at night. */
   night?: NightBehaviour;
+  /**
+   * Whether they wake tonight (if the night sheet has a slot for them). Default: only while
+   * alive. E.g. the Ravenkeeper wakes the night they die; the Undertaker only after an
+   * execution death.
+   */
+  wakes?(ctx: WakeContext): boolean;
   /** Things to watch during the day (nominations, votes, executions). */
   dayNotices?(ctx: DayContext): Array<Omit<DayNotice, 'characterId'>>;
 }

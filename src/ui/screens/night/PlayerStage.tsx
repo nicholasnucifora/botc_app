@@ -5,7 +5,7 @@ import { GrimoireView } from '../../components/GrimoireView';
 import { PlayerPicker } from '../../components/PlayerPicker';
 import { believedTitle, type StepEnv } from './stepEnv';
 import { PlayerMode } from './PlayerMode';
-import { EvilInfoView, NumberView, OneOfTwoView, YesNoView } from './PlayerCards';
+import { CharacterReveal, EvilInfoView, NumberView, OneOfTwoView, YesNoView } from './PlayerCards';
 
 /** What the player sees while holding the phone. */
 export function PlayerStage({ env }: { env: StepEnv }) {
@@ -26,6 +26,13 @@ export function PlayerStage({ env }: { env: StepEnv }) {
       </PlayerMode>
     );
   }
+  if (step.kind === 'youare') {
+    return (
+      <PlayerMode onStorytellerUnlock={toResult}>
+        <CharacterReveal characterId={step.characterId!} caption="You are" />
+      </PlayerMode>
+    );
+  }
   if (!behaviour) return <PlayerMode onStorytellerUnlock={toResult} />;
 
   const title = believedTitle(env);
@@ -35,6 +42,17 @@ export function PlayerStage({ env }: { env: StepEnv }) {
         return (
           <PlayerMode title={title} onStorytellerUnlock={toResult}>
             <YesNoView value={runner.answer} />
+          </PlayerMode>
+        );
+      }
+      if (runner.view === 'answer' && typeof runner.answer === 'string') {
+        const chosen = state.players[runner.choices[0] ?? '']?.name;
+        return (
+          <PlayerMode title={title} onStorytellerUnlock={toResult}>
+            <CharacterReveal
+              characterId={runner.answer}
+              {...(chosen && { caption: `${chosen} is the` })}
+            />
           </PlayerMode>
         );
       }
@@ -53,6 +71,12 @@ export function PlayerStage({ env }: { env: StepEnv }) {
         </PlayerMode>
       );
     }
+    case 'character':
+      return (
+        <PlayerMode title={title} message={`${behaviour.prompt}:`} onStorytellerUnlock={toResult}>
+          {typeof runner.answer === 'string' && <CharacterReveal characterId={runner.answer} />}
+        </PlayerMode>
+      );
     case 'grimoire':
       return (
         <PlayerMode title={title} message="The Grimoire" onStorytellerUnlock={toResult}>
@@ -83,7 +107,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
           <button
             className="grow primary"
             style={{ minHeight: 56 }}
-            onClick={() => env.set({ stage: 'handback', choices: selected })}
+            onClick={() => env.set({ stage: 'handback', choices: selected, decisions: {} })}
           >
             Confirm
           </button>

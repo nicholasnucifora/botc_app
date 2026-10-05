@@ -1,8 +1,9 @@
 import { characterModule } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
-import { characterOf, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityStatus, remindersOn } from '../selectors/status';
+import { aliveCount, executionOn } from '../selectors/life';
+import { playerLabel, seatedPlayers } from '../selectors/players';
+import { abilityStatus, impairment } from '../selectors/status';
 
 /** Everything a character's day notes can look at. */
 export interface DayContext {
@@ -18,8 +19,8 @@ export interface DayContext {
   label(playerId: PlayerId): string;
   /** Living players, not counting Travellers (for Scarlet Woman and win checks). */
   aliveNonTravellers: number;
-  /** Whether a reminder with this label from this character is on the player. */
-  hasReminder(playerId: PlayerId, characterId: CharacterId, label: string): boolean;
+  /** Someone has already been executed today (so there can't be another execution). */
+  executionToday: boolean;
 }
 
 export interface DayNotice {
@@ -35,30 +36,25 @@ export interface DayNotice {
  * poisoned players say what that changes.
  */
 export function dayNotices(state: GameState): DayNotice[] {
-  const players = seatedPlayers(state);
-  const alive = players.filter((p) => p.alive);
-  const aliveNonTravellers = alive.filter((p) => characterOf(p)?.team !== 'traveller').length;
+  const alive = seatedPlayers(state).filter((p) => p.alive);
+  const aliveNonTravellers = aliveCount(state, { travellers: false });
+  const executionToday =
+    state.phase.kind === 'day' && executionOn(state, state.phase.day) !== undefined;
   const notices: DayNotice[] = [];
 
   for (const player of alive) {
     const characterId = player.believedCharacterId;
     if (!characterId) continue;
-    const status = abilityStatus(state, player.id);
-    const impairment = status.drunk
-      ? "they're the Drunk"
-      : status.poisonedBy
-        ? "they're poisoned"
-        : null;
+    const why = impairment(state, player.id);
     const ctx: DayContext = {
       state,
       player,
-      sober: impairment === null,
-      impairment,
-      is: status.drunk ? "thinks they're" : 'is',
+      sober: why === null,
+      impairment: why,
+      is: abilityStatus(state, player.id).drunk ? "thinks they're" : 'is',
       label: (id) => playerLabel(state, id),
       aliveNonTravellers,
-      hasReminder: (id, source, label) =>
-        remindersOn(state, id).some((r) => r.sourceCharacterId === source && r.label === label),
+      executionToday,
     };
     for (const notice of characterModule(characterId).dayNotices?.(ctx) ?? []) {
       notices.push({ characterId, ...notice });

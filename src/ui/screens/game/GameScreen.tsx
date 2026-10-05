@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useCanUndo, useGameStore } from '../../../app/gameStore';
+import { useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
-import { GrimoireView } from '../../components/GrimoireView';
-import { useGame } from '../../useGame';
-import { DayNotesCard } from '../day/DayNotesCard';
-import { DayTimerPanel } from '../day/DayTimerPanel';
-import { SpeechTimerPanel } from '../day/SpeechTimerPanel';
+import { DayScreen } from '../day/DayScreen';
 import { NightRunner } from '../night/NightRunner';
+import { GameOverScreen } from './GameOverScreen';
 
-/** A game in progress: loads it (e.g. after a reload) and shows the night or the day. */
+/** A game in progress: loads it (e.g. after a reload) and shows the night, the day, or the result. */
 export function GameScreen({ gameId }: { gameId: string }) {
   const loadedId = useGameStore((s) => s.state?.id);
   const phase = useGameStore((s) => s.state?.phase);
+  const ended = useGameStore((s) => Boolean(s.state?.result));
   const open = useGameStore((s) => s.open);
   const { reset, replace } = useNavigation();
   const [missing, setMissing] = useState(false);
@@ -49,39 +47,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
       </main>
     );
   }
+  if (ended) return <GameOverScreen />;
   if (phase.kind === 'night') return <NightRunner gameId={gameId} night={phase.night} />;
-  return <DayPlaceholder day={phase.day} />;
-}
-
-/** Days arrive in Phase 3. For now: the grimoire and a way back into the night. */
-function DayPlaceholder({ day }: { day: number }) {
-  const { state } = useGame();
-  const events = useGameStore((s) => s.game?.events);
-  const dawnSeq =
-    events?.findLast((e) => e.event.type === 'DawnReached' && e.event.night === day)?.seq ?? 0;
-  const alive = Object.values(state.players).filter((p) => p.alive).length;
-  const undo = useGameStore((s) => s.undo);
-  const canUndo = useCanUndo();
-  const reset = useNavigation((s) => s.reset);
-  return (
-    <main className="screen">
-      <header className="screen-header">
-        <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
-          ‹
-        </button>
-        <h1 className="grow">Day {day}</h1>
-        <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
-          Undo
-        </button>
-      </header>
-      <DayTimerPanel gameId={state.id} day={day} dawnSeq={dawnSeq} alive={alive} />
-      <SpeechTimerPanel />
-      <DayNotesCard state={state} />
-      <p className="card" style={{ margin: 0 }}>
-        Night {day} is done. Running the day (executions, deaths, Slayer, Virgin) and night{' '}
-        {day + 1} is the next thing being built.
-      </p>
-      <GrimoireView state={state} bluffs="toggle" />
-    </main>
-  );
+  return <DayScreen day={phase.day} />;
 }

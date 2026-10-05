@@ -7,6 +7,8 @@ import { AnswerPicker } from './AnswerPicker';
 import type { StepEnv } from './stepEnv';
 import { EvilInfoView } from './PlayerCards';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
+import { CharacterAnswerPicker } from './CharacterAnswerPicker';
+import { WinCard } from '../game/WinCard';
 
 /**
  * The Storyteller's view before waking anyone: reminders about the current situation first,
@@ -26,9 +28,16 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       primary = { label: 'Eyes are closed: begin', onClick: () => env.complete({ kind: 'done' }) };
       break;
     case 'dawn':
+      body = <WinCard />;
       primary = {
         label: `End night ${night}`,
         onClick: () => dispatch({ type: 'DawnReached', night }),
+      };
+      break;
+    case 'youare':
+      primary = {
+        label: `Show ${env.state.players[step.actorIds[0]!]?.name} who they are now`,
+        onClick: () => env.set({ stage: 'player' }),
       };
       break;
     case 'minioninfo':
@@ -50,7 +59,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         body = <OfficialReminder text={officialReminder(step, night)} />;
         primary = {
           label: `Hand the phone to ${actorName}`,
-          onClick: () => env.set({ stage: 'player', view: 'prompt', choices: [] }),
+          onClick: () => env.set({ stage: 'player', view: 'prompt', choices: [], decisions: {} }),
         };
       } else if (behaviour.kind === 'number') {
         const answer = behaviour.answer(ctx!);
@@ -78,6 +87,22 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           enabled:
             Boolean(env.state.startingInfo[behaviour.rules.holderId]) &&
             !hasBlockingIssues(issues.filter((i) => i.topic === behaviour.rules.holderId)),
+        };
+      } else if (behaviour.kind === 'character') {
+        const answer = behaviour.answer(ctx!);
+        const value = (env.runner.answer as string | null) ?? answer.truth;
+        body = (
+          <CharacterAnswerPicker
+            state={env.state}
+            answer={answer}
+            value={value}
+            onChange={(v) => env.set({ answer: v })}
+          />
+        );
+        primary = {
+          label: `Show ${actorName} the character`,
+          enabled: value !== null,
+          onClick: () => env.set({ stage: 'player', answer: value }),
         };
       } else if (behaviour.kind === 'grimoire') {
         primary = {

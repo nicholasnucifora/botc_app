@@ -1,0 +1,180 @@
+import { useEffect, useState } from 'react';
+import { useFriends } from '../../../app/friends';
+import { newId } from '../../../app/ids';
+import { useNavigation } from '../../../app/navigation';
+import { useSettings } from '../../../app/settings';
+import { TRAVELLERS, getCharacter } from '../../../data/characters';
+import type { Alignment, CharacterId, PlayerId } from '../../../engine/model/types';
+import { evilTeam } from '../../../engine/night/plan';
+import { seatedPlayers } from '../../../engine/selectors/players';
+import { CharacterGrid } from '../../components/CharacterGrid';
+import { SeatCircle } from '../../components/SeatCircle';
+import { grimoireSeat } from '../../components/grimoireSeat';
+import { useGame } from '../../useGame';
+import { CharacterReveal, EvilInfoView } from '../night/PlayerCards';
+import { PlayerMode } from '../night/PlayerMode';
+
+/** Travellers from the script's own set come first. */
+const TB_TRAVELLERS = ['scapegoat', 'gunslinger', 'beggar', 'bureaucrat', 'thief'];
+
+/**
+ * A Traveller joins mid-game: who, which Traveller, which side (your choice), and where they
+ * sit. Then they're shown who they are on the phone, and, if evil, who the Demon is.
+ */
+export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
+  const { state, dispatch } = useGame();
+  const { friends, load } = useFriends();
+  const storytellerName = useSettings((s) => s.storytellerName);
+  const setLocked = useNavigation((s) => s.setLocked);
+  const [name, setName] = useState('');
+  const [rosterId, setRosterId] = useState<string | null>(null);
+  const [characterId, setCharacterId] = useState<CharacterId | null>(null);
+  const [alignment, setAlignment] = useState<Alignment | null>(null);
+  const [after, setAfter] = useState<PlayerId | null>(null);
+  const [joined, setJoined] = useState<{ characterId: CharacterId; alignment: Alignment } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (friends === null) void load();
+  }, [friends, load]);
+  // While the new Traveller holds the phone, the back gesture can't leave player mode.
+  useEffect(() => {
+    setLocked(joined !== null);
+    return () => setLocked(false);
+  }, [joined, setLocked]);
+
+  const players = seatedPlayers(state);
+  const seatedRoster = new Set(players.map((p) => p.rosterId));
+  const available = (friends ?? []).filter((f) => !seatedRoster.has(f.id));
+  const inPlay = new Set(players.map((p) => p.characterId));
+  const travellers = TRAVELLERS.filter((t) => !inPlay.has(t.id)).sort(
+    (a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name),
+  );
+  const ready = name.trim() && characterId && alignment && after;
+
+  if (joined) {
+    const demon = evilTeam(state).demon;
+    return (
+      <PlayerMode onStorytellerUnlock={onClose}>
+        <CharacterReveal characterId={joined.characterId} caption="You are" />
+        <div className="player-message">You are {joined.alignment}.</div>
+        {joined.alignment === 'evil' && demon && (
+          <EvilInfoView card={{ demon, minions: [], bluffs: [] }} />
+        )}
+      </PlayerMode>
+    );
+  }
+
+  const join = () => {
+    if (!name.trim() || !characterId || !alignment || !after) return;
+    const playerId = newId();
+    dispatch(
+      {
+        type: 'PlayerSeated',
+        playerId,
+        name: name.trim(),
+        seatIndex: state.seats.indexOf(after) + 1,
+        rosterId,
+      },
+      { type: 'CharacterAssigned', playerId, characterId },
+      { type: 'TravellerAlignmentSet', playerId, alignment },
+    );
+    setJoined({ characterId, alignment });
+  };
+
+  return (
+    <div className="overlay" role="dialog" aria-modal="true" aria-label="Traveller joins">
+      <div className="overlay-header">
+        <div className="grow" style={{ fontWeight: 600 }}>
+          Traveller joins
+        </div>
+        <button onClick={onClose}>Cancel</button>
+      </div>
+      <div className="overlay-body">
+        <div className="section-title">Who?</div>
+        {available.length > 0 && (
+          <div className="chip-row">
+            {available.map((f) => (
+              <button
+                key={f.id}
+                className={`chip${rosterId === f.id ? ' selected' : ''}`}
+                aria-pressed={rosterId === f.id}
+                onClick={() => {
+                  setRosterId(f.id);
+                  setName(f.name);
+                }}
+              >
+                {f.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <input
+          className="text-input"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setRosterId(null);
+          }}
+          placeholder="Or type a name"
+          autoCapitalize="words"
+          autoComplete="off"
+          aria-label="Traveller's name"
+        />
+
+        <div className="section-title">Which Traveller?</div>
+        <CharacterGrid
+          choices={travellers.map((t) => ({ character: t, selected: t.id === characterId }))}
+          onPick={(c) => setCharacterId(c.id)}
+        />
+
+        <div className="section-title">Good or evil? (your choice)</div>
+        <div className="segmented" role="group" aria-label="Traveller alignment">
+          <button aria-pressed={alignment === 'good'} onClick={() => setAlignment('good')}>
+            Good
+          </button>
+          <button aria-pressed={alignment === 'evil'} onClick={() => setAlignment('evil')}>
+            Evil
+          </button>
+        </div>
+
+        <div className="section-title">Where do they sit?</div>
+        <p className="muted" style={{ margin: 0 }}>
+          {after
+            ? `Clockwise after ${state.players[after]?.name}.`
+            : 'Tap the player they sit next to: they go clockwise after them.'}
+        </p>
+        <SeatCircle
+          storytellerSlot={state.storytellerSlot}
+          storytellerName={storytellerName}
+          seats={players.map((p, i) => ({
+            ...grimoireSeat(p, i, state),
+            highlight: p.id === after,
+          }))}
+          onSeatTap={(i) => setAfter(players[i]!.id)}
+        />
+
+        <button
+          className="primary"
+          disabled={!ready}
+          style={{ opacity: ready ? 1 : 0.5 }}
+          onClick={join}
+        >
+          {characterId && name.trim()
+            ? `Add ${name.trim()} as the ${getCharacter(characterId).name}`
+            : 'Add Traveller'}
+        </button>
+        <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+          Next, hand them the phone: it shows who they are, their side and, if evil, who the Demon
+          is.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function rank(id: CharacterId): number {
+  const i = TB_TRAVELLERS.indexOf(id);
+  return i === -1 ? TB_TRAVELLERS.length : i;
+}

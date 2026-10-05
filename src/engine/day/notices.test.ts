@@ -57,8 +57,9 @@ describe('day notices', () => {
     expect(all.find((n) => n.startsWith('bureaucrat'))).toContain(
       "Mia (seat 4)'s vote counts as 3 votes today",
     );
-    expect(all.find((n) => n.startsWith('imp'))).toContain('the Scarlet Woman becomes the Demon');
-    expect(all.find((n) => n.startsWith('scarletwoman'))).toContain('8 players alive');
+    expect(all.find((n) => n.startsWith('imp'))).toContain(
+      "if they're executed or shot by the Slayer (Ben) today, Alex (seat 2), the Scarlet Woman, becomes the Demon and the game goes on (8 alive",
+    );
     // Characters with nothing to do by day stay quiet.
     expect(all.some((n) => n.startsWith('chef') || n.startsWith('empath'))).toBe(false);
   });
@@ -79,6 +80,33 @@ describe('day notices', () => {
 
   it('good wins outright if the Demon dies without an eligible Scarlet Woman', () => {
     const seats = GAME.map((s): SeatSpec => (s[0] === 'Alex' ? ['Alex', 'poisoner'] : s));
-    expect(notes(seats).find((n) => n.startsWith('imp'))).toContain('good wins');
+    expect(notes(seats).find((n) => n.startsWith('imp'))).toContain('today, good wins.');
+    expect(notes(GAME, [poison('alex')]).find((n) => n.startsWith('imp'))).toContain(
+      "good wins (the Scarlet Woman is drunk or poisoned, so she can't take over)",
+    );
+  });
+
+  it('only mentions the ways the Demon could die in this game', () => {
+    // No Slayer: just execution.
+    const noSlayer = GAME.map((s): SeatSpec => (s[0] === 'Ben' ? ['Ben', 'empath'] : s));
+    expect(notes(noSlayer).find((n) => n.startsWith('imp'))).toContain(
+      "if they're executed today,",
+    );
+    // A poisoned Slayer's shot can't kill, so it isn't mentioned.
+    expect(notes(GAME, [poison('ben')]).find((n) => n.startsWith('imp'))).toContain(
+      "if they're executed today,",
+    );
+    // After today's execution, only the Slayer is left; with no Slayer either, no note at all.
+    const executed: GameEvent[] = [
+      { type: 'NightStarted', night: 1 },
+      { type: 'DawnReached', night: 1 },
+      { type: 'Executed', playerId: 'mia' },
+    ];
+    expect(notes(GAME, executed).find((n) => n.startsWith('imp'))).toContain(
+      "if they're shot by the Slayer (Ben) today",
+    );
+    expect(notes(noSlayer, executed).some((n) => n.startsWith('imp'))).toBe(false);
+    // ...and the Saint can't be executed today any more.
+    expect(notes(GAME, executed).some((n) => n.startsWith('saint'))).toBe(false);
   });
 });

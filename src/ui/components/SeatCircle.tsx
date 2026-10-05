@@ -14,6 +14,8 @@ export interface SeatView {
   /** A small label on the token, e.g. "DRUNK". */
   badge?: ReactNode;
   highlight?: boolean;
+  /** Dead players get a shroud, like in a physical grimoire. */
+  dead?: boolean;
   /** Read out by screen readers, e.g. "Chef". */
   description?: string;
   /** Reminder tokens on this player, shown towards the middle of the circle. */
@@ -180,7 +182,7 @@ export function SeatCircle({
       {seats.map((seat, i) => {
         const slot = slotOfSeat(i);
         const label = seat.name
-          ? `Seat ${seat.seatNumber}, ${seat.name}${seat.description ? `, ${seat.description}` : ''}`
+          ? `Seat ${seat.seatNumber}, ${seat.name}${seat.description ? `, ${seat.description}` : ''}${seat.dead ? ', dead' : ''}`
           : `Seat ${seat.seatNumber}, empty`;
         const isDropTarget = drag?.active && drag.over === slot && draggingSeat !== i;
         const draggable = Boolean(onSeatDrop);
@@ -189,7 +191,7 @@ export function SeatCircle({
             key={seat.key}
             type="button"
             data-slot={slot}
-            className={`seat${seat.highlight || isDropTarget ? ' highlight' : ''}${draggingSeat === i ? ' dragging' : ''}`}
+            className={`seat${seat.highlight || isDropTarget ? ' highlight' : ''}${draggingSeat === i ? ' dragging' : ''}${seat.dead ? ' dead' : ''}`}
             style={{
               ...position(slot),
               width: `${tokenPct}%`,
@@ -209,6 +211,7 @@ export function SeatCircle({
                   <span className="seat-empty">{seat.seatNumber}</span>
                 ))}
             </span>
+            {seat.dead && <span className="seat-shroud">DEAD</span>}
             {seat.badge}
           </button>
         );

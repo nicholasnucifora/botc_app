@@ -57,6 +57,39 @@ export interface CompletedStep {
   result: StepResult;
 }
 
+/** How a player died. Execution and exile have their own events; the rest come from PlayerDied. */
+export type DeathCause = 'execution' | 'exile' | 'demon' | 'slayer' | 'gunslinger' | 'other';
+
+export interface Death {
+  playerId: PlayerId;
+  cause: DeathCause;
+  /** When it happened (the night or day). */
+  phase: Phase;
+}
+
+/** The day's execution (at most one a day). */
+export interface Execution {
+  day: number;
+  playerId: PlayerId;
+  /** False if they were already dead (still an execution, but nobody died). */
+  died: boolean;
+}
+
+/** A character change mid-game, e.g. the Scarlet Woman becoming the Imp. */
+export interface CharacterChange {
+  playerId: PlayerId;
+  from: CharacterId | null;
+  to: CharacterId;
+  /** The character whose ability caused it. */
+  cause: CharacterId;
+  phase: Phase;
+}
+
+export interface GameResult {
+  winner: Alignment;
+  reason: string;
+}
+
 /** Derived game state. Never persisted: always rebuilt from the event log. */
 export interface GameState {
   id: string;
@@ -83,4 +116,10 @@ export interface GameState {
   startingInfo: Record<CharacterId, StartingInfo>;
   reminders: Reminder[];
   completedSteps: CompletedStep[];
+  /** Every death so far, oldest first. */
+  deaths: Death[];
+  executions: Execution[];
+  characterChanges: CharacterChange[];
+  /** Set once the Storyteller confirms the game is over. */
+  result: GameResult | null;
 }

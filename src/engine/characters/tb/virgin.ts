@@ -1,4 +1,5 @@
 import { seatedPlayers } from '../../selectors/players';
+import { abilityUsed, abilityWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
 /**
@@ -8,7 +9,7 @@ import type { CharacterModule } from '../types';
 export const virgin: CharacterModule = {
   id: 'virgin',
   dayNotices(ctx) {
-    if (ctx.hasReminder(ctx.player.id, 'virgin', 'No Ability')) return [];
+    if (ctx.executionToday || abilityUsed(ctx.state, ctx.player.id, 'virgin')) return [];
     const who = ctx.label(ctx.player.id);
     if (!ctx.sober) {
       return [
@@ -18,11 +19,12 @@ export const virgin: CharacterModule = {
         },
       ];
     }
-    const players = seatedPlayers(ctx.state);
+    // Only the dead can't nominate, so only living players matter here.
+    const alive = seatedPlayers(ctx.state).filter((p) => p.alive);
     const extras = [
-      players.some((p) => p.characterId === 'spy') &&
+      alive.some((p) => p.characterId === 'spy' && abilityWorks(ctx.state, p.id)) &&
         'The Spy might count as a Townsfolk (your call).',
-      players.some((p) => p.characterId === 'drunk') && "The Drunk doesn't count as a Townsfolk.",
+      alive.some((p) => p.characterId === 'drunk') && "The Drunk doesn't count as a Townsfolk.",
     ].filter(Boolean);
     return [
       {

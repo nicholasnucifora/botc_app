@@ -27,6 +27,11 @@ export const stepResultSchema = z.discriminatedUnion('kind', [
     shownCharacterId: id.nullable(),
     playerIds: z.array(id),
   }),
+  /**
+   * A character token was shown about a player (Ravenkeeper: the player they chose; Undertaker:
+   * the player executed today).
+   */
+  z.object({ kind: z.literal('character'), playerIds: z.array(id), characterId: id }),
   /** Info shown or step run with nothing to record (Minion/Demon info, Spy, dusk, …). */
   z.object({ kind: z.literal('done') }),
 ]);
@@ -34,12 +39,16 @@ export type StepResult = z.infer<typeof stepResultSchema>;
 
 export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('GameCreated'), gameId: id, scriptId: id }),
-  /** Inserts a player at a seat index (0 = seat 1, top of the circle; clockwise). */
+  /**
+   * Inserts a player at a seat index (0 = seat 1; clockwise), e.g. a Traveller joining mid-game,
+   * optionally linked to the friends list.
+   */
   z.object({
     type: z.literal('PlayerSeated'),
     playerId: id,
     name: z.string(),
     seatIndex: z.number().int().min(0),
+    rosterId: id.nullable().optional(),
   }),
   /** Seats a new player in an empty seat (setup), optionally linked to the friends list. */
   z.object({
@@ -120,6 +129,34 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     expires: z.enum(['dusk', 'dawn', 'never']),
   }),
   z.object({ type: z.literal('ReminderRemoved'), reminderId: id }),
+
+  // --- Deaths and days ---------------------------------------------------------------------
+  /**
+   * A player is executed (by vote, or straight away by the Virgin). At most one a day. Executing
+   * a dead player still counts as the day's execution, but nobody dies.
+   */
+  z.object({ type: z.literal('Executed'), playerId: id }),
+  /** A Traveller is exiled, and dies. Exile is not an execution. */
+  z.object({ type: z.literal('Exiled'), playerId: id }),
+  /** A player dies other than by execution or exile. */
+  z.object({
+    type: z.literal('PlayerDied'),
+    playerId: id,
+    cause: z.enum(['demon', 'slayer', 'gunslinger', 'other']),
+  }),
+  /** A correction: a player marked dead by mistake is alive again. */
+  z.object({ type: z.literal('PlayerRevived'), playerId: id }),
+  /** The Slayer used their once-per-game shot (whatever it did). */
+  z.object({ type: z.literal('SlayerShot'), slayerId: id, targetId: id }),
+  /** The Virgin was nominated for the first time (whatever it did). */
+  z.object({ type: z.literal('VirginNominated'), virginId: id, nominatorId: id }),
+  /**
+   * A player's character changes mid-game, e.g. the Scarlet Woman or a Minion becoming the Imp.
+   * `cause` is the character whose ability did it.
+   */
+  z.object({ type: z.literal('CharacterChanged'), playerId: id, characterId: id, cause: id }),
+  /** The Storyteller confirmed the game is over. */
+  z.object({ type: z.literal('GameEnded'), winner: alignment, reason: z.string() }),
 ]);
 
 export type GameEvent = z.infer<typeof gameEventSchema>;

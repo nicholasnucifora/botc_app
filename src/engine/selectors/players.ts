@@ -45,3 +45,17 @@ export function playerLabel(state: GameState, playerId: PlayerId): string {
   const seat = state.seats.indexOf(playerId) + 1;
   return `${player?.name || 'Unnamed'} (seat ${seat})`;
 }
+
+/** One-line description, e.g. "Imp", "Drunk (thinks they're the Chef)", "Gunslinger (evil Traveller)". */
+export function characterSummary(player: PlayerState): string {
+  const def = characterOf(player);
+  if (!def) return 'no character';
+  if (player.characterId === 'drunk') {
+    const believed = player.believedCharacterId && findCharacter(player.believedCharacterId);
+    return believed ? `Drunk (thinks they're the ${believed.name})` : 'Drunk';
+  }
+  if (def.team === 'traveller') {
+    return `${def.name} (${player.travellerAlignment ?? 'alignment not set'} Traveller)`;
+  }
+  return def.name;
+}

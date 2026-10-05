@@ -1,12 +1,12 @@
 import { seatedPlayers } from '../../selectors/players';
-import { abilityWorks } from '../../selectors/status';
+import { abilityUsed, abilityWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
 /** "Once per game, during the day, publicly choose a player: if they are the Demon, they die." */
 export const slayer: CharacterModule = {
   id: 'slayer',
   dayNotices(ctx) {
-    if (ctx.hasReminder(ctx.player.id, 'slayer', 'No Ability')) return [];
+    if (abilityUsed(ctx.state, ctx.player.id, 'slayer')) return [];
     const who = ctx.label(ctx.player.id);
     if (!ctx.sober) {
       return [

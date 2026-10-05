@@ -137,7 +137,7 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 **Fortune Teller** (each night) Chooses any 2 players (alive or dead, may include themself). Answer "yes" if either is the Demon **or the red herring**.
 
 - The Recluse may register as the Demon ★. This is separate from the red herring.
-- ⚠ To verify during build: whether a dead former Imp (after a starpass) still registers as "a Demon".
+- ⚠ A dead Demon still counts: a dead former Imp (after a starpass) gives a "yes". (Wiki example: "an alive Butler and a dead Imp" → yes.)
 
 **Undertaker** (each night\*) If a player **died by execution** today, show their character token.
 
@@ -151,7 +151,7 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 - If the Mayor is protected, the bounce never triggers.
 - A poisoned or drunk Monk protects nobody.
 
-**Ravenkeeper** If they die **at night** (Imp kill or Mayor bounce), they wake that night, choose any player, and see that player's character.
+**Ravenkeeper** If they die **at night** (Imp kill or Mayor bounce), they wake that night, choose any player (the app allows themself: "any player"), and see that player's character.
 
 - Shows the target's registration: the Drunk shows as Drunk; Spy and Recluse register ★.
 - Poisoned or drunk: info may be false ★. Execution doesn't trigger it.
@@ -173,6 +173,8 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 
 - If exactly **3 players are alive** (Travellers **do** count here) and **no execution** happens today, good wins. A failed or tied vote counts as "no execution". Executing a dead player **is** an execution.
 - If attacked by the Demon at night ★, the ST may have another player die instead. If the ST picks a dead player, the Soldier or a Monk-protected player, nobody dies. A poisoned or drunk Mayor has neither ability.
+  - App choice (rules are silent): the ST may also pick the Imp. That's an ordinary Demon death (Scarlet Woman check, otherwise good wins), not a starpass, because the Imp didn't choose themself.
+- An exile doesn't stop the Mayor's win. (Wiki example: 5 alive including 2 Travellers, both exiled, tied vote: good wins.)
 
 ### Outsiders
 
@@ -222,7 +224,10 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 - They can join or leave at any time and are seated into the circle. The ST chooses their alignment ★ and tells them privately. **Evil Travellers learn who the Demon is.**
 - They don't count for: setup counts, the Scarlet Woman's 5-alive check, or evil's "2 alive" win.
 - They **do** count for: the Mayor's 3-alive win, and Chef/Empath neighbours.
-- They are removed by **exile**. Exile is not an execution: any number per day is allowed, it can't be affected by abilities, and it doesn't trigger the Undertaker, Saint or Virgin.
+- They are removed by **exile**, and an exiled Traveller dies (Glossary: exile is "the group decision to kill a Traveller"). Exile is not an execution: any number per day is allowed, it can't be affected by abilities, and it doesn't trigger the Undertaker, Saint or Virgin.
+- Travellers can't be executed: an execution is "the group decision to kill a player other than a Traveller" (Glossary). At most one execution a day.
+- Scapegoat ★: when a player of the Scapegoat's alignment is executed, the app asks whether the Scapegoat is executed instead (it uses true alignments).
+- Gunslinger: the app doesn't track votes, so "once a day, after the 1st vote" isn't enforced; it warns if the Gunslinger already shot someone today.
 
 ---
 
@@ -254,7 +259,7 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 The Imp targets themself (and isn't protected or poisoned), so the Imp dies. Then:
 
 - If the Scarlet Woman's ability applies, she becomes the Imp.
-- Otherwise ★ the ST picks an alive Minion to become the Imp.
+- Otherwise ★ the ST picks an alive Minion to become the Imp (with only one alive Minion, it's them).
 - If there's no alive Minion, good wins.
 
 ### 4.5 Scarlet Woman check (whenever the Demon dies)
@@ -276,6 +281,6 @@ The app **announces** a detected win and asks the ST to confirm. It never ends t
 
 - Official character data, night order and jinxes, published by The Pandemonium Institute for toolmakers: <https://github.com/ThePandemoniumInstitute/botc-release/tree/main/resources/data> (`roles.json`, `nightsheet.json`, `jinxes.json`). Character icons are under `resources/characters/tb/`. Use is subject to the [Community Created Content Policy](https://bloodontheclocktower.com/pages/community-created-content-policy).
 - Official wiki character pages (Summary, How to Run, Examples): Imp, Scarlet Woman, Fortune Teller, Drunk, Spy, Recluse, Chef, Empath, Mayor, Virgin, Slayer, Monk, Poisoner, Ravenkeeper, Undertaker, Librarian, Butler, at `https://wiki.bloodontheclocktower.com/<Name>`.
-- Official wiki Glossary (alive/dead, neighbour, Minion/Demon Info 7+, win conditions): <https://wiki.bloodontheclocktower.com/Glossary>
+- Official wiki Glossary (alive/dead, neighbour, Minion/Demon Info 7+, win conditions, exile, execution): <https://wiki.bloodontheclocktower.com/Glossary>
 - Official wiki Travellers and Fabled pages.
 - Minion/Demon Info wording cross-checked against the community Town Square grimoire (bra1n/townsquare).

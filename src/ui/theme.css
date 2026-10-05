@@ -941,3 +941,64 @@ button:active {
   background: var(--bg);
   color: var(--text);
 }
+
+/* --- Phase 3: deaths, day actions, win -------------------------------------------------- */
+
+.seat-shroud {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #0b0908;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.seat.dead .seat-token {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.list-button.selected {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.win-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.win-card.good {
+  border-color: var(--good);
+  background: var(--good-bg);
+}
+
+.win-card.evil {
+  border-color: var(--evil);
+  background: var(--evil-bg);
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.action-grid button {
+  min-height: 52px;
+  font-size: 0.95rem;
+}
+
+.game-over {
+  text-align: center;
+  font-size: 2rem;
+  margin: 8px 0 0;
+}

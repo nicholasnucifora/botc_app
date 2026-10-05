@@ -1,3 +1,4 @@
+import { aliveCount } from '../../selectors/life';
 import type { CharacterModule } from '../types';
 
 /**
@@ -7,8 +8,8 @@ import type { CharacterModule } from '../types';
 export const mayor: CharacterModule = {
   id: 'mayor',
   dayNotices(ctx) {
-    const alive = Object.values(ctx.state.players).filter((p) => p.alive).length;
-    if (alive > 4) return [];
+    const alive = aliveCount(ctx.state, { travellers: true });
+    if (alive > 4 || ctx.executionToday) return [];
     const who = ctx.label(ctx.player.id);
     return [
       ctx.sober

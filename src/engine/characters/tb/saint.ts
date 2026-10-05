@@ -4,6 +4,7 @@ import type { CharacterModule } from '../types';
 export const saint: CharacterModule = {
   id: 'saint',
   dayNotices(ctx) {
+    if (ctx.executionToday) return [];
     const who = ctx.label(ctx.player.id);
     return [
       ctx.sober

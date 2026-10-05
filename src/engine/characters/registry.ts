@@ -9,12 +9,15 @@ import { imp } from './tb/imp';
 import { investigator } from './tb/investigator';
 import { librarian } from './tb/librarian';
 import { mayor } from './tb/mayor';
+import { monk } from './tb/monk';
 import { poisoner } from './tb/poisoner';
+import { ravenkeeper } from './tb/ravenkeeper';
 import { recluse } from './tb/recluse';
 import { saint } from './tb/saint';
 import { scarletwoman } from './tb/scarletwoman';
 import { slayer } from './tb/slayer';
 import { spy } from './tb/spy';
+import { undertaker } from './tb/undertaker';
 import { virgin } from './tb/virgin';
 import { washerwoman } from './tb/washerwoman';
 import { beggar } from './travellers/beggar';
@@ -36,12 +39,15 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     investigator,
     librarian,
     mayor,
+    monk,
     poisoner,
+    ravenkeeper,
     recluse,
     saint,
     scarletwoman,
     slayer,
     spy,
+    undertaker,
     virgin,
     washerwoman,
     beggar,

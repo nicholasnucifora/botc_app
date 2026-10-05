@@ -46,7 +46,7 @@ export function PlayerPicker({
           name: p.id === selfId ? `${p.name} (you)` : p.name,
           seatNumber: i + 1,
           highlight: selected.includes(p.id),
-          ...(!p.alive && { badge: <span className="seat-badge evil">DEAD</span> }),
+          dead: !p.alive,
         }))}
         onSeatTap={(index) => toggle(players[index]!.id)}
         storytellerName={storytellerName}

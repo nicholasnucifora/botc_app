@@ -23,8 +23,13 @@ export interface RunnerState {
   view: PlayerView;
   /** Players the player chose (confirmed). */
   choices: PlayerId[];
-  /** The answer the Storyteller picked (number for Chef/Empath, boolean for Fortune Teller). */
-  answer: number | boolean | null;
+  /**
+   * The answer the Storyteller picked: a number (Chef, Empath), yes/no (Fortune Teller) or a
+   * character id (Ravenkeeper, Undertaker).
+   */
+  answer: number | boolean | string | null;
+  /** The Storyteller's answers to questions raised by the step (e.g. who dies instead of the Mayor). */
+  decisions: Record<string, string>;
 }
 
 const STORAGE_KEY = 'botc.nightRunner';
@@ -54,9 +59,19 @@ export function runnerFor(
   stepId: string,
 ): RunnerState {
   if (runner && runner.gameId === gameId && runner.night === night && runner.stepId === stepId) {
-    return runner;
+    // Saved by an older version of the app, before steps could ask questions.
+    return runner.decisions ? runner : { ...runner, decisions: {} };
   }
-  return { gameId, night, stepId, stage: 'brief', view: 'prompt', choices: [], answer: null };
+  return {
+    gameId,
+    night,
+    stepId,
+    stage: 'brief',
+    view: 'prompt',
+    choices: [],
+    answer: null,
+    decisions: {},
+  };
 }
 
 function load(): RunnerState | null {

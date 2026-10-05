@@ -1,7 +1,16 @@
 import type { OneOfTwoRules } from '../characters/tb/oneOfTwo';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
-import type { PlayerId } from '../model/types';
+import type { CharacterId, PlayerId } from '../model/types';
+import type { Answers, Decision } from '../resolution/decisions';
+
+/** What a character's `wakes` hook can look at when tonight's plan is built. */
+export interface WakeContext {
+  state: GameState;
+  night: number;
+  /** The player who might wake (as the character they believe they are). */
+  player: PlayerState;
+}
 
 /** Everything a character's night behaviour can look at. */
 export interface NightContext {
@@ -48,6 +57,8 @@ export interface ChoiceOutcome {
   events: GameEvent[];
   /** Fortune Teller: the yes/no answer to give. */
   yesNo?: Answer<boolean>;
+  /** Ravenkeeper: the character token to show. */
+  character?: Answer<CharacterId>;
 }
 
 /**
@@ -55,6 +66,7 @@ export interface ChoiceOutcome {
  * - choose: the player picks players on the phone, then the Storyteller sees the outcome.
  * - number: the Storyteller confirms a number, then the player is shown it (Chef, Empath).
  * - oneOfTwo: "1 of these 2 players is the X" (Washerwoman, Librarian, Investigator).
+ * - character: the Storyteller shows a character token about a player (Undertaker).
  * - grimoire: the player looks at the grimoire (Spy).
  */
 export type NightBehaviour = {
@@ -67,7 +79,12 @@ export type NightBehaviour = {
       prompt: string;
       count: number;
       allowSelf: boolean;
-      resolve(ctx: NightContext, choices: PlayerId[]): ChoiceOutcome;
+      /**
+       * Storyteller's-choice questions (★) raised by the choice, e.g. who dies instead of the
+       * Mayor. Called again as answers come in, so later questions can depend on earlier ones.
+       */
+      decisions?(ctx: NightContext, choices: PlayerId[], answers: Answers): Decision[];
+      resolve(ctx: NightContext, choices: PlayerId[], answers: Answers): ChoiceOutcome;
     }
   | {
       kind: 'number';
@@ -78,5 +95,13 @@ export type NightBehaviour = {
       answer(ctx: NightContext): Answer<number>;
     }
   | { kind: 'oneOfTwo'; rules: OneOfTwoRules }
+  | {
+      kind: 'character';
+      /** Shown to the player above the token, e.g. "Executed today". */
+      prompt: string;
+      /** Who the token is about (null: nobody, so there's nothing to show). */
+      subject(ctx: NightContext): PlayerId | null;
+      answer(ctx: NightContext): Answer<CharacterId>;
+    }
   | { kind: 'grimoire' }
 );

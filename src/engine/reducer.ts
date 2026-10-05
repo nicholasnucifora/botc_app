@@ -1,5 +1,5 @@
 import type { GameEvent } from './model/events';
-import type { GameState, PlayerState } from './model/state';
+import type { DeathCause, GameState, PlayerState } from './model/state';
 import type { PlayerId } from './model/types';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
@@ -36,6 +36,10 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       startingInfo: {},
       reminders: [],
       completedSteps: [],
+      deaths: [],
+      executions: [],
+      characterChanges: [],
+      result: null,
     };
   }
   if (!state) throw new InvalidEventError(event, 'no GameCreated event first');
@@ -43,7 +47,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
   switch (event.type) {
     case 'PlayerSeated': {
       if (state.players[event.playerId]) throw new InvalidEventError(event, 'player exists');
-      const player = newPlayer(event.playerId, event.name, null);
+      const player = newPlayer(event.playerId, event.name, event.rosterId ?? null);
       return withSeats(
         { ...state, players: { ...state.players, [event.playerId]: player } },
         insertAt(state.seats, event.seatIndex, event.playerId),
@@ -209,9 +213,83 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     }
     case 'ReminderRemoved':
       return { ...state, reminders: state.reminders.filter((r) => r.id !== event.reminderId) };
+
+    case 'Executed': {
+      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      const player = requirePlayer(state, event, event.playerId);
+      const execution = { day: state.phase.day, playerId: player.id, died: player.alive };
+      const next = { ...state, executions: [...state.executions, execution] };
+      return player.alive ? kill(next, player.id, 'execution') : next;
+    }
+    case 'Exiled': {
+      if (!requirePlayer(state, event, event.playerId).alive) {
+        throw new InvalidEventError(event, 'player is already dead');
+      }
+      return kill(state, event.playerId, 'exile');
+    }
+    case 'PlayerDied': {
+      if (!requirePlayer(state, event, event.playerId).alive) {
+        throw new InvalidEventError(event, 'player is already dead');
+      }
+      return kill(state, event.playerId, event.cause);
+    }
+    case 'PlayerRevived': {
+      const player = requirePlayer(state, event, event.playerId);
+      if (player.alive) throw new InvalidEventError(event, 'player is alive');
+      const last = state.deaths.findLastIndex((d) => d.playerId === player.id);
+      return {
+        ...state,
+        players: { ...state.players, [player.id]: { ...player, alive: true } },
+        deaths: state.deaths.filter((_, i) => i !== last),
+      };
+    }
+    case 'SlayerShot':
+      // Recorded for the game history. Its effects (death, No Ability) are separate events.
+      requirePlayer(state, event, event.slayerId);
+      requirePlayer(state, event, event.targetId);
+      return state;
+    case 'VirginNominated':
+      requirePlayer(state, event, event.virginId);
+      requirePlayer(state, event, event.nominatorId);
+      return state;
+    case 'CharacterChanged': {
+      const player = requirePlayer(state, event, event.playerId);
+      const change = {
+        playerId: player.id,
+        from: player.characterId,
+        to: event.characterId,
+        cause: event.cause,
+        phase: state.phase,
+      };
+      return {
+        ...state,
+        players: {
+          ...state.players,
+          [player.id]: {
+            ...player,
+            characterId: event.characterId,
+            believedCharacterId: event.characterId === 'drunk' ? null : event.characterId,
+          },
+        },
+        characterChanges: [...state.characterChanges, change],
+      };
+    }
+    case 'GameEnded':
+      if (state.result) throw new InvalidEventError(event, 'the game is already over');
+      return { ...state, result: { winner: event.winner, reason: event.reason } };
     default:
       return assertNever(event);
   }
+}
+
+/** Marks a living player dead and records how. */
+function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameState {
+  const player = state.players[playerId]!;
+  return {
+    ...state,
+    players: { ...state.players, [playerId]: { ...player, alive: false } },
+    deaths: [...state.deaths, { playerId, cause, phase: state.phase }],
+  };
 }
 
 function newPlayer(id: PlayerId, name: string, rosterId: string | null): PlayerState {

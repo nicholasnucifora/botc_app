@@ -1,7 +1,7 @@
 import type { GameEvent } from '../model/events';
 import type { GameState } from '../model/state';
 import type { Alignment } from '../model/types';
-import { replay } from '../reducer';
+import { applyEvent, replay } from '../reducer';
 
 /** One seat for test games: [name, character, drunk's believed character or traveller side]. */
 export type SeatSpec = [name: string, characterId: string, extra?: string];
@@ -33,4 +33,23 @@ export function seatEvents(seats: readonly SeatSpec[]): GameEvent[] {
 
 export function buildGame(seats: readonly SeatSpec[], extra: GameEvent[] = []): GameState {
   return replay([...seatEvents(seats), ...extra]);
+}
+
+/** Applies more events to a game. */
+export function apply(state: GameState, ...events: GameEvent[]): GameState {
+  return events.reduce(applyEvent, state);
+}
+
+/**
+ * The dusk and dawn events from setup up to the start of the given night or day (nothing else
+ * happens in between). E.g. `until({ kind: 'day', day: 1 })` is night 1 then dawn.
+ */
+export function until(target: { kind: 'night'; night: number } | { kind: 'day'; day: number }) {
+  const lastNight = target.kind === 'night' ? target.night : target.day;
+  const events: GameEvent[] = [];
+  for (let n = 1; n <= lastNight; n++) {
+    events.push({ type: 'NightStarted', night: n });
+    if (n < lastNight || target.kind === 'day') events.push({ type: 'DawnReached', night: n });
+  }
+  return events;
 }

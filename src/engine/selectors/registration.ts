@@ -1,4 +1,5 @@
-import { getCharacter } from '../../data/characters';
+import { CHARACTERS, getCharacter } from '../../data/characters';
+import type { Team } from '../../data/schema';
 import { characterModule } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
 import type { Alignment, CharacterId } from '../model/types';
@@ -27,6 +28,19 @@ export function registersAs(
   if (state && !abilityWorks(state, player.id)) return 'no';
   const register = characterModule(player.characterId).mightRegisterAs;
   return register?.(getCharacter(characterId)) ? 'maybe' : 'no';
+}
+
+/**
+ * Whether a player counts as a character type (e.g. "a Townsfolk" for the Virgin): `maybe` if
+ * they might register as some character of that type (the Spy as a Townsfolk).
+ */
+export function registersAsTeam(player: PlayerState, team: Team, state: GameState): Registration {
+  const own = player.characterId ? getCharacter(player.characterId).team : undefined;
+  if (!own) return 'no';
+  if (own === team) return 'yes';
+  if (!abilityWorks(state, player.id)) return 'no';
+  const register = characterModule(player.characterId!).mightRegisterAs;
+  return register && CHARACTERS.some((c) => c.team === team && register(c)) ? 'maybe' : 'no';
 }
 
 /**

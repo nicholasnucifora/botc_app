@@ -1,5 +1,5 @@
 import type { GameState, PlayerState, Reminder } from '../model/state';
-import type { PlayerId } from '../model/types';
+import type { CharacterId, PlayerId } from '../model/types';
 
 /**
  * Whether a player's ability is working right now. Drunk and poisoned players have no ability,
@@ -22,6 +22,16 @@ export function abilityStatus(state: GameState, playerId: PlayerId): AbilityStat
   };
 }
 
+/**
+ * Why a player's ability isn't working, phrased for Storyteller notes ("they're the Drunk",
+ * "they're poisoned"), or null if it works.
+ */
+export function impairment(state: GameState, playerId: PlayerId): string | null {
+  const status = abilityStatus(state, playerId);
+  if (status.drunk) return "they're the Drunk";
+  return status.poisonedBy ? "they're poisoned" : null;
+}
+
 /** True when the player is sober and healthy, so their ability works. */
 export function abilityWorks(state: GameState, playerId: PlayerId): boolean {
   const status = abilityStatus(state, playerId);
@@ -41,4 +51,15 @@ export function reminderActive(state: GameState, reminder: Reminder): boolean {
 /** Active reminders on a player. */
 export function remindersOn(state: GameState, playerId: PlayerId): Reminder[] {
   return state.reminders.filter((r) => r.playerId === playerId && reminderActive(state, r));
+}
+
+/** A once-per-game ability (Slayer, Virgin) is marked used with that character's "No Ability" reminder. */
+export function abilityUsed(
+  state: GameState,
+  playerId: PlayerId,
+  characterId: CharacterId,
+): boolean {
+  return remindersOn(state, playerId).some(
+    (r) => r.sourceCharacterId === characterId && r.label === 'No Ability',
+  );
 }

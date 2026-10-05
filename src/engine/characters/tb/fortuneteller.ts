@@ -53,7 +53,8 @@ export const fortuneteller: CharacterModule = {
     notices(ctx) {
       const { state } = ctx;
       const players = seatedPlayers(state);
-      const demon = players.find((p) => characterOf(p)?.team === 'demon');
+      // Dead Demons still count (e.g. the old Imp after a starpass).
+      const demons = players.filter((p) => characterOf(p)?.team === 'demon');
       const notices = [];
       if (state.redHerringId) {
         notices.push({
@@ -61,9 +62,14 @@ export const fortuneteller: CharacterModule = {
           text: `Red herring: ${ctx.label(state.redHerringId)}.`,
         });
       }
-      if (demon) notices.push({ tone: 'info' as const, text: `Demon: ${ctx.label(demon.id)}.` });
+      for (const demon of demons) {
+        notices.push({
+          tone: 'info' as const,
+          text: `Demon: ${ctx.label(demon.id)}${demon.alive ? '' : ' (dead, still counts)'}.`,
+        });
+      }
       for (const p of players) {
-        if (registersAs(p, demon?.characterId ?? 'imp', state) === 'maybe') {
+        if (registersAs(p, demons[0]?.characterId ?? 'imp', state) === 'maybe') {
           notices.push({
             tone: 'info' as const,
             text: `${ctx.label(p.id)} is the ${getCharacter(p.characterId!).name} and might register as the Demon (your call).`,

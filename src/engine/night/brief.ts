@@ -2,6 +2,7 @@ import { findCharacter, getCharacter } from '../../data/characters';
 import { characterModule } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
+import { deathsDuring } from '../selectors/life';
 import { playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityStatus, abilityWorks } from '../selectors/status';
 import type { NightContext, Notice } from './behaviour';
@@ -83,8 +84,32 @@ export function stepNotices(
           text: `Wake the evil Travellers: ${team.evilTravellers.map((p) => label(p.id)).join(', ')}. Show them who the Demon is.`,
         },
       ];
-    case 'dawn':
-      return [{ tone: 'info', text: `Night ${night} is over. Wake everyone.` }];
+    case 'youare': {
+      const actor = state.players[step.actorIds[0]!]!;
+      const change = state.characterChanges.findLast((c) => c.playerId === actor.id);
+      const name = getCharacter(step.characterId!).name;
+      const how =
+        change?.cause === 'scarletwoman'
+          ? `the Scarlet Woman, became the ${name} when the Demon died`
+          : `became the ${name}`;
+      return [
+        { tone: 'warning', text: `${label(actor.id)}, ${how}.` },
+        { tone: 'info', text: `Wake them: show "You are", then the ${name} token.` },
+      ];
+    }
+    case 'dawn': {
+      const deaths = deathsDuring(state, { kind: 'night', night });
+      const notices: Notice[] = [
+        deaths.length === 0
+          ? { tone: 'ok', text: 'Nobody died tonight.' }
+          : {
+              tone: 'warning',
+              text: `Announce: ${deaths.map((d) => state.players[d.playerId]?.name ?? 'Unnamed').join(' and ')} died tonight. (Don't say how.)`,
+            },
+      ];
+      notices.push({ tone: 'info', text: `Night ${night} is over. Wake everyone.` });
+      return notices;
+    }
     case 'character': {
       const actor = state.players[step.actorIds[0]!]!;
       const ctx = nightContext(state, night, actor, newId);

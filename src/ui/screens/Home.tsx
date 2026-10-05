@@ -195,7 +195,8 @@ function SavedGames() {
 function phaseLabel(listing: GameListing): string {
   if (!listing.game) return 'Unknown';
   try {
-    const { phase } = replay(listing.game.events.map((e) => e.event));
+    const { phase, result } = replay(listing.game.events.map((e) => e.event));
+    if (result) return `Game over: ${result.winner} won`;
     return phase.kind === 'setup'
       ? 'Setup'
       : phase.kind === 'night'

@@ -40,12 +40,13 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
    2. **Player screen** (locked, see §2a): the message for the player, e.g. "You are the Fortune Teller. Choose 2 players.", with the seat circle (names only) to tap. For info-only steps (Washerwoman, Empath, Chef, bluffs) it just shows the info.
    3. **Back to you**: their choice and the answer (the true answer for a sober, healthy player; the warning for a poisoned/drunk one). You tell them, or show them a result screen. You can step back to the brief at any time.
    4. **Next step.**
-6. **Dawn**: "Announce: Zoe died." Deaths are confirmed by you.
-7. **Day screen**: grimoire plus quick actions: _Executed…_, _Slayer shot…_, _Virgin nominated by…_, _Exile traveller…_, _Traveller joins…_, _Player died (other)…_, _Edit anything_.
-8. **Win alerts**: "Saint executed: evil wins?" or "Imp died, 6 alive: Scarlet Woman becomes the Imp." Always confirmed by you.
-9. **Undo** for any action. **Auto-save**, so closing the app mid-game loses nothing. Multiple saved games.
-10. **Spy view**: a read-only grimoire you can hand to the Spy.
-11. **Screen stays awake** during the night (Android Wake Lock). Dark theme by default.
+6. **Other nights**: Monk, the Imp's kill (Monk, Soldier, poisoned Imp; ★ who dies instead of the Mayor; starpass, with ★ which Minion unless the Scarlet Woman must take it), "You are the Imp" for a new Demon, the Ravenkeeper on the night they die, the Undertaker after an execution death. The plan updates as the night goes (a Ravenkeeper killed tonight gets their step).
+7. **Dawn**: "Announce: Zoe died tonight." Deaths come from the steps you confirmed.
+8. **Day screen**: grimoire (dead players shrouded) plus _Execution_, _Slayer shot_, _Virgin nominated_, _Gunslinger shot_, _Exile_, _Someone died_, _Traveller joins_. Or tap a player first for what can happen to them. Each shows what follows (Scarlet Woman takeover, game end) and asks any ★ question (Recluse as the Demon, Spy as a Townsfolk, Scapegoat) before anything is recorded. _End the day_ checks the Mayor's win first.
+9. **Win alerts**: "Saint executed: evil wins?" or "The Demon is dead: good wins?". Always confirmed by you (or carry on); then a Game over screen with the final grimoire.
+10. **Undo** for any action. **Auto-save**, so closing the app mid-game loses nothing. Multiple saved games.
+11. **Spy view**: a read-only grimoire you can hand to the Spy.
+12. **Screen stays awake** during the night (Android Wake Lock). Dark theme by default.
 
 ### 2a. Handing the phone to a player (player mode)
 
@@ -57,9 +58,9 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 - **Confirming locks the phone.** It shows "Hand the phone back to the Storyteller". Getting back to your screens takes a deliberate **press-and-hold (~1.5 s)**, so a stray tap does nothing.
 - **Crash-safe.** If the app is closed or reloaded during player mode, it reopens on the locked hand-back screen, never on the grimoire.
 
-### 2b. Day screen helpers (built ahead of Phase 3)
+### 2b. Day screen helpers
 
-- **Things to watch today**: notes on the Virgin, Slayer, Saint, Mayor, Butler's Master, vote-changing Travellers, Gunslinger, Scapegoat, and what happens if the Demon dies (Scarlet Woman), each saying what being drunk or poisoned changes.
+- **Things to watch today**: notes on the Virgin, Slayer, Saint, Mayor, Butler's Master, vote-changing Travellers, Gunslinger, Scapegoat, and what happens if the Demon dies (Scarlet Woman), each saying what being drunk or poisoned changes. Notes only mention what can still happen in this game today: e.g. "if they're executed today" when there's no Slayer, nothing about execution once someone has been executed.
 - **Reminder tokens on the grimoire** (Poisoned, Master, Red herring, …) with the official art of the character that placed them, instead of a text list.
 - **Demon bluffs** behind a button on the Day screen (for when the Demon asks again).
 - **Timed nomination**: an optional accusation-then-defence countdown (2 min each by default).
@@ -222,14 +223,14 @@ BOTC_App/
 
 ## 7. Roadmap
 
-| Phase                      | Delivers                                                                                                           | You can test                     |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| **0. Scaffold** ✅         | Project, CI, data sync, engine types, empty screens, deployed to a URL                                             | Install it on your Android phone |
-| **1. Setup + grimoire** ✅ | Players clockwise, circle view, character picker (incl. Drunk & travellers), night-1 prep, validation, save/resume | Set up a real game end-to-end    |
-| **2. First night** ✅      | Night runner for night 1, show-to-player screens, true-info suggestions, poison/drunk warnings                     | Run night 1 of a real game       |
-| **3. Other nights + day**  | Night\* steps, death resolution, starpass, Scarlet Woman, Ravenkeeper, Undertaker, day actions, win alerts, undo   | **Run a full game: v1**          |
-| **4. Hardening**           | Phone end-to-end tests, offline checks, polish from your playtest feedback                                         |                                  |
-| Later                      | History timeline, Fabled, nominations & votes, BMR, S&V, custom script builder                                     |                                  |
+| Phase                        | Delivers                                                                                                           | You can test                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| **0. Scaffold** ✅           | Project, CI, data sync, engine types, empty screens, deployed to a URL                                             | Install it on your Android phone |
+| **1. Setup + grimoire** ✅   | Players clockwise, circle view, character picker (incl. Drunk & travellers), night-1 prep, validation, save/resume | Set up a real game end-to-end    |
+| **2. First night** ✅        | Night runner for night 1, show-to-player screens, true-info suggestions, poison/drunk warnings                     | Run night 1 of a real game       |
+| **3. Other nights + day** ✅ | Night\* steps, death resolution, starpass, Scarlet Woman, Ravenkeeper, Undertaker, day actions, win alerts, undo   | **Run a full game: v1**          |
+| **4. Hardening**             | Phone end-to-end tests, offline checks, polish from your playtest feedback                                         |                                  |
+| Later                        | History timeline, Fabled, nominations & votes, BMR, S&V, custom script builder                                     |                                  |
 
 ---
 

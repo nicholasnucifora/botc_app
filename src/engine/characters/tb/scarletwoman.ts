@@ -2,21 +2,10 @@ import type { CharacterModule } from '../types';
 
 /**
  * "If there are 5 or more players alive & the Demon dies, you become the Demon. (Travellers
- * don't count.)"
+ * don't count.)" The takeover itself is in resolution/death.ts; the Demon's day note says
+ * whether she'd take over today. She only wakes if she became the Demon (a "You are" step).
  */
 export const scarletwoman: CharacterModule = {
   id: 'scarletwoman',
-  dayNotices(ctx) {
-    if (!ctx.sober) return [];
-    const n = ctx.aliveNonTravellers;
-    return [
-      {
-        tone: 'info',
-        text:
-          n >= 5
-            ? `If the Demon dies today, ${ctx.label(ctx.player.id)} (Scarlet Woman) becomes the Demon: ${n} players alive, not counting Travellers.`
-            : `Only ${n} players alive (not counting Travellers): if the Demon dies, the Scarlet Woman can't take over.`,
-      },
-    ];
-  },
+  wakes: () => false,
 };

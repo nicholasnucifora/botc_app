@@ -93,7 +93,7 @@ describe('first night plan', () => {
 describe('Poisoner', () => {
   it('poisons until dusk, and the poison ends if the Poisoner loses their ability', () => {
     let state = night1();
-    const outcome = behaviourOf('poisoner', 'choose').resolve(ctxFor(state, 'alex'), ['priya']);
+    const outcome = behaviourOf('poisoner', 'choose').resolve(ctxFor(state, 'alex'), ['priya'], {});
     for (const e of outcome.events) state = applyEvent(state, e);
     expect(abilityStatus(state, 'priya').poisonedBy?.sourcePlayerId).toBe('alex');
 
@@ -107,7 +107,7 @@ describe('Poisoner', () => {
 
   it('poison stops when the Poisoner stops being the Poisoner', () => {
     let state = night1();
-    for (const e of behaviourOf('poisoner', 'choose').resolve(ctxFor(state, 'alex'), ['priya'])
+    for (const e of behaviourOf('poisoner', 'choose').resolve(ctxFor(state, 'alex'), ['priya'], {})
       .events) {
       state = applyEvent(state, e);
     }
@@ -138,7 +138,7 @@ describe('Chef', () => {
 
   it('gives no suggestion to a drunk or poisoned Chef', () => {
     let state = night1();
-    for (const e of behaviourOf('poisoner', 'choose').resolve(ctxFor(state, 'alex'), ['mia'])
+    for (const e of behaviourOf('poisoner', 'choose').resolve(ctxFor(state, 'alex'), ['mia'], {})
       .events) {
       state = applyEvent(state, e);
     }
@@ -170,15 +170,15 @@ describe('Fortune Teller', () => {
   const ft = () => behaviourOf('fortuneteller', 'choose');
 
   it('says yes for the Demon', () => {
-    expect(ft().resolve(ctxFor(night1(), 'steve'), ['zoe', 'lee']).yesNo?.truth).toBe(true);
+    expect(ft().resolve(ctxFor(night1(), 'steve'), ['zoe', 'lee'], {}).yesNo?.truth).toBe(true);
   });
 
   it('says yes for the red herring', () => {
-    expect(ft().resolve(ctxFor(night1(), 'steve'), ['mia', 'lee']).yesNo?.truth).toBe(true);
+    expect(ft().resolve(ctxFor(night1(), 'steve'), ['mia', 'lee'], {}).yesNo?.truth).toBe(true);
   });
 
   it('says no otherwise, but offers yes if the Recluse might register as the Demon', () => {
-    const answer = ft().resolve(ctxFor(night1(), 'steve'), ['ben', 'lee']).yesNo!;
+    const answer = ft().resolve(ctxFor(night1(), 'steve'), ['ben', 'lee'], {}).yesNo!;
     expect(answer.truth).toBe(false);
     expect(answer.options).toEqual([
       { value: true, reason: 'If Ben (seat 5) (Recluse) registers as the Demon' },
@@ -186,6 +186,6 @@ describe('Fortune Teller', () => {
   });
 
   it('a Minion is not a Demon', () => {
-    expect(ft().resolve(ctxFor(night1(), 'steve'), ['alex', 'lee']).yesNo?.truth).toBe(false);
+    expect(ft().resolve(ctxFor(night1(), 'steve'), ['alex', 'lee'], {}).yesNo?.truth).toBe(false);
   });
 });

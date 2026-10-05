@@ -46,6 +46,7 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
   return {
     key: player.id,
     name: player.name,
+    dead: !player.alive,
     ...(reminders.length > 0 && { reminders }),
     seatNumber: index + 1,
     token: shown ? (
@@ -54,20 +55,4 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
     badge,
     ...(description !== undefined && { description }),
   };
-}
-
-/** One-line description for lists, e.g. "Drunk (thinks they're the Monk)". */
-export function characterSummary(player: PlayerState): string {
-  const def = characterOf(player);
-  if (!def) return 'No character';
-  if (player.characterId === 'drunk') {
-    const believed = player.believedCharacterId && findCharacter(player.believedCharacterId);
-    return believed
-      ? `Drunk (thinks they're the ${believed.name})`
-      : 'Drunk (believed character not set)';
-  }
-  if (def.team === 'traveller') {
-    return `${def.name} (${player.travellerAlignment ?? 'alignment not set'} Traveller)`;
-  }
-  return def.name;
 }

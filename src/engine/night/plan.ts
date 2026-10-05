@@ -1,4 +1,5 @@
 import { getCharacter } from '../../data/characters';
+import { characterModule } from '../characters/registry';
 import type { Script } from '../../data/scripts';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
@@ -7,13 +8,16 @@ import { EVIL_INFO_MIN_PLAYERS } from '../setup/counts';
 import { masterNightOrder, orderNightSteps, type NightKind } from './nightOrder';
 
 export type NightStepKind =
-  'dusk' | 'minioninfo' | 'demoninfo' | 'travellerinfo' | 'character' | 'dawn';
+  'dusk' | 'minioninfo' | 'demoninfo' | 'travellerinfo' | 'character' | 'youare' | 'dawn';
 
 export interface NightStep {
   /** Unique within the night: the character id, or the special step's name. */
   id: string;
   kind: NightStepKind;
-  /** For character steps: the character that wakes (the Drunk wakes as their believed one). */
+  /**
+   * For character steps: the character that wakes (the Drunk wakes as their believed one). For
+   * "you are" steps: the character they've become.
+   */
   characterId?: CharacterId;
   /** The players woken for this step. */
   actorIds: PlayerId[];
@@ -49,16 +53,44 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     }
   }
 
-  // Each living player wakes as the character they believe they are.
+  // Each player wakes as the character they believe they are: while alive, unless their
+  // character says otherwise (e.g. the Ravenkeeper, the night they die).
   for (const player of players) {
     const wakesAs = player.believedCharacterId;
-    if (!player.alive || !wakesAs) continue;
+    if (!wakesAs) continue;
+    const wakes = characterModule(wakesAs).wakes;
+    if (wakes ? !wakes({ state, night, player }) : !player.alive) continue;
     add({ id: wakesAs, kind: 'character', characterId: wakesAs, actorIds: [player.id] });
   }
 
-  const ordered = orderNightSteps(steps.keys(), masterNightOrder(kind, script)).map((id) =>
-    steps.get(id)!,
+  // Became the Demon by day (the Scarlet Woman): told at the slot of the ability that did it.
+  const order = masterNightOrder(kind, script);
+  const changedByDay = state.characterChanges.filter(
+    (c) => c.phase.kind === 'day' && c.phase.day === night - 1 && state.players[c.playerId]?.alive,
   );
+  for (const change of changedByDay) {
+    const id = order.includes(change.cause) ? change.cause : `youare-${change.playerId}`;
+    add({ id, kind: 'youare', characterId: change.to, actorIds: [change.playerId] });
+  }
+
+  const ordered = orderNightSteps(steps.keys(), order).map((id) => steps.get(id)!);
+  // Anything without a slot of its own goes straight after dusk.
+  for (const step of steps.values()) {
+    if (!ordered.includes(step) && step.kind === 'youare') ordered.splice(1, 0, step);
+  }
+
+  // Became the Demon tonight (a starpass): told straight after the Demon's step.
+  for (const change of state.characterChanges) {
+    if (change.phase.kind !== 'night' || change.phase.night !== night) continue;
+    if (!state.players[change.playerId]?.alive) continue;
+    const after = ordered.findIndex((s) => s.id === change.to);
+    ordered.splice(after >= 0 ? after + 1 : ordered.length - 1, 0, {
+      id: `youare-${change.playerId}`,
+      kind: 'youare',
+      characterId: change.to,
+      actorIds: [change.playerId],
+    });
+  }
 
   if (night === 1 && info.evilTravellers.length > 0 && info.demon) {
     const after = TRAVELLER_INFO_AFTER.map((id) => ordered.findIndex((s) => s.id === id)).find(
@@ -87,8 +119,10 @@ export interface EvilTeam {
 
 export function evilTeam(state: GameState): EvilTeam {
   const players = seatedPlayers(state);
+  const demons = players.filter((p) => characterOf(p)?.team === 'demon');
   return {
-    demon: players.find((p) => characterOf(p)?.team === 'demon'),
+    // After a starpass the old Demon is still a (dead) Imp: the living one is the Demon.
+    demon: demons.find((p) => p.alive) ?? demons[0],
     minions: players.filter((p) => characterOf(p)?.team === 'minion'),
     evilTravellers: players.filter((p) => isTraveller(p) && alignmentOf(p) === 'evil'),
   };
@@ -109,5 +143,7 @@ export function stepTitle(step: NightStep): string {
       return 'Evil Travellers';
     case 'character':
       return getCharacter(step.characterId!).name;
+    case 'youare':
+      return `New ${getCharacter(step.characterId!).name}`;
   }
 }

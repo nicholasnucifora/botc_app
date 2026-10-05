@@ -1194,3 +1194,11 @@ button:active {
 .seat-gap:active {
   transform: translate(-50%, -50%) scale(0.96);
 }
+
+.good-text {
+  color: var(--good);
+}
+
+.evil-text {
+  color: var(--evil);
+}

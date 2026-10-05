@@ -3,11 +3,9 @@ import type { Script } from '../../data/scripts';
 import type { GameEvent, LoggedEvent, StepResult } from '../model/events';
 import type { GameState, Phase, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
-import { characterModule } from '../characters/registry';
-import { buildNightPlan, evilTeam, type NightStep } from '../night/plan';
+import { buildNightPlan, type NightStep } from '../night/plan';
 import { applyEvent } from '../reducer';
-import { deathsDuring } from '../selectors/life';
-import { characterOf, characterSummary, isTraveller, seatedPlayers } from '../selectors/players';
+import { characterSummary } from '../selectors/players';
 import { abilityStatus } from '../selectors/status';
 
 /**
@@ -62,7 +60,7 @@ function describe(
   const name = (id: PlayerId) => before.players[id]?.name ?? after.players[id]?.name ?? '?';
   const who = (id: PlayerId) => {
     const p = before.players[id] ?? after.players[id];
-    return p ? `${p.name} (${characterSummary(p)})` : '?';
+    return p ? `${p.name} (${shortCharacter(p)})` : '?';
   };
   const entry = (e: Omit<RecapEntry, 'state' | 'phase'>, phase: Phase = before.phase) => ({
     ...e,
@@ -81,30 +79,15 @@ function describe(
 
   const started = find('NightStarted');
   if (started?.night === 1) {
-    return [entry({ title: 'The grimoire', lines: setupLines(after), playerIds: [] }, after.phase)];
+    // The grimoire shows who's who (and the red herring and bluffs): no text needed.
+    return [entry({ title: 'The grimoire', lines: [], playerIds: [] }, { kind: 'setup' })];
   }
 
   const step = find('NightStepCompleted');
   if (step) {
     const planned = buildNightPlan(before, script, step.night).find((s) => s.id === step.stepId);
-    if (!planned || planned.kind === 'dusk') return [];
-    return [entry(describeStep(before, planned, step.result, events, who, name))];
-  }
-
-  const dawn = find('DawnReached');
-  if (dawn) {
-    const deaths = deathsDuring(after, { kind: 'night', night: dawn.night });
-    return [
-      entry({
-        title: `Dawn`,
-        lines: [
-          deaths.length === 0
-            ? 'Nobody died in the night.'
-            : `${deaths.map((d) => who(d.playerId)).join(' and ')} died in the night.`,
-        ],
-        playerIds: deaths.map((d) => d.playerId),
-      }),
-    ];
+    const described = planned && describeStep(before, planned, step.result, events, who, name);
+    return described ? [entry(described)] : [];
   }
 
   const ended = find('GameEnded');
@@ -181,6 +164,10 @@ function describe(
   return result;
 }
 
+/**
+ * One night step, kept short: the title already names the character. Routine steps (Minion and
+ * Demon info, "You are", the Spy, skipped steps) are left out. Null when there's nothing to say.
+ */
 function describeStep(
   before: GameState,
   step: NightStep,
@@ -188,96 +175,52 @@ function describeStep(
   events: GameEvent[],
   who: (id: PlayerId) => string,
   name: (id: PlayerId) => string,
-): Omit<RecapEntry, 'state' | 'phase'> {
-  const actors = step.actorIds;
-  const names = (ids: readonly PlayerId[]) => ids.map(who).join(' and ');
-  const team = evilTeam(before);
-
-  switch (step.kind) {
-    case 'minioninfo':
-      return {
-        title: 'Minion info',
-        lines: [
-          `The Minions (${names(actors)}) woke and learned the Demon is ${team.demon ? who(team.demon.id) : 'nobody'}.`,
-        ],
-        playerIds: [...actors, ...(team.demon ? [team.demon.id] : [])],
-      };
-    case 'demoninfo':
-      return {
-        title: 'Demon info',
-        lines: [
-          `${names(actors)} woke and learned their Minions: ${names(team.minions.map((p) => p.id)) || 'none'}.`,
-          ...(before.bluffs.length > 0
-            ? [`Bluffs: ${before.bluffs.map((id) => getCharacter(id).name).join(', ')}.`]
-            : []),
-        ],
-        playerIds: [...actors, ...team.minions.map((p) => p.id)],
-      };
-    case 'travellerinfo':
-      return {
-        title: 'Evil Travellers',
-        lines: [
-          `${names(actors)} learned the Demon is ${team.demon ? who(team.demon.id) : 'nobody'}.`,
-        ],
-        playerIds: [...actors, ...(team.demon ? [team.demon.id] : [])],
-      };
-    case 'youare':
-      return {
-        title: `New ${getCharacter(step.characterId!).name}`,
-        characterId: step.characterId!,
-        lines: [
-          `${actors.map(name).join(', ')} was told they're now the ${getCharacter(step.characterId!).name}.`,
-        ],
-        playerIds: actors,
-      };
-    default:
-      break;
-  }
-
-  const actor = before.players[actors[0]!]!;
+): Omit<RecapEntry, 'state' | 'phase'> | null {
+  if (step.kind !== 'character' || result.kind === 'done') return null;
+  const actor = before.players[step.actorIds[0]!]!;
   const characterId = step.characterId!;
-  const character = getCharacter(characterId).name;
   const status = abilityStatus(before, actor.id);
   const note = status.drunk
-    ? `${actor.name} was the Drunk: it did nothing, and any info could have been false.`
+    ? `${actor.name} was the Drunk: no effect, info may be false.`
     : status.poisonedBy
-      ? `${actor.name} was poisoned: it did nothing, and any info could have been false.`
+      ? `${actor.name} was poisoned: no effect, info may be false.`
       : undefined;
-  const base = { title: character, characterId, ...(note && { note }) };
-  const me = who(actor.id);
+  const base = { title: getCharacter(characterId).name, characterId, ...(note && { note }) };
+  const me = actor.name;
+  const names = (ids: readonly PlayerId[]) => ids.map(who).join(' and ');
 
   switch (result.kind) {
     case 'choice': {
-      const targets = names(result.playerIds);
+      const [target] = result.playerIds;
       const playerIds = [actor.id, ...result.playerIds];
-      if (characterId === 'imp') {
-        const deaths = events.filter((e) => e.type === 'PlayerDied').map((e) => e.playerId);
-        const becameDemon = events
-          .filter((e) => e.type === 'CharacterChanged')
-          .map((e) => `${who(e.playerId)} became the ${getCharacter(e.characterId).name}.`);
-        return {
-          ...base,
-          lines: [
-            result.playerIds[0] === actor.id
-              ? `${me} chose themself.`
-              : `${me} attacked ${targets}.`,
-            deaths.length === 0
-              ? 'Nobody died.'
-              : deaths.includes(result.playerIds[0]!)
-                ? `${names(deaths)} died.`
-                : `${names(deaths)} died instead.`,
-            ...becameDemon,
-          ],
-          playerIds: [...playerIds, ...deaths],
-        };
+      if (characterId !== 'imp') {
+        const verb = CHOICE_VERBS[characterId] ?? ((t: string) => `chose ${t}`);
+        return { ...base, lines: [`${me} ${verb(names(result.playerIds))}.`], playerIds };
       }
-      const verb = CHOICE_VERBS[characterId] ?? ((t: string) => `chose ${t}`);
-      return { ...base, lines: [`${me} ${verb(targets)}.`], playerIds };
+      const deaths = events.flatMap((e) => (e.type === 'PlayerDied' ? [e.playerId] : []));
+      const newDemon = events.flatMap((e) =>
+        e.type === 'CharacterChanged'
+          ? [`${who(e.playerId)} became the ${getCharacter(e.characterId).name}.`]
+          : [],
+      );
+      let line: string;
+      if (target === actor.id) {
+        line = deaths.includes(actor.id)
+          ? `${me} chose themself and died.`
+          : `${me} chose themself: nothing happened.`;
+      } else if (deaths.length === 0) {
+        line = `${me} attacked ${who(target!)}: nobody died.`;
+      } else if (deaths.includes(target!)) {
+        line = `${me} attacked ${who(target!)}, who died.`;
+      } else {
+        line = `${me} attacked ${who(target!)}: ${names(deaths)} died instead.`;
+      }
+      return { ...base, lines: [line, ...newDemon], playerIds: [...playerIds, ...deaths] };
     }
     case 'yesno':
       return {
         ...base,
-        lines: [`${me} chose ${names(result.playerIds)}: told ${result.value ? 'yes' : 'no'}.`],
+        lines: [`${me} chose ${names(result.playerIds)}: ${result.value ? 'yes' : 'no'}.`],
         playerIds: [actor.id, ...result.playerIds],
       };
     case 'number':
@@ -293,71 +236,48 @@ function describeStep(
         ...base,
         lines: [
           result.shownCharacterId === null
-            ? `${me} was told there are no Outsiders in play.`
-            : `${me} was shown ${result.playerIds.map(name).join(' and ')}: one of them is the ${getCharacter(result.shownCharacterId).name}.`,
+            ? `${me} was shown 0 Outsiders.`
+            : `${me} was shown ${result.playerIds.map(name).join(' and ')}: one is the ${getCharacter(result.shownCharacterId).name}.`,
         ],
         playerIds: [actor.id, ...result.playerIds],
       };
     case 'character': {
       const shown = getCharacter(result.characterId).name;
-      const about = result.playerIds.map(name).join(' and ');
       return {
         ...base,
         lines: [
           characterId === 'ravenkeeper'
-            ? `${me} chose ${about}: shown the ${shown}.`
-            : `${me} was shown the ${shown}${about ? ` (${about})` : ''}.`,
+            ? `${me} chose ${result.playerIds.map(name).join(' and ')}: shown the ${shown}.`
+            : `${me} was shown the ${shown}.`,
         ],
         playerIds: [actor.id, ...result.playerIds],
       };
     }
-    case 'done':
-      return {
-        ...base,
-        lines: [
-          characterId === 'spy'
-            ? `${me} looked at the Grimoire.`
-            : characterModule(characterId).night?.kind === 'choose'
-              ? `${me}: skipped (no choice recorded).`
-              : `${me} woke.`,
-        ],
-        playerIds: [actor.id],
-      };
   }
 }
 
 const CHOICE_VERBS: Record<string, (targets: string) => string> = {
   poisoner: (t) => `poisoned ${t}`,
   monk: (t) => `protected ${t}`,
-  butler: (t) => `chose ${t} as their Master`,
-  bureaucrat: (t) => `gave ${t} 3 votes for the day`,
-  thief: (t) => `made ${t}'s vote count negatively for the day`,
+  butler: (t) => `chose ${t} as Master`,
+  bureaucrat: (t) => `gave ${t} 3 votes`,
+  thief: (t) => `gave ${t} a negative vote`,
 };
 
 const NUMBER_PHRASES: Record<string, (n: number) => string> = {
-  chef: (n) => `learned there ${n === 1 ? 'is 1 pair' : `are ${n} pairs`} of evil players`,
-  empath: (n) => `learned ${n} of their alive neighbours ${n === 1 ? 'is' : 'are'} evil`,
+  chef: (n) => `learned ${n} ${n === 1 ? 'pair' : 'pairs'} of evil players`,
+  empath: (n) => `learned ${n} evil ${n === 1 ? 'neighbour' : 'neighbours'}`,
 };
 
-/** Who was what at the start of the game. */
-function setupLines(state: GameState): string[] {
-  const players = seatedPlayers(state);
-  const of = (team: string) => players.filter((p) => characterOf(p)?.team === team);
-  const list = (ps: PlayerState[]) =>
-    ps.map((p) => `${p.name} (${characterSummary(p)})`).join(', ');
-  const lines = [
-    `${players.filter((p) => !isTraveller(p)).length} players.`,
-    `Demon: ${list(of('demon')) || 'none'}.`,
-    `Minions: ${list(of('minion')) || 'none'}.`,
-    `Outsiders: ${list(of('outsider')) || 'none'}.`,
-    `Townsfolk: ${list(of('townsfolk')) || 'none'}.`,
-  ];
-  if (of('traveller').length > 0) lines.push(`Travellers: ${list(of('traveller'))}.`);
-  if (state.redHerringId) {
-    lines.push(`Fortune Teller's red herring: ${state.players[state.redHerringId]?.name}.`);
+/** A character in a few words, for inside brackets: "Imp", "Drunk, thinks Empath", "Thief, evil". */
+function shortCharacter(player: PlayerState): string {
+  if (!player.characterId) return 'no character';
+  const name = getCharacter(player.characterId).name;
+  if (player.characterId === 'drunk' && player.believedCharacterId) {
+    return `Drunk, thinks ${getCharacter(player.believedCharacterId).name}`;
   }
-  if (state.bluffs.length > 0) {
-    lines.push(`Demon bluffs: ${state.bluffs.map((id) => getCharacter(id).name).join(', ')}.`);
+  if (getCharacter(player.characterId).team === 'traveller' && player.travellerAlignment) {
+    return `${name}, ${player.travellerAlignment}`;
   }
-  return lines;
+  return name;
 }

@@ -70,16 +70,14 @@ describe('game recap', () => {
   const recap = gameRecap(LOG, TROUBLE_BREWING);
   const lines = recap.map((e) => `${e.title}: ${e.lines.join(' ')}${e.note ? ` [${e.note}]` : ''}`);
 
-  it('tells the game in order, one beat per action', () => {
+  it('tells the game in order, one short beat per action, skipping routine steps', () => {
     expect(lines).toEqual([
-      expect.stringContaining('The grimoire: 5 players. Demon: Zoe (Imp).'),
-      'Poisoner: Pat (Poisoner) poisoned Em (Empath).',
-      'Chef: Mia (Chef) learned there is 1 pair of evil players.',
-      'Empath: Em (Empath) learned 2 of their alive neighbours are evil. [Em was poisoned: it did nothing, and any info could have been false.]',
-      'Dawn: Nobody died in the night.',
+      'The grimoire: ',
+      'Poisoner: Pat poisoned Em (Empath).',
+      'Chef: Mia learned 1 pair of evil players.',
+      'Empath: Em learned 2 evil neighbours. [Em was poisoned: no effect, info may be false.]',
       'Execution: Mia (Chef) was executed.',
-      'Imp: Zoe (Imp) attacked Em (Empath). Em (Empath) died.',
-      'Dawn: Em (Empath) died in the night.',
+      'Imp: Zoe attacked Em (Empath), who died.',
       'Game over: Evil wins: Only 2 players are alive.',
     ]);
   });

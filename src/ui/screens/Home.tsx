@@ -15,6 +15,7 @@ export function Home() {
   const create = useGameStore((s) => s.create);
   const friends = useFriends((s) => s.friends);
   const tonight = friends?.filter((f) => f.active).length ?? 0;
+  const { games, remove } = useSavedGames();
 
   /** A new game seats everyone playing tonight at random; next, the Storyteller picks the bag. */
   const start = (scriptId: string) => {
@@ -41,7 +42,7 @@ export function Home() {
         </div>
       </header>
 
-      <SavedGames />
+      <GamesInProgress games={games} onDelete={remove} />
 
       <TonightSummary />
 
@@ -75,6 +76,8 @@ export function Home() {
           ))}
         </ul>
       </section>
+
+      <PastGames games={games} />
 
       <div className="row">
         <button className="grow" onClick={() => navigate({ name: 'settings' })}>
@@ -125,9 +128,8 @@ interface Saved {
   state: GameState | null;
 }
 
-function SavedGames() {
-  const navigate = useNavigation((s) => s.navigate);
-  const open = useGameStore((s) => s.open);
+/** Every saved game, replayed once for its summary. */
+function useSavedGames() {
   const openGameId = useGameStore((s) => s.game?.id);
   const close = useGameStore((s) => s.close);
   const [games, setGames] = useState<Saved[] | null>(null);
@@ -143,7 +145,26 @@ function SavedGames() {
     };
   }, []);
 
-  if (!games || games.length === 0) return null;
+  const remove = async (id: string) => {
+    await deleteGame(id);
+    if (openGameId === id) close();
+    setGames((list) => list?.filter((g) => g.listing.id !== id) ?? null);
+  };
+
+  return { games: games ?? [], remove };
+}
+
+function GamesInProgress({
+  games,
+  onDelete,
+}: {
+  games: Saved[];
+  onDelete: (id: string) => Promise<void>;
+}) {
+  const navigate = useNavigation((s) => s.navigate);
+  const open = useGameStore((s) => s.open);
+  const current = games.filter((g) => !g.state?.result);
+  if (current.length === 0) return null;
 
   const resume = async (id: string) => {
     if (!(await open(id))) return;
@@ -155,57 +176,123 @@ function SavedGames() {
     );
   };
 
-  const remove = async (id: string) => {
-    await deleteGame(id);
-    if (openGameId === id) close();
-    setGames((list) => list?.filter((g) => g.listing.id !== id) ?? null);
-  };
+  return (
+    <section>
+      <h2 className="section-title">Games in progress</h2>
+      <ul className="list">
+        {current.map((g) => (
+          <GameRow
+            key={g.listing.id}
+            saved={g}
+            action={
+              g.listing.game && <button onClick={() => void resume(g.listing.id)}>Continue</button>
+            }
+            onDelete={() => void onDelete(g.listing.id)}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-  const current = games.filter((g) => !g.state?.result);
-  const past = games.filter((g) => g.state?.result);
+/** A finished game, numbered within the day it finished on (Game 1 is that day's first). */
+interface PastGame {
+  saved: Saved;
+  endedAt: Date;
+  number: number;
+}
+
+/**
+ * Finished games, tucked away: tap to see the days played, tap a day to see its games (latest
+ * first), tap a game to review it.
+ */
+function PastGames({ games }: { games: Saved[] }) {
+  const navigate = useNavigation((s) => s.navigate);
+  const [open, setOpen] = useState(false);
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const days = pastGamesByDay(games);
+  if (days.length === 0) return null;
+  const total = days.reduce((n, d) => n + d.games.length, 0);
 
   return (
-    <>
-      {current.length > 0 && (
-        <section>
-          <h2 className="section-title">Games in progress</h2>
-          <ul className="list">
-            {current.map((g) => (
-              <GameRow
-                key={g.listing.id}
-                saved={g}
-                action={
-                  g.listing.game && (
-                    <button onClick={() => void resume(g.listing.id)}>Continue</button>
-                  )
-                }
-                onDelete={() => void remove(g.listing.id)}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      {past.length > 0 && (
-        <section>
-          <h2 className="section-title">Past games</h2>
-          <ul className="list">
-            {past.map((g) => (
-              <GameRow
-                key={g.listing.id}
-                saved={g}
-                action={
-                  <button onClick={() => navigate({ name: 'recap', gameId: g.listing.id })}>
-                    Review
-                  </button>
-                }
-                onDelete={() => void remove(g.listing.id)}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-    </>
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <button className="list-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <span>Previous games ({total})</span>
+        <span className="muted">{open ? 'Hide' : 'Show'}</span>
+      </button>
+      {open &&
+        days.map((day) => (
+          <div key={day.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <button
+              className="list-button card"
+              onClick={() => setOpenDay(openDay === day.key ? null : day.key)}
+              aria-expanded={openDay === day.key}
+            >
+              <span>{day.label}</span>
+              <span className="muted">
+                {day.games.length} {day.games.length === 1 ? 'game' : 'games'}{' '}
+                {openDay === day.key ? '▾' : '›'}
+              </span>
+            </button>
+            {openDay === day.key &&
+              [...day.games].reverse().map((g) => (
+                <button
+                  key={g.saved.listing.id}
+                  className="list-button"
+                  style={{ marginLeft: 16, width: 'calc(100% - 16px)' }}
+                  onClick={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
+                >
+                  <span>Game {g.number}</span>
+                  <span className="muted">
+                    {playerCount(g.saved)} players ·{' '}
+                    <span
+                      className={
+                        g.saved.state!.result!.winner === 'good' ? 'good-text' : 'evil-text'
+                      }
+                    >
+                      {g.saved.state!.result!.winner === 'good' ? 'Good' : 'Evil'} won
+                    </span>{' '}
+                    ›
+                  </span>
+                </button>
+              ))}
+          </div>
+        ))}
+    </section>
   );
+}
+
+/** Finished games grouped by the day they ended, newest day first. */
+function pastGamesByDay(games: Saved[]): Array<{ key: string; label: string; games: PastGame[] }> {
+  const finished = games
+    .filter((g) => g.state?.result)
+    .map((saved) => {
+      const ended = saved.listing.game?.events.findLast((e) => e.event.type === 'GameEnded');
+      return { saved, endedAt: new Date(ended?.at ?? saved.listing.updatedAt) };
+    })
+    .sort((a, b) => a.endedAt.getTime() - b.endedAt.getTime());
+  const days = new Map<string, { key: string; label: string; games: PastGame[] }>();
+  for (const g of finished) {
+    const d = g.endedAt;
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    const day = days.get(key) ?? {
+      key,
+      label: d.toLocaleDateString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+      games: [],
+    };
+    day.games.push({ ...g, number: day.games.length + 1 });
+    days.set(key, day);
+  }
+  return [...days.values()].reverse();
+}
+
+function playerCount({ state }: Saved): number {
+  return state ? seatedPlayers(state).filter((p) => !isTraveller(p)).length : 0;
 }
 
 function GameRow({

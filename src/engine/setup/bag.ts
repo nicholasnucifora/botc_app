@@ -4,7 +4,7 @@ import type { GameEvent } from '../model/events';
 import type { Bag, GameState, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
 import { seatedPlayers } from '../selectors/players';
-import { expectedTeamCounts, MAX_PLAYERS, MIN_PLAYERS, type TeamCounts } from './counts';
+import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts, type TeamCounts } from './counts';
 import type { SetupIssue } from './issues';
 import { randomDeal, shuffle } from './randomDeal';
 
@@ -125,16 +125,18 @@ export function validateBag(state: GameState, script: Script): SetupIssue[] {
     );
   } else if (bag.characterIds.length === people) {
     // Only once the number is right; while picking, the counts bar shows progress.
-    const expected = expectedTeamCounts(counted, bag.characterIds);
+    const legal = legalTeamCounts(counted, bag.characterIds, state.storytellerCharacters);
+    const expected = legal[0]!;
     const actual: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
     for (const d of defs) if (d.team in actual) actual[d.team as keyof TeamCounts]++;
     const off = (Object.keys(expected) as Array<keyof TeamCounts>).filter(
       (t) => expected[t] !== actual[t],
     );
-    if (off.length > 0) {
+    if (!legal.some((c) => sameCounts(c, actual))) {
       const baron = bag.characterIds.includes('baron') ? ' with the Baron' : '';
+      const sentinel = legal.length > 1 ? ' (the Sentinel allows 1 Outsider more or fewer)' : '';
       error(
-        `For ${counted} players${baron} you need ${off.map((t) => `${expected[t]} ${teamName(t, expected[t])}`).join(', ')} (you have ${off.map((t) => actual[t]).join(', ')}).`,
+        `For ${counted} players${baron} you need ${off.map((t) => `${expected[t]} ${teamName(t, expected[t])}`).join(', ')} (you have ${off.map((t) => actual[t]).join(', ')})${sentinel}.`,
       );
     }
   }

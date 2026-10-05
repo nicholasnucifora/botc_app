@@ -4,11 +4,19 @@ import type { Script } from '../../data/scripts';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { alignmentOf, characterOf, isTraveller, seatedPlayers } from '../selectors/players';
-import { EVIL_INFO_MIN_PLAYERS } from '../setup/counts';
+import { startingEvilInfo } from '../selectors/storyteller';
 import { masterNightOrder, orderNightSteps, type NightKind } from './nightOrder';
 
 export type NightStepKind =
-  'dusk' | 'minioninfo' | 'demoninfo' | 'travellerinfo' | 'character' | 'youare' | 'dawn';
+  | 'dusk'
+  | 'minioninfo'
+  | 'demoninfo'
+  | 'travellerinfo'
+  | 'character'
+  | 'youare'
+  /** A Fabled or Loric's slot: the Storyteller does it, nobody is woken by the app. */
+  | 'storyteller'
+  | 'dawn';
 
 export interface NightStep {
   /** Unique within the night: the character id, or the special step's name. */
@@ -44,8 +52,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   add({ id: 'dawn', kind: 'dawn', actorIds: [] });
 
   if (night === 1) {
-    const counted = players.filter((p) => !isTraveller(p)).length;
-    if (counted >= EVIL_INFO_MIN_PLAYERS) {
+    if (startingEvilInfo(state)) {
       if (info.minions.length > 0) {
         add({ id: 'minioninfo', kind: 'minioninfo', actorIds: info.minions.map((p) => p.id) });
       }
@@ -61,6 +68,11 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     const wakes = characterModule(wakesAs).wakes;
     if (wakes ? !wakes({ state, night, player }) : !player.alive) continue;
     add({ id: wakesAs, kind: 'character', characterId: wakesAs, actorIds: [player.id] });
+  }
+
+  // Fabled and Loric with a slot in the night order (e.g. the Toymaker, Storm Catcher).
+  for (const id of state.storytellerCharacters) {
+    add({ id, kind: 'storyteller', characterId: id, actorIds: [] });
   }
 
   // Became the Demon by day (the Scarlet Woman): told at the slot of the ability that did it.
@@ -142,6 +154,7 @@ export function stepTitle(step: NightStep): string {
     case 'travellerinfo':
       return 'Evil Travellers';
     case 'character':
+    case 'storyteller':
       return getCharacter(step.characterId!).name;
     case 'youare':
       return `New ${getCharacter(step.characterId!).name}`;

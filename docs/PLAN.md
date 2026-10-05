@@ -21,7 +21,7 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 | Day tracking (v1)                       | Executions, deaths, Slayer shot, Virgin trigger, exiles, win alerts. **No** nominations, votes or ghost votes, but designed so they can be added later (e.g. for Sects & Violets). |
 | Users                                   | Just you, one phone. No accounts, no server.                                                                                                                                       |
 | Artwork                                 | Official character icons from The Pandemonium Institute's toolmaker resources, with the "Community Created Content" logo shown on the About screen.                                |
-| Fabled                                  | Later. The data model leaves room.                                                                                                                                                 |
+| Fabled & Loric                          | All 14 Fabled and 11 Loric can be added at setup or mid-game (see §2d).                                                                                                            |
 | Who builds                              | I build and test. You test on your phone and direct.                                                                                                                               |
 | Night steps                             | You **hand the phone to the woken player**, who taps their own choice in a locked player mode (§2a).                                                                               |
 
@@ -67,6 +67,14 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 - **Demon bluffs** behind a button on the Day screen (for when the Demon asks again).
 - **Timed nomination**: an optional accusation-then-defence countdown (2 min each by default).
 - The Storyteller's name (Players page, default Nick) is shown where they sit in the circle.
+
+### 2d. Fabled and Loric
+
+Storyteller characters you can add to any game: on the Characters step during setup, or with _Fabled & Loric_ on the Day screen. They sit in the middle of the grimoire; tap one for its ability (abilities stay hidden otherwise).
+
+- Every one with a slot in the official night order gets a night step showing its official reminder (Angel, Buddhist, Toymaker, Storm Catcher, Tor, Duchess).
+- The ones that change what the app does are built in: **Toymaker** (Minion and Demon info even with fewer than 7 players, so bluffs are needed; a reminder at the Imp's step that the Demon may choose not to attack), **Tor** (no Minion or Demon info), **Sentinel** (1 more or 1 fewer Outsider is accepted), **Doomsayer** (a day note while 4+ are alive).
+- The rest are reference only for now (their ability and night reminder): the Storyteller runs them.
 
 ### 2c. Day timer
 

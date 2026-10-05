@@ -25,7 +25,7 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
     case 'virgin':
       return `Who nominated ${actor} (Virgin)?`;
     case 'gunslinger':
-      return `Who did ${actor} (Gunslinger) shoot?`;
+      return `Who did ${actor} (Gunslinger) shoot? It must be someone who voted in the first vote.`;
     case 'death':
       return 'Who died?';
   }

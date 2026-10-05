@@ -4,6 +4,7 @@ import { monkProtected, resolveDemonKill } from '../../resolution/demonKill';
 import { alivePlayers } from '../../selectors/life';
 import { characterOf, seatedPlayers } from '../../selectors/players';
 import { abilityUsed, abilityWorks } from '../../selectors/status';
+import { hasStorytellerCharacter } from '../../selectors/storyteller';
 import type { CharacterModule } from '../types';
 
 /**
@@ -44,6 +45,12 @@ export const imp: CharacterModule = {
             text: `${ctx.label(p.id)} is the Mayor: if attacked, you may choose someone else to die instead.`,
           });
         }
+      }
+      if (hasStorytellerCharacter(state, 'toymaker')) {
+        notices.push({
+          tone: 'info',
+          text: "Toymaker: the Demon may choose not to attack (and must, at least once). If they don't, use Skip this step.",
+        });
       }
       const heir = scarletWomanHeir(state, ctx.actor.id);
       const minions = alive.filter((p) => characterOf(p)?.team === 'minion');

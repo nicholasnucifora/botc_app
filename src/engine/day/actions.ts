@@ -301,7 +301,9 @@ export function proposeDayAction(
     case 'gunslinger': {
       const gunslinger = player(action.gunslingerId);
       const target = player(action.targetId);
-      const lines: Line[] = [];
+      const lines: Line[] = [
+        { tone: 'info', text: 'Check: it must be someone who voted in the first vote today.' },
+      ];
       if (deathsDuring(state, state.phase).some((d) => d.cause === 'gunslinger')) {
         lines.push({ tone: 'warning', text: 'The Gunslinger has already shot someone today.' });
       }

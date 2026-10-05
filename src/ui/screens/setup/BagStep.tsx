@@ -12,6 +12,10 @@ import {
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { IssueList } from '../../components/IssueList';
 import { TeamCountsBar } from '../../components/TeamCountsBar';
+import {
+  StorytellerCharactersPicker,
+  StorytellerCharactersRow,
+} from '../game/StorytellerCharactersPicker';
 import { useSetup } from './useSetup';
 
 /**
@@ -26,6 +30,7 @@ export function BagStep() {
   const defs = bag.characterIds.map(getCharacter);
   const travellersChosen = defs.filter((d) => d.team === 'traveller');
   const [showTravellers, setShowTravellers] = useState(travellersChosen.length > 0);
+  const [picking, setPicking] = useState(false);
 
   const update = (next: Bag) => dispatch(...bagEvents(state, next));
 
@@ -114,6 +119,9 @@ export function BagStep() {
           onPick={toggle}
         />
       )}
+
+      <StorytellerCharactersRow onEdit={() => setPicking(true)} />
+      {picking && <StorytellerCharactersPicker onClose={() => setPicking(false)} />}
 
       <IssueList issues={issues.filter((i) => i.section === 'bag')} />
     </>

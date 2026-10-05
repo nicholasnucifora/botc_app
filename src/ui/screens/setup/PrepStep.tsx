@@ -2,13 +2,9 @@ import { getCharacter } from '../../../data/characters';
 import { investigatorRules } from '../../../engine/characters/tb/investigator';
 import { librarianRules } from '../../../engine/characters/tb/librarian';
 import { washerwomanRules } from '../../../engine/characters/tb/washerwoman';
-import {
-  alignmentOf,
-  isTraveller,
-  playerLabel,
-  seatedPlayers,
-} from '../../../engine/selectors/players';
+import { alignmentOf, playerLabel, seatedPlayers } from '../../../engine/selectors/players';
 import { EVIL_INFO_MIN_PLAYERS } from '../../../engine/setup/counts';
+import { hasStorytellerCharacter, startingEvilInfo } from '../../../engine/selectors/storyteller';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
@@ -19,11 +15,10 @@ export function PrepStep() {
   const { state, issues } = useSetup();
   const players = seatedPlayers(state);
   const believes = (id: string) => players.some((p) => p.believedCharacterId === id);
-  const counted = players.filter((p) => !isTraveller(p)).length;
 
   const sections = [
     believes('fortuneteller') && <RedHerring key="rh" />,
-    <Bluffs key="bluffs" enabled={counted >= EVIL_INFO_MIN_PLAYERS} />,
+    <Bluffs key="bluffs" enabled={startingEvilInfo(state)} />,
     ...[washerwomanRules, librarianRules, investigatorRules]
       .filter((rules) => believes(rules.holderId))
       .map((rules) => <StartingInfoEditor key={rules.holderId} rules={rules} />),
@@ -95,8 +90,9 @@ function Bluffs({ enabled }: { enabled: boolean }) {
   if (!enabled) {
     return (
       <section className="card muted">
-        No Demon bluffs: Minion and Demon info only happens with {EVIL_INFO_MIN_PLAYERS}+ players
-        (Travellers not counted).
+        {hasStorytellerCharacter(state, 'tor')
+          ? "No Demon bluffs: with Tor there's no Minion or Demon info."
+          : `No Demon bluffs: Minion and Demon info only happens with ${EVIL_INFO_MIN_PLAYERS}+ players (Travellers not counted), or with the Toymaker.`}
       </section>
     );
   }

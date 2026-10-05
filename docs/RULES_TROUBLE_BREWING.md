@@ -227,9 +227,19 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 - They are removed by **exile**, and an exiled Traveller dies (Glossary: exile is "the group decision to kill a Traveller"). Exile is not an execution: any number per day is allowed, it can't be affected by abilities, and it doesn't trigger the Undertaker, Saint or Virgin.
 - Travellers can't be executed: an execution is "the group decision to kill a player other than a Traveller" (Glossary). At most one execution a day.
 - Scapegoat ★: when a player of the Scapegoat's alignment is executed, the app asks whether the Scapegoat is executed instead (it uses true alignments).
-- Gunslinger: the app doesn't track votes, so "once a day, after the 1st vote" isn't enforced; it warns if the Gunslinger already shot someone today.
+- Gunslinger: the app doesn't track votes, so any player can be picked; it reminds the Storyteller that it must be someone who voted in the first vote, and warns if the Gunslinger already shot someone today.
 
 ---
+
+### Fabled and Loric (Storyteller characters)
+
+Any of them can be added to the game; they belong to the Storyteller, never a player. Their night slots come from the official night sheet. The app applies these effects (from each character's official ability and night reminder):
+
+- **Toymaker**: "Evil players get normal starting info" and the first-night reminder "Resolve Minion Info and Demon Info, even though there are fewer than 7 players." So Minion and Demon info (and bluffs) happen at any player count. The Demon may choose not to attack (and must at least once): the Storyteller skips the Imp's step.
+- **Tor**: first-night reminder "Skip Minion Info and Demon Info." It takes priority over the Toymaker.
+- **Sentinel**: "There might be 1 extra or 1 fewer Outsider in play." The setup check also accepts Outsiders ±1 (Townsfolk ∓1).
+- **Doomsayer**: "If 4 or more players live, each living player may publicly choose (once per game) that a player of their own alignment dies." Who dies is ★; recorded as a death (not an execution).
+- All others: shown for reference (ability, night reminder); the Storyteller applies them.
 
 ## 4. Resolution rules the engine applies
 

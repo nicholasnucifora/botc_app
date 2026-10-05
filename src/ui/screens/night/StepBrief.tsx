@@ -35,6 +35,10 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         onClick: () => dispatch({ type: 'DawnReached', night }),
       };
       break;
+    case 'storyteller':
+      body = <OfficialReminder text={officialReminder(step, night)} />;
+      primary = { label: 'Done', onClick: () => env.complete({ kind: 'done' }) };
+      break;
     case 'youare':
       primary = {
         label: `Show ${env.state.players[step.actorIds[0]!]?.name} who they are now`,

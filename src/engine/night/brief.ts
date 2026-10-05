@@ -93,6 +93,15 @@ export function stepNotices(
         { tone: 'info', text: `Wake them: show "You are", then the ${name} token.` },
       ];
     }
+    case 'storyteller': {
+      const def = getCharacter(step.characterId!);
+      return [
+        {
+          tone: 'info',
+          text: `${def.name} (${def.team === 'loric' ? 'Loric' : 'Fabled'}) has a step now. Its reminder is below.`,
+        },
+      ];
+    }
     case 'dawn': {
       const deaths = deathsDuring(state, { kind: 'night', night });
       const notices: Notice[] = [

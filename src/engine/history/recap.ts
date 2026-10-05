@@ -142,6 +142,26 @@ function describe(
     }
   }
 
+  if (before.phase.kind !== 'setup') {
+    for (const added of all('StorytellerCharacterAdded')) {
+      const def = getCharacter(added.characterId);
+      push(
+        `${def.team === 'loric' ? 'Loric' : 'Fabled'} added`,
+        `The ${def.name} joined the game.`,
+        [],
+        def.id,
+      );
+    }
+    for (const removed of all('StorytellerCharacterRemoved')) {
+      const def = getCharacter(removed.characterId);
+      push(
+        `${def.team === 'loric' ? 'Loric' : 'Fabled'} removed`,
+        `The ${def.name} left the game.`,
+        [],
+        def.id,
+      );
+    }
+  }
   for (const exile of all('Exiled')) {
     push('Exile', `${who(exile.playerId)} was exiled.`, [exile.playerId]);
   }

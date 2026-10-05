@@ -20,6 +20,8 @@ import { spy } from './tb/spy';
 import { undertaker } from './tb/undertaker';
 import { virgin } from './tb/virgin';
 import { washerwoman } from './tb/washerwoman';
+import { doomsayer } from './storyteller/doomsayer';
+import { sentinel } from './storyteller/sentinel';
 import { beggar } from './travellers/beggar';
 import { bureaucrat } from './travellers/bureaucrat';
 import { gunslinger } from './travellers/gunslinger';
@@ -55,6 +57,8 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     gunslinger,
     scapegoat,
     thief,
+    doomsayer,
+    sentinel,
   ].map((module) => [module.id, module]),
 );
 

@@ -13,12 +13,14 @@ import {
 import { registersAs } from '../selectors/registration';
 import {
   EVIL_INFO_MIN_PLAYERS,
-  expectedTeamCounts,
+  legalTeamCounts,
   MAX_PLAYERS,
   MAX_TRAVELLERS,
   MIN_PLAYERS,
+  sameCounts,
   type TeamCounts,
 } from './counts';
+import { hasStorytellerCharacter, startingEvilInfo } from '../selectors/storyteller';
 import { validateBag } from './bag';
 import type { SetupContext, SetupIssue } from './issues';
 
@@ -168,12 +170,13 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
     unassigned.length === 0 && !ctx.state.seats.includes(null) && ctx.state.bag === null;
   if (complete && counted >= MIN_PLAYERS && counted <= MAX_PLAYERS) {
     const inPlay = players.flatMap((p) => (p.characterId ? [p.characterId] : []));
-    const expected = expectedTeamCounts(counted, inPlay);
+    const legal = legalTeamCounts(counted, inPlay, ctx.state.storytellerCharacters);
+    const expected = legal[0]!;
     const actual = countTeams(players.filter((p) => !isTraveller(p)));
     const mismatches = (Object.keys(expected) as Array<keyof TeamCounts>).filter(
       (team) => expected[team] !== actual[team],
     );
-    if (mismatches.length > 0) {
+    if (!legal.some((c) => sameCounts(c, actual))) {
       const modifiers = inPlay
         .filter((id) => characterModule(id).setupModifier)
         .map((id) => getCharacter(id).name);
@@ -189,7 +192,6 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
 
 function checkBluffs({ state, script, players, label }: SetupContext): SetupIssue[] {
   const issues: SetupIssue[] = [];
-  const counted = players.filter((p) => !isTraveller(p)).length;
   const issue = (severity: SetupIssue['severity'], message: string, playerIds?: string[]) =>
     issues.push({
       severity,
@@ -199,11 +201,13 @@ function checkBluffs({ state, script, players, label }: SetupContext): SetupIssu
       ...(playerIds && { playerIds }),
     });
 
-  if (counted < EVIL_INFO_MIN_PLAYERS) {
+  if (!startingEvilInfo(state)) {
     if (state.bluffs.length > 0) {
       issue(
         'warning',
-        `With fewer than ${EVIL_INFO_MIN_PLAYERS} players there's no Demon Info, so the bluffs won't be shown.`,
+        hasStorytellerCharacter(state, 'tor')
+          ? "With Tor there's no Demon Info, so the bluffs won't be shown."
+          : `With fewer than ${EVIL_INFO_MIN_PLAYERS} players there's no Demon Info, so the bluffs won't be shown.`,
       );
     }
     return issues;

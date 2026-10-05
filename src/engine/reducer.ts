@@ -1,3 +1,4 @@
+import { findCharacter } from '../data/characters';
 import type { GameEvent } from './model/events';
 import type { DeathCause, GameState, PlayerState } from './model/state';
 import type { PlayerId } from './model/types';
@@ -33,6 +34,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       bag: null,
       redHerringId: null,
       bluffs: [],
+      storytellerCharacters: [],
       startingInfo: {},
       reminders: [],
       completedSteps: [],
@@ -274,6 +276,24 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         characterChanges: [...state.characterChanges, change],
       };
     }
+    case 'StorytellerCharacterAdded': {
+      const team = findCharacter(event.characterId)?.team;
+      if (team !== 'fabled' && team !== 'loric') {
+        throw new InvalidEventError(event, `${event.characterId} isn't a Fabled or Loric`);
+      }
+      if (state.storytellerCharacters.includes(event.characterId)) {
+        throw new InvalidEventError(event, `${event.characterId} is already in play`);
+      }
+      return {
+        ...state,
+        storytellerCharacters: [...state.storytellerCharacters, event.characterId],
+      };
+    }
+    case 'StorytellerCharacterRemoved':
+      return {
+        ...state,
+        storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
+      };
     case 'GameEnded':
       if (state.result) throw new InvalidEventError(event, 'the game is already over');
       return { ...state, result: { winner: event.winner, reason: event.reason } };

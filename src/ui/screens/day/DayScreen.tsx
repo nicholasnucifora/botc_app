@@ -9,6 +9,7 @@ import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
 import { GrimoireView } from '../../components/GrimoireView';
 import { Sheet } from '../../components/Sheet';
 import { useGame } from '../../useGame';
+import { StorytellerCharactersPicker } from '../game/StorytellerCharactersPicker';
 import { WinCard } from '../game/WinCard';
 import { DayNotesCard } from './DayNotesCard';
 import { DaySeatSheet } from './DaySeatSheet';
@@ -33,6 +34,7 @@ export function DayScreen({ day }: { day: number }) {
   const [seat, setSeat] = useState<PlayerId | null>(null);
   const [action, setAction] = useState<ActionStart | null>(null);
   const [joining, setJoining] = useState(false);
+  const [fabled, setFabled] = useState(false);
   const grimoireRef = useRef<HTMLDivElement>(null);
   const dawnSeq =
     events?.findLast((e) => e.event.type === 'DawnReached' && e.event.night === day)?.seq ?? 0;
@@ -93,7 +95,13 @@ export function DayScreen({ day }: { day: number }) {
           </p>
         )}
       </div>
-      <DayActions state={state} day={day} onAction={startAction} onJoin={() => setJoining(true)} />
+      <DayActions
+        state={state}
+        day={day}
+        onAction={startAction}
+        onJoin={() => setJoining(true)}
+        onFabled={() => setFabled(true)}
+      />
       <EndDay state={state} day={day} />
 
       {action?.playerId && (
@@ -113,6 +121,7 @@ export function DayScreen({ day }: { day: number }) {
         </Sheet>
       )}
       {joining && <TravellerJoinSheet onClose={() => setJoining(false)} />}
+      {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
     </main>
   );
 }
@@ -122,11 +131,13 @@ function DayActions({
   day,
   onAction,
   onJoin,
+  onFabled,
 }: {
   state: GameState;
   day: number;
   onAction: (start: ActionStart) => void;
   onJoin: () => void;
+  onFabled: () => void;
 }) {
   const actors = dayActors(state);
   const today = deathsDuring(state, { kind: 'day', day });
@@ -174,6 +185,7 @@ function DayActions({
         )}
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>
         <button onClick={onJoin}>Traveller joins</button>
+        <button onClick={onFabled}>Fabled &amp; Loric</button>
       </div>
     </section>
   );

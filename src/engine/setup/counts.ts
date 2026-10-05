@@ -43,6 +43,31 @@ export function baseTeamCounts(playerCount: number): TeamCounts {
 }
 
 /** Counts after setup abilities of the characters in play (e.g. Baron: +2 Outsiders). */
+/**
+ * Every legal set of counts: the standard one, plus any a Fabled or Loric allows (the Sentinel:
+ * 1 more or 1 fewer Outsider).
+ */
+export function legalTeamCounts(
+  playerCount: number,
+  inPlay: Iterable<CharacterId>,
+  storytellerCharacters: readonly CharacterId[] = [],
+): TeamCounts[] {
+  const expected = expectedTeamCounts(playerCount, inPlay);
+  return [
+    expected,
+    ...storytellerCharacters.flatMap((id) => characterModule(id).setupVariants?.(expected) ?? []),
+  ];
+}
+
+export function sameCounts(a: TeamCounts, b: TeamCounts): boolean {
+  return (
+    a.townsfolk === b.townsfolk &&
+    a.outsider === b.outsider &&
+    a.minion === b.minion &&
+    a.demon === b.demon
+  );
+}
+
 export function expectedTeamCounts(playerCount: number, inPlay: Iterable<CharacterId>): TeamCounts {
   let counts = baseTeamCounts(playerCount);
   for (const id of new Set(inPlay)) {

@@ -60,5 +60,11 @@ export function dayNotices(state: GameState): DayNotice[] {
       notices.push({ characterId, ...notice });
     }
   }
+  // Fabled and Loric that matter by day (no player holds them).
+  for (const id of state.storytellerCharacters) {
+    for (const notice of characterModule(id).tableNotices?.(state) ?? []) {
+      notices.push({ characterId: id, ...notice });
+    }
+  }
   return notices;
 }

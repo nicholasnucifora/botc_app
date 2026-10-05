@@ -18,6 +18,8 @@ const HEADINGS: Partial<Record<Team, string>> = {
   minion: 'Minions',
   demon: 'Demon',
   traveller: 'Travellers',
+  fabled: 'Fabled',
+  loric: 'Loric',
 };
 
 /**

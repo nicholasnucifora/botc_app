@@ -1,6 +1,7 @@
 import type { CharacterDef } from '../../data/schema';
 import type { DayContext, DayNotice } from '../day/notices';
 import type { NightBehaviour, WakeContext } from '../night/behaviour';
+import type { GameState } from '../model/state';
 import type { Alignment, CharacterId } from '../model/types';
 import type { TeamCounts } from '../setup/counts';
 import type { SetupContext, SetupIssue } from '../setup/issues';
@@ -16,6 +17,11 @@ export interface CharacterModule {
   readonly id: CharacterId;
   /** Setup abilities that change the character-type counts, e.g. Baron: +2 Outsiders. */
   setupModifier?(counts: TeamCounts): TeamCounts;
+  /**
+   * Other counts that are also legal, besides the standard one (Sentinel: 1 more or 1 fewer
+   * Outsider). For Storyteller characters (Fabled, Loric).
+   */
+  setupVariants?(counts: TeamCounts): TeamCounts[];
   /**
    * Whether this character *might* register as another character (Storyteller's choice each
    * time), e.g. the Spy as a Townsfolk or Outsider, the Recluse as a Minion or Demon.
@@ -38,4 +44,6 @@ export interface CharacterModule {
   wakes?(ctx: WakeContext): boolean;
   /** Things to watch during the day (nominations, votes, executions). */
   dayNotices?(ctx: DayContext): Array<Omit<DayNotice, 'characterId'>>;
+  /** Day notes from a Storyteller character (Fabled, Loric), which no player holds. */
+  tableNotices?(state: GameState): Array<Omit<DayNotice, 'characterId'>>;
 }

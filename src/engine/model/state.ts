@@ -112,6 +112,8 @@ export interface GameState {
   bag: Bag | null;
   redHerringId: PlayerId | null;
   bluffs: CharacterId[];
+  /** Fabled and Loric in play (Storyteller characters), in the order added. */
+  storytellerCharacters: CharacterId[];
   /** Prepared first-night info, keyed by the character it's for (e.g. "washerwoman"). */
   startingInfo: Record<CharacterId, StartingInfo>;
   reminders: Reminder[];

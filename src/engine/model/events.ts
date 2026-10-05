@@ -155,6 +155,12 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * `cause` is the character whose ability did it.
    */
   z.object({ type: z.literal('CharacterChanged'), playerId: id, characterId: id, cause: id }),
+  /**
+   * A Fabled or Loric joins the game: a Storyteller character that changes the rules for
+   * everyone, added at setup or mid-game.
+   */
+  z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
+  z.object({ type: z.literal('StorytellerCharacterRemoved'), characterId: id }),
   /** The Storyteller confirmed the game is over. */
   z.object({ type: z.literal('GameEnded'), winner: alignment, reason: z.string() }),
 ]);

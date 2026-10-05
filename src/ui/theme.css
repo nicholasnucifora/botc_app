@@ -1202,3 +1202,28 @@ button:active {
 .evil-text {
   color: var(--evil);
 }
+
+/* --- Fabled and Loric in the middle of the grimoire ------------------------------------- */
+
+.storyteller-characters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.storyteller-character {
+  width: 30%;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+}
+
+.storyteller-character.selected .token {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}

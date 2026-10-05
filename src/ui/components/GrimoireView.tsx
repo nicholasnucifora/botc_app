@@ -44,6 +44,9 @@ export function GrimoireView({
   const players = seatedPlayers(state);
   const storytellerName = useSettings((s) => s.storytellerName);
   const [showBluffs, setShowBluffs] = useState(bluffs === 'show');
+  /** A Fabled or Loric tapped for its ability. */
+  const [info, setInfo] = useState<string | null>(null);
+  const infoDef = info && state.storytellerCharacters.includes(info) ? getCharacter(info) : null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
@@ -53,7 +56,41 @@ export function GrimoireView({
         seats={players.map((p, i) => ({ ...grimoireSeat(p, i, state), ...seat?.(p) }))}
         {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
         {...(gaps && { gaps })}
-      />
+      >
+        {state.storytellerCharacters.length > 0 && (
+          // Fabled and Loric sit with the Storyteller, in the middle of the circle.
+          <div className="storyteller-characters">
+            {state.storytellerCharacters.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`storyteller-character${info === id ? ' selected' : ''}`}
+                onClick={() => setInfo(info === id ? null : id)}
+                aria-label={`${getCharacter(id).name} (tap for its ability)`}
+              >
+                <CharacterToken character={getCharacter(id)} size="100%" />
+              </button>
+            ))}
+          </div>
+        )}
+      </SeatCircle>
+      {infoDef && (
+        <div className="card row" style={{ alignItems: 'flex-start', gap: 10 }}>
+          <CharacterToken character={infoDef} size={40} />
+          <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <strong>
+              {infoDef.name}{' '}
+              <span className="muted" style={{ fontWeight: 400 }}>
+                ({infoDef.team === 'loric' ? 'Loric' : 'Fabled'})
+              </span>
+            </strong>
+            <span style={{ fontSize: '0.9rem' }}>{infoDef.ability}</span>
+          </div>
+          <button className="icon-button" onClick={() => setInfo(null)} aria-label="Close">
+            ✕
+          </button>
+        </div>
+      )}
       {legend && legend.length > 0 && (
         <div className="legend">
           {legend.map((item) => (

@@ -270,6 +270,18 @@ describe('validateSetup', () => {
       expect(messages(issues, 'warning').join()).toContain('might register as one');
     });
 
+    it('warns when one of the 2 players is a Traveller (it gives the other away)', () => {
+      const seats: SeatSpec[] = [...SEVEN, ['Josh', 'gunslinger', 'good']];
+      const issues = issuesFor(seats, [
+        ...READY.slice(0, 2),
+        info('washerwoman', 'chef', ['mia', 'josh']),
+      ]);
+      expect(hasBlockingIssues(issues)).toBe(false);
+      expect(messages(issues, 'warning')).toContain(
+        "Josh (seat 8) is a Traveller, so they can't be the Chef: this tells the Washerwoman it's Mia (seat 4).",
+      );
+    });
+
     it('accepts any info for a Drunk who thinks they are the Washerwoman', () => {
       const seats: SeatSpec[] = [
         ...replaceSeat(SEVEN, 'Ben', ['Ben', 'drunk', 'washerwoman']),

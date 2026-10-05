@@ -1,7 +1,7 @@
 import { getCharacter } from '../../../data/characters';
 import { suggestOneOfTwo, type OneOfTwoRules } from '../../../engine/characters/tb/oneOfTwo';
 import type { GameEvent } from '../../../engine/model/events';
-import { playerLabel, seatedPlayers } from '../../../engine/selectors/players';
+import { isTraveller, playerLabel, seatedPlayers } from '../../../engine/selectors/players';
 import { abilityWorks } from '../../../engine/selectors/status';
 import { CharacterToken } from '../../components/CharacterToken';
 import { IssueList } from '../../components/IssueList';
@@ -123,6 +123,7 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
                   style={{ opacity: !selected && picked.length >= 2 ? 0.45 : 1 }}
                 >
                   {p.name}
+                  {isTraveller(p) && <span className="traveller-tag">Traveller</span>}
                 </button>
               );
             })}

@@ -75,6 +75,7 @@ function RedHerring() {
               onClick={() => dispatch({ type: 'RedHerringSet', playerId: selected ? null : p.id })}
             >
               {p.name}
+              {isTraveller(p) && <span className="traveller-tag">Traveller</span>}
             </button>
           );
         })}

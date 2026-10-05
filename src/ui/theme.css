@@ -875,3 +875,17 @@ button:active {
   flex-direction: column;
   gap: 16px;
 }
+
+/* Seats are positioned with a transform, so the generic "press" shrink must keep it.
+   Without this, pressing a seat jumped it down and to the right and the tap could miss. */
+.seat:active,
+.storyteller-seat.draggable:active {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+.traveller-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--warn);
+  margin-left: 4px;
+}

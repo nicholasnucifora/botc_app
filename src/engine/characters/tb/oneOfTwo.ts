@@ -2,7 +2,7 @@ import { findCharacter, getCharacter } from '../../../data/characters';
 import type { Team } from '../../../data/schema';
 import type { GameState, PlayerState, StartingInfo } from '../../model/state';
 import type { CharacterId } from '../../model/types';
-import { seatedPlayers } from '../../selectors/players';
+import { isTraveller, seatedPlayers } from '../../selectors/players';
 import { abilityWorks } from '../../selectors/status';
 import type { SetupContext, SetupIssue } from '../../setup/issues';
 
@@ -71,6 +71,20 @@ export function validateOneOfTwo(ctx: SetupContext, rules: OneOfTwoRules): Setup
     }
   }
   if (issues.length > 0) return issues;
+
+  // Travellers are never Townsfolk, Outsiders or Minions, so pointing at one gives the other
+  // player away. Legal, but easy to do by accident.
+  const traveller = info.playerIds.map((id) => ctx.state.players[id]!).find((p) => isTraveller(p));
+  if (traveller && shown) {
+    const other = info.playerIds.find((id) => id !== traveller.id);
+    issues.push(
+      issue(
+        'warning',
+        `${ctx.label(traveller.id)} is a Traveller, so they can't be the ${shown.name}: this tells the ${holderName} it's ${other ? ctx.label(other) : 'the other player'}.`,
+        [traveller.id],
+      ),
+    );
+  }
 
   // Truth. A drunk or poisoned holder's info can be anything (Storyteller's choice).
   if (!sober) return issues;

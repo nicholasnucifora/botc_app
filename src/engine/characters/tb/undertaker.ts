@@ -30,6 +30,10 @@ export const undertaker: CharacterModule = {
           ]
         : [];
     },
+    highlights: (ctx) => {
+      const executed = executedToday(ctx);
+      return executed ? [{ playerId: executed.id, tone: 'info', label: 'Executed today' }] : [];
+    },
     subject: (ctx) => executedToday(ctx)?.id ?? null,
     answer(ctx) {
       const executed = executedToday(ctx);

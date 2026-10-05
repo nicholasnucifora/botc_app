@@ -3,14 +3,19 @@ import { evilInfoCard } from '../../../engine/night/brief';
 import { seatedPlayers } from '../../../engine/selectors/players';
 import { GrimoireView } from '../../components/GrimoireView';
 import { PlayerPicker } from '../../components/PlayerPicker';
-import { believedTitle, type StepEnv } from './stepEnv';
+import { believedTitle, completeChoiceStep, completeShownStep, type StepEnv } from './stepEnv';
 import { PlayerMode } from './PlayerMode';
 import { CharacterReveal, EvilInfoView, NumberView, OneOfTwoView, YesNoView } from './PlayerCards';
 
 /** What the player sees while holding the phone. */
 export function PlayerStage({ env }: { env: StepEnv }) {
   const { step, behaviour, state, runner } = env;
-  const toResult = () => env.set({ stage: 'result' });
+  // Once info has been shown, unlocking moves straight on to the next step (Undo shows it again).
+  const toResult = () => completeShownStep(env);
+  // After showing a Fortune Teller's or Ravenkeeper's answer, the step is done too.
+  const answered = () => {
+    if (!completeChoiceStep(env)) env.set({ stage: 'result' });
+  };
 
   if (step.kind === 'minioninfo' || step.kind === 'demoninfo' || step.kind === 'travellerinfo') {
     const card = evilInfoCard(state, step);
@@ -40,7 +45,7 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     case 'choose':
       if (runner.view === 'answer' && typeof runner.answer === 'boolean') {
         return (
-          <PlayerMode title={title} onStorytellerUnlock={toResult}>
+          <PlayerMode title={title} onStorytellerUnlock={answered}>
             <YesNoView value={runner.answer} />
           </PlayerMode>
         );
@@ -48,7 +53,7 @@ export function PlayerStage({ env }: { env: StepEnv }) {
       if (runner.view === 'answer' && typeof runner.answer === 'string') {
         const chosen = state.players[runner.choices[0] ?? '']?.name;
         return (
-          <PlayerMode title={title} onStorytellerUnlock={toResult}>
+          <PlayerMode title={title} onStorytellerUnlock={answered}>
             <CharacterReveal
               characterId={runner.answer}
               {...(chosen && { caption: `${chosen} is the` })}

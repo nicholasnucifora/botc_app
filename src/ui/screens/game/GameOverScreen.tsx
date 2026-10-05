@@ -9,6 +9,7 @@ export function GameOverScreen() {
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
   const reset = useNavigation((s) => s.reset);
+  const navigate = useNavigation((s) => s.navigate);
   const result = state.result!;
 
   return (
@@ -26,10 +27,15 @@ export function GameOverScreen() {
         <h2 className="game-over">{result.winner === 'good' ? 'Good wins!' : 'Evil wins!'}</h2>
         <span>{result.reason}</span>
       </section>
-      <GrimoireView state={state} />
-      <button className="primary" onClick={() => reset({ name: 'home' })}>
-        Home
+      <button className="primary" onClick={() => navigate({ name: 'recap', gameId: state.id })}>
+        Save &amp; review game
       </button>
+      <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
+        Games save as you play. This one stays under Past games on the home screen, to review night
+        by night whenever you like.
+      </p>
+      <GrimoireView state={state} />
+      <button onClick={() => reset({ name: 'home' })}>Home</button>
     </main>
   );
 }

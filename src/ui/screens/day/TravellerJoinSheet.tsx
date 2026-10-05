@@ -4,12 +4,11 @@ import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
 import { TRAVELLERS, getCharacter } from '../../../data/characters';
-import type { Alignment, CharacterId, PlayerId } from '../../../engine/model/types';
+import type { Alignment, CharacterId } from '../../../engine/model/types';
 import { evilTeam } from '../../../engine/night/plan';
 import { seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
-import { SeatCircle } from '../../components/SeatCircle';
-import { grimoireSeat } from '../../components/grimoireSeat';
+import { GrimoireView } from '../../components/GrimoireView';
 import { useGame } from '../../useGame';
 import { CharacterReveal, EvilInfoView } from '../night/PlayerCards';
 import { PlayerMode } from '../night/PlayerMode';
@@ -30,7 +29,8 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
   const [rosterId, setRosterId] = useState<string | null>(null);
   const [characterId, setCharacterId] = useState<CharacterId | null>(null);
   const [alignment, setAlignment] = useState<Alignment | null>(null);
-  const [after, setAfter] = useState<PlayerId | null>(null);
+  /** Where they sit: just before seat `gap` (0 = first after the Storyteller; n = last). */
+  const [gap, setGap] = useState<number | null>(null);
   const [joined, setJoined] = useState<{ characterId: CharacterId; alignment: Alignment } | null>(
     null,
   );
@@ -51,7 +51,7 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
   const travellers = TRAVELLERS.filter((t) => !inPlay.has(t.id)).sort(
     (a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name),
   );
-  const ready = name.trim() && characterId && alignment && after;
+  const ready = name.trim() && characterId && alignment && gap !== null;
 
   if (joined) {
     const demon = evilTeam(state).demon;
@@ -66,15 +66,23 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
     );
   }
 
+  const between = (k: number) => {
+    const st = storytellerName.trim() || 'the Storyteller';
+    const before = k === 0 ? st : players[k - 1]?.name;
+    const after = k === players.length ? st : players[k]?.name;
+    return `${before} and ${after}`;
+  };
+
   const join = () => {
-    if (!name.trim() || !characterId || !alignment || !after) return;
+    if (!name.trim() || !characterId || !alignment || gap === null) return;
+    const next = players[gap];
     const playerId = newId();
     dispatch(
       {
         type: 'PlayerSeated',
         playerId,
         name: name.trim(),
-        seatIndex: state.seats.indexOf(after) + 1,
+        seatIndex: next ? state.seats.indexOf(next.id) : state.seats.length,
         rosterId,
       },
       { type: 'CharacterAssigned', playerId, characterId },
@@ -141,18 +149,12 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
 
         <div className="section-title">Where do they sit?</div>
         <p className="muted" style={{ margin: 0 }}>
-          {after
-            ? `Clockwise after ${state.players[after]?.name}.`
-            : 'Tap the player they sit next to: they go clockwise after them.'}
+          {gap === null ? 'Tap a dotted space on the circle.' : `Between ${between(gap)}.`}
         </p>
-        <SeatCircle
-          storytellerSlot={state.storytellerSlot}
-          storytellerName={storytellerName}
-          seats={players.map((p, i) => ({
-            ...grimoireSeat(p, i, state),
-            highlight: p.id === after,
-          }))}
-          onSeatTap={(i) => setAfter(players[i]!.id)}
+        <GrimoireView
+          state={state}
+          bluffs="none"
+          gaps={{ selected: gap, onPick: setGap, label: name.trim() || 'New' }}
         />
 
         <button

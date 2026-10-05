@@ -4,6 +4,7 @@ import type { CharacterId } from '../../../engine/model/types';
 import type { Answer } from '../../../engine/night/behaviour';
 import { characterChoices } from '../../../engine/night/characterInfo';
 import { CharacterGrid } from '../../components/CharacterGrid';
+import { ReferenceNote } from './AnswerPicker';
 
 /**
  * Picks the character token to show (Ravenkeeper, Undertaker). For a sober, healthy player the
@@ -13,11 +14,14 @@ import { CharacterGrid } from '../../components/CharacterGrid';
 export function CharacterAnswerPicker({
   state,
   answer,
+  reference = null,
   value,
   onChange,
 }: {
   state: GameState;
   answer: Answer<CharacterId>;
+  /** For a drunk or poisoned player: the true character, for reference only. */
+  reference?: CharacterId | null;
   value: CharacterId | null;
   onChange: (characterId: CharacterId) => void;
 }) {
@@ -30,7 +34,10 @@ export function CharacterAnswerPicker({
         Character to show
       </div>
       {answer.truth === null ? (
-        <p className="notice warning">No suggestion: they're drunk or poisoned. Your call.</p>
+        <>
+          <p className="notice warning">No suggestion: they're drunk or poisoned. Your call.</p>
+          {reference !== null && <ReferenceNote text={getCharacter(reference).name} />}
+        </>
       ) : (
         <p className="notice ok">True answer: {getCharacter(answer.truth).name}</p>
       )}

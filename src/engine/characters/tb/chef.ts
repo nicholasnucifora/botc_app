@@ -1,3 +1,4 @@
+import type { Highlight } from '../../night/behaviour';
 import { seatedPlayers } from '../../selectors/players';
 import { adjacentPairs } from '../../selectors/seating';
 import { alignmentScenarios, countAnswer } from '../../night/scenarios';
@@ -14,6 +15,14 @@ export const chef: CharacterModule = {
     kind: 'number',
     prompt: 'Pairs of evil players sitting next to each other',
     // Each pair needs 2 evil players: at most one pair per player who could register as evil.
+    highlights: (ctx) =>
+      seatedPlayers(ctx.state).flatMap((p): Highlight[] => {
+        const could = possibleAlignments(ctx.state, p);
+        if (could[0] === 'evil') return [{ playerId: p.id, tone: 'evil', label: 'Evil' }];
+        return could.includes('evil')
+          ? [{ playerId: p.id, tone: 'info', label: 'Might register as evil' }]
+          : [];
+      }),
     max: (ctx) =>
       seatedPlayers(ctx.state).filter((p) => possibleAlignments(ctx.state, p).includes('evil'))
         .length,

@@ -3,9 +3,9 @@ import { characterModule } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { deathsDuring } from '../selectors/life';
-import { playerLabel, seatedPlayers } from '../selectors/players';
+import { playerLabel } from '../selectors/players';
 import { abilityStatus, abilityWorks } from '../selectors/status';
-import type { NightContext, Notice } from './behaviour';
+import type { Highlight, NightContext, Notice } from './behaviour';
 import { evilTeam, type NightStep } from './plan';
 
 export function nightContext(
@@ -59,12 +59,8 @@ export function stepNotices(
   const label = (id: PlayerId) => playerLabel(state, id);
   switch (step.kind) {
     case 'dusk':
-      return [
-        { tone: 'info', text: 'Everyone closes their eyes.' },
-        ...seatedPlayers(state).flatMap((p) =>
-          statusNotices(state, p).filter((n) => n.tone === 'warning'),
-        ),
-      ];
+      // Drunk and poisoned players are flagged at their own step, not all at once here.
+      return [{ tone: 'info', text: 'Everyone closes their eyes.' }];
     case 'minioninfo':
       return [
         {
@@ -116,6 +112,43 @@ export function stepNotices(
       const behaviour = characterModule(step.characterId!).night;
       return [...statusNotices(state, actor), ...(behaviour?.notices?.(ctx) ?? [])];
     }
+  }
+}
+
+/**
+ * Players to point out on the grimoire before a step (the woken players are marked separately),
+ * e.g. the Empath's neighbours, or the Demon and red herring for the Fortune Teller.
+ */
+export function stepHighlights(
+  state: GameState,
+  step: NightStep,
+  night: number,
+  newId: () => string,
+): Highlight[] {
+  const team = evilTeam(state);
+  const demon = (p: PlayerState): Highlight => ({ playerId: p.id, tone: 'demon', label: 'Demon' });
+  const minion = (p: PlayerState): Highlight => ({ playerId: p.id, tone: 'evil', label: 'Minion' });
+  switch (step.kind) {
+    case 'minioninfo':
+    case 'travellerinfo':
+      return team.demon ? [demon(team.demon)] : [];
+    case 'demoninfo':
+      return team.minions.map(minion);
+    case 'character': {
+      const behaviour = characterModule(step.characterId!).night;
+      if (behaviour?.kind === 'oneOfTwo') {
+        const info = state.startingInfo[behaviour.rules.holderId];
+        return (info?.playerIds ?? []).map((id) => ({
+          playerId: id,
+          tone: 'info',
+          label: 'Their info points here',
+        }));
+      }
+      const actor = state.players[step.actorIds[0]!]!;
+      return behaviour?.highlights?.(nightContext(state, night, actor, newId)) ?? [];
+    }
+    default:
+      return [];
   }
 }
 

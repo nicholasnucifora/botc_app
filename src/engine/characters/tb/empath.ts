@@ -27,6 +27,12 @@ export const empath: CharacterModule = {
       const names = neighboursOf(ctx).map((p) => ctx.label(p.id));
       return [{ tone: 'info', text: `Alive neighbours: ${names.join(' and ')}.` }];
     },
+    highlights: (ctx) =>
+      neighboursOf(ctx).map((p) => ({
+        playerId: p.id,
+        tone: 'neighbour',
+        label: 'Alive neighbour',
+      })),
     answer(ctx) {
       if (!ctx.sober) return { truth: null, options: [] };
       const neighbours = neighboursOf(ctx);

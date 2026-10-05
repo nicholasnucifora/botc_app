@@ -79,6 +79,25 @@ export const fortuneteller: CharacterModule = {
       return notices;
     },
 
+    highlights(ctx) {
+      const { state } = ctx;
+      const players = seatedPlayers(state);
+      const demons = players.filter((p) => characterOf(p)?.team === 'demon');
+      return [
+        ...demons.map((p) => ({ playerId: p.id, tone: 'demon' as const, label: 'Demon' })),
+        ...(state.redHerringId
+          ? [{ playerId: state.redHerringId, tone: 'redherring' as const, label: 'Red herring' }]
+          : []),
+        ...players
+          .filter((p) => registersAs(p, demons[0]?.characterId ?? 'imp', state) === 'maybe')
+          .map((p) => ({
+            playerId: p.id,
+            tone: 'info' as const,
+            label: 'Might register as the Demon',
+          })),
+      ];
+    },
+
     resolve(ctx, choices) {
       const { state } = ctx;
       const chosen = choices.map((id) => state.players[id]!);

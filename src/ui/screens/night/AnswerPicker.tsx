@@ -2,6 +2,11 @@ import type { Answer } from '../../../engine/night/behaviour';
 
 interface Props<T extends number | boolean> {
   answer: Answer<T>;
+  /**
+   * For a drunk or poisoned player: what a sober one would be told. Shown for reference only,
+   * never marked or pre-selected.
+   */
+  reference?: T | null;
   /** Every value that could be given (e.g. 0–2 for the Empath, yes/no for the Fortune Teller). */
   values: readonly T[];
   value: T | null;
@@ -16,6 +21,7 @@ interface Props<T extends number | boolean> {
  */
 export function AnswerPicker<T extends number | boolean>({
   answer,
+  reference = null,
   values,
   value,
   onChange,
@@ -46,7 +52,10 @@ export function AnswerPicker<T extends number | boolean>({
         ))}
       </div>
       {answer.truth === null ? (
-        <p className="notice warning">No suggestion: they're drunk or poisoned. Your call.</p>
+        <>
+          <p className="notice warning">No suggestion: they're drunk or poisoned. Your call.</p>
+          {reference !== null && <ReferenceNote text={format(reference)} />}
+        </>
       ) : (
         <>
           <p className="notice ok">True answer: {format(answer.truth)}</p>
@@ -68,5 +77,15 @@ export function AnswerPicker<T extends number | boolean>({
         </p>
       )}
     </div>
+  );
+}
+
+/** The true answer for a drunk or poisoned player: good to know, but not a suggestion. */
+export function ReferenceNote({ text }: { text: string }) {
+  return (
+    <p className="notice reference">
+      For reference only: if they were sober, the true answer would be <strong>{text}</strong>. They
+      aren't, so tell them whatever you like.
+    </p>
   );
 }

@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { useSettings } from '../../app/settings';
 import { getCharacter } from '../../data/characters';
-import type { GameState } from '../../engine/model/state';
+import type { GameState, PlayerState } from '../../engine/model/state';
 import type { PlayerId } from '../../engine/model/types';
 import { seatedPlayers } from '../../engine/selectors/players';
 import { CharacterToken } from './CharacterToken';
-import { SeatCircle } from './SeatCircle';
+import { SeatCircle, type RingTone, type SeatGaps, type SeatView } from './SeatCircle';
 import { grimoireSeat } from './grimoireSeat';
+
+export type SeatExtras = Partial<Pick<SeatView, 'highlight' | 'disabled' | 'ring'>>;
+
+export interface LegendItem {
+  tone: RingTone;
+  label: string;
+}
 
 /**
  * The full grimoire, read-only: every character with its reminder tokens (and the red
@@ -16,7 +23,9 @@ export function GrimoireView({
   state,
   bluffs = 'show',
   onPlayerTap,
-  selectedId,
+  seat,
+  gaps,
+  legend,
 }: {
   state: GameState;
   /**
@@ -25,7 +34,12 @@ export function GrimoireView({
    */
   bluffs?: 'show' | 'toggle' | 'none';
   onPlayerTap?: (playerId: PlayerId) => void;
-  selectedId?: PlayerId | null;
+  /** Per-player extras: selected, greyed out (not a valid pick), or pointed out with a colour. */
+  seat?: (player: PlayerState) => SeatExtras;
+  /** Dotted spaces between seats, for choosing where a new player sits. */
+  gaps?: SeatGaps;
+  /** What the coloured outlines mean. */
+  legend?: ReadonlyArray<LegendItem>;
 }) {
   const players = seatedPlayers(state);
   const storytellerName = useSettings((s) => s.storytellerName);
@@ -36,12 +50,20 @@ export function GrimoireView({
       <SeatCircle
         storytellerSlot={state.storytellerSlot}
         storytellerName={storytellerName}
-        seats={players.map((p, i) => ({
-          ...grimoireSeat(p, i, state),
-          highlight: p.id === selectedId,
-        }))}
+        seats={players.map((p, i) => ({ ...grimoireSeat(p, i, state), ...seat?.(p) }))}
         {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
+        {...(gaps && { gaps })}
       />
+      {legend && legend.length > 0 && (
+        <div className="legend">
+          {legend.map((item) => (
+            <span key={`${item.tone}-${item.label}`}>
+              <i className={`ring-dot ring-${item.tone}`} />
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
       {state.bluffs.length > 0 && bluffs === 'toggle' && (
         <button onClick={() => setShowBluffs((v) => !v)}>
           {showBluffs ? 'Hide Demon bluffs' : 'Show Demon bluffs (if the Demon asks)'}

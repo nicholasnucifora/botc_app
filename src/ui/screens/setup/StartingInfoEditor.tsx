@@ -1,9 +1,10 @@
 import { getCharacter } from '../../../data/characters';
 import { suggestOneOfTwo, type OneOfTwoRules } from '../../../engine/characters/tb/oneOfTwo';
 import type { GameEvent } from '../../../engine/model/events';
-import { isTraveller, playerLabel, seatedPlayers } from '../../../engine/selectors/players';
+import { playerLabel, seatedPlayers } from '../../../engine/selectors/players';
 import { abilityWorks } from '../../../engine/selectors/status';
 import { CharacterToken } from '../../components/CharacterToken';
+import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
 import { useSetup } from './useSetup';
 
@@ -25,17 +26,21 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
   const isZero = info !== undefined && shownId === null;
   const picked = info?.playerIds ?? [];
   const options = script.characterIds.map(getCharacter).filter((c) => c.team === rules.team);
+  const shown = shownId ? getCharacter(shownId) : undefined;
 
   const set = (shownCharacterId: string | null, playerIds: string[]) =>
     dispatch({ type: 'StartingInfoSet', characterId: rules.holderId, shownCharacterId, playerIds });
 
+  // Tapping a third player swaps out the earliest pick.
   const togglePlayer = (id: string) => {
-    if (picked.includes(id))
+    if (picked.includes(id)) {
       set(
         shownId ?? null,
         picked.filter((p) => p !== id),
       );
-    else if (picked.length < 2) set(shownId ?? null, [...picked, id]);
+    } else {
+      set(shownId ?? null, [...picked, id].slice(-2));
+    }
   };
 
   const suggest = () => {
@@ -111,23 +116,21 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
       {!isZero && (
         <div>
           <div className="section-title">Point to 2 players ({picked.length}/2)</div>
-          <div className="chip-row">
-            {players.map((p) => {
-              const selected = picked.includes(p.id);
-              return (
-                <button
-                  key={p.id}
-                  className={`chip${selected ? ' selected' : ''}`}
-                  aria-pressed={selected}
-                  onClick={() => togglePlayer(p.id)}
-                  style={{ opacity: !selected && picked.length >= 2 ? 0.45 : 1 }}
-                >
-                  {p.name}
-                  {isTraveller(p) && <span className="traveller-tag">Traveller</span>}
-                </button>
-              );
+          <GrimoireView
+            state={state}
+            bluffs="none"
+            onPlayerTap={togglePlayer}
+            seat={(p) => ({
+              highlight: picked.includes(p.id),
+              ...(p.id === holder.id
+                ? { ring: 'actor' as const }
+                : shownId && p.characterId === shownId && { ring: 'info' as const }),
             })}
-          </div>
+            legend={[
+              { tone: 'actor', label: def.name },
+              ...(shown ? [{ tone: 'info' as const, label: `Really the ${shown.name}` }] : []),
+            ]}
+          />
         </div>
       )}
 

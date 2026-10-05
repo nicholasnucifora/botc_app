@@ -45,8 +45,10 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     behaviour: step.characterId ? characterModule(step.characterId).night : undefined,
     ctx: actor && step.kind === 'character' ? nightContext(state, night, actor, newId) : undefined,
     set: (patch) => update({ ...runner, ...patch }),
-    complete: (result, effects = []) => {
-      dispatch(...effects, { type: 'NightStepCompleted', night, stepId: step.id, result });
+    complete: (result, effects = [], then = []) => {
+      // If this is undone, the step reopens at its brief (not mid-way, on the player screen).
+      update({ ...runner, stage: 'brief', view: 'prompt' });
+      dispatch(...effects, { type: 'NightStepCompleted', night, stepId: step.id, result }, ...then);
       window.scrollTo(0, 0);
     },
   };

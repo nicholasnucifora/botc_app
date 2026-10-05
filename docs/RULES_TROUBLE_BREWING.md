@@ -273,7 +273,7 @@ She takes over when she's alive, sober and healthy, **and** 5+ non-traveller pla
 - **Evil**: the Saint was executed while sober and healthy.
 - **Good**: at the end of the day, the Mayor is alive, sober and healthy, exactly 3 players are alive (Travellers counted), and there was no execution today.
 
-The app **announces** a detected win and asks the ST to confirm. It never ends the game silently.
+The app never ends the game silently: the confirm step of the action that causes a win says so ("This ends the game: good wins"), and confirming ends it. At dusk, _End the day_ becomes "good wins (Mayor)" when the Mayor's condition holds. Undo reverts either.
 
 ---
 

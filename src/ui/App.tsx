@@ -6,6 +6,7 @@ import { PlayersScreen } from './screens/PlayersScreen';
 import { ScriptOverview } from './screens/ScriptOverview';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { GameScreen } from './screens/game/GameScreen';
+import { RecapScreen } from './screens/game/RecapScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
 
 export function App() {
@@ -22,6 +23,7 @@ export function App() {
         <SetupScreen key={screen.gameId} gameId={screen.gameId} step={screen.step} />
       )}
       {screen.name === 'game' && <GameScreen key={screen.gameId} gameId={screen.gameId} />}
+      {screen.name === 'recap' && <RecapScreen key={screen.gameId} gameId={screen.gameId} />}
     </>
   );
 }

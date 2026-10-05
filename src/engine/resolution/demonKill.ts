@@ -66,6 +66,7 @@ export function resolveDemonKill(
       !p.alive || monkProtected(state, p.id) || soberSoldier(state, p);
     const decision: Decision = {
       id: 'mayor',
+      pick: 'player',
       question: `${label(target.id)} is the Mayor: you may have someone else die instead. Who dies?`,
       options: [
         { value: target.id, label: `${target.name} (the Mayor) dies` },
@@ -184,6 +185,7 @@ function starpass(state: GameState, demon: PlayerState, answers: Answers): KillR
 
   const decision: Decision = {
     id: 'starpass',
+    pick: 'player',
     question: `Which Minion becomes the ${demonName}?`,
     options: minions.map((p) => ({ value: p.id, label: `${p.name} (${characterSummary(p)})` })),
   };

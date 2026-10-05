@@ -10,6 +10,7 @@ import {
 } from '../../../engine/selectors/players';
 import { EVIL_INFO_MIN_PLAYERS } from '../../../engine/setup/counts';
 import { CharacterToken } from '../../components/CharacterToken';
+import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
 import { StartingInfoEditor } from './StartingInfoEditor';
 import { useSetup } from './useSetup';
@@ -49,7 +50,7 @@ function RedHerring() {
   const drunkFortuneTeller = players.find(
     (p) => p.characterId === 'drunk' && p.believedCharacterId === 'fortuneteller',
   );
-  const good = players.filter((p) => alignmentOf(p) === 'good');
+  const redHerring = state.redHerringId ? state.players[state.redHerringId] : undefined;
 
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -64,22 +65,24 @@ function RedHerring() {
           </div>
         </div>
       </div>
-      <div className="chip-row">
-        {good.map((p) => {
-          const selected = state.redHerringId === p.id;
-          return (
-            <button
-              key={p.id}
-              className={`chip${selected ? ' selected' : ''}`}
-              aria-pressed={selected}
-              onClick={() => dispatch({ type: 'RedHerringSet', playerId: selected ? null : p.id })}
-            >
-              {p.name}
-              {isTraveller(p) && <span className="traveller-tag">Traveller</span>}
-            </button>
-          );
+      <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+        {redHerring
+          ? `Red herring: ${redHerring.name}. Tap them again to clear it.`
+          : 'Tap a good player. Evil players are greyed out.'}
+      </p>
+      <GrimoireView
+        state={state}
+        bluffs="none"
+        onPlayerTap={(id) =>
+          dispatch({ type: 'RedHerringSet', playerId: state.redHerringId === id ? null : id })
+        }
+        seat={(p) => ({
+          highlight: p.id === state.redHerringId,
+          disabled: alignmentOf(p) !== 'good',
+          ...(p.believedCharacterId === 'fortuneteller' && { ring: 'actor' as const }),
         })}
-      </div>
+        legend={[{ tone: 'actor', label: 'Fortune Teller' }]}
+      />
       <IssueList issues={issues.filter((i) => i.topic === 'fortuneteller')} />
     </section>
   );

@@ -1002,3 +1002,195 @@ button:active {
   font-size: 2rem;
   margin: 8px 0 0;
 }
+
+/* --- Greyed-out picks, coloured outlines, gaps for new seats ----------------------------- */
+
+.seat.disabled .seat-token {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.seat-label.disabled {
+  opacity: 0.4;
+}
+
+.seat.ring-actor,
+.ring-dot.ring-actor {
+  --ring: var(--accent);
+}
+.seat.ring-demon,
+.seat.ring-evil,
+.ring-dot.ring-demon,
+.ring-dot.ring-evil {
+  --ring: var(--evil);
+}
+.seat.ring-redherring,
+.ring-dot.ring-redherring {
+  --ring: #c77dff;
+}
+.seat.ring-neighbour,
+.ring-dot.ring-neighbour {
+  --ring: var(--good);
+}
+.seat.ring-protected,
+.ring-dot.ring-protected {
+  --ring: #6fd38b;
+}
+.seat.ring-info,
+.ring-dot.ring-info {
+  --ring: #e8e1d5;
+}
+
+.seat.ring-actor .seat-token,
+.seat.ring-demon .seat-token,
+.seat.ring-evil .seat-token,
+.seat.ring-redherring .seat-token,
+.seat.ring-neighbour .seat-token,
+.seat.ring-protected .seat-token,
+.seat.ring-info .seat-token {
+  box-shadow:
+    0 0 0 3px var(--ring),
+    0 0 12px var(--ring);
+}
+
+.ring-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 3px solid var(--ring);
+  flex: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.seat-gap {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px dashed var(--text-muted);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.seat-gap.chosen {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.gap-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  padding: 0 2px;
+}
+
+/* --- Bottom sheet (pops up from the bottom; the grimoire stays visible above) ------------ */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 45%);
+  z-index: 40;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  max-height: 72dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: 18px 18px 0 0;
+  padding: 10px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 40%);
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  align-self: center;
+}
+
+.action-hint {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.list-button .action-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.pick-banner {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 calc(8px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--bg) 30%);
+}
+
+.notice.reference {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.seat-gap:active {
+  transform: translate(-50%, -50%) scale(0.96);
+}

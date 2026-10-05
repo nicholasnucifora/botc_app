@@ -1,41 +1,70 @@
+import type { GameState } from '../../engine/model/state';
 import type { Answers, Decision } from '../../engine/resolution/decisions';
+import { GrimoireView } from './GrimoireView';
 
 /**
  * Storyteller's-choice questions (★), one after another. Nothing is pre-selected: the app lists
- * what the rules allow and the Storyteller picks.
+ * what the rules allow and the Storyteller picks. Questions about a player are answered on the
+ * grimoire, with anyone who isn't an option greyed out.
  */
 export function DecisionList({
+  state,
   decisions,
   answers,
   onAnswer,
 }: {
+  state: GameState;
   decisions: readonly Decision[];
   answers: Answers;
   onAnswer: (id: string, value: string) => void;
 }) {
   return (
     <>
-      {decisions.map((d) => (
-        <section
-          key={d.id}
-          className="card"
-          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-        >
-          <strong>{d.question}</strong>
-          <div className="list">
-            {d.options.map((o) => (
-              <button
-                key={o.value}
-                className={`list-button${answers[d.id] === o.value ? ' selected' : ''}`}
-                aria-pressed={answers[d.id] === o.value}
-                onClick={() => onAnswer(d.id, o.value)}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
+      {decisions.map((d) => {
+        const answer = answers[d.id];
+        const onCircle = d.pick === 'player' ? d.options.filter((o) => state.players[o.value]) : [];
+        const asButtons = d.options.filter((o) => !onCircle.includes(o));
+        const picked = onCircle.find((o) => o.value === answer);
+        return (
+          <section
+            key={d.id}
+            className="card"
+            style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+          >
+            <strong>{d.question}</strong>
+            {onCircle.length > 0 && (
+              <>
+                <GrimoireView
+                  state={state}
+                  bluffs="none"
+                  onPlayerTap={(id) => onAnswer(d.id, id)}
+                  seat={(p) => ({
+                    highlight: p.id === answer,
+                    disabled: !onCircle.some((o) => o.value === p.id),
+                  })}
+                />
+                <span className={picked ? '' : 'muted'} style={{ textAlign: 'center' }}>
+                  {picked ? picked.label : 'Tap a player.'}
+                </span>
+              </>
+            )}
+            {asButtons.length > 0 && (
+              <div className="list">
+                {asButtons.map((o) => (
+                  <button
+                    key={o.value}
+                    className={`list-button${answer === o.value ? ' selected' : ''}`}
+                    aria-pressed={answer === o.value}
+                    onClick={() => onAnswer(d.id, o.value)}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </>
   );
 }

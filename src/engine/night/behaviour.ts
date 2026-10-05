@@ -32,6 +32,17 @@ export interface Notice {
   text: string;
 }
 
+/** Why a player is pointed out on the grimoire in the Storyteller's brief (each has a colour). */
+export type HighlightTone = 'demon' | 'evil' | 'redherring' | 'neighbour' | 'protected' | 'info';
+
+/** A player to point out on the grimoire before a step, e.g. the Empath's alive neighbours. */
+export interface Highlight {
+  playerId: PlayerId;
+  tone: HighlightTone;
+  /** Shown in the legend, e.g. "Alive neighbour", "Red herring". */
+  label: string;
+}
+
 /** An answer the rules allow, and why (e.g. "if Ben (Recluse) registers as evil"). */
 export interface AnswerOption<T> {
   value: T;
@@ -72,6 +83,8 @@ export interface ChoiceOutcome {
 export type NightBehaviour = {
   /** Extra context for the Storyteller's brief. */
   notices?(ctx: NightContext): Notice[];
+  /** Players to point out on the grimoire in the brief. */
+  highlights?(ctx: NightContext): Highlight[];
 } & (
   | {
       kind: 'choose';

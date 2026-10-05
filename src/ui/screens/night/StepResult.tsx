@@ -1,11 +1,9 @@
-import { newId } from '../../../app/ids';
 import { getCharacter } from '../../../data/characters';
-import { nightContext } from '../../../engine/night/brief';
 import { allAnswered } from '../../../engine/resolution/decisions';
 import { DecisionList } from '../../components/DecisionList';
 import { AnswerPicker } from './AnswerPicker';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
-import type { StepEnv } from './stepEnv';
+import { choiceOutcome, completeChoiceStep, completeShownStep, type StepEnv } from './stepEnv';
 
 /** Back with the Storyteller after the player's turn: the outcome, and moving on. */
 export function StepResultView({ env }: { env: StepEnv }) {
@@ -18,31 +16,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
   // Info steps: it was shown; record what was shown and move on.
   if (step.kind !== 'character' || behaviour?.kind !== 'choose') {
     let shownText = '';
-    const shown = () => {
-      if (behaviour?.kind === 'number' && typeof runner.answer === 'number') {
-        env.complete({ kind: 'number', value: runner.answer });
-      } else if (behaviour?.kind === 'oneOfTwo') {
-        const info = state.startingInfo[behaviour.rules.holderId];
-        env.complete(
-          info
-            ? {
-                kind: 'oneOfTwo',
-                shownCharacterId: info.shownCharacterId,
-                playerIds: info.playerIds,
-              }
-            : { kind: 'done' },
-        );
-      } else if (behaviour?.kind === 'character' && ctx && typeof runner.answer === 'string') {
-        const subject = behaviour.subject(ctx);
-        env.complete({
-          kind: 'character',
-          playerIds: subject ? [subject] : [],
-          characterId: runner.answer,
-        });
-      } else {
-        env.complete({ kind: 'done' });
-      }
-    };
+    const shown = () => completeShownStep(env);
     if (behaviour?.kind === 'number' && typeof runner.answer === 'number') {
       shownText = `: ${runner.answer}`;
     } else if (behaviour?.kind === 'character' && typeof runner.answer === 'string') {
@@ -70,37 +44,17 @@ export function StepResultView({ env }: { env: StepEnv }) {
   const yesNoAnswer = typeof runner.answer === 'boolean' ? runner.answer : (yesNo?.truth ?? null);
   const characterAnswer =
     typeof runner.answer === 'string' ? runner.answer : (character?.truth ?? null);
-  const ready =
-    answered &&
-    (yesNo === undefined || yesNoAnswer !== null) &&
-    (character === undefined || characterAnswer !== null);
-
-  const confirm = () => {
-    if (!ready) return;
-    // Re-resolve with a fresh context so the recorded reminders get their final ids.
-    const outcome = behaviour.resolve(
-      nightContext(state, env.night, ctx.actor, newId),
-      runner.choices,
-      answers,
-    );
-    if (yesNo) {
-      env.complete(
-        { kind: 'yesno', playerIds: runner.choices, value: yesNoAnswer! },
-        outcome.events,
-      );
-    } else if (character) {
-      env.complete(
-        { kind: 'character', playerIds: runner.choices, characterId: characterAnswer! },
-        outcome.events,
-      );
-    } else {
-      env.complete({ kind: 'choice', playerIds: runner.choices }, outcome.events);
-    }
-  };
+  const outcome = choiceOutcome(env);
+  // For a drunk or poisoned player: what a sober one would have been told. Reference only.
+  const reference = ctx.sober
+    ? undefined
+    : behaviour.resolve({ ...ctx, sober: true }, runner.choices, answers);
+  const side = outcome?.win?.winner === 'good' ? 'good' : 'evil';
 
   return (
     <>
       <DecisionList
+        state={state}
         decisions={decisions}
         answers={answers}
         onAnswer={(id, value) => env.set({ decisions: { ...answers, [id]: value } })}
@@ -112,6 +66,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
         <>
           <AnswerPicker
             answer={yesNo}
+            reference={reference?.yesNo?.truth ?? null}
             values={[true, false]}
             value={yesNoAnswer}
             onChange={(v) => env.set({ answer: v })}
@@ -133,6 +88,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           <CharacterAnswerPicker
             state={state}
             answer={character}
+            reference={reference?.character?.truth ?? null}
             value={characterAnswer}
             onChange={(v) => env.set({ answer: v })}
           />
@@ -147,13 +103,22 @@ export function StepResultView({ env }: { env: StepEnv }) {
           </button>
         </>
       )}
+      {outcome?.win && (
+        <p className="notice warning">
+          This ends the game: {side} wins. {outcome.win.reason}
+        </p>
+      )}
       <button
         className="primary"
-        onClick={confirm}
-        disabled={!ready}
-        style={{ opacity: ready ? 1 : 0.5 }}
+        onClick={() => completeChoiceStep(env)}
+        disabled={!outcome}
+        style={{ opacity: outcome ? 1 : 0.5 }}
       >
-        {yesNo || character ? 'Answer given: next step' : 'Confirm: next step'}
+        {outcome?.win
+          ? `Confirm: ${side} wins`
+          : yesNo || character
+            ? 'Answer given: next step'
+            : 'Confirm: next step'}
       </button>
       <button
         onClick={() => env.set({ stage: 'player', view: 'prompt', choices: [], decisions: {} })}

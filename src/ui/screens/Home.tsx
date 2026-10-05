@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useFriends } from '../../app/friends';
 import { useGameStore } from '../../app/gameStore';
 import { newId } from '../../app/ids';
@@ -6,6 +6,7 @@ import { useNavigation } from '../../app/navigation';
 import { deleteGame, listGames, type GameListing } from '../../app/persistence/db';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
 import { seatEventsFor } from '../../engine/setup/randomDeal';
+import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 
@@ -118,17 +119,25 @@ function TonightSummary() {
   );
 }
 
+/** A saved game, replayed once for its summary. */
+interface Saved {
+  listing: GameListing;
+  state: GameState | null;
+}
+
 function SavedGames() {
   const navigate = useNavigation((s) => s.navigate);
   const open = useGameStore((s) => s.open);
   const openGameId = useGameStore((s) => s.game?.id);
   const close = useGameStore((s) => s.close);
-  const [games, setGames] = useState<GameListing[] | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [games, setGames] = useState<Saved[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void listGames().then((list) => !cancelled && setGames(list));
+    void listGames().then((list) => {
+      if (cancelled) return;
+      setGames(list.map((listing) => ({ listing, state: replayed(listing) })));
+    });
     return () => {
       cancelled = true;
     };
@@ -149,75 +158,126 @@ function SavedGames() {
   const remove = async (id: string) => {
     await deleteGame(id);
     if (openGameId === id) close();
-    setGames((list) => list?.filter((g) => g.id !== id) ?? null);
-    setConfirmDelete(null);
+    setGames((list) => list?.filter((g) => g.listing.id !== id) ?? null);
   };
 
+  const current = games.filter((g) => !g.state?.result);
+  const past = games.filter((g) => g.state?.result);
+
   return (
-    <section>
-      <h2 className="section-title">Saved games</h2>
-      <ul className="list">
-        {games.map((listing) => (
-          <li key={listing.id} className="card" style={{ padding: 12 }}>
-            <div className="row">
-              <div className="grow">
-                <div style={{ fontWeight: 600 }}>{describe(listing)}</div>
-                <div className="muted" style={{ fontSize: '0.85rem' }}>
-                  {phaseLabel(listing)} · {new Date(listing.updatedAt).toLocaleString()}
-                </div>
-              </div>
-              {listing.game && <button onClick={() => void resume(listing.id)}>Continue</button>}
-            </div>
-            {confirmDelete === listing.id ? (
-              <div className="row" style={{ marginTop: 8 }}>
-                <span className="grow danger-text">Delete this game for good?</span>
-                <button onClick={() => setConfirmDelete(null)}>Keep</button>
-                <button className="danger-text" onClick={() => void remove(listing.id)}>
-                  Delete
-                </button>
-              </div>
-            ) : (
-              <button
-                className="danger-text"
-                style={{ marginTop: 8, minHeight: 36, padding: '4px 10px', fontSize: '0.85rem' }}
-                onClick={() => setConfirmDelete(listing.id)}
-              >
-                Delete
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      {current.length > 0 && (
+        <section>
+          <h2 className="section-title">Games in progress</h2>
+          <ul className="list">
+            {current.map((g) => (
+              <GameRow
+                key={g.listing.id}
+                saved={g}
+                action={
+                  g.listing.game && (
+                    <button onClick={() => void resume(g.listing.id)}>Continue</button>
+                  )
+                }
+                onDelete={() => void remove(g.listing.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {past.length > 0 && (
+        <section>
+          <h2 className="section-title">Past games</h2>
+          <ul className="list">
+            {past.map((g) => (
+              <GameRow
+                key={g.listing.id}
+                saved={g}
+                action={
+                  <button onClick={() => navigate({ name: 'recap', gameId: g.listing.id })}>
+                    Review
+                  </button>
+                }
+                onDelete={() => void remove(g.listing.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 
-function phaseLabel(listing: GameListing): string {
-  if (!listing.game) return 'Unknown';
+function GameRow({
+  saved,
+  action,
+  onDelete,
+}: {
+  saved: Saved;
+  action: ReactNode;
+  onDelete: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const { listing } = saved;
+  return (
+    <li className="card" style={{ padding: 12 }}>
+      <div className="row">
+        <div className="grow">
+          <div style={{ fontWeight: 600 }}>{describe(saved)}</div>
+          <div className="muted" style={{ fontSize: '0.85rem' }}>
+            {phaseLabel(saved)} · {new Date(listing.updatedAt).toLocaleString()}
+          </div>
+        </div>
+        {action}
+      </div>
+      {confirming ? (
+        <div className="row" style={{ marginTop: 8 }}>
+          <span className="grow danger-text">Delete this game for good?</span>
+          <button onClick={() => setConfirming(false)}>Keep</button>
+          <button className="danger-text" onClick={onDelete}>
+            Delete
+          </button>
+        </div>
+      ) : (
+        <button
+          className="danger-text"
+          style={{ marginTop: 8, minHeight: 36, padding: '4px 10px', fontSize: '0.85rem' }}
+          onClick={() => setConfirming(true)}
+        >
+          Delete
+        </button>
+      )}
+    </li>
+  );
+}
+
+function replayed(listing: GameListing): GameState | null {
+  if (!listing.game) return null;
   try {
-    const { phase, result } = replay(listing.game.events.map((e) => e.event));
-    if (result) return `Game over: ${result.winner} won`;
-    return phase.kind === 'setup'
-      ? 'Setup'
-      : phase.kind === 'night'
-        ? `Night ${phase.night}`
-        : `Day ${phase.day}`;
+    return replay(listing.game.events.map((e) => e.event));
   } catch {
-    return 'Unknown';
+    return null;
   }
 }
 
-function describe(listing: GameListing): string {
+function phaseLabel({ state }: Saved): string {
+  if (!state) return 'Unknown';
+  const { phase, result } = state;
+  if (result) return `${result.winner === 'good' ? 'Good' : 'Evil'} won`;
+  return phase.kind === 'setup'
+    ? 'Setup'
+    : phase.kind === 'night'
+      ? `Night ${phase.night}`
+      : `Day ${phase.day}`;
+}
+
+function describe({ listing, state }: Saved): string {
   if (!listing.game) return `Unreadable saved game (${listing.error ?? 'unknown error'})`;
   const scriptName =
     SCRIPT_LISTINGS.find((s) => s.id === listing.game!.scriptId)?.name ?? listing.game.scriptId;
-  try {
-    const state = replay(listing.game.events.map((e) => e.event));
-    const players = seatedPlayers(state);
-    const names = players.slice(0, 3).map((p) => p.name);
-    const counted = players.filter((p) => !isTraveller(p)).length;
-    return `${scriptName} · ${counted} players${names.length ? ` · ${names.join(', ')}${players.length > 3 ? '…' : ''}` : ''}`;
-  } catch {
-    return `${scriptName} · damaged save`;
-  }
+  if (!state) return `${scriptName} · damaged save`;
+  const players = seatedPlayers(state);
+  const names = players.slice(0, 3).map((p) => p.name);
+  const counted = players.filter((p) => !isTraveller(p)).length;
+  return `${scriptName} · ${counted} players${names.length ? ` · ${names.join(', ')}${players.length > 3 ? '…' : ''}` : ''}`;
 }

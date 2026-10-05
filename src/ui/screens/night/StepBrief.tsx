@@ -7,6 +7,7 @@ import { AnswerPicker } from './AnswerPicker';
 import type { StepEnv } from './stepEnv';
 import { EvilInfoView } from './PlayerCards';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
+import { BriefGrimoire } from './BriefGrimoire';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { WinCard } from '../game/WinCard';
 
@@ -68,6 +69,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         body = (
           <AnswerPicker
             answer={answer}
+            reference={ctx!.sober ? null : behaviour.answer({ ...ctx!, sober: true }).truth}
             values={Array.from({ length: max + 1 }, (_, i) => i)}
             value={value}
             onChange={(v) => env.set({ answer: v })}
@@ -95,6 +97,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           <CharacterAnswerPicker
             state={env.state}
             answer={answer}
+            reference={ctx!.sober ? null : behaviour.answer({ ...ctx!, sober: true }).truth}
             value={value}
             onChange={(v) => env.set({ answer: v })}
           />
@@ -122,22 +125,28 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           </li>
         ))}
       </ul>
+      {/* The 1-of-2 info editor has its own grimoire to pick on. */}
+      {step.kind !== 'dusk' && behaviour?.kind !== 'oneOfTwo' && (
+        <BriefGrimoire state={env.state} step={step} night={night} />
+      )}
       {body}
-      {primary && (
-        <button
-          className="primary"
-          onClick={primary.onClick}
-          disabled={primary.enabled === false}
-          style={{ opacity: primary.enabled === false ? 0.5 : 1 }}
-        >
-          {primary.label}
-        </button>
-      )}
-      {step.kind === 'character' && behaviour && (
-        <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
-          Skip this step
-        </button>
-      )}
+      <div className="sticky-actions">
+        {primary && (
+          <button
+            className="primary"
+            onClick={primary.onClick}
+            disabled={primary.enabled === false}
+            style={{ opacity: primary.enabled === false ? 0.5 : 1 }}
+          >
+            {primary.label}
+          </button>
+        )}
+        {step.kind === 'character' && behaviour && (
+          <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
+            Skip this step
+          </button>
+        )}
+      </div>
     </>
   );
 }

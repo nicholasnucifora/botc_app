@@ -1,0 +1,101 @@
+import { proposeDayAction, type DayAction } from '../../../engine/day/actions';
+import type { GameState } from '../../../engine/model/state';
+import type { PlayerId } from '../../../engine/model/types';
+import type { Proposal } from '../../../engine/resolution/decisions';
+
+/** A day action being recorded: which kind, who's doing it, and who it happens to. */
+export interface ActionStart {
+  kind: DayAction['kind'];
+  /** The Slayer, Virgin or Gunslinger doing it (for those actions). */
+  actorId?: PlayerId;
+  /** Who it happens to, once picked. */
+  playerId?: PlayerId;
+}
+
+/** "Who was executed?" etc., for picking the player on the grimoire. */
+export function pickPrompt(state: GameState, start: ActionStart): string {
+  const actor = start.actorId ? (state.players[start.actorId]?.name ?? '?') : '';
+  switch (start.kind) {
+    case 'execute':
+      return 'Who was executed?';
+    case 'exile':
+      return 'Which Traveller is exiled?';
+    case 'slayer':
+      return `Who did ${actor} (Slayer) choose?`;
+    case 'virgin':
+      return `Who nominated ${actor} (Virgin)?`;
+    case 'gunslinger':
+      return `Who did ${actor} (Gunslinger) shoot?`;
+    case 'death':
+      return 'Who died?';
+  }
+}
+
+/** The pop-up's title once the player is picked, e.g. "Mia nominates Luca (Virgin)". */
+export function actionTitle(state: GameState, start: ActionStart, playerId: PlayerId): string {
+  const actor = start.actorId ? (state.players[start.actorId]?.name ?? '?') : '';
+  const name = state.players[playerId]?.name ?? '?';
+  switch (start.kind) {
+    case 'execute':
+      return `Execute ${name}`;
+    case 'exile':
+      return `Exile ${name}`;
+    case 'slayer':
+      return `${actor} (Slayer) chooses ${name}`;
+    case 'virgin':
+      return `${name} nominates ${actor} (Virgin)`;
+    case 'gunslinger':
+      return `${actor} (Gunslinger) shoots ${name}`;
+    case 'death':
+      return `${name} dies`;
+  }
+}
+
+export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
+  const actorId = start.actorId ?? '';
+  switch (start.kind) {
+    case 'execute':
+    case 'exile':
+    case 'death':
+      return { kind: start.kind, playerId };
+    case 'slayer':
+      return { kind: 'slayer', slayerId: actorId, targetId: playerId };
+    case 'virgin':
+      return { kind: 'virgin', virginId: actorId, nominatorId: playerId };
+    case 'gunslinger':
+      return { kind: 'gunslinger', gunslingerId: actorId, targetId: playerId };
+  }
+}
+
+/** A preview, for greying out players and labelling actions (ids don't matter here). */
+export function preview(state: GameState, start: ActionStart, playerId: PlayerId): Proposal {
+  return proposeDayAction(state, toAction(start, playerId), {}, () => 'preview');
+}
+
+/** A few words on what an action would do, e.g. "Mia dies" or "Nothing happens". */
+export function outcomeHint(state: GameState, proposal: Proposal): string {
+  if (proposal.decisions.length > 0) return 'Your call';
+  const name = (id: PlayerId) => state.players[id]?.name ?? '?';
+  const parts: string[] = [];
+  for (const e of proposal.events) {
+    if (e.type === 'Executed') {
+      parts.push(
+        state.players[e.playerId]?.alive
+          ? `${name(e.playerId)} is executed`
+          : 'Counts as the execution (already dead)',
+      );
+    }
+    if (e.type === 'PlayerDied' || e.type === 'Exiled') parts.push(`${name(e.playerId)} dies`);
+    if (e.type === 'CharacterChanged') parts.push(`${name(e.playerId)} becomes the Demon`);
+  }
+  if (proposal.win) parts.push(`${proposal.win.winner === 'good' ? 'good' : 'evil'} wins`);
+  if (parts.length > 0) return capitalise(parts.join(', '));
+  const usedUp = proposal.events.some(
+    (e) => e.type === 'ReminderAdded' && e.label === 'No Ability',
+  );
+  return usedUp ? "Nothing happens, but it's used up" : 'Nothing happens';
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

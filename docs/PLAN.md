@@ -36,17 +36,18 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 3. **Grimoire, fixed by dragging**: everyone playing tonight is seated at random. In "Move people" mode a person moves and the tokens stay put; in "Move roles" mode a token moves and the people stay put. Drag "You" to where you sit; it never changes anyone's neighbours, and seat 1 is the first person clockwise from you. Tapping a seat shows the role and its ability, a Traveller's alignment, and replace/remove person. It never offers characters that aren't in the bag.
 4. **Night-1 prep**: red herring, 3 demon bluffs, and the Washerwoman/Librarian/Investigator info. Everything is checked against the rules (counts, Baron, Drunk's character not in play, and so on).
 5. **Night runner**: one step per character, in official order, showing only the characters in play and awake tonight. **You hand the phone to the woken player**, and they make their own choice on it. Each step goes:
-   1. **Storyteller brief** (only you see it): e.g. "⚠ Monk is POISONED (Poisoner, night 2)" or "Red herring: Mia · Demon: Zoe · Recluse: Ben may ping".
+   1. **Storyteller brief** (only you see it): e.g. "⚠ Monk is POISONED (Poisoner, night 2)" or "Red herring: Mia · Demon: Zoe · Recluse: Ben may ping", with the grimoire: the woken player outlined in gold and anyone relevant in another colour (the Empath's alive neighbours, the Demon and red herring for the Fortune Teller, the Monk-protected player for the Imp, ...). For a drunk or poisoned player the true answer is shown too, marked "for reference only" and never pre-selected.
    2. **Player screen** (locked, see §2a): the message for the player, e.g. "You are the Fortune Teller. Choose 2 players.", with the seat circle (names only) to tap. For info-only steps (Washerwoman, Empath, Chef, bluffs) it just shows the info.
-   3. **Back to you**: their choice and the answer (the true answer for a sober, healthy player; the warning for a poisoned/drunk one). You tell them, or show them a result screen. You can step back to the brief at any time.
-   4. **Next step.**
+   3. **Back to you** (choice steps only): their choice and the answer (the true answer for a sober, healthy player; the warning for a poisoned/drunk one). You tell them, or show them a result screen. You can step back to the brief at any time.
+   4. **Next step.** After info has been shown (a number, a token, the grimoire, or a Fortune Teller/Ravenkeeper answer shown on the phone), unlocking goes straight to the next step. Undo brings the step back to show it again.
 6. **Other nights**: Monk, the Imp's kill (Monk, Soldier, poisoned Imp; ★ who dies instead of the Mayor; starpass, with ★ which Minion unless the Scarlet Woman must take it), "You are the Imp" for a new Demon, the Ravenkeeper on the night they die, the Undertaker after an execution death. The plan updates as the night goes (a Ravenkeeper killed tonight gets their step).
 7. **Dawn**: "Announce: Zoe died tonight." Deaths come from the steps you confirmed.
-8. **Day screen**: grimoire (dead players shrouded) plus _Execution_, _Slayer shot_, _Virgin nominated_, _Gunslinger shot_, _Exile_, _Someone died_, _Traveller joins_. Or tap a player first for what can happen to them. Each shows what follows (Scarlet Woman takeover, game end) and asks any ★ question (Recluse as the Demon, Spy as a Townsfolk, Scapegoat) before anything is recorded. _End the day_ checks the Mayor's win first.
-9. **Win alerts**: "Saint executed: evil wins?" or "The Demon is dead: good wins?". Always confirmed by you (or carry on); then a Game over screen with the final grimoire.
-10. **Undo** for any action. **Auto-save**, so closing the app mid-game loses nothing. Multiple saved games.
-11. **Spy view**: a read-only grimoire you can hand to the Spy.
-12. **Screen stays awake** during the night (Android Wake Lock). Dark theme by default.
+8. **Day screen**: grimoire (dead players shrouded). Tap a player and a pop-up lists what could happen to them today, each with a hint ("Zoe dies, good wins", "Nothing happens, but it's used up"). Or tap _Execution_, _Slayer shot_, _Virgin nominated_, _Gunslinger shot_, _Exile_ or _Someone died_ and then the player on the grimoire (anyone it can't apply to is greyed out). Either way the pop-up shows what follows (Scarlet Woman takeover, game end) and asks any ★ question (Recluse as the Demon, Spy as a Townsfolk, Scapegoat) before anything is recorded. _Traveller joins_ picks the seat from dotted spaces on the circle. _End the day_ ends the game instead if the Mayor wins.
+9. **Wins**: the confirm step of whatever causes a win says so ("This ends the game: good wins"), and confirming goes straight to the Game over screen. Undo goes back.
+10. **Past games**: finished games are listed on the home screen. _Save & review game_ (and _Review_) steps through the whole game, beat by beat, with the grimoire as it was at that moment: who woke, what they chose or learned (and whether they were drunk or poisoned), who died, what happened each day.
+11. **Undo** for any action. **Auto-save**, so closing the app mid-game loses nothing. Multiple saved games.
+12. **Spy view**: a read-only grimoire you can hand to the Spy.
+13. **Screen stays awake** during the night (Android Wake Lock). Dark theme by default.
 
 ### 2a. Handing the phone to a player (player mode)
 
@@ -60,6 +61,7 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 
 ### 2b. Day screen helpers
 
+- Anywhere you pick a player (red herring, 1-of-2 info, who dies instead of the Mayor, the day's actions), it's on the grimoire, with anyone who isn't a valid pick greyed out.
 - **Things to watch today**: notes on the Virgin, Slayer, Saint, Mayor, Butler's Master, vote-changing Travellers, Gunslinger, Scapegoat, and what happens if the Demon dies (Scarlet Woman), each saying what being drunk or poisoned changes. Notes only mention what can still happen in this game today: e.g. "if they're executed today" when there's no Slayer, nothing about execution once someone has been executed.
 - **Reminder tokens on the grimoire** (Poisoned, Master, Red herring, …) with the official art of the character that placed them, instead of a text list.
 - **Demon bluffs** behind a button on the Day screen (for when the Demon asks again).
@@ -237,7 +239,7 @@ BOTC_App/
 ## 8. Assumptions (agreed 2026-10-05)
 
 1. Seat 1 is at the top of the circle and seats go clockwise. You can reorder seats and insert travellers between any two seats, mid-game too.
-2. For poisoned/drunk players, a small **"show true info (reference)"** toggle is OK. It's hidden by default and never pre-filled.
+2. For poisoned/drunk players, the true info is shown **for reference only**, clearly marked, never pre-selected or suggested.
 3. 5–15 players plus up to 5 travellers.
 4. The Undertaker step is skipped automatically when nobody died by execution (shown as "skipped" so you know).
 5. All 18 official travellers are pickable. The 5 Trouble Brewing travellers get full support in v1; others show their official text and night prompt via the generic module.

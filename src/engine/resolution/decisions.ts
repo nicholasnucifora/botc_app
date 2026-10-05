@@ -9,6 +9,11 @@ export interface Decision {
   id: string;
   question: string;
   options: DecisionOption[];
+  /**
+   * "player": options whose value is a player id are picked on the grimoire (anyone else greyed
+   * out); any other options are shown as buttons.
+   */
+  pick?: 'player';
 }
 
 export interface DecisionOption {

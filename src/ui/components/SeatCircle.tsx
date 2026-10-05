@@ -16,10 +16,30 @@ export interface SeatView {
   highlight?: boolean;
   /** Dead players get a shroud, like in a physical grimoire. */
   dead?: boolean;
+  /** Greyed out and can't be tapped (not a valid pick right now). */
+  disabled?: boolean;
+  /** A coloured outline pointing the player out (see RingTone). */
+  ring?: RingTone;
   /** Read out by screen readers, e.g. "Chef". */
   description?: string;
   /** Reminder tokens on this player, shown towards the middle of the circle. */
   reminders?: ReadonlyArray<{ key: string; label: string; characterId: string }>;
+}
+
+/**
+ * Why a seat is pointed out: the player being woken ("actor"), or one of the night-brief reasons
+ * (Demon, red herring, neighbour, ...). Each has its own colour.
+ */
+export type RingTone =
+  'actor' | 'demon' | 'evil' | 'redherring' | 'neighbour' | 'protected' | 'info';
+
+/** Dotted spaces between seats, for choosing where a new player sits. */
+export interface SeatGaps {
+  /** Gap k is just before seat k (k = 0: between the Storyteller and seat 1; k = n: last). */
+  selected: number | null;
+  onPick: (gap: number) => void;
+  /** Shown in the chosen gap. */
+  label?: string;
 }
 
 interface Props {
@@ -38,6 +58,7 @@ interface Props {
   storytellerName?: string;
   /** Shown in the middle of the circle. */
   children?: ReactNode;
+  gaps?: SeatGaps;
 }
 
 const DRAG_THRESHOLD = 10;
@@ -67,6 +88,7 @@ export function SeatCircle({
   dragGhost = 'token',
   storytellerName,
   children,
+  gaps,
 }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -186,22 +208,23 @@ export function SeatCircle({
           : `Seat ${seat.seatNumber}, empty`;
         const isDropTarget = drag?.active && drag.over === slot && draggingSeat !== i;
         const draggable = Boolean(onSeatDrop);
+        const tap = seat.disabled ? undefined : onSeatTap;
         return (
           <button
             key={seat.key}
             type="button"
             data-slot={slot}
-            className={`seat${seat.highlight || isDropTarget ? ' highlight' : ''}${draggingSeat === i ? ' dragging' : ''}${seat.dead ? ' dead' : ''}`}
+            className={`seat${seat.highlight || isDropTarget ? ' highlight' : ''}${draggingSeat === i ? ' dragging' : ''}${seat.dead ? ' dead' : ''}${seat.disabled ? ' disabled' : ''}${seat.ring ? ` ring-${seat.ring}` : ''}`}
             style={{
               ...position(slot),
               width: `${tokenPct}%`,
               touchAction: draggable ? 'none' : undefined,
             }}
             aria-label={label}
-            disabled={!onSeatTap && !draggable}
+            disabled={!tap && !draggable}
             {...(draggable
-              ? dragHandlers({ kind: 'seat', index: i }, onSeatTap && (() => onSeatTap(i)))
-              : { onClick: onSeatTap ? () => onSeatTap(i) : undefined })}
+              ? dragHandlers({ kind: 'seat', index: i }, tap && (() => tap(i)))
+              : { onClick: tap ? () => tap(i) : undefined })}
           >
             <span className="seat-token">
               {seat.token ??
@@ -240,14 +263,36 @@ export function SeatCircle({
         return (
           <span
             key={`${seat.key}-name`}
-            className={`seat-label${seat.highlight ? ' selected' : ''}`}
+            className={`seat-label${seat.highlight ? ' selected' : ''}${seat.disabled ? ' disabled' : ''}`}
             style={{ left: `${x}%`, top: `${y + tokenPct / 2}%` }}
-            onClick={!onSeatDrop && onSeatTap ? () => onSeatTap(i) : undefined}
+            onClick={!onSeatDrop && onSeatTap && !seat.disabled ? () => onSeatTap(i) : undefined}
           >
             {seat.name}
           </span>
         );
       })}
+      {gaps &&
+        Array.from({ length: n + 1 }, (_, k) => {
+          // Halfway between the seat before and the seat after (the Storyteller at either end),
+          // a little inside the ring so it doesn't sit on anyone's name.
+          const before = k === 0 ? st : slotOfSeat(k - 1);
+          const chosen = gaps.selected === k;
+          const size = chosen ? tokenPct * 0.85 : tokenPct * 0.45;
+          const { x, y } = point(before + 0.5, radius - tokenPct * 0.85);
+          return (
+            <button
+              key={`gap-${k}`}
+              type="button"
+              className={`seat-gap${chosen ? ' chosen' : ''}`}
+              style={{ left: `${x}%`, top: `${y}%`, width: `${size}%` }}
+              aria-label={`Sit here: ${k === 0 ? 'first seat after the Storyteller' : `after seat ${k}`}`}
+              aria-pressed={chosen}
+              onClick={() => gaps.onPick(k)}
+            >
+              {chosen && gaps.label ? <span className="gap-label">{gaps.label}</span> : '+'}
+            </button>
+          );
+        })}
       {children && <div className="seat-circle-center">{children}</div>}
       {drag?.active && (
         <div className="seat-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">

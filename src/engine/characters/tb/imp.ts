@@ -1,4 +1,4 @@
-import type { Notice } from '../../night/behaviour';
+import type { Highlight, Notice } from '../../night/behaviour';
 import { SCARLET_WOMAN_MIN_ALIVE, scarletWomanHeir } from '../../resolution/death';
 import { monkProtected, resolveDemonKill } from '../../resolution/demonKill';
 import { alivePlayers } from '../../selectors/life';
@@ -58,6 +58,24 @@ export const imp: CharacterModule = {
         }.`,
       });
       return notices;
+    },
+    highlights(ctx) {
+      const { state } = ctx;
+      return alivePlayers(state).flatMap((p): Highlight[] => {
+        if (monkProtected(state, p.id)) {
+          return [{ playerId: p.id, tone: 'protected', label: 'Protected by the Monk' }];
+        }
+        if (p.characterId === 'soldier' && abilityWorks(state, p.id)) {
+          return [{ playerId: p.id, tone: 'protected', label: 'Soldier' }];
+        }
+        if (p.characterId === 'mayor' && abilityWorks(state, p.id)) {
+          return [{ playerId: p.id, tone: 'info', label: 'Mayor (you may bounce)' }];
+        }
+        if (characterOf(p)?.team === 'minion') {
+          return [{ playerId: p.id, tone: 'evil', label: 'Minion' }];
+        }
+        return [];
+      });
     },
     decisions: (ctx, [target], answers) =>
       resolveDemonKill(ctx.state, ctx.actor.id, target!, answers).decisions,

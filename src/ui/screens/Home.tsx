@@ -4,10 +4,13 @@ import { useGameStore } from '../../app/gameStore';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
 import { deleteGame, listGames, type GameListing } from '../../app/persistence/db';
+import { getCharacter } from '../../data/characters';
+import type { Team } from '../../data/schema';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
 import { seatEventsFor } from '../../engine/setup/randomDeal';
 import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
+import { CharacterToken } from '../components/CharacterToken';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 
 export function Home() {
@@ -242,9 +245,9 @@ function PastGames({ games }: { games: Saved[] }) {
                   style={{ marginLeft: 16, width: 'calc(100% - 16px)' }}
                   onClick={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
                 >
-                  <span>Game {g.number}</span>
-                  <span className="muted">
-                    {playerCount(g.saved)} players ·{' '}
+                  <span style={{ whiteSpace: 'nowrap' }}>Game {g.number}</span>
+                  <TokenStrip state={g.saved.state!} />
+                  <span className="muted" style={{ whiteSpace: 'nowrap' }}>
                     <span
                       className={
                         g.saved.state!.result!.winner === 'good' ? 'good-text' : 'evil-text'
@@ -291,8 +294,26 @@ function pastGamesByDay(games: Saved[]): Array<{ key: string; label: string; gam
   return [...days.values()].reverse();
 }
 
-function playerCount({ state }: Saved): number {
-  return state ? seatedPlayers(state).filter((p) => !isTraveller(p)).length : 0;
+const TEAM_ORDER: readonly Team[] = ['demon', 'minion', 'outsider', 'townsfolk'];
+
+/**
+ * The characters a game started with, as tiny tokens: Demon, Minions, Outsiders, Townsfolk.
+ * Travellers are left out. The count is in brackets, for big games.
+ */
+function TokenStrip({ state }: { state: GameState }) {
+  const ids = state.bag?.characterIds ?? seatedPlayers(state).flatMap((p) => p.characterId ?? []);
+  const defs = ids
+    .map(getCharacter)
+    .filter((d) => TEAM_ORDER.includes(d.team))
+    .sort((a, b) => TEAM_ORDER.indexOf(a.team) - TEAM_ORDER.indexOf(b.team));
+  return (
+    <span className="token-strip" aria-label={defs.map((d) => d.name).join(', ')}>
+      {defs.map((d) => (
+        <CharacterToken key={d.id} character={d} size={18} />
+      ))}
+      <span className="muted token-count">({defs.length})</span>
+    </span>
+  );
 }
 
 function GameRow({

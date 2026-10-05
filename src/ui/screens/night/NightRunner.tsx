@@ -52,8 +52,15 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   };
 
   if (runner.stage === 'player') return <PlayerStage env={env} />;
-  if (runner.stage === 'handback')
-    return <HandBack onUnlock={() => env.set({ stage: 'result' })} />;
+  if (runner.stage === 'handback') {
+    const names = runner.choices.map((id) => state.players[id]?.name).filter(Boolean);
+    return (
+      <HandBack
+        onUnlock={() => env.set({ stage: 'result' })}
+        {...(names.length > 0 && { chose: `Chose ${names.join(' and ')}` })}
+      />
+    );
+  }
 
   const index = plan.findIndex((s) => s.id === step.id);
   const actorNames = step.actorIds.map((id) => state.players[id]?.name).join(', ');

@@ -9,6 +9,8 @@ export type DurationMode = 'auto' | 'fixed';
 export interface TimerSettings {
   discussion: { mode: DurationMode; minutes: number };
   nominations: { mode: DurationMode | 'off'; minutes: number };
+  /** Each side of a timed nomination (accusation, then defence). */
+  speechMinutes: number;
   /** Short alert one minute before time runs out. */
   warnOneMinute: boolean;
   sound: boolean;
@@ -18,6 +20,7 @@ export interface TimerSettings {
 export const DEFAULT_TIMER_SETTINGS: TimerSettings = {
   discussion: { mode: 'auto', minutes: 6 },
   nominations: { mode: 'auto', minutes: 3 },
+  speechMinutes: 2,
   warnOneMinute: true,
   sound: true,
   vibrate: true,

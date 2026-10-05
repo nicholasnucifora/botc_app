@@ -84,6 +84,14 @@ export function SettingsScreen() {
           )}
         </div>
 
+        <div>
+          <div className="section-title">Timed nomination (each side)</div>
+          <Minutes
+            value={timer.speechMinutes}
+            onChange={(speechMinutes) => set({ speechMinutes })}
+          />
+        </div>
+
         <Toggle
           label="Warn me 1 minute before"
           checked={timer.warnOneMinute}

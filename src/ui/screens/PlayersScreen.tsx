@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
 import { useNavigation } from '../../app/navigation';
 import type { Friend } from '../../app/persistence/db';
+import { useSettings } from '../../app/settings';
 import { useLongPress } from '../hooks/useLongPress';
 
 /**
@@ -13,6 +14,8 @@ export function PlayersScreen() {
   const { friends, load, add, setActive, error } = useFriends();
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<Friend | null>(null);
+  const storytellerName = useSettings((s) => s.storytellerName);
+  const setStorytellerName = useSettings((s) => s.setStorytellerName);
 
   useEffect(() => {
     if (friends === null) void load();
@@ -38,6 +41,19 @@ export function PlayersScreen() {
         </button>
         <h1 className="grow">Players</h1>
       </header>
+      <label className="row" style={{ gap: 10 }}>
+        <span className="muted" style={{ whiteSpace: 'nowrap' }}>
+          Storyteller
+        </span>
+        <input
+          className="text-input grow"
+          value={storytellerName}
+          onChange={(e) => setStorytellerName(e.target.value)}
+          placeholder="Who's storytelling?"
+          autoCapitalize="words"
+          autoComplete="off"
+        />
+      </label>
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
         Tap a name to move it across. Hold a name to rename or remove it.
       </p>

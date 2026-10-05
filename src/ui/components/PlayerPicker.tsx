@@ -1,3 +1,4 @@
+import { useSettings } from '../../app/settings';
 import type { PlayerState } from '../../engine/model/state';
 import type { PlayerId } from '../../engine/model/types';
 import { SeatCircle } from './SeatCircle';
@@ -27,6 +28,7 @@ export function PlayerPicker({
   selected,
   onChange,
 }: Props) {
+  const storytellerName = useSettings((s) => s.storytellerName);
   const toggle = (id: PlayerId) => {
     if (id === selfId && !allowSelf) return;
     if (selected.includes(id)) onChange(selected.filter((s) => s !== id));
@@ -47,25 +49,13 @@ export function PlayerPicker({
           ...(!p.alive && { badge: <span className="seat-badge evil">DEAD</span> }),
         }))}
         onSeatTap={(index) => toggle(players[index]!.id)}
+        storytellerName={storytellerName}
       />
-      <div className="chip-row" style={{ justifyContent: 'center' }}>
-        {players.map((p) => {
-          const isSelected = selected.includes(p.id);
-          const blocked = p.id === selfId && !allowSelf;
-          return (
-            <button
-              key={p.id}
-              className={`chip${isSelected ? ' selected' : ''}`}
-              aria-pressed={isSelected}
-              onClick={() => toggle(p.id)}
-              style={{ opacity: blocked ? 0.35 : 1, fontSize: '1.05rem', minHeight: 48 }}
-            >
-              {p.name}
-              {!p.alive && ' (dead)'}
-            </button>
-          );
-        })}
-      </div>
+      {!allowSelf && (
+        <div className="muted" style={{ fontSize: '0.9rem' }}>
+          You can't choose yourself.
+        </div>
+      )}
     </>
   );
 }

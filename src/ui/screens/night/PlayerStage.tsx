@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { evilInfoCard } from '../../../engine/night/brief';
-import { playerLabel, seatedPlayers } from '../../../engine/selectors/players';
+import { seatedPlayers } from '../../../engine/selectors/players';
 import { GrimoireView } from '../../components/GrimoireView';
 import { PlayerPicker } from '../../components/PlayerPicker';
 import { believedTitle, type StepEnv } from './stepEnv';
@@ -13,9 +13,16 @@ export function PlayerStage({ env }: { env: StepEnv }) {
   const toResult = () => env.set({ stage: 'result' });
 
   if (step.kind === 'minioninfo' || step.kind === 'demoninfo' || step.kind === 'travellerinfo') {
+    const card = evilInfoCard(state, step);
     return (
       <PlayerMode onStorytellerUnlock={toResult}>
-        <EvilInfoView card={evilInfoCard(state, step)} />
+        {step.kind === 'minioninfo' && card.minions.length > 1 && (
+          <p className="notice warning" style={{ fontSize: '1.05rem' }}>
+            Keep your eyes open: the Storyteller is waking the other Minions so you can all see each
+            other.
+          </p>
+        )}
+        <EvilInfoView card={card} />
       </PlayerMode>
     );
   }
@@ -111,11 +118,6 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         selected={selected}
         onChange={setSelected}
       />
-      {!behaviour.allowSelf && (
-        <div className="muted" style={{ fontSize: '0.9rem' }}>
-          You can't choose yourself ({playerLabel(state, ctx.actor.id)}).
-        </div>
-      )}
     </PlayerMode>
   );
 }

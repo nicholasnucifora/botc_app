@@ -36,14 +36,19 @@ export function PlayerMode({ title, message, children, footer, onStorytellerUnlo
   );
 }
 
-/** Shown after the player confirms: they hand the phone back, and only the Storyteller can unlock. */
-export function HandBack({ onUnlock }: { onUnlock: () => void }) {
+/**
+ * Shown after the player confirms: they hand the phone back, and only the Storyteller can
+ * unlock. Shows what they chose (their own choice, so nothing secret) so the Storyteller can
+ * think about the answer before seeing the app's suggestion.
+ */
+export function HandBack({ onUnlock, chose }: { onUnlock: () => void; chose?: string }) {
   return (
     <PlayerMode onStorytellerUnlock={onUnlock}>
       <div className="player-message">Thank you.</div>
       <div className="player-message" style={{ color: 'var(--text-muted)' }}>
         Hand the phone back to the Storyteller.
       </div>
+      {chose && <div className="player-name-big">{chose}</div>}
     </PlayerMode>
   );
 }

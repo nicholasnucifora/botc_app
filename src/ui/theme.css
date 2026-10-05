@@ -889,3 +889,55 @@ button:active {
   color: var(--warn);
   margin-left: 4px;
 }
+
+/* --- Seat names (pills on top) and reminder tokens ----------------------------------- */
+
+.seat-label {
+  position: absolute;
+  transform: translate(-50%, 2px);
+  z-index: 3;
+  max-width: 30%;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.seat.highlight + .seat-label,
+.seat-label.selected {
+  border-color: var(--accent);
+}
+
+.reminder-token {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  aspect-ratio: 1;
+  display: flex;
+  pointer-events: none;
+}
+
+.reminder-token .token {
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+
+.reminder-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -30%);
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+}

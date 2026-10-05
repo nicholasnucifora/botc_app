@@ -12,7 +12,7 @@ interface Props {
  * Storyteller's screens. Completion uses a timer (not animation frames) so it still fires if
  * the browser throttles drawing.
  */
-export function HoldButton({ label, onComplete, duration = 1500 }: Props) {
+export function HoldButton({ label, onComplete, duration = 1200 }: Props) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 

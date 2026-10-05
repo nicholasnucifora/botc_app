@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSettings } from '../../../app/settings';
 import type { GameEvent } from '../../../engine/model/events';
 import type { PlayerId } from '../../../engine/model/types';
 import { IssueList } from '../../components/IssueList';
@@ -19,6 +20,7 @@ const STORYTELLER = Symbol('storyteller');
  */
 export function GrimoireStep() {
   const { state, issues, dispatch } = useSetup();
+  const storytellerName = useSettings((s) => s.storytellerName);
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [mode, setMode] = useState<DragMode>('people');
   const seats = state.seats;
@@ -57,7 +59,7 @@ export function GrimoireStep() {
   };
 
   const views: SeatView[] = seats.map((id, i) =>
-    id ? grimoireSeat(state.players[id]!, i) : { key: `empty-${i}`, seatNumber: i + 1 },
+    id ? grimoireSeat(state.players[id]!, i, state) : { key: `empty-${i}`, seatNumber: i + 1 },
   );
 
   return (
@@ -84,6 +86,7 @@ export function GrimoireStep() {
             onSeatDrop={dropSeat}
             onStorytellerDrop={moveStoryteller}
             dragGhost={mode === 'people' ? 'name' : 'token'}
+            storytellerName={storytellerName}
           >
             <strong style={{ color: 'var(--text)' }}>
               {mode === 'people' ? 'Drag people' : 'Drag roles'}
@@ -95,8 +98,8 @@ export function GrimoireStep() {
             </span>
           </SeatCircle>
           <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-            Drag “You” to where you sit. Tap a seat to see the role, set a Traveller's alignment, or
-            replace the person.
+            Drag your name to where you sit. Tap a seat to see the role, set a Traveller's
+            alignment, or replace the person.
           </p>
         </>
       )}

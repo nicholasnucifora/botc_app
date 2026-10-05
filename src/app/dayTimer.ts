@@ -1,19 +1,14 @@
 import { create } from 'zustand';
 
 /**
- * The day's countdown: discussion, then (optionally) nominations. Times are stored as clock
- * timestamps, not ticks, so the countdown stays right even if the phone throttles the app. Saved
- * to localStorage so a reload keeps going. This is a Storyteller aid, not part of the game log:
- * undo doesn't touch it.
+ * Day countdowns. Times are stored as clock timestamps, not ticks, so a countdown stays right
+ * even if the phone throttles the app. These are Storyteller aids, not part of the game log:
+ * undo doesn't touch them.
  */
-export type TimerStage = 'discussion' | 'nominations' | 'over';
 
-export interface DayTimer {
-  gameId: string;
-  /** Sequence number of the dawn that started this day; a different dawn means a fresh day. */
-  dawnSeq: number;
-  stage: TimerStage;
-  /** When the current stage ends (while running). */
+/** Anything that counts down: the day's stages, or one side of a timed nomination. */
+export interface Countdown {
+  /** When it ends (while running). */
   endsAt: number | null;
   /** Time left (while paused). */
   pausedRemaining: number | null;
@@ -21,10 +16,30 @@ export interface DayTimer {
   alarmed: boolean;
 }
 
-/** Milliseconds left in the current stage (negative once it's over time). */
-export function remaining(timer: DayTimer, now: number): number {
+export type TimerStage = 'discussion' | 'nominations' | 'over';
+
+/** The day's countdown: discussion, then (optionally) nominations. Saved across reloads. */
+export interface DayTimer extends Countdown {
+  gameId: string;
+  /** Sequence number of the dawn that started this day; a different dawn means a fresh day. */
+  dawnSeq: number;
+  stage: TimerStage;
+}
+
+/** A timed nomination: the accuser speaks, then the nominee defends. */
+export interface SpeechTimer extends Countdown {
+  stage: 'accusation' | 'defence';
+}
+
+/** Milliseconds left (negative once it's over time). */
+export function remaining(timer: Countdown, now: number): number {
   if (timer.pausedRemaining !== null) return timer.pausedRemaining;
   return timer.endsAt === null ? 0 : timer.endsAt - now;
+}
+
+/** A fresh, running countdown. */
+export function countdown(durationMs: number, now: number): Countdown {
+  return { endsAt: now + durationMs, pausedRemaining: null, warned: false, alarmed: false };
 }
 
 export function startStage(
@@ -34,17 +49,16 @@ export function startStage(
   now: number,
 ): DayTimer {
   return {
-    ...base,
+    gameId: base.gameId,
+    dawnSeq: base.dawnSeq,
     stage,
-    endsAt: stage === 'over' ? null : now + durationMs,
-    pausedRemaining: null,
-    warned: false,
-    alarmed: false,
+    ...countdown(durationMs, now),
+    ...(stage === 'over' && { endsAt: null }),
   };
 }
 
 /** Adds time; if the alarm already went off, it can go off again at the new end. */
-export function extend(timer: DayTimer, ms: number, now: number): DayTimer {
+export function extend<T extends Countdown>(timer: T, ms: number, now: number): T {
   const left = Math.max(0, remaining(timer, now)) + ms;
   return {
     ...timer,
@@ -55,12 +69,12 @@ export function extend(timer: DayTimer, ms: number, now: number): DayTimer {
   };
 }
 
-export function pause(timer: DayTimer, now: number): DayTimer {
+export function pause<T extends Countdown>(timer: T, now: number): T {
   if (timer.pausedRemaining !== null) return timer;
   return { ...timer, pausedRemaining: remaining(timer, now), endsAt: null };
 }
 
-export function resume(timer: DayTimer, now: number): DayTimer {
+export function resume<T extends Countdown>(timer: T, now: number): T {
   if (timer.pausedRemaining === null) return timer;
   return { ...timer, endsAt: now + timer.pausedRemaining, pausedRemaining: null };
 }
@@ -69,11 +83,15 @@ const KEY = 'botc.dayTimer';
 
 interface DayTimerStore {
   timer: DayTimer | null;
+  /** A timed nomination in progress (not saved: it only lasts a couple of minutes). */
+  speech: SpeechTimer | null;
   set: (timer: DayTimer) => void;
+  setSpeech: (speech: SpeechTimer | null) => void;
 }
 
 export const useDayTimer = create<DayTimerStore>(() => ({
   timer: load(),
+  speech: null,
   set: (timer) => {
     useDayTimer.setState({ timer });
     try {
@@ -82,6 +100,7 @@ export const useDayTimer = create<DayTimerStore>(() => ({
       // Storage unavailable: the timer still runs, it just won't survive a reload.
     }
   },
+  setSpeech: (speech) => useDayTimer.setState({ speech }),
 }));
 
 function load(): DayTimer | null {

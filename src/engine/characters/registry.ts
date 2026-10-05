@@ -5,13 +5,22 @@ import { chef } from './tb/chef';
 import { drunk } from './tb/drunk';
 import { empath } from './tb/empath';
 import { fortuneteller } from './tb/fortuneteller';
+import { imp } from './tb/imp';
 import { investigator } from './tb/investigator';
 import { librarian } from './tb/librarian';
+import { mayor } from './tb/mayor';
 import { poisoner } from './tb/poisoner';
 import { recluse } from './tb/recluse';
+import { saint } from './tb/saint';
+import { scarletwoman } from './tb/scarletwoman';
+import { slayer } from './tb/slayer';
 import { spy } from './tb/spy';
+import { virgin } from './tb/virgin';
 import { washerwoman } from './tb/washerwoman';
+import { beggar } from './travellers/beggar';
 import { bureaucrat } from './travellers/bureaucrat';
+import { gunslinger } from './travellers/gunslinger';
+import { scapegoat } from './travellers/scapegoat';
 import { thief } from './travellers/thief';
 import type { CharacterModule } from './types';
 
@@ -23,13 +32,22 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     drunk,
     empath,
     fortuneteller,
+    imp,
     investigator,
     librarian,
+    mayor,
     poisoner,
     recluse,
+    saint,
+    scarletwoman,
+    slayer,
     spy,
+    virgin,
     washerwoman,
+    beggar,
     bureaucrat,
+    gunslinger,
+    scapegoat,
     thief,
   ].map((module) => [module.id, module]),
 );

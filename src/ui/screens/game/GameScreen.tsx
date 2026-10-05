@@ -3,7 +3,9 @@ import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
 import { GrimoireView } from '../../components/GrimoireView';
 import { useGame } from '../../useGame';
+import { DayNotesCard } from '../day/DayNotesCard';
 import { DayTimerPanel } from '../day/DayTimerPanel';
+import { SpeechTimerPanel } from '../day/SpeechTimerPanel';
 import { NightRunner } from '../night/NightRunner';
 
 /** A game in progress: loads it (e.g. after a reload) and shows the night or the day. */
@@ -73,11 +75,13 @@ function DayPlaceholder({ day }: { day: number }) {
         </button>
       </header>
       <DayTimerPanel gameId={state.id} day={day} dawnSeq={dawnSeq} alive={alive} />
+      <SpeechTimerPanel />
+      <DayNotesCard state={state} />
       <p className="card" style={{ margin: 0 }}>
         Night {day} is done. Running the day (executions, deaths, Slayer, Virgin) and night{' '}
         {day + 1} is the next thing being built.
       </p>
-      <GrimoireView state={state} />
+      <GrimoireView state={state} bluffs="toggle" />
     </main>
   );
 }

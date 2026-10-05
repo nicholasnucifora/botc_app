@@ -1,4 +1,6 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { getCharacter } from '../../data/characters';
+import { CharacterToken } from './CharacterToken';
 import { storytellerSlotFor } from './seatLayout';
 
 export interface SeatView {
@@ -14,6 +16,8 @@ export interface SeatView {
   highlight?: boolean;
   /** Read out by screen readers, e.g. "Chef". */
   description?: string;
+  /** Reminder tokens on this player, shown towards the middle of the circle. */
+  reminders?: ReadonlyArray<{ key: string; label: string; characterId: string }>;
 }
 
 interface Props {
@@ -28,6 +32,8 @@ interface Props {
   onStorytellerDrop?: (slot: number) => void;
   /** What follows the finger while dragging a seat. */
   dragGhost?: 'token' | 'name';
+  /** The Storyteller's name, shown at their place in the circle. */
+  storytellerName?: string;
   /** Shown in the middle of the circle. */
   children?: ReactNode;
 }
@@ -57,6 +63,7 @@ export function SeatCircle({
   onSeatDrop,
   onStorytellerDrop,
   dragGhost = 'token',
+  storytellerName,
   children,
 }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -69,10 +76,16 @@ export function SeatCircle({
 
   const tokenPct = slots <= 7 ? 18 : slots <= 10 ? 16 : slots <= 13 ? 14 : slots <= 17 ? 12.5 : 11;
   const radius = 50 - tokenPct / 2 - 5; // leave room for names under the bottom seats
-  const position = (slot: number) => {
+  const point = (slot: number, r = radius) => {
     const angle = -Math.PI / 2 + (slot * 2 * Math.PI) / slots; // slot 0 at the top, clockwise
-    return { left: `${50 + radius * Math.cos(angle)}%`, top: `${50 + radius * Math.sin(angle)}%` };
+    return { x: 50 + r * Math.cos(angle), y: 50 + r * Math.sin(angle) };
   };
+  const position = (slot: number, r = radius) => {
+    const { x, y } = point(slot, r);
+    return { left: `${x}%`, top: `${y}%` };
+  };
+  const reminderPct = tokenPct * 0.48;
+  const stName = storytellerName?.trim() || 'Storyteller';
 
   const update = (next: Drag | null) => {
     dragRef.current = next;
@@ -149,19 +162,19 @@ export function SeatCircle({
           data-slot={st}
           className={`storyteller-seat draggable${draggingStoryteller ? ' dragging' : ''}`}
           style={{ ...position(st), touchAction: 'none' }}
-          aria-label="You, the Storyteller (drag to move)"
+          aria-label={`${stName}, the Storyteller (drag to move)`}
           {...dragHandlers({ kind: 'storyteller' })}
         >
-          You
+          {stName}
         </button>
       ) : (
         <div
           className="storyteller-seat"
           data-slot={st}
           style={position(st)}
-          aria-label="You, the Storyteller"
+          aria-label={`${stName}, the Storyteller`}
         >
-          You
+          {stName}
         </div>
       )}
       {seats.map((seat, i) => {
@@ -197,8 +210,39 @@ export function SeatCircle({
                 ))}
             </span>
             {seat.badge}
-            {seat.name && <span className="seat-name">{seat.name}</span>}
           </button>
+        );
+      })}
+      {seats.map((seat, i) =>
+        (seat.reminders ?? []).map((reminder, k) => {
+          // Each reminder sits further towards the middle of the circle.
+          // A small gap from the seat token, and room for each label under the reminder.
+          const r = radius - tokenPct / 2 - reminderPct / 2 - 1.5 - k * (reminderPct + 4.5);
+          return (
+            <div
+              key={`${seat.key}-${reminder.key}`}
+              className="reminder-token"
+              style={{ ...position(slotOfSeat(i), r), width: `${reminderPct}%` }}
+              title={`${reminder.label} (${getCharacter(reminder.characterId).name})`}
+            >
+              <CharacterToken character={getCharacter(reminder.characterId)} size="100%" />
+              <span className="reminder-label">{reminder.label}</span>
+            </div>
+          );
+        }),
+      )}
+      {seats.map((seat, i) => {
+        if (!seat.name) return null;
+        const { x, y } = point(slotOfSeat(i));
+        return (
+          <span
+            key={`${seat.key}-name`}
+            className={`seat-label${seat.highlight ? ' selected' : ''}`}
+            style={{ left: `${x}%`, top: `${y + tokenPct / 2}%` }}
+            onClick={!onSeatDrop && onSeatTap ? () => onSeatTap(i) : undefined}
+          >
+            {seat.name}
+          </span>
         );
       })}
       {children && <div className="seat-circle-center">{children}</div>}
@@ -206,7 +250,7 @@ export function SeatCircle({
         <div className="seat-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
           {draggingStoryteller ? (
             <span className="storyteller-seat" style={{ position: 'static', transform: 'none' }}>
-              You
+              {stName}
             </span>
           ) : dragGhost === 'name' || !ghostSeat?.token ? (
             <span className="ghost-name">{ghostSeat?.name ?? '?'}</span>

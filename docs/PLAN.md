@@ -57,7 +57,15 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 - **Confirming locks the phone.** It shows "Hand the phone back to the Storyteller". Getting back to your screens takes a deliberate **press-and-hold (~1.5 s)**, so a stray tap does nothing.
 - **Crash-safe.** If the app is closed or reloaded during player mode, it reopens on the locked hand-back screen, never on the grimoire.
 
-### 2b. Day timer
+### 2b. Day screen helpers (built ahead of Phase 3)
+
+- **Things to watch today**: notes on the Virgin, Slayer, Saint, Mayor, Butler's Master, vote-changing Travellers, Gunslinger, Scapegoat, and what happens if the Demon dies (Scarlet Woman), each saying what being drunk or poisoned changes.
+- **Reminder tokens on the grimoire** (Poisoned, Master, Red herring, …) with the official art of the character that placed them, instead of a text list.
+- **Demon bluffs** behind a button on the Day screen (for when the Demon asks again).
+- **Timed nomination**: an optional accusation-then-defence countdown (2 min each by default).
+- The Storyteller's name (Players page, default Nick) is shown where they sit in the circle.
+
+### 2c. Day timer
 
 When the night ends, a countdown starts by itself: discussion, then (optionally) nominations. It beeps and vibrates a minute before and when time's up, and the screen stays awake while it runs. You can add 1 or 2 minutes, pause, or move on early. The defaults are the app's own suggestion (the rules leave timing to the Storyteller) and can be changed in Settings:
 

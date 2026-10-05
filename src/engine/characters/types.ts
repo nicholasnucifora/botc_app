@@ -1,4 +1,5 @@
 import type { CharacterDef } from '../../data/schema';
+import type { DayContext, DayNotice } from '../day/notices';
 import type { NightBehaviour } from '../night/behaviour';
 import type { Alignment, CharacterId } from '../model/types';
 import type { TeamCounts } from '../setup/counts';
@@ -29,4 +30,6 @@ export interface CharacterModule {
   validateSetup?(ctx: SetupContext): SetupIssue[];
   /** What happens when this character wakes at night. */
   night?: NightBehaviour;
+  /** Things to watch during the day (nominations, votes, executions). */
+  dayNotices?(ctx: DayContext): Array<Omit<DayNotice, 'characterId'>>;
 }

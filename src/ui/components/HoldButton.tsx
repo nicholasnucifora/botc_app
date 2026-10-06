@@ -5,6 +5,8 @@ interface Props {
   onComplete: () => void;
   /** How long to hold, in milliseconds. */
   duration?: number;
+  /** Extra class, e.g. "big" for the main action on a screen. */
+  className?: string;
 }
 
 /**
@@ -12,7 +14,7 @@ interface Props {
  * Storyteller's screens. Completion uses a timer (not animation frames) so it still fires if
  * the browser throttles drawing.
  */
-export function HoldButton({ label, onComplete, duration = 1200 }: Props) {
+export function HoldButton({ label, onComplete, duration = 1200, className }: Props) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
@@ -35,7 +37,7 @@ export function HoldButton({ label, onComplete, duration = 1200 }: Props) {
   return (
     <button
       type="button"
-      className="hold-button"
+      className={`hold-button${className ? ` ${className}` : ''}`}
       onPointerDown={start}
       onPointerUp={stop}
       onPointerLeave={stop}

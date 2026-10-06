@@ -1228,26 +1228,34 @@ button:active {
   outline-offset: 1px;
 }
 
-/* Tiny tokens of a past game's characters. */
+/* A past game: "Game 1 ... Good won" with its characters' tokens underneath. */
+.list-button.past-game {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
 .token-strip {
-  flex: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  row-gap: 2px;
-  margin: 0 8px;
-  min-width: 0;
+  gap: 4px 2px;
 }
 
 .token-strip .token {
   flex: none;
-  margin-right: -4px;
-  box-shadow: 0 0 0 1px var(--surface);
 }
 
 .token-count {
-  font-size: 0.75rem;
-  margin-left: 7px;
+  font-size: 0.85rem;
+  margin-left: 6px;
+}
+
+/* The icons have padding round the art: zoom it to fill small tokens. */
+.token.tight img {
+  width: 125%;
+  height: 125%;
+  max-width: none;
 }
 
 .vote-line {
@@ -1299,4 +1307,73 @@ button:active {
   .role-spinner.landed .token {
     animation: none;
   }
+}
+
+/* The role reel: tokens scroll past the marker and stop on the drawn character. */
+.role-reel-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.role-reel {
+  position: relative;
+  width: 100%;
+  height: 160px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+}
+
+.role-reel-strip {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  display: flex;
+  gap: 14px;
+  will-change: transform;
+}
+
+.role-reel-item {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  transition: transform 300ms ease-out;
+}
+
+.role-reel-item.landed {
+  transform: scale(1.08);
+}
+
+.role-reel-item.landed .token {
+  box-shadow:
+    0 0 0 4px var(--accent),
+    0 0 28px var(--accent);
+}
+
+.role-reel-marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 136px;
+  height: 136px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  pointer-events: none;
+}
+
+/* The main press-and-hold on a screen (e.g. "hold to see your character"). */
+.hold-button.big {
+  min-height: 120px;
+  width: min(100%, 340px);
+  border-radius: 24px;
+  border: 2px solid var(--accent);
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 600;
+  padding: 12px 18px;
 }

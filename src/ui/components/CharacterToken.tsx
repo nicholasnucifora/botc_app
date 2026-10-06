@@ -8,10 +8,12 @@ interface Props {
   alignment?: Alignment | null;
   /** Pixels, or any CSS length (e.g. "100%" to fill a seat). */
   size?: number | string;
+  /** Zooms the art to fill more of the circle (the icons have padding): for small tokens. */
+  tight?: boolean;
 }
 
 /** A round token with the character's official art, or a coloured initial if there's no icon. */
-export function CharacterToken({ character, alignment, size = 48 }: Props) {
+export function CharacterToken({ character, alignment, size = 48, tight = false }: Props) {
   const [failed, setFailed] = useState(false);
   const side = alignment ?? startingAlignment(character.team);
   const suffix = side === 'good' ? '_g' : side === 'evil' ? '_e' : '';
@@ -37,7 +39,7 @@ export function CharacterToken({ character, alignment, size = 48 }: Props) {
   }
 
   return (
-    <span className="token" style={style}>
+    <span className={`token${tight ? ' tight' : ''}`} style={style}>
       <img src={src} alt={character.name} draggable={false} onError={() => setFailed(true)} />
     </span>
   );

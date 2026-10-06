@@ -5,12 +5,14 @@ import { create } from 'zustand';
  * reload carries on from the same seat; it never re-shows a character that was on screen.
  *
  * - menu: the Storyteller's options for the next seat.
- * - reveal: the phone is with the player in `seat`, waiting for them to tap.
+ * - reveal: the Storyteller handed the phone to the player in `seat`; they tap to see.
+ * - pass: the phone is being passed round to the player in `seat`; they press and hold to see.
  * - shown: their character is on screen.
  * - handback: they've hidden it; locked until the Storyteller holds to continue.
+ * - returning: passed round to everyone; going back to the Storyteller.
  * - done: everyone has a character.
  */
-export type HandoutStage = 'menu' | 'reveal' | 'shown' | 'handback' | 'done';
+export type HandoutStage = 'menu' | 'reveal' | 'pass' | 'shown' | 'handback' | 'returning' | 'done';
 
 export interface HandoutState {
   gameId: string;

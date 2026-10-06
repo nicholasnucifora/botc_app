@@ -241,22 +241,21 @@ function PastGames({ games }: { games: Saved[] }) {
               [...day.games].reverse().map((g) => (
                 <button
                   key={g.saved.listing.id}
-                  className="list-button"
+                  className="list-button past-game"
                   style={{ marginLeft: 16, width: 'calc(100% - 16px)' }}
                   onClick={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
                 >
-                  <span style={{ whiteSpace: 'nowrap' }}>Game {g.number}</span>
-                  <TokenStrip state={g.saved.state!} />
-                  <span className="muted" style={{ whiteSpace: 'nowrap' }}>
+                  <span className="row" style={{ width: '100%' }}>
+                    <strong className="grow">Game {g.number}</strong>
                     <span
                       className={
                         g.saved.state!.result!.winner === 'good' ? 'good-text' : 'evil-text'
                       }
                     >
-                      {g.saved.state!.result!.winner === 'good' ? 'Good' : 'Evil'} won
-                    </span>{' '}
-                    ›
+                      {g.saved.state!.result!.winner === 'good' ? 'Good' : 'Evil'} won ›
+                    </span>
                   </span>
+                  <TokenStrip state={g.saved.state!} />
                 </button>
               ))}
           </div>
@@ -309,7 +308,7 @@ function TokenStrip({ state }: { state: GameState }) {
   return (
     <span className="token-strip" aria-label={defs.map((d) => d.name).join(', ')}>
       {defs.map((d) => (
-        <CharacterToken key={d.id} character={d} size={18} />
+        <CharacterToken key={d.id} character={d} size={30} tight />
       ))}
       <span className="muted token-count">({defs.length})</span>
     </span>

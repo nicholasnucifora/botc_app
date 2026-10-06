@@ -7,6 +7,7 @@ import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import { handOutDraw, handOutTraveller, travellerTokensLeft } from '../../../engine/setup/handout';
 import { CharacterToken } from '../../components/CharacterToken';
+import { HoldButton } from '../../components/HoldButton';
 import { PlayerMode } from '../night/PlayerMode';
 import { RoleSpinner } from './RoleSpinner';
 
@@ -57,6 +58,9 @@ function Handout({ gameId }: { gameId: string }) {
   const storytellerName = useSettings((s) => s.storytellerName).trim() || 'the Storyteller';
   const revealStyle = useSettings((s) => s.revealStyle);
   const setRevealStyle = useSettings((s) => s.setRevealStyle);
+  const handoutPass = useSettings((s) => s.handoutPass);
+  const setHandoutPass = useSettings((s) => s.setHandoutPass);
+  const passAlong = handoutPass === 'clockwise';
   const [spun, setSpun] = useState(false);
   const progress = handoutFor(stored, gameId);
   const { seat, stage } = progress;
@@ -74,21 +78,41 @@ function Handout({ gameId }: { gameId: string }) {
     [state.scriptId],
   );
 
-  const locked = stage === 'reveal' || stage === 'shown' || stage === 'handback';
+  const locked = stage !== 'menu' && stage !== 'done';
   useEffect(() => {
     setLocked(locked);
   }, [locked, setLocked]);
   useEffect(() => () => setLocked(false), [setLocked]);
 
   const toGrimoire = () => replace({ name: 'setup', gameId, step: 'grimoire' });
-  /** After someone's had their turn: the next seat, or done. */
+  /** The Storyteller has the phone back: the next seat, or done. */
   const next = () => {
     setSpun(false);
     set(
       seat + 1 < seats.length
-        ? { seat: seat + 1, stage: 'reveal', again: false }
+        ? { seat: seat + 1, stage: passAlong ? 'pass' : 'reveal', again: false }
         : { stage: 'done', again: false },
     );
+  };
+  /** The player hid their character: back to the Storyteller, or on round the table. */
+  const hide = () => {
+    setSpun(false);
+    if (!passAlong || progress.again) {
+      set({ stage: 'handback' });
+    } else if (seat + 1 < seats.length) {
+      set({ seat: seat + 1, stage: 'pass', again: false });
+    } else {
+      set({ stage: 'returning', again: false });
+    }
+  };
+  /** Draws this seat's character (unless it's being shown again) and shows it. */
+  const reveal = () => {
+    if (!progress.again) {
+      const events = handOutDraw(state, seat);
+      if (events.length > 0) dispatch(...events);
+    }
+    setSpun(false);
+    set({ stage: 'shown' });
   };
 
   if (state.phase.kind !== 'setup') {
@@ -108,21 +132,44 @@ function Handout({ gameId }: { gameId: string }) {
         onStorytellerUnlock={() => set({ stage: 'menu' })}
         holdLabel="Storyteller: hold for options"
       >
-        <button
-          className="primary reveal-button"
-          onClick={() => {
-            if (!progress.again) {
-              const events = handOutDraw(state, seat);
-              if (events.length > 0) dispatch(...events);
-            }
-            setSpun(false);
-            set({ stage: 'shown' });
-          }}
-        >
+        <button className="primary reveal-button" onClick={reveal}>
           Show me
         </button>
         <div className="muted" style={{ fontSize: '0.95rem' }}>
           Keep it secret: don't let anyone else see the screen.
+        </div>
+      </PlayerMode>
+    );
+  }
+
+  if (stage === 'pass') {
+    // Passed hand to hand: a press-and-hold, so nobody shows it by accident on the way.
+    return (
+      <PlayerMode
+        title={`Seat ${seat + 1}`}
+        message={`Pass the phone to the player in seat ${seat + 1} (the next player clockwise)`}
+        onStorytellerUnlock={() => set({ stage: 'menu' })}
+        holdLabel="Storyteller: hold for options"
+      >
+        <HoldButton
+          className="big"
+          label={`Seat ${seat + 1}: press and hold to see your character`}
+          onComplete={reveal}
+        />
+        <div className="muted" style={{ fontSize: '0.95rem', maxWidth: 360 }}>
+          Only the player in seat {seat + 1}: hold the button for a second. Keep the screen hidden
+          from everyone else. A Traveller gives the phone to the Storyteller instead.
+        </div>
+      </PlayerMode>
+    );
+  }
+
+  if (stage === 'returning') {
+    return (
+      <PlayerMode onStorytellerUnlock={() => set({ stage: 'done' })}>
+        <div className="player-message">Everyone has their character.</div>
+        <div className="player-message" style={{ color: 'var(--text-muted)' }}>
+          Pass the phone back to {storytellerName}.
         </div>
       </PlayerMode>
     );
@@ -138,12 +185,10 @@ function Handout({ gameId }: { gameId: string }) {
         title="You are"
         footer={
           ready && (
-            <button
-              className="primary"
-              style={{ minHeight: 56 }}
-              onClick={() => set({ stage: 'handback' })}
-            >
-              Hide it
+            <button className="primary" style={{ minHeight: 56 }} onClick={hide}>
+              {passAlong && !progress.again && seat + 1 < seats.length
+                ? 'Hide it, then pass it on'
+                : 'Hide it'}
             </button>
           )
         }
@@ -219,11 +264,26 @@ function Handout({ gameId }: { gameId: string }) {
         </div>
         <strong style={{ fontSize: '1.3rem' }}>Next: the player in seat {seat + 1}</strong>
         <span className="muted" style={{ fontSize: '0.9rem' }}>
-          Players come up clockwise from {storytellerName}. Each taps to see a character drawn from
-          the ones left, then hides it.
+          {passAlong
+            ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
+            : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
           {player ? ` (${player.name} is in seat ${seat + 1} in the app for now.)` : ''}
         </span>
       </section>
+      <div className="section-title" style={{ margin: 0 }}>
+        After each player
+      </div>
+      <div className="segmented" role="group" aria-label="Where the phone goes after each player">
+        <button aria-pressed={!passAlong} onClick={() => setHandoutPass('storyteller')}>
+          Back to me
+        </button>
+        <button aria-pressed={passAlong} onClick={() => setHandoutPass('clockwise')}>
+          Pass it on
+        </button>
+      </div>
+      <div className="section-title" style={{ margin: 0 }}>
+        The reveal
+      </div>
       <div className="segmented" role="group" aria-label="How the character appears">
         <button aria-pressed={revealStyle === 'spin'} onClick={() => setRevealStyle('spin')}>
           Spin
@@ -234,7 +294,7 @@ function Handout({ gameId }: { gameId: string }) {
       </div>
       <button
         className="primary"
-        onClick={() => set({ stage: 'reveal', again: false })}
+        onClick={() => set({ stage: passAlong ? 'pass' : 'reveal', again: false })}
         style={{ minHeight: 56 }}
       >
         Hand the phone to seat {seat + 1}

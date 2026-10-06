@@ -1309,8 +1309,8 @@ button:active {
   }
 }
 
-/* The role reel: tokens scroll past the marker and stop on the drawn character. */
-.role-reel-wrap {
+/* The role wheel: tokens roll up past the marker, pegs flick the ticker. */
+.wheel-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1318,52 +1318,79 @@ button:active {
   width: 100%;
 }
 
-.role-reel {
+.wheel {
   position: relative;
   width: 100%;
-  height: 160px;
+  height: 330px;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
 }
 
-.role-reel-strip {
+.wheel-strip {
   position: absolute;
-  top: 20px;
-  left: 50%;
-  display: flex;
-  gap: 14px;
+  top: 50%;
+  left: 0;
+  right: 0;
   will-change: transform;
 }
 
-.role-reel-item {
-  flex: none;
-  width: 120px;
-  height: 120px;
+.wheel-slot {
+  position: relative;
+  height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A peg between each pair of tokens, which the ticker catches. */
+.wheel-slot::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + 70px);
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
+  background: var(--accent);
+}
+
+.wheel-slot .token {
   transition: transform 300ms ease-out;
 }
 
-.role-reel-item.landed {
+.wheel-slot.landed .token {
   transform: scale(1.08);
-}
-
-.role-reel-item.landed .token {
   box-shadow:
     0 0 0 4px var(--accent),
     0 0 28px var(--accent);
 }
 
-.role-reel-marker {
+.wheel-marker {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 136px;
-  height: 136px;
+  width: 126px;
+  height: 126px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   border: 3px solid var(--accent);
   pointer-events: none;
+}
+
+/* The ticker: a flap pointing at the pegs, pivoting at its right end. */
+.wheel-flapper {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 68px);
+  width: 0;
+  height: 0;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-right: 46px solid #f1e9dc;
+  transform: translateY(-50%);
+  transform-origin: 100% 50%;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
 }
 
 /* The main press-and-hold on a screen (e.g. "hold to see your character"). */

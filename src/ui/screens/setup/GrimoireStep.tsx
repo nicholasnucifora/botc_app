@@ -1,38 +1,84 @@
 import { useState } from 'react';
+import { useHandout } from '../../../app/handout';
+import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
 import type { GameEvent } from '../../../engine/model/events';
 import type { PlayerId } from '../../../engine/model/types';
+import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
 import { SeatCircle, type SeatView } from '../../components/SeatCircle';
 import { storytellerSlotFor } from '../../components/seatLayout';
 import { grimoireSeat } from '../../components/grimoireSeat';
 import { SeatSheet } from './SeatSheet';
+import { TravellerAlignments } from './TravellerAlignments';
 import { useSetup } from './useSetup';
-import { useHandout } from '../../../app/handout';
-import { useNavigation } from '../../../app/navigation';
 
 /** What a drag moves: the person (their token stays at the seat) or the token (person stays). */
 type DragMode = 'people' | 'roles';
 
+/**
+ * The two parts of the step: seating people (names only), then the characters (handed out on
+ * the phone, or placed by dragging). Remembered per game while the app is open.
+ */
+type Stage = 'seats' | 'roles';
+const stageByGame = new Map<string, Stage>();
+
 const STORYTELLER = Symbol('storyteller');
 
 /**
- * The grimoire, dealt at random: drag people to where they're really sitting and tokens to
- * who really has them, and drag "You" to where you sit. Tap a seat for anything else.
+ * The grimoire. First everyone is put where they really sit (names only), and the Storyteller
+ * where they sit. Then the characters: handed out on the phone (which fixes them at their seats)
+ * or dragged to who really has them.
  */
-export function GrimoireStep() {
+export function GrimoireStep({ onNext }: { onNext: () => void }) {
+  const { state } = useSetup();
+  if (state.handedOut) return <HandedOutGrimoire onNext={onNext} />;
+  return <ArrangeGrimoire onNext={onNext} />;
+}
+
+/** After handing out on the phone: seats and characters are set; it's just for looking. */
+function HandedOutGrimoire({ onNext }: { onNext: () => void }) {
+  const { state, issues } = useSetup();
+  return (
+    <>
+      <p className="notice ok">
+        Characters were handed out on the phone, so everyone's seat and character are set. (Undo if
+        something went wrong.)
+      </p>
+      <GrimoireView state={state} bluffs="none" />
+      <TravellerAlignments />
+      <IssueList issues={issues.filter((i) => i.section === 'grimoire')} />
+      <button className="primary" onClick={onNext}>
+        Next: Night 1
+      </button>
+    </>
+  );
+}
+
+function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   const { state, issues, dispatch } = useSetup();
   const storytellerName = useSettings((s) => s.storytellerName);
   const [sheetFor, setSheetFor] = useState<number | null>(null);
-  const [mode, setMode] = useState<DragMode>('people');
+  const [stage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
+  const [mode, setMode] = useState<DragMode>('roles');
   const seats = state.seats;
+  const setStage = (next: Stage) => {
+    stageByGame.set(state.id, next);
+    setStageState(next);
+    window.scrollTo(0, 0);
+  };
 
   const dropSeat = (from: number, to: number) => {
     const a = seats[from];
     const b = seats[to];
     if (!a) return;
     const events: GameEvent[] = [];
-    if (mode === 'people') {
+    if (stage === 'seats') {
+      // Just the people: characters aren't shown yet, so they simply go with them.
+      const next = [...seats];
+      [next[from], next[to]] = [b ?? null, a];
+      events.push({ type: 'SeatsArranged', seats: next });
+    } else if (mode === 'people') {
       // The people swap seats; each seat keeps its token, so the characters swap too.
       const next = [...seats];
       [next[from], next[to]] = [b ?? null, a];
@@ -60,20 +106,43 @@ export function GrimoireStep() {
     );
   };
 
-  const views: SeatView[] = seats.map((id, i) =>
-    id ? grimoireSeat(state.players[id]!, i, state) : { key: `empty-${i}`, seatNumber: i + 1 },
-  );
+  if (seats.length === 0) {
+    return (
+      <p className="card" style={{ margin: 0 }}>
+        Nobody's playing yet. Choose who's playing tonight on the home screen, then start a new
+        game.
+      </p>
+    );
+  }
+
+  const views: SeatView[] = seats.map((id, i) => {
+    if (!id) return { key: `empty-${i}`, seatNumber: i + 1 };
+    // Seating people: names only, no characters yet.
+    return stage === 'seats'
+      ? { key: id, name: state.players[id]!.name, seatNumber: i + 1 }
+      : grimoireSeat(state.players[id]!, i, state);
+  });
+  const draggingPeople = stage === 'seats' || mode === 'people';
 
   return (
     <>
-      {seats.length === 0 ? (
-        <p className="card" style={{ margin: 0 }}>
-          Nobody's playing yet. Choose who's playing tonight on the home screen, then start a new
-          game.
+      {stage === 'seats' ? (
+        <p style={{ margin: 0 }}>
+          <strong>First, seat everyone.</strong>{' '}
+          <span className="muted">
+            Drag names to where people really sit, and {storytellerName.trim() || 'your name'} to
+            where you sit.
+          </span>
         </p>
       ) : (
         <>
-          <HandoutCard />
+          <button
+            className="chip"
+            style={{ alignSelf: 'flex-start' }}
+            onClick={() => setStage('seats')}
+          >
+            ‹ Back to seating
+          </button>
           <div className="segmented" role="group" aria-label="What dragging moves">
             <button aria-pressed={mode === 'people'} onClick={() => setMode('people')}>
               Move people
@@ -82,32 +151,48 @@ export function GrimoireStep() {
               Move roles
             </button>
           </div>
-          <SeatCircle
-            seats={views}
-            storytellerSlot={state.storytellerSlot}
-            onSeatTap={setSheetFor}
-            onSeatDrop={dropSeat}
-            onStorytellerDrop={moveStoryteller}
-            dragGhost={mode === 'people' ? 'name' : 'token'}
-            storytellerName={storytellerName}
-          >
-            <strong style={{ color: 'var(--text)' }}>
-              {mode === 'people' ? 'Drag people' : 'Drag roles'}
-            </strong>
-            <span>
-              {mode === 'people'
-                ? 'to where they sit. Tokens stay put.'
-                : 'to who has them. People stay put.'}
-            </span>
-          </SeatCircle>
-          <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-            Drag your name to where you sit. Tap a seat to see the role, set a Traveller's
-            alignment, or replace the person.
-          </p>
         </>
       )}
+      <SeatCircle
+        seats={views}
+        storytellerSlot={state.storytellerSlot}
+        onSeatTap={setSheetFor}
+        onSeatDrop={dropSeat}
+        onStorytellerDrop={moveStoryteller}
+        dragGhost={draggingPeople ? 'name' : 'token'}
+        storytellerName={storytellerName}
+      >
+        <strong style={{ color: 'var(--text)' }}>
+          {draggingPeople ? 'Drag people' : 'Drag roles'}
+        </strong>
+        <span>
+          {stage === 'seats'
+            ? 'to where they sit.'
+            : mode === 'people'
+              ? 'to where they sit. Tokens stay put.'
+              : 'to who has them. People stay put.'}
+        </span>
+      </SeatCircle>
 
-      <IssueList issues={issues.filter((i) => i.section === 'grimoire')} />
+      {stage === 'seats' ? (
+        <>
+          <div className="section-title" style={{ margin: 0 }}>
+            Then the characters
+          </div>
+          <HandoutCard />
+          <button onClick={() => setStage('roles')}>Place the characters myself (drag them)</button>
+        </>
+      ) : (
+        <>
+          <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+            Tap a seat to see the role, set a Traveller's alignment, or replace the person.
+          </p>
+          <IssueList issues={issues.filter((i) => i.section === 'grimoire')} />
+          <button className="primary" onClick={onNext}>
+            Next: Night 1
+          </button>
+        </>
+      )}
 
       {sheetFor !== null && <SeatSheet startIndex={sheetFor} onClose={() => setSheetFor(null)} />}
     </>
@@ -115,8 +200,8 @@ export function GrimoireStep() {
 }
 
 /**
- * Optional: hand out characters on the phone instead of drawing tokens from the bag. Players come
- * up clockwise, so each character lands at the right seat and only people need moving after.
+ * Hand out characters on the phone: players come up (or pass it round) clockwise, so each
+ * character lands at the right seat. Afterwards seats and characters are set.
  */
 function HandoutCard() {
   const { state, issues } = useSetup();
@@ -124,7 +209,6 @@ function HandoutCard() {
   const progress = useHandout((s) => s.progress);
   const save = useHandout((s) => s.set);
   const ready =
-    state.seats.length > 0 &&
     !state.seats.includes(null) &&
     state.seating.every((id) => state.players[id]?.characterId) &&
     !issues.some((i) => i.section === 'bag' && i.severity === 'error');
@@ -138,8 +222,8 @@ function HandoutCard() {
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <strong>Hand out characters on the phone</strong>
       <span className="muted" style={{ fontSize: '0.9rem' }}>
-        Optional, instead of the bag: players come up clockwise from you and the phone shows each
-        their character. They land at the right seats, so afterwards you only move people.
+        Quickest: the phone shows each player their character, clockwise from you, so every
+        character lands at the right seat. Or use the bag and place them yourself.
       </span>
       {!ready && (
         <span className="muted" style={{ fontSize: '0.85rem' }}>

@@ -61,4 +61,15 @@ describe('handing out characters on the phone', () => {
     const skipped = apply(state, ...handOutTraveller(state, 0));
     expect(travellerTokensLeft(skipped, 1)).toBe(0);
   });
+
+  it('locks seats and characters once handed out, until the bag changes', () => {
+    const state = apply(buildGame(GAME), { type: 'CharactersHandedOut' });
+    expect(state.handedOut).toBe(true);
+    const rebagged = apply(state, {
+      type: 'BagChosen',
+      characterIds: ['imp', 'poisoner', 'chef', 'drunk', 'saint', 'gunslinger', 'empath'],
+      drunkBelieves: 'monk',
+    });
+    expect(rebagged.handedOut).toBe(false);
+  });
 });

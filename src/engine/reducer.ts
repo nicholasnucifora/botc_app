@@ -32,6 +32,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       storytellerSlot: null,
       players: {},
       bag: null,
+      handedOut: false,
       redHerringId: null,
       bluffs: [],
       storytellerCharacters: [],
@@ -138,6 +139,8 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     case 'BagChosen':
       return {
         ...state,
+        // A different bag means handing out again.
+        handedOut: false,
         bag: {
           characterIds: [...event.characterIds],
           drunkBelieves: event.drunkBelieves,
@@ -152,6 +155,9 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       });
     case 'TravellerAlignmentSet':
       return updatePlayer(state, event, (p) => ({ ...p, travellerAlignment: event.alignment }));
+    case 'CharactersHandedOut':
+      if (state.phase.kind !== 'setup') throw new InvalidEventError(event, 'the game has started');
+      return { ...state, handedOut: true };
     case 'RedHerringSet':
       if (event.playerId !== null) requirePlayer(state, event, event.playerId);
       return { ...state, redHerringId: event.playerId };

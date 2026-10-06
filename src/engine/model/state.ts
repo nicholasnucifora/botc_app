@@ -112,6 +112,8 @@ export interface GameState {
   players: Record<PlayerId, PlayerState>;
   /** The characters in play, once chosen. Null for games set up before bags existed. */
   bag: Bag | null;
+  /** Characters were handed out on the phone: seats and characters are fixed. */
+  handedOut: boolean;
   redHerringId: PlayerId | null;
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */

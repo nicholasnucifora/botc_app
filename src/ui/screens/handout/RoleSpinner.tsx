@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
+import { tick } from '../../../app/alerts';
 import type { CharacterDef } from '../../../data/schema';
 import { shuffle } from '../../../engine/setup/randomDeal';
 import { CharacterToken } from '../../components/CharacterToken';
+import { pegAt, planWheel, wheelAt, wheelDuration } from './wheelMotion';
 
-/** Token size and spacing on the reel, in pixels. */
-const SIZE = 120;
-const STEP = SIZE + 14;
-/** Where the drawn character sits on the reel: this many tokens go past first. */
-const LAND = 30;
-const SPIN_MS = 3600;
+/** Height of one slot on the wheel, in pixels. */
+const SLOT = 132;
+/** The drawn character's slot: this many go past first. */
+const TARGET = 40;
 
 /**
- * A reel of character tokens that scrolls past a marker, slows down and stops with the drawn
- * character in the middle, so it never "changes its mind" at the end. It shows every character
- * on the script, in play or not, so it gives nothing away about what's in the bag. The result is
- * decided before it starts. Mount a fresh one for each reveal.
+ * A vertical prize wheel: character tokens roll up past a marker, each peg flicks the ticker
+ * (tick, tick, tick...), and it slows down until it just tips over onto the drawn character, or
+ * hits the ticker and rocks back onto it. It shows every character on the script, in play or
+ * not, so it gives nothing away; the result is decided before it starts. Mount a fresh one for
+ * each reveal.
  */
 export function RoleSpinner({
   choices,
@@ -26,75 +27,96 @@ export function RoleSpinner({
   onDone: () => void;
 }) {
   const [reel] = useState(() => buildReel(choices, target));
-  const [phase, setPhase] = useState<'ready' | 'spinning' | 'landed'>('ready');
+  const [plan] = useState(() => planWheel(TARGET));
+  const [landed, setLanded] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
+  const flapper = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
   }, [onDone]);
 
   useEffect(() => {
-    // A moment after mounting, so the strip is drawn at the start and the slide animates. A
-    // timer rather than an animation frame: frames pause when the screen isn't being drawn.
-    const timer = window.setTimeout(() => setPhase('spinning'), 60);
-    return () => window.clearTimeout(timer);
-  }, []);
+    // Drawn straight to the DOM each frame (no re-render), so it stays smooth on a phone.
+    const draw = (position: number) => {
+      if (strip.current) {
+        strip.current.style.transform = `translateY(${-(position * SLOT + SLOT / 2)}px)`;
+      }
+      if (flapper.current) {
+        // A peg coming up to the ticker pushes it up; once past, it snaps back.
+        const offset = position - Math.floor(position) - 0.5;
+        const push = offset < 0 && offset > -0.16 ? 1 + offset / 0.16 : 0;
+        flapper.current.style.transform = `translateY(-50%) rotate(${-32 * push}deg)`;
+      }
+    };
+    const total = wheelDuration(plan);
+    const start = performance.now();
+    let peg = pegAt(0);
+    let frame = 0;
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      draw(plan.target);
+      setLanded(true);
+    };
+    const step = (now: number) => {
+      const elapsed = now - start;
+      const position = wheelAt(plan, elapsed);
+      draw(position);
+      const nextPeg = pegAt(position);
+      if (nextPeg !== peg) {
+        peg = nextPeg;
+        tick();
+      }
+      if (elapsed >= total) finish();
+      else frame = requestAnimationFrame(step);
+    };
+    draw(0);
+    frame = requestAnimationFrame(step);
+    // If frames stop (the screen isn't being drawn), it still lands.
+    const fallback = window.setTimeout(finish, total + 600);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(fallback);
+    };
+  }, [plan]);
 
   useEffect(() => {
-    if (phase === 'landed') {
-      done.current();
-      return;
-    }
-    if (phase !== 'spinning') return;
-    // In case the transition-end event never comes (e.g. the tab was hidden).
-    const timer = window.setTimeout(() => setPhase('landed'), SPIN_MS + 300);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
+    if (landed) done.current();
+  }, [landed]);
 
-  const centre = (index: number) => -(index * STEP + SIZE / 2);
   return (
-    <div className="role-reel-wrap">
-      <div className="role-reel" aria-hidden={phase !== 'landed'}>
-        <div
-          className="role-reel-strip"
-          style={{
-            transform: `translateX(${centre(phase === 'ready' ? 1 : LAND)}px)`,
-            transition:
-              phase === 'ready'
-                ? 'none'
-                : `transform ${SPIN_MS}ms cubic-bezier(0.08, 0.7, 0.12, 1)`,
-          }}
-          onTransitionEnd={(e) => e.target === e.currentTarget && setPhase('landed')}
-        >
+    <div className="wheel-wrap">
+      <div className={`wheel${landed ? ' landed' : ''}`} aria-hidden={!landed}>
+        <div className="wheel-strip" ref={strip}>
           {reel.map((c, i) => (
-            <div
-              key={i}
-              className={`role-reel-item${phase === 'landed' && i === LAND ? ' landed' : ''}`}
-            >
-              <CharacterToken character={c} size={SIZE} />
+            <div key={i} className={`wheel-slot${landed && i === TARGET ? ' landed' : ''}`}>
+              <CharacterToken character={c} size={112} />
             </div>
           ))}
         </div>
-        <div className="role-reel-marker" />
+        <div className="wheel-marker" />
+        <div className="wheel-flapper" ref={flapper} />
       </div>
       <div className="player-name-big" aria-live="polite">
-        {phase === 'landed' ? target.name : ' '}
+        {landed ? target.name : ' '}
       </div>
     </div>
   );
 }
 
-/** Random characters with the drawn one at LAND, never the same one twice in a row. */
+/** Random characters with the drawn one at TARGET, never the same one twice in a row. */
 function buildReel(choices: readonly CharacterDef[], target: CharacterDef): CharacterDef[] {
   const others = choices.filter((c) => c.id !== target.id);
-  if (others.length === 0) return Array.from({ length: LAND + 3 }, () => target);
+  const length = TARGET + 3;
+  if (others.length === 0) return Array.from({ length }, () => target);
   const reel: CharacterDef[] = [];
   let pool: CharacterDef[] = [];
-  while (reel.length < LAND + 3) {
+  while (reel.length < length) {
     if (pool.length === 0) pool = shuffle(others);
     const next = pool.pop()!;
     if (reel[reel.length - 1]?.id === next.id && others.length > 1) continue;
     reel.push(next);
   }
-  reel[LAND] = target;
+  reel[TARGET] = target;
   return reel;
 }

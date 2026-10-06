@@ -99,11 +99,12 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
       </nav>
 
       {step === 'bag' && <BagStep />}
-      {step === 'grimoire' && <GrimoireStep />}
+      {step === 'grimoire' && <GrimoireStep onNext={() => goTo('prep')} />}
       {step === 'prep' && <PrepStep />}
       {step === 'review' && <ReviewStep onGoTo={goTo} />}
 
-      {index < STEPS.length - 1 && (
+      {/* The Grimoire step has its own next steps (seat people, then the characters). */}
+      {index < STEPS.length - 1 && step !== 'grimoire' && (
         <button className="primary" onClick={() => goTo(STEPS[index + 1]!.step)}>
           Next: {STEPS[index + 1]!.label}
         </button>

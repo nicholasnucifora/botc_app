@@ -9,6 +9,12 @@ import { handOutDraw, handOutTraveller, travellerTokensLeft } from '../../../eng
 import { CharacterToken } from '../../components/CharacterToken';
 import { HoldButton } from '../../components/HoldButton';
 import { PlayerMode } from '../night/PlayerMode';
+import { GrimoireView } from '../../components/GrimoireView';
+import { IssueList } from '../../components/IssueList';
+import { hasBlockingIssues } from '../../../engine/setup/validate';
+import { PrepStep } from '../setup/PrepStep';
+import { TravellerAlignments } from '../setup/TravellerAlignments';
+import { useSetup } from '../setup/useSetup';
 import { RoleSpinner } from './RoleSpinner';
 
 /**
@@ -85,14 +91,20 @@ function Handout({ gameId }: { gameId: string }) {
   useEffect(() => () => setLocked(false), [setLocked]);
 
   const toGrimoire = () => replace({ name: 'setup', gameId, step: 'grimoire' });
+  /** Everyone has a character and the Storyteller has the phone: seats and characters are set. */
+  const finish = () => {
+    setSpun(false);
+    if (!state.handedOut) dispatch({ type: 'CharactersHandedOut' });
+    set({ stage: 'done', again: false });
+  };
   /** The Storyteller has the phone back: the next seat, or done. */
   const next = () => {
     setSpun(false);
-    set(
-      seat + 1 < seats.length
-        ? { seat: seat + 1, stage: passAlong ? 'pass' : 'reveal', again: false }
-        : { stage: 'done', again: false },
-    );
+    if (seat + 1 < seats.length) {
+      set({ seat: seat + 1, stage: passAlong ? 'pass' : 'reveal', again: false });
+    } else {
+      finish();
+    }
   };
   /** The player hid their character: back to the Storyteller, or on round the table. */
   const hide = () => {
@@ -166,7 +178,7 @@ function Handout({ gameId }: { gameId: string }) {
 
   if (stage === 'returning') {
     return (
-      <PlayerMode onStorytellerUnlock={() => set({ stage: 'done' })}>
+      <PlayerMode onStorytellerUnlock={finish}>
         <div className="player-message">Everyone has their character.</div>
         <div className="player-message" style={{ color: 'var(--text-muted)' }}>
           Pass the phone back to {storytellerName}.
@@ -223,28 +235,15 @@ function Handout({ gameId }: { gameId: string }) {
 
   if (stage === 'done') {
     return (
-      <main className="screen">
-        <header className="screen-header">
-          <h1 className="grow">Characters handed out</h1>
-        </header>
-        <p className="card" style={{ margin: 0 }}>
-          Everyone has a character, and each one is already at the right seat (seat 1 is the first
-          clockwise from {storytellerName}).
-        </p>
-        <p className="notice info">
-          Next, on the Grimoire, use <strong>Move people</strong> to put each name where that person
-          really sits. The characters stay put.
-        </p>
-        <button
-          className="primary"
-          onClick={() => {
-            save(null);
-            toGrimoire();
-          }}
-        >
-          Go to the Grimoire
-        </button>
-      </main>
+      <ReadyForNight1
+        onBack={toGrimoire}
+        onStart={() => {
+          save(null);
+          dispatch({ type: 'NightStarted', night: 1 });
+          replace({ name: 'game', gameId });
+          window.scrollTo(0, 0);
+        }}
+      />
     );
   }
 
@@ -304,11 +303,8 @@ function Handout({ gameId }: { gameId: string }) {
           onClick={() => {
             const events = handOutTraveller(state, seat);
             if (events.length > 0) dispatch(...events);
-            set(
-              seat + 1 < seats.length
-                ? { seat: seat + 1, stage: 'menu', again: false }
-                : { stage: 'done', again: false },
-            );
+            if (seat + 1 < seats.length) set({ seat: seat + 1, stage: 'menu', again: false });
+            else finish();
           }}
         >
           A Traveller sits here: skip (they choose a Traveller)
@@ -320,6 +316,42 @@ function Handout({ gameId }: { gameId: string }) {
         </button>
       )}
       <button onClick={toGrimoire}>Stop for now</button>
+    </main>
+  );
+}
+
+/**
+ * After handing out: the grimoire to look over (seats and characters are set now), anything left
+ * to prepare for night 1, and straight into the night.
+ */
+function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () => void }) {
+  const { state, issues } = useSetup();
+  const blocked = hasBlockingIssues(issues);
+  // Prep issues are shown by the prep cards themselves.
+  const others = issues.filter((i) => i.section !== 'prep');
+  return (
+    <main className="screen">
+      <header className="screen-header">
+        <button className="back-button" onClick={onBack} aria-label="Back to setup">
+          ‹
+        </button>
+        <h1 className="grow">Ready for night 1</h1>
+      </header>
+      <p className="notice ok">
+        Everyone has their character, at the right seat. Here's the grimoire.
+      </p>
+      <GrimoireView state={state} bluffs="none" />
+      <TravellerAlignments />
+      <PrepStep />
+      <IssueList issues={others} />
+      <button
+        className="primary"
+        onClick={onStart}
+        disabled={blocked}
+        style={{ opacity: blocked ? 0.5 : 1, minHeight: 56 }}
+      >
+        {blocked ? 'Fix the red items to start' : 'Start night 1'}
+      </button>
     </main>
   );
 }

@@ -45,3 +45,19 @@ export function timeUpAlert({ sound, vibrate }: AlertOptions): void {
   if (sound) [0, 0.35, 0.7].forEach((t) => tone(988, 260, t));
   if (vibrate) navigator.vibrate?.([400, 200, 400, 200, 400]);
 }
+
+/** A short, quiet click with a tiny buzz: the role wheel's ticker catching a peg. */
+export function tick(): void {
+  navigator.vibrate?.(6);
+  if (!context || context.state !== 'running') return;
+  const start = context.currentTime;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = 'square';
+  oscillator.frequency.value = 1700;
+  gain.gain.setValueAtTime(0.08, start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.025);
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start(start);
+  oscillator.stop(start + 0.04);
+}

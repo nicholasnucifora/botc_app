@@ -8,6 +8,8 @@ import { storytellerSlotFor } from '../../components/seatLayout';
 import { grimoireSeat } from '../../components/grimoireSeat';
 import { SeatSheet } from './SeatSheet';
 import { useSetup } from './useSetup';
+import { useHandout } from '../../../app/handout';
+import { useNavigation } from '../../../app/navigation';
 
 /** What a drag moves: the person (their token stays at the seat) or the token (person stays). */
 type DragMode = 'people' | 'roles';
@@ -71,6 +73,7 @@ export function GrimoireStep() {
         </p>
       ) : (
         <>
+          <HandoutCard />
           <div className="segmented" role="group" aria-label="What dragging moves">
             <button aria-pressed={mode === 'people'} onClick={() => setMode('people')}>
               Move people
@@ -108,5 +111,62 @@ export function GrimoireStep() {
 
       {sheetFor !== null && <SeatSheet startIndex={sheetFor} onClose={() => setSheetFor(null)} />}
     </>
+  );
+}
+
+/**
+ * Optional: hand out characters on the phone instead of drawing tokens from the bag. Players come
+ * up clockwise, so each character lands at the right seat and only people need moving after.
+ */
+function HandoutCard() {
+  const { state, issues } = useSetup();
+  const navigate = useNavigation((s) => s.navigate);
+  const progress = useHandout((s) => s.progress);
+  const save = useHandout((s) => s.set);
+  const ready =
+    state.seats.length > 0 &&
+    !state.seats.includes(null) &&
+    state.seating.every((id) => state.players[id]?.characterId) &&
+    !issues.some((i) => i.section === 'bag' && i.severity === 'error');
+  const inProgress = progress?.gameId === state.id && progress.stage !== 'done';
+  const start = (fresh: boolean) => {
+    if (fresh) save({ gameId: state.id, seat: 0, stage: 'menu', again: false });
+    navigate({ name: 'handout', gameId: state.id });
+  };
+
+  return (
+    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <strong>Hand out characters on the phone</strong>
+      <span className="muted" style={{ fontSize: '0.9rem' }}>
+        Optional, instead of the bag: players come up clockwise from you and the phone shows each
+        their character. They land at the right seats, so afterwards you only move people.
+      </span>
+      {!ready && (
+        <span className="muted" style={{ fontSize: '0.85rem' }}>
+          Finish choosing the characters first (Characters step).
+        </span>
+      )}
+      <div className="row">
+        {inProgress ? (
+          <>
+            <button className="grow primary" disabled={!ready} onClick={() => start(false)}>
+              Continue (seat {progress.seat + 1})
+            </button>
+            <button className="grow" disabled={!ready} onClick={() => start(true)}>
+              Start again
+            </button>
+          </>
+        ) : (
+          <button
+            className="grow primary"
+            disabled={!ready}
+            style={{ opacity: ready ? 1 : 0.5 }}
+            onClick={() => start(true)}
+          >
+            Hand out characters
+          </button>
+        )}
+      </div>
+    </section>
   );
 }

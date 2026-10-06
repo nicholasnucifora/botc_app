@@ -19,7 +19,9 @@ export type Screen =
   | { name: 'setup'; gameId: string; step: SetupStep }
   | { name: 'game'; gameId: string }
   /** A finished game, told step by step. */
-  | { name: 'recap'; gameId: string };
+  | { name: 'recap'; gameId: string }
+  /** Handing out characters on the phone, seat by seat. */
+  | { name: 'handout'; gameId: string };
 
 interface NavigationState {
   stack: Screen[];
@@ -118,6 +120,7 @@ function isScreen(value: unknown): value is Screen {
       return typeof v.scriptId === 'string';
     case 'game':
     case 'recap':
+    case 'handout':
       return typeof v.gameId === 'string';
     case 'setup':
       return (

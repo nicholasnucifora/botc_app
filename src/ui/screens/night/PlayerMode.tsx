@@ -10,13 +10,22 @@ interface Props {
   footer?: ReactNode;
   /** Show the Storyteller's press-and-hold to take the phone back. */
   onStorytellerUnlock?: () => void;
+  /** What the hold button says (default: "Storyteller: hold to continue"). */
+  holdLabel?: string;
 }
 
 /**
  * Full-screen view while the phone is with a player. No Storyteller controls or secret info
  * are reachable from here; the only way back is the Storyteller's press-and-hold.
  */
-export function PlayerMode({ title, message, children, footer, onStorytellerUnlock }: Props) {
+export function PlayerMode({
+  title,
+  message,
+  children,
+  footer,
+  onStorytellerUnlock,
+  holdLabel = 'Storyteller: hold to continue',
+}: Props) {
   return (
     <div
       className="player-mode"
@@ -29,9 +38,7 @@ export function PlayerMode({ title, message, children, footer, onStorytellerUnlo
       {message && <div className="player-message">{message}</div>}
       <div className="player-body">{children}</div>
       {footer}
-      {onStorytellerUnlock && (
-        <HoldButton label="Storyteller: hold to continue" onComplete={onStorytellerUnlock} />
-      )}
+      {onStorytellerUnlock && <HoldButton label={holdLabel} onComplete={onStorytellerUnlock} />}
     </div>
   );
 }

@@ -1,40 +1,54 @@
 import { describe, expect, it } from 'vitest';
-import { pegAt, planWheel, wheelAt, wheelDuration, type WheelEnding } from './wheelMotion';
+import {
+  WHEEL,
+  flapForce,
+  planWheel,
+  simulateWheel,
+  slotAt,
+  wheelAt,
+  wheelDuration,
+} from './wheelMotion';
 
-const plan = (ending: WheelEnding) => ({ ...planWheel(40, () => 0.5), ending });
+/** A repeatable stand-in for Math.random. */
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+}
 
 describe('the role wheel', () => {
-  it.each<WheelEnding>(['clean', 'tipsOver', 'bouncesBack'])(
-    'always comes to rest exactly on the drawn character (%s)',
-    (ending) => {
-      const p = plan(ending);
-      expect(wheelAt(p, 0)).toBe(0);
-      expect(wheelAt(p, wheelDuration(p))).toBeCloseTo(40, 6);
-      expect(wheelAt(p, wheelDuration(p) + 1000)).toBeCloseTo(40, 6);
-    },
-  );
-
-  it('stalls against the peg before the character, then tips over it', () => {
-    const p = plan('tipsOver');
-    const stalled = wheelAt(p, p.spinMs + p.strainMs / 2);
-    expect(pegAt(stalled)).toBe(39); // still showing the one before
-    expect(39.5 - stalled).toBeLessThan(0.1);
-  });
-
-  it('nearly goes past the character, then rocks back onto it', () => {
-    const p = plan('bouncesBack');
-    const stalled = wheelAt(p, p.spinMs + p.strainMs / 2);
-    expect(pegAt(stalled)).toBe(40);
-    expect(40.5 - stalled).toBeLessThan(0.1);
-  });
-
-  it('only ever moves forwards during the spin', () => {
-    const p = plan('clean');
-    let last = -1;
-    for (let ms = 0; ms <= p.spinMs; ms += 16) {
-      const at = wheelAt(p, ms);
-      expect(at).toBeGreaterThanOrEqual(last);
-      last = at;
+  it('always comes to rest on the drawn character, by physics alone', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const run = planWheel(40, seeded(seed));
+      const rest = run.positions[run.positions.length - 1]!;
+      expect(slotAt(rest)).toBe(40);
+      // ...and then settles into the middle of the slot.
+      expect(wheelAt(run, wheelDuration(run))).toBeCloseTo(40, 6);
     }
+  });
+
+  it('never stops on top of a peg: the flap pushes it off', () => {
+    for (let speed = 5; speed < 40; speed += 0.37) {
+      const positions = simulateWheel(speed);
+      const rest = positions[positions.length - 1]!;
+      expect(Math.abs(flapForce(rest))).toBeLessThanOrEqual(WHEEL.friction);
+    }
+  });
+
+  it('sometimes nearly makes the next peg and gets pushed back', () => {
+    const runs = Array.from({ length: 12 }, (_, i) => planWheel(40, seeded(100 + i)));
+    const rockedBack = runs.filter(
+      (r) => Math.max(...r.positions) > r.positions[r.positions.length - 1]! + 0.05,
+    );
+    expect(rockedBack.length).toBeGreaterThan(0);
+  });
+
+  it('starts fast and takes a few seconds', () => {
+    const run = planWheel(40, seeded(7));
+    expect(wheelDuration(run)).toBeGreaterThan(3000);
+    expect(wheelDuration(run)).toBeLessThan(8000);
+    expect(wheelAt(run, 500)).toBeGreaterThan(8);
   });
 });

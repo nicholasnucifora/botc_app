@@ -3,7 +3,7 @@ import { tick } from '../../../app/alerts';
 import type { CharacterDef } from '../../../data/schema';
 import { shuffle } from '../../../engine/setup/randomDeal';
 import { CharacterToken } from '../../components/CharacterToken';
-import { pegAt, planWheel, wheelAt, wheelDuration } from './wheelMotion';
+import { flapBend, pegAt, planWheel, wheelAt, wheelDuration } from './wheelMotion';
 
 /** Height of one slot on the wheel, in pixels. */
 const SLOT = 132;
@@ -11,11 +11,11 @@ const SLOT = 132;
 const TARGET = 40;
 
 /**
- * A vertical prize wheel: character tokens roll up past a marker, each peg flicks the ticker
- * (tick, tick, tick...), and it slows down until it just tips over onto the drawn character, or
- * hits the ticker and rocks back onto it. It shows every character on the script, in play or
- * not, so it gives nothing away; the result is decided before it starts. Mount a fresh one for
- * each reveal.
+ * A vertical prize wheel: character tokens roll up past a marker, and each peg has to push past
+ * the ticker flap (tick, tick, tick...). It's a real physics run (see wheelMotion.ts) chosen so
+ * that it comes to rest on the drawn character: it might just creep over the last peg, or not
+ * quite make the next one and get pushed back. It shows every character on the script, in play
+ * or not, so it gives nothing away. Mount a fresh one for each reveal.
  */
 export function RoleSpinner({
   choices,
@@ -43,10 +43,8 @@ export function RoleSpinner({
         strip.current.style.transform = `translateY(${-(position * SLOT + SLOT / 2)}px)`;
       }
       if (flapper.current) {
-        // A peg coming up to the ticker pushes it up; once past, it snaps back.
-        const offset = position - Math.floor(position) - 0.5;
-        const push = offset < 0 && offset > -0.16 ? 1 + offset / 0.16 : 0;
-        flapper.current.style.transform = `translateY(-50%) rotate(${-32 * push}deg)`;
+        // Bent up by a peg pushing in from below, flicked the other way once it's past.
+        flapper.current.style.transform = `translateY(-50%) rotate(${34 * flapBend(position)}deg)`;
       }
     };
     const total = wheelDuration(plan);

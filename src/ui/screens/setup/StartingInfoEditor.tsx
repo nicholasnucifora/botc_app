@@ -1,5 +1,9 @@
 import { getCharacter } from '../../../data/characters';
-import { suggestOneOfTwo, type OneOfTwoRules } from '../../../engine/characters/tb/oneOfTwo';
+import {
+  oneOfTwoComplete,
+  suggestOneOfTwo,
+  type OneOfTwoRules,
+} from '../../../engine/characters/tb/oneOfTwo';
 import type { GameEvent } from '../../../engine/model/events';
 import { playerLabel, seatedPlayers } from '../../../engine/selectors/players';
 import { abilityWorks } from '../../../engine/selectors/status';
@@ -9,8 +13,9 @@ import { IssueList } from '../../components/IssueList';
 import { useSetup } from './useSetup';
 
 /**
- * Prepares "1 of 2 players is a particular X" info at setup, like placing the reminder tokens
- * in a real grimoire. It's re-checked at the night step, because the Poisoner acts first.
+ * "1 of 2 players is a particular X" info, chosen at the holder's night step (after the
+ * Poisoner has acted, so it's known whether they're poisoned). The character and the players
+ * can be picked in either order.
  */
 export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
   const { state, script, issues, dispatch } = useSetup();
@@ -23,7 +28,7 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
   const sober = abilityWorks(state, holder.id);
   const info = state.startingInfo[rules.holderId];
   const shownId = info?.shownCharacterId;
-  const isZero = info !== undefined && shownId === null;
+  const isZero = info !== undefined && shownId === null && info.playerIds.length === 0;
   const picked = info?.playerIds ?? [];
   const options = script.characterIds.map(getCharacter).filter((c) => c.team === rules.team);
   const shown = shownId ? getCharacter(shownId) : undefined;
@@ -132,6 +137,13 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
             ]}
           />
         </div>
+      )}
+
+      {!oneOfTwoComplete(info, rules) && (
+        <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+          Pick the character shown{rules.allowsZero ? ' (or 0)' : ''} and 2 players, in any order
+          {sober ? ', or tap Suggest true info' : ''}.
+        </p>
       )}
 
       <div className="row">

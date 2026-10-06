@@ -1,14 +1,10 @@
 import { getCharacter } from '../../../data/characters';
-import { investigatorRules } from '../../../engine/characters/tb/investigator';
-import { librarianRules } from '../../../engine/characters/tb/librarian';
-import { washerwomanRules } from '../../../engine/characters/tb/washerwoman';
 import { alignmentOf, playerLabel, seatedPlayers } from '../../../engine/selectors/players';
 import { EVIL_INFO_MIN_PLAYERS } from '../../../engine/setup/counts';
 import { hasStorytellerCharacter, startingEvilInfo } from '../../../engine/selectors/storyteller';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
-import { StartingInfoEditor } from './StartingInfoEditor';
 import { useSetup } from './useSetup';
 
 export function PrepStep() {
@@ -19,9 +15,6 @@ export function PrepStep() {
   const sections = [
     believes('fortuneteller') && <RedHerring key="rh" />,
     <Bluffs key="bluffs" enabled={startingEvilInfo(state)} />,
-    ...[washerwomanRules, librarianRules, investigatorRules]
-      .filter((rules) => believes(rules.holderId))
-      .map((rules) => <StartingInfoEditor key={rules.holderId} rules={rules} />),
   ].filter(Boolean);
 
   const unassigned = players.some((p) => !p.characterId);

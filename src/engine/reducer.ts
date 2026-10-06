@@ -138,7 +138,11 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     case 'BagChosen':
       return {
         ...state,
-        bag: { characterIds: [...event.characterIds], drunkBelieves: event.drunkBelieves },
+        bag: {
+          characterIds: [...event.characterIds],
+          drunkBelieves: event.drunkBelieves,
+          pinned: [...(event.pinned ?? [])],
+        },
       };
     case 'DrunkCharacterChosen':
       return updatePlayer(state, event, (p) => {

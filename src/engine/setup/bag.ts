@@ -2,11 +2,11 @@ import { findCharacter, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import type { GameEvent } from '../model/events';
 import type { Bag, GameState, PlayerState } from '../model/state';
-import type { PlayerId } from '../model/types';
+import type { CharacterId, PlayerId } from '../model/types';
 import { seatedPlayers } from '../selectors/players';
 import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts, type TeamCounts } from './counts';
 import type { SetupIssue } from './issues';
-import { randomDeal, shuffle } from './randomDeal';
+import { randomDealAround, shuffle } from './randomDeal';
 
 /**
  * The characters in play. Games set up before bags existed get one derived from the
@@ -18,6 +18,7 @@ export function effectiveBag(state: GameState): Bag {
   return {
     characterIds: players.flatMap((p) => (p.characterId ? [p.characterId] : [])),
     drunkBelieves: players.find((p) => p.characterId === 'drunk')?.believedCharacterId ?? null,
+    pinned: [],
   };
 }
 
@@ -71,17 +72,44 @@ export function bagEvents(
   return events;
 }
 
-/** A random legal bag for the number of players (for a quick deal). */
+export interface RandomBagOptions {
+  /** Characters to build around (the ones the Storyteller picked). */
+  keep?: readonly CharacterId[];
+  /** Keep this as the Drunk's token if the Drunk ends up in and it's still legal. */
+  drunkBelieves?: CharacterId | null;
+  /** Fabled and Loric in play (the Sentinel allows other Outsider counts). */
+  storytellerCharacters?: readonly CharacterId[];
+  random?: () => number;
+}
+
+/**
+ * A random legal bag for the number of players (not counting Travellers), built around any
+ * characters the Storyteller picked. Says why if that's impossible (e.g. 2 Minions picked for
+ * 7 players).
+ */
 export function randomBag(
   script: Script,
   playerCount: number,
-  random: () => number = Math.random,
-): Bag | null {
-  const deal = randomDeal(script, playerCount, random);
-  if (!deal) return null;
+  {
+    keep = [],
+    drunkBelieves = null,
+    storytellerCharacters = [],
+    random = Math.random,
+  }: RandomBagOptions = {},
+): { bag: Bag } | { problem: string } {
+  const result = randomDealAround(script, playerCount, keep, storytellerCharacters, random);
+  if ('problem' in result) return result;
+  const ids = result.deal.map((d) => d.characterId);
+  // The Drunk's token is kept only if the Drunk was one of the picks.
+  const keptBelief =
+    drunkBelieves && keep.includes('drunk') && !ids.includes(drunkBelieves) ? drunkBelieves : null;
   return {
-    characterIds: deal.map((d) => d.characterId),
-    drunkBelieves: deal.find((d) => d.believedCharacterId)?.believedCharacterId ?? null,
+    bag: {
+      characterIds: ids,
+      drunkBelieves:
+        keptBelief ?? result.deal.find((d) => d.believedCharacterId)?.believedCharacterId ?? null,
+      pinned: [...keep],
+    },
   };
 }
 

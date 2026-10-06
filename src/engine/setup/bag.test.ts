@@ -27,6 +27,7 @@ const bagIssues = (state: GameState) =>
 const SEVEN: Bag = {
   characterIds: ['imp', 'poisoner', 'washerwoman', 'chef', 'empath', 'monk', 'slayer'],
   drunkBelieves: null,
+  pinned: [],
 };
 
 describe('seating everyone playing tonight', () => {
@@ -65,6 +66,7 @@ describe('the bag', () => {
     const bag: Bag = {
       characterIds: ['imp', 'baron', 'drunk', 'saint', 'chef', 'empath', 'slayer'],
       drunkBelieves: 'monk',
+      pinned: [],
     };
     const state = withBag(seated(7), bag);
     const drunk = seatedPlayers(state).find((p) => p.characterId === 'drunk')!;
@@ -82,6 +84,7 @@ describe('the bag', () => {
     const noBaronOutsider = withBag(seated(7), {
       characterIds: ['imp', 'poisoner', 'saint', 'chef', 'empath', 'monk', 'slayer'],
       drunkBelieves: null,
+      pinned: [],
     });
     expect(bagIssues(noBaronOutsider)).toEqual([
       'For 7 players you need 5 Townsfolk, 0 Outsiders (you have 4, 1).',
@@ -89,6 +92,7 @@ describe('the bag', () => {
     const baronShort = withBag(seated(7), {
       characterIds: ['imp', 'baron', 'saint', 'chef', 'empath', 'monk', 'slayer'],
       drunkBelieves: null,
+      pinned: [],
     });
     expect(bagIssues(baronShort)).toEqual([
       'For 7 players with the Baron you need 3 Townsfolk, 2 Outsiders (you have 4, 1).',
@@ -98,10 +102,12 @@ describe('the bag', () => {
   it('needs the Drunk’s Townsfolk token, which must not be in play', () => {
     const drunkBag = ['imp', 'baron', 'drunk', 'saint', 'chef', 'empath', 'slayer'];
     expect(
-      bagIssues(withBag(seated(7), { characterIds: drunkBag, drunkBelieves: null })),
+      bagIssues(withBag(seated(7), { characterIds: drunkBag, drunkBelieves: null, pinned: [] })),
     ).toContain('Choose the Townsfolk token you put in the bag instead of the Drunk.');
     expect(
-      bagIssues(withBag(seated(7), { characterIds: drunkBag, drunkBelieves: 'chef' }))[0],
+      bagIssues(
+        withBag(seated(7), { characterIds: drunkBag, drunkBelieves: 'chef', pinned: [] }),
+      )[0],
     ).toContain("must be a Townsfolk that isn't in play");
   });
 
@@ -115,8 +121,36 @@ describe('the bag', () => {
 
   it('a random bag is always legal', () => {
     for (let players = 5; players <= 15; players++) {
-      const state = withBag(seated(players), randomBag(TROUBLE_BREWING, players)!);
-      expect(bagIssues(state)).toEqual([]);
+      const result = randomBag(TROUBLE_BREWING, players);
+      if (!('bag' in result)) throw new Error(result.problem);
+      expect(bagIssues(withBag(seated(players), result.bag))).toEqual([]);
+    }
+  });
+
+  it('a random bag builds around the characters picked, and is still legal', () => {
+    for (let run = 0; run < 30; run++) {
+      const keep = ['baron', 'drunk', 'virgin'];
+      const result = randomBag(TROUBLE_BREWING, 8, { keep });
+      if (!('bag' in result)) throw new Error(result.problem);
+      expect(result.bag.characterIds).toEqual(expect.arrayContaining(keep));
+      expect(result.bag.pinned).toEqual(keep);
+      expect(bagIssues(withBag(seated(8), result.bag))).toEqual([]);
+    }
+  });
+
+  it("says why a bag can't be built around the picks", () => {
+    const result = randomBag(TROUBLE_BREWING, 7, { keep: ['poisoner', 'spy'] });
+    expect(result).toEqual({
+      problem: 'You picked 2 Minions, but 7 players have 1. Untap some, or pick fewer.',
+    });
+    const outsiders = randomBag(TROUBLE_BREWING, 7, { keep: ['saint', 'recluse', 'poisoner'] });
+    expect('problem' in outsiders && outsiders.problem).toContain(
+      '2 Outsiders, but 7 players have 0',
+    );
+    // With the Minion left open, it finds the Baron (+2 Outsiders) to make them fit.
+    for (let run = 0; run < 20; run++) {
+      const withBaron = randomBag(TROUBLE_BREWING, 7, { keep: ['saint', 'recluse'] });
+      expect('bag' in withBaron && withBaron.bag.characterIds).toContain('baron');
     }
   });
 });

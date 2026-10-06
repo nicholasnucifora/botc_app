@@ -126,14 +126,27 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
         {over ? `Time's up ${formatClock(left)}` : formatClock(left)}
       </div>
       <div className="row">
-        <button className="grow" onClick={() => update(extend(current, MIN, Date.now()))}>
+        <button
+          className="grow"
+          style={{ whiteSpace: 'nowrap', padding: '0 6px' }}
+          onClick={() => update(extend(current, MIN, Date.now()))}
+        >
           +1 min
         </button>
-        <button className="grow" onClick={() => update(extend(current, 2 * MIN, Date.now()))}>
+        <button
+          className="grow"
+          style={{ whiteSpace: 'nowrap', padding: '0 6px' }}
+          onClick={() => update(extend(current, 2 * MIN, Date.now()))}
+        >
           +2 min
         </button>
-        <button className="grow primary" onClick={next}>
-          {current.stage === 'discussion' && nominations !== null ? 'Nominations' : 'End day timer'}
+        {/* Wider, so the longer label fits on a phone. */}
+        <button
+          className="grow primary"
+          style={{ flex: 1.6, whiteSpace: 'nowrap', padding: '0 8px' }}
+          onClick={next}
+        >
+          {current.stage === 'discussion' && nominations !== null ? 'Nominations' : 'End timer'}
         </button>
       </div>
     </section>

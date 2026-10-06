@@ -24,6 +24,16 @@ const TEAM_WORDS: Record<OneOfTwoRules['team'], { one: string; many: string }> =
   minion: { one: 'a Minion', many: 'Minions' },
 };
 
+/**
+ * Whether the info is fully chosen: a character and 2 players, or "0" (Librarian). Until then
+ * nothing is checked, so the character and players can be picked in either order.
+ */
+export function oneOfTwoComplete(info: StartingInfo | undefined, rules: OneOfTwoRules): boolean {
+  if (!info) return false;
+  if (info.shownCharacterId === null) return rules.allowsZero && info.playerIds.length === 0;
+  return info.playerIds.length === 2;
+}
+
 export function validateOneOfTwo(ctx: SetupContext, rules: OneOfTwoRules): SetupIssue[] {
   const holders = ctx.believing(rules.holderId);
   if (holders.length === 0) return [];
@@ -37,11 +47,8 @@ export function validateOneOfTwo(ctx: SetupContext, rules: OneOfTwoRules): Setup
     ...(playerIds && { playerIds }),
   });
 
-  if (!info) {
-    return [
-      issue('warning', `${holderName} info isn't prepared yet. You'll be asked at their step.`),
-    ];
-  }
+  // Chosen at their night step; nothing to check until it's complete.
+  if (!info || !oneOfTwoComplete(info, rules)) return [];
 
   const issues: SetupIssue[] = [];
   const holder = holders[0]!;
@@ -50,14 +57,8 @@ export function validateOneOfTwo(ctx: SetupContext, rules: OneOfTwoRules): Setup
   const sober = !isDrunk && abilityWorks(ctx.state, holder.id);
   const shown = info.shownCharacterId ? findCharacter(info.shownCharacterId) : undefined;
 
-  // Structure: either "0" (Librarian) or a character of the right type plus 2 different players.
-  if (info.shownCharacterId === null) {
-    if (!rules.allowsZero) {
-      issues.push(issue('error', `${holderName}: choose which character to show.`));
-    } else if (info.playerIds.length > 0) {
-      issues.push(issue('error', `${holderName}: "0" shouldn't point at any players.`));
-    }
-  } else {
+  // Complete info is "0" (Librarian: nothing more to check here) or a character and 2 players.
+  if (info.shownCharacterId !== null) {
     if (!shown || shown.team !== rules.team) {
       issues.push(
         issue('error', `${holderName}: the character shown must be ${TEAM_WORDS[rules.team].one}.`),

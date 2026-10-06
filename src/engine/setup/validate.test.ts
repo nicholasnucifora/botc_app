@@ -228,10 +228,23 @@ describe('validateSetup', () => {
       playerIds: string[],
     ): GameEvent => ({ type: 'StartingInfoSet', characterId, shownCharacterId, playerIds });
 
-    it('warns (does not block) when not prepared yet', () => {
+    it("isn't needed at setup: it's chosen at their night step", () => {
       const issues = issuesFor(SEVEN, READY.slice(0, 2));
       expect(hasBlockingIssues(issues)).toBe(false);
-      expect(messages(issues, 'warning').join()).toContain("Washerwoman info isn't prepared");
+      expect(issues.some((i) => i.topic === 'washerwoman')).toBe(false);
+    });
+
+    it('can be picked in either order: nothing is flagged until it is complete', () => {
+      const playersFirst = issuesFor(SEVEN, [
+        ...READY.slice(0, 2),
+        {
+          type: 'StartingInfoSet',
+          characterId: 'washerwoman',
+          shownCharacterId: null,
+          playerIds: ['sam'],
+        },
+      ]);
+      expect(playersFirst.some((i) => i.topic === 'washerwoman')).toBe(false);
     });
 
     it('rejects false info for a sober Washerwoman', () => {

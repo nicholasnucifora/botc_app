@@ -30,28 +30,55 @@ export function BagStep() {
   const defs = bag.characterIds.map(getCharacter);
   const travellersChosen = defs.filter((d) => d.team === 'traveller');
   const [showTravellers, setShowTravellers] = useState(travellersChosen.length > 0);
+  const [problem, setProblem] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
 
   const update = (next: Bag) => dispatch(...bagEvents(state, next));
 
+  // Anything tapped in is "picked": a random bag keeps it and fills the rest.
   const toggle = (character: CharacterDef) => {
-    const ids = chosen.has(character.id)
+    setProblem(null);
+    const removing = chosen.has(character.id);
+    const ids = removing
       ? bag.characterIds.filter((id) => id !== character.id)
       : [...bag.characterIds, character.id];
+    const pinned = removing
+      ? bag.pinned.filter((id) => id !== character.id)
+      : [...bag.pinned, character.id];
     // The Drunk's token only matters while the Drunk is in, and can't be a character in play.
     const believes =
       ids.includes('drunk') && bag.drunkBelieves && !ids.includes(bag.drunkBelieves)
         ? bag.drunkBelieves
         : null;
-    update({ characterIds: ids, drunkBelieves: believes });
+    update({ characterIds: ids, drunkBelieves: believes, pinned });
   };
 
+  const travellerIds = travellersChosen.map((d) => d.id);
   const randomise = () => {
-    const keepTravellers = travellersChosen.map((d) => d.id);
-    const random = randomBag(script, people - keepTravellers.length);
-    if (random) {
-      update({ ...random, characterIds: [...random.characterIds, ...keepTravellers] });
+    const result = randomBag(script, people - travellerIds.length, {
+      keep: bag.pinned.filter((id) => !travellerIds.includes(id)),
+      drunkBelieves: bag.drunkBelieves,
+      storytellerCharacters: state.storytellerCharacters,
+    });
+    if ('problem' in result) {
+      setProblem(result.problem);
+      return;
     }
+    setProblem(null);
+    update({
+      ...result.bag,
+      characterIds: [...result.bag.characterIds, ...travellerIds],
+      pinned: bag.pinned,
+    });
+  };
+
+  const clear = () => {
+    setProblem(null);
+    update({
+      characterIds: travellerIds,
+      drunkBelieves: null,
+      pinned: bag.pinned.filter((id) => travellerIds.includes(id)),
+    });
   };
 
   const counted = people - travellersChosen.length;
@@ -80,18 +107,28 @@ export function BagStep() {
             characters for {people} {people === 1 ? 'person' : 'people'}
           </span>
         </p>
+        {bag.characterIds.length > travellerIds.length && (
+          <button className="chip" onClick={clear}>
+            Clear
+          </button>
+        )}
         <button className="chip" onClick={randomise} disabled={counted < MIN_PLAYERS}>
           Random legal bag
         </button>
       </div>
+      {problem && <p className="notice warning">{problem}</p>}
       <TeamCountsBar actual={actual} expected={expected} />
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-        Tap the tokens you put in the bag. They're dealt at random; you'll drag them to the right
-        people next.
+        Tap the tokens you put in the bag. "Random legal bag" keeps the ones you tapped and fills
+        the rest. They're dealt at random; you'll drag them to the right people next.
       </p>
 
       <CharacterGrid
-        choices={scriptCharacters.map((c) => ({ character: c, selected: chosen.has(c.id) }))}
+        choices={scriptCharacters.map((c) => ({
+          character: c,
+          selected: chosen.has(c.id),
+          ...(chosen.has(c.id) && bag.pinned.includes(c.id) && { note: 'Your pick' }),
+        }))}
         onPick={toggle}
       />
 

@@ -4,6 +4,7 @@ import { useNavigation } from '../../../app/navigation';
 import { dayActors } from '../../../engine/day/actions';
 import type { DeathCause, GameState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
+import { votesToPutOnBlock } from '../../../engine/day/votes';
 import { mayorWin } from '../../../engine/resolution/wins';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -69,6 +70,11 @@ export function DayScreen({ day }: { day: number }) {
         dawnSeq={dawnSeq}
         alive={aliveCount(state, { travellers: true })}
       />
+      <p className="vote-line">
+        {aliveCount(state, { travellers: true })} alive:{' '}
+        <strong>{votesToPutOnBlock(state)} votes</strong> to put someone on the block. After that,
+        the same count ties (no execution) and more replaces them.
+      </p>
       <SpeechTimerPanel />
       <DayNotesCard state={state} />
 

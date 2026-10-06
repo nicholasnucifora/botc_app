@@ -8,6 +8,7 @@ import type { StepEnv } from './stepEnv';
 import { EvilInfoView } from './PlayerCards';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { BriefGrimoire } from './BriefGrimoire';
+import { oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { WinCard } from '../game/WinCard';
 
@@ -91,7 +92,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           label: `Show ${actorName} their info`,
           onClick: () => env.set({ stage: 'player' }),
           enabled:
-            Boolean(env.state.startingInfo[behaviour.rules.holderId]) &&
+            oneOfTwoComplete(env.state.startingInfo[behaviour.rules.holderId], behaviour.rules) &&
             !hasBlockingIssues(issues.filter((i) => i.topic === behaviour.rules.holderId)),
         };
       } else if (behaviour.kind === 'character') {

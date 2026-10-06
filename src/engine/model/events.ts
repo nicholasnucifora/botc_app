@@ -92,6 +92,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     type: z.literal('BagChosen'),
     characterIds: z.array(id),
     drunkBelieves: id.nullable(),
+    /** The ones the Storyteller picked themselves, which a random bag builds around. */
+    pinned: z.array(id).optional(),
   }),
   z.object({ type: z.literal('RedHerringSet'), playerId: id.nullable() }),
   z.object({ type: z.literal('BluffsSet'), characterIds: z.array(id) }),

@@ -2,7 +2,8 @@ import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import type { GameEvent } from '../model/events';
 import type { CharacterId, PlayerId } from '../model/types';
-import { baseTeamCounts, expectedTeamCounts, MAX_PLAYERS, MIN_PLAYERS } from './counts';
+import type { Team } from '../../data/schema';
+import { baseTeamCounts, legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS } from './counts';
 
 export interface DealtCharacter {
   characterId: CharacterId;
@@ -23,31 +24,109 @@ export function randomDeal(
   playerCount: number,
   random: () => number = Math.random,
 ): DealtCharacter[] | null {
-  if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) return null;
-  const pool = (team: string) =>
+  const result = randomDealAround(script, playerCount, [], [], random);
+  return 'deal' in result ? result.deal : null;
+}
+
+/**
+ * Like randomDeal, but always including the characters in `keep` (the ones the Storyteller
+ * picked) and filling the rest at random. With the Sentinel, any of its Outsider counts can come
+ * up. Says why when it can't be done, e.g. too many Minions picked.
+ */
+export function randomDealAround(
+  script: Script,
+  playerCount: number,
+  keep: readonly CharacterId[],
+  storytellerCharacters: readonly CharacterId[] = [],
+  random: () => number = Math.random,
+): { deal: DealtCharacter[] } | { problem: string } {
+  // Some picks only fit with the right random Minion (e.g. 2 Outsiders need the Baron at 7
+  // players), so try a few times before saying it can't be done.
+  let first: { problem: string } | undefined;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const result = dealAround(script, playerCount, keep, storytellerCharacters, random);
+    if ('deal' in result) return result;
+    first ??= result;
+  }
+  return first!;
+}
+
+function dealAround(
+  script: Script,
+  playerCount: number,
+  keep: readonly CharacterId[],
+  storytellerCharacters: readonly CharacterId[],
+  random: () => number,
+): { deal: DealtCharacter[] } | { problem: string } {
+  if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
+    return { problem: `${script.name} needs ${MIN_PLAYERS}–${MAX_PLAYERS} players.` };
+  }
+  const kept = [...new Set(keep)].filter((id) => script.characterIds.includes(id));
+  const keptOf = (team: Team) => kept.filter((id) => getCharacter(id).team === team);
+  const pool = (team: Team) =>
     shuffle(
-      script.characterIds.filter((id) => getCharacter(id).team === team),
+      script.characterIds.filter((id) => getCharacter(id).team === team && !kept.includes(id)),
       random,
     );
+  // The picked ones of that type, topped up at random. Null if more were picked than allowed.
+  const fill = (team: Team, n: number) => {
+    const mine = keptOf(team);
+    return mine.length > n ? null : [...mine, ...pool(team).slice(0, n - mine.length)];
+  };
+  const tooMany = (team: Team, n: number, extra = '') =>
+    ({
+      problem: `You picked ${keptOf(team).length} ${TEAM_WORDS[team][keptOf(team).length === 1 ? 0 : 1]}, but ${playerCount} players have ${n}${extra}. Untap some, or pick fewer.`,
+    }) as const;
 
   const base = baseTeamCounts(playerCount);
-  const demons = pool('demon').slice(0, base.demon);
-  const minions = pool('minion').slice(0, base.minion);
-  const counts = expectedTeamCounts(playerCount, [...demons, ...minions]);
-  const outsiders = pool('outsider').slice(0, counts.outsider);
-  const townsfolkPool = pool('townsfolk');
-  const townsfolk = townsfolkPool.slice(0, counts.townsfolk);
+  const demons = fill('demon', base.demon);
+  if (!demons) return tooMany('demon', base.demon);
+  const minions = fill('minion', base.minion);
+  if (!minions) return tooMany('minion', base.minion);
+
+  const options = legalTeamCounts(playerCount, [...demons, ...minions], storytellerCharacters);
+  const fitting = options.filter(
+    (c) => keptOf('outsider').length <= c.outsider && keptOf('townsfolk').length <= c.townsfolk,
+  );
+  if (fitting.length === 0) {
+    const standard = options[0]!;
+    const baron = minions.includes('baron') ? ' with the Baron' : '';
+    return keptOf('outsider').length > standard.outsider
+      ? tooMany('outsider', standard.outsider, baron)
+      : tooMany('townsfolk', standard.townsfolk, baron);
+  }
+  const counts = fitting[Math.floor(random() * fitting.length)]!;
+  const outsiders = fill('outsider', counts.outsider)!;
+  const townsfolk = fill('townsfolk', counts.townsfolk)!;
 
   const chosen = [...demons, ...minions, ...outsiders, ...townsfolk];
-  if (chosen.length !== playerCount) return null; // the script can't fill these counts
-
-  const unused = townsfolkPool.slice(counts.townsfolk);
-  return shuffle(chosen, random).map((characterId) =>
-    characterId === 'drunk' && unused[0]
-      ? { characterId, believedCharacterId: unused[0] }
-      : { characterId },
+  if (chosen.length !== playerCount) {
+    return { problem: `${script.name} doesn't have enough characters for that.` };
+  }
+  const unused = shuffle(
+    script.characterIds.filter(
+      (id) => getCharacter(id).team === 'townsfolk' && !chosen.includes(id),
+    ),
+    random,
   );
+  return {
+    deal: shuffle(chosen, random).map((characterId) =>
+      characterId === 'drunk' && unused[0]
+        ? { characterId, believedCharacterId: unused[0] }
+        : { characterId },
+    ),
+  };
 }
+
+const TEAM_WORDS: Record<Team, [one: string, many: string]> = {
+  townsfolk: ['Townsfolk', 'Townsfolk'],
+  outsider: ['Outsider', 'Outsiders'],
+  minion: ['Minion', 'Minions'],
+  demon: ['Demon', 'Demons'],
+  traveller: ['Traveller', 'Travellers'],
+  fabled: ['Fabled', 'Fabled'],
+  loric: ['Loric', 'Loric'],
+};
 
 export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
   const result = [...items];

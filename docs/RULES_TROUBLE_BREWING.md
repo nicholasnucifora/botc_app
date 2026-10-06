@@ -42,7 +42,7 @@ No duplicate characters in Trouble Brewing.
 5. **Fortune Teller red herring** ★: if a Fortune Teller is in play, pick one **good** player. Any good player is allowed, **including the Fortune Teller themself**. It is fixed for the whole game.
 6. **Demon bluffs** ★: pick 3 **good characters not in play** (Townsfolk or Outsiders). These are only shown if there are 7+ players (see 2.2).
    - Warn (but allow) if a bluff is the Drunk's believed character. It is technically "not in play", but it will clash with the Drunk's claim.
-7. **Washerwoman / Librarian / Investigator info** ★ (prepared at setup, editable at the night step). See section 3 for what's legal.
+7. **Washerwoman / Librarian / Investigator info** ★ is chosen at their night-1 step (after the Poisoner, so it's known whether they're poisoned). See section 3 for what's legal.
    - App choice (rules are silent): info that points at the info character themself is allowed but warned about.
 8. Review screen: counts vs. table, Baron adjustment, Drunk's fake character not in play, red herring is good, bluffs legal, starting info legal. Errors block; warnings don't.
 
@@ -113,7 +113,7 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 
 - The Drunk is **not** a Townsfolk. They can be the "wrong" player, but not the Townsfolk they believe they are.
 - The Spy may register as a Townsfolk ★, so it can be the "right" player.
-- ⚠ The Poisoner acts **before** the Washerwoman on night 1, so info prepared at setup must be re-flagged if she gets poisoned that night.
+- ⚠ The Poisoner acts **before** the Washerwoman on night 1, which is why her info is chosen at her step: by then you know whether she was poisoned.
 
 **Librarian** (night 1) ★ Show an Outsider token plus 2 players, or a **"0"** if no Outsiders are in play.
 
@@ -275,6 +275,10 @@ The Imp targets themself (and isn't protected or poisoned), so the Imp dies. The
 ### 4.5 Scarlet Woman check (whenever the Demon dies)
 
 She takes over when she's alive, sober and healthy, **and** 5+ non-traveller players were alive just before the death. Otherwise, good wins.
+
+### 4.5a Votes (shown, not tracked)
+
+A nominee needs votes from at least half the living players to be "on the block" (Rules Explanation: "at least 50% of the living players or no execution occurs"). The app shows that number. A later nominee needs more to replace them; the same number is a tie and nobody is executed.
 
 ### 4.6 Win checks (after every death, and at end of day)
 

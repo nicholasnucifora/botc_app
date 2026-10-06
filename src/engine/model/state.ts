@@ -29,6 +29,8 @@ export interface Bag {
   characterIds: CharacterId[];
   /** The Townsfolk the Drunk believes they are (the token put in the bag instead). */
   drunkBelieves: CharacterId | null;
+  /** The ones the Storyteller picked themselves (a random bag keeps these and fills the rest). */
+  pinned: CharacterId[];
 }
 
 export type Phase =

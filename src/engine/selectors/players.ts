@@ -17,8 +17,12 @@ export function isTraveller(player: PlayerState): boolean {
   return characterOf(player)?.team === 'traveller';
 }
 
-/** Current alignment, or null if not yet known (no character, or Traveller not yet decided). */
+/**
+ * Current alignment, or null if not yet known (no character, or Traveller not yet decided). An
+ * ability may have made it differ from the character's team (S&V: Snake Charmer, Fang Gu).
+ */
 export function alignmentOf(player: PlayerState): Alignment | null {
+  if (player.alignmentOverride) return player.alignmentOverride;
   const def = characterOf(player);
   if (!def) return null;
   return def.team === 'traveller' ? player.travellerAlignment : startingAlignment(def.team);
@@ -57,5 +61,9 @@ export function characterSummary(player: PlayerState): string {
   if (def.team === 'traveller') {
     return `${def.name} (${player.travellerAlignment ?? 'alignment not set'} Traveller)`;
   }
-  return def.name;
+  const extra = [
+    player.alignmentOverride && player.alignmentOverride,
+    player.gainedAbility && `with the ${findCharacter(player.gainedAbility)?.name} ability`,
+  ].filter(Boolean);
+  return extra.length > 0 ? `${def.name} (${extra.join(', ')})` : def.name;
 }

@@ -218,6 +218,18 @@ button:active {
   color: #1a140c;
 }
 
+/* A suggested answer (never pre-selected): dashed outline. */
+.chip.suggested:not(.selected) {
+  border-style: dashed;
+  border-color: var(--accent);
+}
+
+.chip:disabled,
+.character-tile:disabled {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+
 .icon-button {
   min-width: 44px;
   min-height: 44px;

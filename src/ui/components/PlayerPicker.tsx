@@ -11,6 +11,10 @@ interface Props {
   selfId: PlayerId;
   count: number;
   allowSelf: boolean;
+  /** Who may be chosen (default: anyone). The rest are greyed out. */
+  canChoose?: (id: PlayerId) => boolean;
+  /** Why some are greyed out, e.g. "Only living players." */
+  hint?: string;
   selected: readonly PlayerId[];
   onChange: (selected: PlayerId[]) => void;
 }
@@ -25,12 +29,15 @@ export function PlayerPicker({
   selfId,
   count,
   allowSelf,
+  canChoose = () => true,
+  hint,
   selected,
   onChange,
 }: Props) {
   const storytellerName = useSettings((s) => s.storytellerName);
+  const allowed = (id: PlayerId) => (id !== selfId || allowSelf) && canChoose(id);
   const toggle = (id: PlayerId) => {
-    if (id === selfId && !allowSelf) return;
+    if (!allowed(id)) return;
     if (selected.includes(id)) onChange(selected.filter((s) => s !== id));
     else if (count === 1) onChange([id]);
     // At the limit, the earliest pick makes way for the new one.
@@ -47,13 +54,14 @@ export function PlayerPicker({
           seatNumber: i + 1,
           highlight: selected.includes(p.id),
           dead: !p.alive,
+          disabled: !allowed(p.id),
         }))}
         onSeatTap={(index) => toggle(players[index]!.id)}
         storytellerName={storytellerName}
       />
-      {!allowSelf && (
+      {(hint || !allowSelf) && (
         <div className="muted" style={{ fontSize: '0.9rem' }}>
-          You can't choose yourself.
+          {hint ?? "You can't choose yourself."}
         </div>
       )}
     </>

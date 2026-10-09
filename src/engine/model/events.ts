@@ -32,6 +32,18 @@ export const stepResultSchema = z.discriminatedUnion('kind', [
    * the player executed today).
    */
   z.object({ kind: z.literal('character'), playerIds: z.array(id), characterId: id }),
+  /** Dreamer: a good and an evil character token shown about a player (one is theirs). */
+  z.object({ kind: z.literal('pair'), playerIds: z.array(id), characterIds: z.array(id) }),
+  /** A character was chosen without choosing players (Philosopher), or with them (Cerenovus). */
+  z.object({
+    kind: z.literal('picked'),
+    playerIds: z.array(id),
+    characterId: id.nullable(),
+  }),
+  /** Players pointed out to them, one of them the answer (Sage). */
+  z.object({ kind: z.literal('players'), playerIds: z.array(id) }),
+  /** The player chose not to use their ability tonight (Seamstress, Philosopher, …). */
+  z.object({ kind: z.literal('declined') }),
   /** Info shown or step run with nothing to record (Minion/Demon info, Spy, dusk, …). */
   z.object({ kind: z.literal('done') }),
 ]);
@@ -149,7 +161,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('PlayerDied'),
     playerId: id,
-    cause: z.enum(['demon', 'slayer', 'gunslinger', 'other']),
+    cause: z.enum(['demon', 'slayer', 'gunslinger', 'witch', 'other']),
   }),
   /** A correction: a player marked dead by mistake is alive again. */
   z.object({ type: z.literal('PlayerRevived'), playerId: id }),
@@ -161,7 +173,46 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * A player's character changes mid-game, e.g. the Scarlet Woman or a Minion becoming the Imp.
    * `cause` is the character whose ability did it.
    */
-  z.object({ type: z.literal('CharacterChanged'), playerId: id, characterId: id, cause: id }),
+  z.object({
+    type: z.literal('CharacterChanged'),
+    playerId: id,
+    characterId: id,
+    cause: id,
+    /**
+     * Their alignment afterwards, when the ability changes it (Snake Charmer, Fang Gu). Left out,
+     * it stays what it was (Pit-Hag, Barber, Scarlet Woman).
+     */
+    alignment: alignment.optional(),
+  }),
+  /** Evil Twin: the good player chosen as the other Twin (null clears it). */
+  z.object({ type: z.literal('TwinChosen'), playerId: id.nullable() }),
+  /**
+   * Things the Storyteller notes during the day for night abilities: whether a Demon voted
+   * (Flowergirl), whether a Minion nominated (Town Crier).
+   */
+  z.object({
+    type: z.literal('DayFlagSet'),
+    flag: z.enum(['demonVoted', 'minionNominated']),
+    value: z.boolean(),
+  }),
+  /** The Philosopher gained another good character's ability. */
+  z.object({ type: z.literal('PhilosopherChose'), playerId: id, characterId: id }),
+  /** The Juggler's public guesses (up to 5), each a player and a character. */
+  z.object({
+    type: z.literal('JugglerGuessed'),
+    jugglerId: id,
+    guesses: z.array(z.object({ playerId: id, characterId: id })).max(5),
+  }),
+  /** The Savant's visit: the two things they were told (for the game's history). */
+  z.object({ type: z.literal('SavantTold'), savantId: id, statements: z.array(z.string()) }),
+  /** The Artist's question was answered (for the game's history). */
+  z.object({
+    type: z.literal('ArtistAnswered'),
+    artistId: id,
+    answer: z.enum(['yes', 'no', 'unknown']),
+  }),
+  /** The dead Klutz chose a player. */
+  z.object({ type: z.literal('KlutzChose'), klutzId: id, chosenId: id }),
   /**
    * A Fabled or Loric joins the game: a Storyteller character that changes the rules for
    * everyone, added at setup or mid-game.

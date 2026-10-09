@@ -10,10 +10,8 @@ export type SeatSpec = [name: string, characterId: string, extra?: string];
  * Builds a game from a compact seat list (clockwise from seat 1). Player ids are the lowercase
  * names (plus "-<seat>" if a name repeats), so tests can refer to them directly.
  */
-export function seatEvents(seats: readonly SeatSpec[]): GameEvent[] {
-  const events: GameEvent[] = [
-    { type: 'GameCreated', gameId: 'test', scriptId: 'trouble-brewing' },
-  ];
+export function seatEvents(seats: readonly SeatSpec[], scriptId = 'trouble-brewing'): GameEvent[] {
+  const events: GameEvent[] = [{ type: 'GameCreated', gameId: 'test', scriptId }];
   const used = new Set<string>();
   seats.forEach(([name, characterId, extra], seatIndex) => {
     const base = name.toLowerCase();
@@ -31,8 +29,12 @@ export function seatEvents(seats: readonly SeatSpec[]): GameEvent[] {
   return events;
 }
 
-export function buildGame(seats: readonly SeatSpec[], extra: GameEvent[] = []): GameState {
-  return replay([...seatEvents(seats), ...extra]);
+export function buildGame(
+  seats: readonly SeatSpec[],
+  extra: GameEvent[] = [],
+  scriptId = 'trouble-brewing',
+): GameState {
+  return replay([...seatEvents(seats, scriptId), ...extra]);
 }
 
 /** Applies more events to a game. */

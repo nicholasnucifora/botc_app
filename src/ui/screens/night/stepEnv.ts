@@ -7,7 +7,7 @@ import { nightContext } from '../../../engine/night/brief';
 import { applyEvent } from '../../../engine/reducer';
 import { allAnswered } from '../../../engine/resolution/decisions';
 import { detectWin } from '../../../engine/resolution/wins';
-import type { NightBehaviour, NightContext } from '../../../engine/night/behaviour';
+import type { ChoiceOutcome, NightBehaviour, NightContext } from '../../../engine/night/behaviour';
 import type { NightStep } from '../../../engine/night/plan';
 
 /** Everything a step's screens need. */
@@ -27,14 +27,21 @@ export interface StepEnv {
   complete: (result: StepResult, effects?: GameEvent[], then?: GameEvent[]) => void;
 }
 
+const ids = (answer: RunnerState['answer']): string[] => (Array.isArray(answer) ? answer : []);
+
 /**
- * Info steps (a number, a token, the grimoire, evil info, "You are"): once it's been shown,
- * record what was shown and move on. Undo comes back to the step to show it again.
+ * Info steps (a number, a token, a yes or no, players, the grimoire, evil info, "You are"):
+ * once it's been shown, record what was shown and move on. Undo comes back to the step to show
+ * it again.
  */
 export function completeShownStep(env: StepEnv): void {
   const { behaviour, runner, state, ctx } = env;
   if (behaviour?.kind === 'number' && typeof runner.answer === 'number') {
     env.complete({ kind: 'number', value: runner.answer });
+  } else if (behaviour?.kind === 'yesno' && typeof runner.answer === 'boolean') {
+    env.complete({ kind: 'yesno', playerIds: [], value: runner.answer });
+  } else if (behaviour?.kind === 'players') {
+    env.complete({ kind: 'players', playerIds: ids(runner.answer) });
   } else if (behaviour?.kind === 'oneOfTwo') {
     const info = state.startingInfo[behaviour.rules.holderId];
     env.complete(
@@ -54,6 +61,13 @@ export function completeShownStep(env: StepEnv): void {
   }
 }
 
+/** The outcome of the player's choice so far (for previews: decisions may be unanswered). */
+export function previewChoice(env: StepEnv): ChoiceOutcome | null {
+  const { behaviour, runner, ctx } = env;
+  if (behaviour?.kind !== 'choose' || !ctx || runner.declined) return null;
+  return behaviour.resolve(ctx, runner.choices, runner.decisions, runner.picked);
+}
+
 /**
  * What confirming a choice step would record: its effects, and whether the game would end
  * (e.g. the Imp's kill leaves 2 alive). Null while a question or answer is still missing.
@@ -65,14 +79,16 @@ export function choiceOutcome(env: StepEnv): {
 } | null {
   const { behaviour, runner, state, ctx, night } = env;
   if (behaviour?.kind !== 'choose' || !ctx) return null;
+  if (runner.declined) return { result: { kind: 'declined' }, effects: [], win: null };
   const answers = runner.decisions;
-  const decisions = behaviour.decisions?.(ctx, runner.choices, answers) ?? [];
+  const decisions = behaviour.decisions?.(ctx, runner.choices, answers, runner.picked) ?? [];
   if (!allAnswered(decisions, answers)) return null;
   // A fresh context, so any reminders recorded get their final ids.
   const outcome = behaviour.resolve(
     nightContext(state, night, ctx.actor, newId),
     runner.choices,
     answers,
+    runner.picked,
   );
   const yesNo = typeof runner.answer === 'boolean' ? runner.answer : outcome.yesNo?.truth;
   const character = typeof runner.answer === 'string' ? runner.answer : outcome.character?.truth;
@@ -83,6 +99,12 @@ export function choiceOutcome(env: StepEnv): {
   } else if (outcome.character) {
     if (!character) return null;
     result = { kind: 'character', playerIds: runner.choices, characterId: character };
+  } else if (outcome.pair) {
+    const pair = ids(runner.answer);
+    if (pair.length !== 2) return null;
+    result = { kind: 'pair', playerIds: runner.choices, characterIds: pair };
+  } else if (behaviour.character) {
+    result = { kind: 'picked', playerIds: runner.choices, characterId: runner.picked };
   } else {
     result = { kind: 'choice', playerIds: runner.choices };
   }
@@ -102,8 +124,29 @@ export function completeChoiceStep(env: StepEnv): boolean {
   return true;
 }
 
-/** "You are the Monk": always the character the player believes they are. */
+/**
+ * The Storyteller's own decisions (the Barista): what confirming would record. Null until
+ * every question is answered.
+ */
+export function decideOutcome(env: StepEnv): { result: StepResult; outcome: ChoiceOutcome } | null {
+  const { behaviour, runner, state, ctx, night } = env;
+  if (behaviour?.kind !== 'decide' || !ctx) return null;
+  const decisions = behaviour.decisions(ctx, runner.decisions);
+  if (!allAnswered(decisions, runner.decisions)) return null;
+  const outcome = behaviour.resolve(nightContext(state, night, ctx.actor, newId), runner.decisions);
+  const playerIds = Object.values(runner.decisions).filter((v) => state.players[v]);
+  return { result: { kind: 'choice', playerIds }, outcome };
+}
+
+/** "You are the Monk": the character the player believes they are (or gained). */
 export function believedTitle(env: StepEnv): string | undefined {
   const id = env.step.characterId;
-  return id ? `You are the ${getCharacter(id).name}` : undefined;
+  if (!id) return undefined;
+  const actor = env.ctx?.actor;
+  // Woken for someone else's ability (the Demon at the Barber's step): no title.
+  if (actor && actor.believedCharacterId !== id && actor.gainedAbility !== id) return undefined;
+  if (actor?.gainedAbility === id && actor.believedCharacterId) {
+    return `You are the ${getCharacter(actor.believedCharacterId).name} (${getCharacter(id).name} ability)`;
+  }
+  return `You are the ${getCharacter(id).name}`;
 }

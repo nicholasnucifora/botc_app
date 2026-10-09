@@ -2,7 +2,7 @@ import type { CharacterDef } from '../../data/schema';
 import type { DayContext, DayNotice } from '../day/notices';
 import type { NightBehaviour, WakeContext } from '../night/behaviour';
 import type { GameState } from '../model/state';
-import type { Alignment, CharacterId } from '../model/types';
+import type { Alignment, CharacterId, PlayerId } from '../model/types';
 import type { TeamCounts } from '../setup/counts';
 import type { SetupContext, SetupIssue } from '../setup/issues';
 
@@ -42,6 +42,8 @@ export interface CharacterModule {
    * execution death.
    */
   wakes?(ctx: WakeContext): boolean;
+  /** Who is woken for this character's step (default: the player). The Evil Twin's twin too. */
+  actors?(ctx: WakeContext): PlayerId[];
   /** Things to watch during the day (nominations, votes, executions). */
   dayNotices?(ctx: DayContext): Array<Omit<DayNotice, 'characterId'>>;
   /** Day notes from a Storyteller character (Fabled, Loric), which no player holds. */

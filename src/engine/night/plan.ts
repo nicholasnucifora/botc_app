@@ -3,9 +3,11 @@ import { characterModule } from '../characters/registry';
 import type { Script } from '../../data/scripts';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
+import { deathsDuring, samePhase } from '../selectors/life';
 import { alignmentOf, characterOf, isTraveller, seatedPlayers } from '../selectors/players';
+import { abilityWorks, hasAbility } from '../selectors/status';
 import { startingEvilInfo } from '../selectors/storyteller';
-import { masterNightOrder, orderNightSteps, type NightKind } from './nightOrder';
+import { masterNightOrder, type NightKind } from './nightOrder';
 
 export type NightStepKind =
   | 'dusk'
@@ -14,6 +16,11 @@ export type NightStepKind =
   | 'travellerinfo'
   | 'character'
   | 'youare'
+  /**
+   * A player is woken because another character chose them, and told what it means: the
+   * Cerenovus's madness, the Barista's gift.
+   */
+  | 'told'
   /** A Fabled or Loric's slot: the Storyteller does it, nobody is woken by the app. */
   | 'storyteller'
   | 'dawn';
@@ -24,11 +31,16 @@ export interface NightStep {
   kind: NightStepKind;
   /**
    * For character steps: the character that wakes (the Drunk wakes as their believed one). For
-   * "you are" steps: the character they've become.
+   * "you are" steps: the character they've become. For "told" steps: the character that chose
+   * them.
    */
   characterId?: CharacterId;
   /** The players woken for this step. */
   actorIds: PlayerId[];
+  /** "Told" steps: the character token shown (the Cerenovus's: who they must be mad about). */
+  shownCharacterId?: CharacterId;
+  /** "Told" steps: what to tell them. */
+  message?: string;
 }
 
 /**
@@ -38,18 +50,21 @@ export interface NightStep {
 const TRAVELLER_INFO_AFTER = ['demoninfo', 'minioninfo', 'dusk'];
 
 /**
- * Tonight's steps in the official order: only characters in play, alive and awake tonight.
- * See docs/RULES_TROUBLE_BREWING.md §2.
+ * Tonight's steps in the official order: only characters in play, with an ability, and awake
+ * tonight. See docs/RULES_TROUBLE_BREWING.md §2 and docs/RULES_SECTS_AND_VIOLETS.md §1.7.
  */
 export function buildNightPlan(state: GameState, script: Script, night: number): NightStep[] {
   const kind: NightKind = night === 1 ? 'first' : 'other';
+  const order = masterNightOrder(kind, script);
   const players = seatedPlayers(state);
   const info = evilTeam(state);
-  const steps = new Map<string, NightStep>();
-  const add = (step: NightStep) => steps.set(step.id, step);
+  /** Steps with the night-order slot each one goes in. */
+  const slotted: Array<{ step: NightStep; slot: string }> = [];
+  const add = (step: NightStep, slot = step.id) => {
+    if (!slotted.some((s) => s.step.id === step.id)) slotted.push({ step, slot });
+  };
 
   add({ id: 'dusk', kind: 'dusk', actorIds: [] });
-  add({ id: 'dawn', kind: 'dawn', actorIds: [] });
 
   if (night === 1) {
     if (startingEvilInfo(state)) {
@@ -60,14 +75,29 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     }
   }
 
-  // Each player wakes as the character they believe they are: while alive, unless their
-  // character says otherwise (e.g. the Ravenkeeper, the night they die).
+  // Each player wakes as the character they believe they are (or the ability the Philosopher
+  // gained): while they have an ability, unless their character says otherwise (e.g. the
+  // Ravenkeeper, the night they die).
   for (const player of players) {
-    const wakesAs = player.believedCharacterId;
+    const wakesAs = player.gainedAbility ?? player.believedCharacterId;
     if (!wakesAs) continue;
-    const wakes = characterModule(wakesAs).wakes;
-    if (wakes ? !wakes({ state, night, player }) : !player.alive) continue;
-    add({ id: wakesAs, kind: 'character', characterId: wakesAs, actorIds: [player.id] });
+    const module = characterModule(wakesAs);
+    const ctx = { state, night, player };
+    if (module.wakes ? !module.wakes(ctx) : !hasAbility(state, player.id)) continue;
+    const actorIds = module.actors?.(ctx) ?? [player.id];
+    const step: NightStep = { id: wakesAs, kind: 'character', characterId: wakesAs, actorIds };
+    if (player.gainedAbility) {
+      // The Philosopher wakes when that character would; the character may be in play too.
+      add({ ...step, id: `${wakesAs}-philosopher` }, philosopherSlot(state, order, night, player));
+    } else {
+      add(step);
+    }
+  }
+
+  // The Barber died today or tonight: the Demon may swap 2 players' characters.
+  const barberDemons = barberActors(state, night);
+  if (barberDemons.length > 0) {
+    add({ id: 'barber', kind: 'character', characterId: 'barber', actorIds: barberDemons });
   }
 
   // Fabled and Loric with a slot in the night order (e.g. the Toymaker, Storm Catcher).
@@ -76,32 +106,40 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   }
 
   // Became the Demon by day (the Scarlet Woman): told at the slot of the ability that did it.
-  const order = masterNightOrder(kind, script);
+  const unslotted: NightStep[] = [];
   const changedByDay = state.characterChanges.filter(
     (c) => c.phase.kind === 'day' && c.phase.day === night - 1 && state.players[c.playerId]?.alive,
   );
   for (const change of changedByDay) {
-    const id = order.includes(change.cause) ? change.cause : `youare-${change.playerId}`;
-    add({ id, kind: 'youare', characterId: change.to, actorIds: [change.playerId] });
-  }
-
-  const ordered = orderNightSteps(steps.keys(), order).map((id) => steps.get(id)!);
-  // Anything without a slot of its own goes straight after dusk.
-  for (const step of steps.values()) {
-    if (!ordered.includes(step) && step.kind === 'youare') ordered.splice(1, 0, step);
-  }
-
-  // Became the Demon tonight (a starpass): told straight after the Demon's step.
-  for (const change of state.characterChanges) {
-    if (change.phase.kind !== 'night' || change.phase.night !== night) continue;
-    if (!state.players[change.playerId]?.alive) continue;
-    const after = ordered.findIndex((s) => s.id === change.to);
-    ordered.splice(after >= 0 ? after + 1 : ordered.length - 1, 0, {
-      id: `youare-${change.playerId}`,
+    const step: NightStep = {
+      id: order.includes(change.cause) ? change.cause : `youare-${change.playerId}`,
       kind: 'youare',
       characterId: change.to,
       actorIds: [change.playerId],
-    });
+    };
+    if (order.includes(change.cause)) add(step);
+    else unslotted.push(step);
+  }
+
+  const ordered = slotted
+    .map((s) => ({ ...s, at: order.indexOf(s.slot) }))
+    .filter((s) => s.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((s) => s.step);
+  // Anything without a slot of its own goes straight after dusk.
+  ordered.splice(1, 0, ...unslotted);
+
+  // Changed character tonight (a starpass, the Snake Charmer, the Pit-Hag, the Barber, the Fang
+  // Gu): told straight after the step that did it. Anyone chosen by the Cerenovus or the
+  // Barista is told too.
+  const told = new Set<string>();
+  for (const step of toldTonight(state, night)) {
+    let at = step.after.map((id) => ordered.findIndex((s) => s.id === id)).find((i) => i >= 0);
+    // After the step that caused it, and after anyone already told about that step.
+    if (at === undefined) at = ordered.length - 1;
+    while (at + 1 < ordered.length && told.has(ordered[at + 1]!.id)) at++;
+    ordered.splice(at + 1, 0, step.step);
+    told.add(step.step.id);
   }
 
   if (night === 1 && info.evilTravellers.length > 0 && info.demon) {
@@ -114,7 +152,104 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       actorIds: info.evilTravellers.map((p) => p.id),
     });
   }
+  ordered.push({ id: 'dawn', kind: 'dawn', actorIds: [] });
   return ordered;
+}
+
+/**
+ * Where a Philosopher wakes with their gained ability: that character's slot. A first-night-only
+ * ability gained on a later night is used straight after the Philosopher's choice.
+ */
+function philosopherSlot(
+  state: GameState,
+  order: readonly string[],
+  night: number,
+  player: PlayerState,
+): string {
+  const gained = player.gainedAbility!;
+  if (order.includes(gained) || night === 1) return gained;
+  const choseTonight = state.completedSteps.some(
+    (s) => s.night === night && s.stepId === 'philosopher' && s.result.kind === 'picked',
+  );
+  return choseTonight ? 'philosopher' : gained;
+}
+
+/** The Demons who act for a Barber who died today or tonight (with their ability working). */
+function barberActors(state: GameState, night: number): PlayerId[] {
+  if (night === 1) return [];
+  const barberDied = [
+    ...deathsDuring(state, { kind: 'day', day: night - 1 }),
+    ...deathsDuring(state, { kind: 'night', night }),
+  ].some((d) => {
+    const player = state.players[d.playerId];
+    return player?.characterId === 'barber' && abilityWorks(state, player.id);
+  });
+  if (!barberDied) return [];
+  return seatedPlayers(state)
+    .filter((p) => p.alive && characterOf(p)?.team === 'demon')
+    .map((p) => p.id);
+}
+
+/** Steps for players told something tonight, and the steps each one could follow (first found). */
+function toldTonight(state: GameState, night: number): Array<{ after: string[]; step: NightStep }> {
+  const tonight = { kind: 'night' as const, night };
+  const steps: Array<{ after: string[]; step: NightStep }> = [];
+  const seen = new Map<PlayerId, number>();
+  state.characterChanges.forEach((change) => {
+    if (!samePhase(change.phase, tonight)) return;
+    const n = (seen.get(change.playerId) ?? 0) + 1;
+    seen.set(change.playerId, n);
+    const cause = state.completedSteps[change.afterStep];
+    const player = state.players[change.playerId];
+    steps.push({
+      after: [...(cause?.night === night ? [cause.stepId] : []), change.cause, change.to],
+      step: {
+        id: n === 1 ? `youare-${change.playerId}` : `youare-${change.playerId}-${n}`,
+        kind: 'youare',
+        // A new Drunk is shown the Townsfolk they think they are.
+        characterId: change.to === 'drunk' ? (player?.believedCharacterId ?? change.to) : change.to,
+        actorIds: [change.playerId],
+      },
+    });
+  });
+  for (const done of state.completedSteps) {
+    if (done.night !== night) continue;
+    if (done.stepId === 'cerenovus' && done.result.kind === 'picked') {
+      const [target] = done.result.playerIds;
+      if (!target || !done.result.characterId) continue;
+      const as = getCharacter(done.result.characterId).name;
+      steps.push({
+        after: ['cerenovus'],
+        step: {
+          id: 'cerenovus-mad',
+          kind: 'told',
+          characterId: 'cerenovus',
+          shownCharacterId: done.result.characterId,
+          actorIds: [target],
+          message: `Tomorrow you must be "mad" that you are the ${as}: try to convince everyone of it, or you might be executed.`,
+        },
+      });
+    }
+  }
+  const gift = state.reminders.find(
+    (r) => r.sourceCharacterId === 'barista' && samePhase(r.phase, tonight),
+  );
+  if (gift) {
+    steps.push({
+      after: ['barista'],
+      step: {
+        id: 'barista-told',
+        kind: 'told',
+        characterId: 'barista',
+        actorIds: [gift.playerId],
+        message:
+          gift.label === 'Acts Twice'
+            ? 'Until dusk, your ability works twice.'
+            : 'Until dusk, you are sober and healthy, and any info you get is true.',
+      },
+    });
+  }
+  return steps;
 }
 
 /** The first step of the night that hasn't been completed, or undefined when only dawn is left. */
@@ -140,6 +275,12 @@ export function evilTeam(state: GameState): EvilTeam {
   };
 }
 
+/** Every Demon in play (the Pit-Hag can make more than one), alive first. */
+export function demonsInPlay(state: GameState): PlayerState[] {
+  const demons = seatedPlayers(state).filter((p) => characterOf(p)?.team === 'demon');
+  return [...demons.filter((p) => p.alive), ...demons.filter((p) => !p.alive)];
+}
+
 /** Display name for a step, e.g. "Fortune Teller", "Minion info". */
 export function stepTitle(step: NightStep): string {
   switch (step.kind) {
@@ -158,5 +299,7 @@ export function stepTitle(step: NightStep): string {
       return getCharacter(step.characterId!).name;
     case 'youare':
       return `New ${getCharacter(step.characterId!).name}`;
+    case 'told':
+      return `Chosen by the ${getCharacter(step.characterId!).name}`;
   }
 }

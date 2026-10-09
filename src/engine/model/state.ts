@@ -15,6 +15,13 @@ export interface PlayerState {
   believedCharacterId: CharacterId | null;
   /** Chosen by the Storyteller for Travellers. Everyone else's alignment comes from their team. */
   travellerAlignment: Alignment | null;
+  /**
+   * Their alignment, when an ability made it differ from their character's team (a Snake
+   * Charmer turned evil, a good Witch made by the Pit-Hag). Null: the team's alignment.
+   */
+  alignmentOverride: Alignment | null;
+  /** A Philosopher's chosen ability: they act as this character from now on. */
+  gainedAbility: CharacterId | null;
   alive: boolean;
 }
 
@@ -42,6 +49,8 @@ export type ReminderExpiry = 'dusk' | 'dawn' | 'never';
 /** A reminder token on a player, like in a physical grimoire ("Poisoned", "Safe", "Master"). */
 export interface Reminder {
   id: string;
+  /** When it was placed. */
+  phase: Phase;
   playerId: PlayerId;
   /** The token's text, from the source character's official reminders. */
   label: string;
@@ -60,7 +69,8 @@ export interface CompletedStep {
 }
 
 /** How a player died. Execution and exile have their own events; the rest come from PlayerDied. */
-export type DeathCause = 'execution' | 'exile' | 'demon' | 'slayer' | 'gunslinger' | 'other';
+export type DeathCause =
+  'execution' | 'exile' | 'demon' | 'slayer' | 'gunslinger' | 'witch' | 'other';
 
 export interface Death {
   playerId: PlayerId;
@@ -71,7 +81,8 @@ export interface Death {
 
 /** The day's execution (at most one a day). */
 export interface Execution {
-  day: number;
+  /** The day it counts as that day's execution; null for a night execution (madness). */
+  day: number | null;
   playerId: PlayerId;
   /** False if they were already dead (still an execution, but nobody died). */
   died: boolean;
@@ -85,6 +96,22 @@ export interface CharacterChange {
   /** The character whose ability caused it. */
   cause: CharacterId;
   phase: Phase;
+  /** How many night steps were done when it happened: it happened during the next one. */
+  afterStep: number;
+}
+
+/** Notes the Storyteller keeps during a day, for night abilities. */
+export interface DayFlags {
+  demonVoted: boolean;
+  minionNominated: boolean;
+}
+
+export interface JugglerGuesses {
+  day: number;
+  jugglerId: PlayerId;
+  guesses: Array<{ playerId: PlayerId; characterId: CharacterId }>;
+  /** How many were right when they were made. */
+  correct: number;
 }
 
 export interface GameResult {
@@ -128,4 +155,9 @@ export interface GameState {
   characterChanges: CharacterChange[];
   /** Set once the Storyteller confirms the game is over. */
   result: GameResult | null;
+  /** Evil Twin: the good player who is the other Twin. */
+  goodTwinId: PlayerId | null;
+  /** Per day: did a Demon vote, did a Minion nominate. */
+  dayFlags: Record<number, DayFlags>;
+  jugglerGuesses: JugglerGuesses[];
 }

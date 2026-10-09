@@ -3,7 +3,14 @@ import { allAnswered } from '../../../engine/resolution/decisions';
 import { DecisionList } from '../../components/DecisionList';
 import { AnswerPicker } from './AnswerPicker';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
-import { choiceOutcome, completeChoiceStep, completeShownStep, type StepEnv } from './stepEnv';
+import { PairPicker } from './PairPicker';
+import {
+  choiceOutcome,
+  completeChoiceStep,
+  completeShownStep,
+  previewChoice,
+  type StepEnv,
+} from './stepEnv';
 
 /** Back with the Storyteller after the player's turn: the outcome, and moving on. */
 export function StepResultView({ env }: { env: StepEnv }) {
@@ -11,6 +18,23 @@ export function StepResultView({ env }: { env: StepEnv }) {
   const showAgain = () => env.set({ stage: 'player' });
   const backToBrief = (
     <button onClick={() => env.set({ stage: 'brief', view: 'prompt' })}>Back to the brief</button>
+  );
+  const chooseAgain = (
+    <button
+      onClick={() =>
+        env.set({
+          stage: 'player',
+          view: 'prompt',
+          choices: [],
+          decisions: {},
+          picked: null,
+          declined: false,
+          answer: null,
+        })
+      }
+    >
+      Let them choose again
+    </button>
   );
 
   // Info steps: it was shown; record what was shown and move on.
@@ -21,6 +45,8 @@ export function StepResultView({ env }: { env: StepEnv }) {
       shownText = `: ${runner.answer}`;
     } else if (behaviour?.kind === 'character' && typeof runner.answer === 'string') {
       shownText = `: ${getCharacter(runner.answer).name}`;
+    } else if (behaviour?.kind === 'yesno' && typeof runner.answer === 'boolean') {
+      shownText = `: ${runner.answer ? 'Yes' : 'No'}`;
     }
     return (
       <>
@@ -34,22 +60,40 @@ export function StepResultView({ env }: { env: StepEnv }) {
     );
   }
 
-  // Choice steps: what they chose, any questions for the Storyteller, and what it means.
   if (!ctx) return null;
+  if (runner.declined) {
+    return (
+      <>
+        <p className="notice info">{ctx.actor.name} chose not to use their ability tonight.</p>
+        <button className="primary" onClick={() => completeChoiceStep(env)}>
+          Confirm: next step
+        </button>
+        {chooseAgain}
+        {backToBrief}
+      </>
+    );
+  }
+
+  // Choice steps: what they chose, any questions for the Storyteller, and what it means.
   const answers = runner.decisions;
-  const decisions = behaviour.decisions?.(ctx, runner.choices, answers) ?? [];
+  const decisions = behaviour.decisions?.(ctx, runner.choices, answers, runner.picked) ?? [];
   const answered = allAnswered(decisions, answers);
-  const preview = behaviour.resolve(ctx, runner.choices, answers);
-  const { yesNo, character } = preview;
+  const preview = previewChoice(env)!;
+  const { yesNo, character, pair } = preview;
   const yesNoAnswer = typeof runner.answer === 'boolean' ? runner.answer : (yesNo?.truth ?? null);
   const characterAnswer =
     typeof runner.answer === 'string' ? runner.answer : (character?.truth ?? null);
+  const pairAnswer = Array.isArray(runner.answer) ? runner.answer : [];
   const outcome = choiceOutcome(env);
-  // For a drunk or poisoned player: what a sober one would have been told. Reference only.
-  const reference = ctx.sober
-    ? undefined
-    : behaviour.resolve({ ...ctx, sober: true }, runner.choices, answers);
   const side = outcome?.win?.winner === 'good' ? 'good' : 'evil';
+  const toPhone = (answer: boolean | string | string[] | null, label: string) => (
+    <button
+      onClick={() => answer !== null && env.set({ stage: 'player', view: 'answer', answer })}
+      disabled={answer === null || (Array.isArray(answer) && answer.length < 2)}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <>
@@ -66,21 +110,12 @@ export function StepResultView({ env }: { env: StepEnv }) {
         <>
           <AnswerPicker
             answer={yesNo}
-            reference={reference?.yesNo?.truth ?? null}
             values={[true, false]}
             value={yesNoAnswer}
             onChange={(v) => env.set({ answer: v })}
             format={(v) => (v ? 'Yes' : 'No')}
           />
-          <button
-            onClick={() =>
-              yesNoAnswer !== null &&
-              env.set({ stage: 'player', view: 'answer', answer: yesNoAnswer })
-            }
-            disabled={yesNoAnswer === null}
-          >
-            Show the answer on the phone
-          </button>
+          {toPhone(yesNoAnswer, 'Show the answer on the phone')}
         </>
       )}
       {character && (
@@ -88,19 +123,21 @@ export function StepResultView({ env }: { env: StepEnv }) {
           <CharacterAnswerPicker
             state={state}
             answer={character}
-            reference={reference?.character?.truth ?? null}
             value={characterAnswer}
             onChange={(v) => env.set({ answer: v })}
           />
-          <button
-            onClick={() =>
-              characterAnswer !== null &&
-              env.set({ stage: 'player', view: 'answer', answer: characterAnswer })
-            }
-            disabled={characterAnswer === null}
-          >
-            Show the character on the phone
-          </button>
+          {toPhone(characterAnswer, 'Show the character on the phone')}
+        </>
+      )}
+      {pair && (
+        <>
+          <PairPicker
+            state={state}
+            answer={pair}
+            value={pairAnswer}
+            onChange={(v) => env.set({ answer: v })}
+          />
+          {toPhone(pairAnswer, 'Show the tokens on the phone')}
         </>
       )}
       {outcome?.win && (
@@ -116,15 +153,11 @@ export function StepResultView({ env }: { env: StepEnv }) {
       >
         {outcome?.win
           ? `Confirm: ${side} wins`
-          : yesNo || character
+          : yesNo || character || pair
             ? 'Answer given: next step'
             : 'Confirm: next step'}
       </button>
-      <button
-        onClick={() => env.set({ stage: 'player', view: 'prompt', choices: [], decisions: {} })}
-      >
-        Let them choose again
-      </button>
+      {chooseAgain}
       {backToBrief}
     </>
   );

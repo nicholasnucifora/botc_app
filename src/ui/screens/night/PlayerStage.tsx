@@ -1,15 +1,26 @@
 import { useState } from 'react';
+import { getCharacter } from '../../../data/characters';
 import { evilInfoCard } from '../../../engine/night/brief';
-import { seatedPlayers } from '../../../engine/selectors/players';
+import { alignmentOf, seatedPlayers } from '../../../engine/selectors/players';
+import { CharacterGrid } from '../../components/CharacterGrid';
 import { GrimoireView } from '../../components/GrimoireView';
 import { PlayerPicker } from '../../components/PlayerPicker';
 import { believedTitle, completeChoiceStep, completeShownStep, type StepEnv } from './stepEnv';
 import { PlayerMode } from './PlayerMode';
-import { CharacterReveal, EvilInfoView, NumberView, OneOfTwoView, YesNoView } from './PlayerCards';
+import {
+  CharacterReveal,
+  EvilInfoView,
+  NumberView,
+  OneOfTwoView,
+  PeopleView,
+  PlayersView,
+  TokensView,
+  YesNoView,
+} from './PlayerCards';
 
 /** What the player sees while holding the phone. */
 export function PlayerStage({ env }: { env: StepEnv }) {
-  const { step, behaviour, state, runner } = env;
+  const { step, behaviour, state, runner, ctx } = env;
   // Once info has been shown, unlocking moves straight on to the next step (Undo shows it again).
   const toResult = () => completeShownStep(env);
   // After showing a Fortune Teller's or Ravenkeeper's answer, the step is done too.
@@ -32,26 +43,43 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     );
   }
   if (step.kind === 'youare') {
+    const player = state.players[step.actorIds[0]!];
     return (
       <PlayerMode onStorytellerUnlock={toResult}>
-        <CharacterReveal characterId={step.characterId!} caption="You are" />
+        <CharacterReveal
+          characterId={step.characterId!}
+          caption="You are"
+          alignment={player ? alignmentOf(player) : null}
+        />
       </PlayerMode>
     );
   }
-  if (!behaviour) return <PlayerMode onStorytellerUnlock={toResult} />;
+  if (step.kind === 'told') {
+    return (
+      <PlayerMode onStorytellerUnlock={toResult}>
+        <CharacterReveal characterId={step.characterId!} caption="This character selected you" />
+        {step.shownCharacterId && <TokensView characterIds={[step.shownCharacterId]} />}
+        {step.message && <div className="player-message">{step.message}</div>}
+      </PlayerMode>
+    );
+  }
+  if (!behaviour || !ctx) return <PlayerMode onStorytellerUnlock={toResult} />;
 
   const title = believedTitle(env);
   switch (behaviour.kind) {
-    case 'choose':
+    case 'choose': {
       if (runner.view === 'answer' && typeof runner.answer === 'boolean') {
         return (
           <PlayerMode title={title} onStorytellerUnlock={answered}>
-            <YesNoView value={runner.answer} />
+            <YesNoView
+              value={runner.answer}
+              {...(behaviour.yesNoMeaning && { meaning: behaviour.yesNoMeaning })}
+            />
           </PlayerMode>
         );
       }
+      const chosen = state.players[runner.choices[0] ?? '']?.name;
       if (runner.view === 'answer' && typeof runner.answer === 'string') {
-        const chosen = state.players[runner.choices[0] ?? '']?.name;
         return (
           <PlayerMode title={title} onStorytellerUnlock={answered}>
             <CharacterReveal
@@ -61,13 +89,50 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           </PlayerMode>
         );
       }
+      if (runner.view === 'answer' && Array.isArray(runner.answer)) {
+        return (
+          <PlayerMode
+            title={title}
+            message={chosen ? `${chosen} is one of these:` : undefined}
+            onStorytellerUnlock={answered}
+          >
+            <TokensView characterIds={runner.answer} />
+          </PlayerMode>
+        );
+      }
       return <ChoosePlayers env={env} />;
+    }
     case 'number':
       return (
         <PlayerMode title={title} message={`${behaviour.prompt}:`} onStorytellerUnlock={toResult}>
           <NumberView value={typeof runner.answer === 'number' ? runner.answer : 0} />
         </PlayerMode>
       );
+    case 'yesno':
+      return (
+        <PlayerMode title={title} message={behaviour.prompt} onStorytellerUnlock={toResult}>
+          {typeof runner.answer === 'boolean' && (
+            <YesNoView value={runner.answer} meaning={behaviour.meaning} />
+          )}
+        </PlayerMode>
+      );
+    case 'players':
+      return (
+        <PlayerMode title={title} message={`${behaviour.prompt}:`} onStorytellerUnlock={toResult}>
+          <PlayersView
+            state={state}
+            playerIds={Array.isArray(runner.answer) ? runner.answer : []}
+          />
+        </PlayerMode>
+      );
+    case 'show': {
+      const card = behaviour.card(ctx);
+      return (
+        <PlayerMode message={card.title} onStorytellerUnlock={toResult}>
+          <PeopleView state={state} people={card.people} />
+        </PlayerMode>
+      );
+    }
     case 'oneOfTwo': {
       const info = state.startingInfo[behaviour.rules.holderId];
       return (
@@ -88,31 +153,65 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           <GrimoireView state={state} />
         </PlayerMode>
       );
+    case 'decide':
+      // The Storyteller decides: nothing to show on the phone.
+      return <PlayerMode onStorytellerUnlock={() => env.set({ stage: 'brief' })} />;
   }
 }
 
-/** The player picks players, then confirms. Confirming locks the phone for the hand-back. */
+/**
+ * The player picks players (and/or a character), then confirms. Some may choose not to use
+ * their ability tonight. Confirming locks the phone for the hand-back.
+ */
 function ChoosePlayers({ env }: { env: StepEnv }) {
   const { state, behaviour, ctx } = env;
   const [selected, setSelected] = useState<string[]>([]);
-  const [confirming, setConfirming] = useState(false);
+  const [character, setCharacter] = useState<string | null>(null);
+  const [stage, setStage] = useState<'players' | 'character' | 'confirm'>('players');
   if (behaviour?.kind !== 'choose' || !ctx) return null;
   const players = seatedPlayers(state);
-  const done = selected.length === behaviour.count;
+  const needsPlayers = behaviour.count > 0;
+  const current = !needsPlayers && stage === 'players' ? 'character' : stage;
+  const playersDone = selected.length === behaviour.count;
   const names = selected.map((id) => state.players[id]?.name).join(' and ');
+  const title = believedTitle(env);
+  const handBack = (declined: boolean) =>
+    env.set({
+      stage: 'handback',
+      choices: declined ? [] : selected,
+      picked: declined ? null : character,
+      declined,
+      decisions: {},
+      answer: null,
+    });
+  const decline = behaviour.optional && (
+    <button style={{ minHeight: 48 }} onClick={() => handBack(true)}>
+      Not tonight
+    </button>
+  );
 
-  if (confirming) {
+  if (current === 'confirm') {
+    const picked = character ? getCharacter(character).name : null;
     return (
-      <PlayerMode title={believedTitle(env)} message="Is this right?">
-        <div className="player-name-big">You chose {names}.</div>
+      <PlayerMode title={title} message="Is this right?">
+        <div className="player-name-big">
+          You chose {[names, picked && `the ${picked}`].filter(Boolean).join(' and ')}.
+        </div>
         <div className="row" style={{ width: '100%' }}>
-          <button className="grow" style={{ minHeight: 56 }} onClick={() => setConfirming(false)}>
+          <button
+            className="grow"
+            style={{ minHeight: 56 }}
+            onClick={() => {
+              setCharacter(null);
+              setStage('players');
+            }}
+          >
             Change
           </button>
           <button
             className="grow primary"
             style={{ minHeight: 56 }}
-            onClick={() => env.set({ stage: 'handback', choices: selected, decisions: {} })}
+            onClick={() => handBack(false)}
           >
             Confirm
           </button>
@@ -121,21 +220,63 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
     );
   }
 
+  if (current === 'character' && behaviour.character) {
+    return (
+      <PlayerMode
+        title={title}
+        message={behaviour.character.prompt}
+        footer={
+          <>
+            <button
+              className="primary"
+              style={{ minHeight: 56, opacity: character ? 1 : 0.5 }}
+              disabled={!character}
+              onClick={() => setStage('confirm')}
+            >
+              {character ? 'Done' : 'Choose a character'}
+            </button>
+            {needsPlayers ? (
+              <button style={{ minHeight: 48 }} onClick={() => setStage('players')}>
+                Back
+              </button>
+            ) : (
+              decline
+            )}
+          </>
+        }
+      >
+        <CharacterGrid
+          choices={behaviour.character.choices(ctx).map((id) => ({
+            character: getCharacter(id),
+            selected: character === id,
+          }))}
+          onPick={(c) => setCharacter(c.id)}
+        />
+      </PlayerMode>
+    );
+  }
+
+  const remaining = behaviour.count - selected.length;
   return (
     <PlayerMode
-      title={believedTitle(env)}
+      title={title}
       message={behaviour.prompt}
       footer={
-        <button
-          className="primary"
-          style={{ minHeight: 56, opacity: done ? 1 : 0.5 }}
-          disabled={!done}
-          onClick={() => setConfirming(true)}
-        >
-          {done
-            ? 'Done'
-            : `Choose ${behaviour.count - selected.length} more player${behaviour.count - selected.length > 1 ? 's' : ''}`}
-        </button>
+        <>
+          <button
+            className="primary"
+            style={{ minHeight: 56, opacity: playersDone ? 1 : 0.5 }}
+            disabled={!playersDone}
+            onClick={() => setStage(behaviour.character ? 'character' : 'confirm')}
+          >
+            {playersDone
+              ? behaviour.character
+                ? 'Next: choose a character'
+                : 'Done'
+              : `Choose ${remaining} more player${remaining > 1 ? 's' : ''}`}
+          </button>
+          {decline}
+        </>
       }
     >
       <PlayerPicker
@@ -144,6 +285,8 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         selfId={ctx.actor.id}
         count={behaviour.count}
         allowSelf={behaviour.allowSelf}
+        {...(behaviour.canChoose && { canChoose: (id: string) => behaviour.canChoose!(ctx, id) })}
+        {...(behaviour.chooseHint && { hint: behaviour.chooseHint })}
         selected={selected}
         onChange={setSelected}
       />

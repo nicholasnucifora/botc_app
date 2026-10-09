@@ -1,56 +1,195 @@
+import { findCharacter } from '../../data/characters';
 import type { GameState, PlayerState, Reminder } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
+import { aliveCount } from './life';
 
 /**
- * Whether a player's ability is working right now. Drunk and poisoned players have no ability,
- * but think they do, and the Storyteller runs them as if they do.
+ * Who is drunk or poisoned, and whose effects are still working. Drunk and poisoned players have
+ * no ability, but think they do, and the Storyteller runs them as if they do.
+ *
+ * Effects (reminders) last while the player who caused them still has that ability: alive (or
+ * dead but keeping it), still that character, and not drunk or poisoned themselves. Some last
+ * regardless (no source player: the Sweetheart's drunk, the Snake Charmer's poison, used-up
+ * abilities). Because drunkenness can cancel other drunkenness, this is worked out repeatedly
+ * until it settles. See docs/RULES_SECTS_AND_VIOLETS.md §1.2.
  */
 export interface AbilityStatus {
+  /** They are the Drunk character (they think they're a Townsfolk). */
+  isTheDrunk: boolean;
+  /** Drunk for any reason (the Drunk, the Sweetheart, the Philosopher). */
   drunk: boolean;
+  /** The reminder making them drunk, if it's an effect rather than being the Drunk. */
+  drunkBy: Reminder | null;
   /** The reminder poisoning them, if any. */
   poisonedBy: Reminder | null;
+  /** The Barista made them sober & healthy: nothing else applies, and their info is true. */
+  soberAndHealthy: boolean;
+}
+
+interface Computed {
+  /** Sober and healthy, per player. */
+  works: Map<PlayerId, boolean>;
+  /** Reminders in effect (stored ones and worked-out ones like the No Dashii's poison). */
+  active: Reminder[];
+}
+
+const cache = new WeakMap<GameState, Computed>();
+
+function computed(state: GameState): Computed {
+  const hit = cache.get(state);
+  if (hit) return hit;
+  const players = Object.values(state.players);
+  let works = new Map(players.map((p) => [p.id, true]));
+  let result: Computed = { works, active: [] };
+  // Start from "every ability works" and settle (a few rounds at most in practice).
+  for (let round = 0; round < 8; round++) {
+    const active = [
+      ...state.reminders.filter((r) => effectOn(state, r, works)),
+      ...noDashiiPoison(state, works),
+    ];
+    const next = new Map(players.map((p) => [p.id, soberAndHealthy(p, active)]));
+    result = { works: next, active };
+    if (players.every((p) => next.get(p.id) === works.get(p.id))) break;
+    works = next;
+  }
+  cache.set(state, result);
+  return result;
+}
+
+function soberAndHealthy(player: PlayerState, active: readonly Reminder[]): boolean {
+  const on = active.filter((r) => r.playerId === player.id);
+  if (on.some(isBaristaSober)) return true;
+  if (player.characterId === 'drunk') return false;
+  return !on.some((r) => r.label === 'Drunk' || r.label === 'Poisoned');
+}
+
+function isBaristaSober(r: Reminder): boolean {
+  return r.sourceCharacterId === 'barista' && r.label === 'Sober & Healthy';
+}
+
+/** Whether a stored reminder is in effect, given who is currently sober and healthy. */
+function effectOn(state: GameState, r: Reminder, works: ReadonlyMap<PlayerId, boolean>): boolean {
+  if (!r.sourcePlayerId) return true;
+  const source = state.players[r.sourcePlayerId];
+  if (!source) return false;
+  const sameCharacter =
+    source.characterId === r.sourceCharacterId || source.gainedAbility === r.sourceCharacterId;
+  if (!sameCharacter || !keepsAbility(state, source, works)) return false;
+  // A player's effect on themself doesn't switch itself off (a self-poisoning Poisoner).
+  return r.playerId === source.id || works.get(source.id) === true;
+}
+
+/** Alive, or dead but keeping their ability (Vigormortis's Minions, the Bone Collector). */
+function keepsAbility(
+  state: GameState,
+  player: PlayerState,
+  works: ReadonlyMap<PlayerId, boolean>,
+): boolean {
+  if (player.alive) return true;
+  return state.reminders.some((r) => {
+    if (r.playerId !== player.id || r.label !== 'Has Ability') return false;
+    if (!r.sourcePlayerId) return true; // Bone Collector: until dusk, whatever happens
+    const source = state.players[r.sourcePlayerId];
+    return (
+      !!source &&
+      source.alive &&
+      source.characterId === r.sourceCharacterId &&
+      works.get(source.id) === true
+    );
+  });
+}
+
+/**
+ * The No Dashii poisons its nearest Townsfolk in each direction, alive or dead, skipping
+ * everyone else. Worked out live, so it moves as soon as neighbours change.
+ */
+function noDashiiPoison(state: GameState, works: ReadonlyMap<PlayerId, boolean>): Reminder[] {
+  const seating = state.seating;
+  const n = seating.length;
+  const isTownsfolk = (id: PlayerId) => {
+    const characterId = state.players[id]?.characterId;
+    return !!characterId && findCharacter(characterId)?.team === 'townsfolk';
+  };
+  const poison: Reminder[] = [];
+  for (const id of seating) {
+    const player = state.players[id]!;
+    if (player.characterId !== 'nodashii' || !player.alive || works.get(id) !== true) continue;
+    const i = seating.indexOf(id);
+    for (const step of [1, -1]) {
+      for (let k = 1; k < n; k++) {
+        const other = seating[(i + step * k + n * k) % n]!;
+        if (other === id) break;
+        if (!isTownsfolk(other)) continue;
+        if (!poison.some((r) => r.playerId === other && r.sourcePlayerId === id)) {
+          poison.push({
+            id: `nodashii-${id}-${other}`,
+            phase: { kind: 'setup' },
+            playerId: other,
+            label: 'Poisoned',
+            sourceCharacterId: 'nodashii',
+            sourcePlayerId: id,
+            expires: 'never',
+          });
+        }
+        break;
+      }
+    }
+  }
+  return poison;
 }
 
 export function abilityStatus(state: GameState, playerId: PlayerId): AbilityStatus {
   const player = state.players[playerId];
+  const on = computed(state).active.filter((r) => r.playerId === playerId);
+  const soberAndHealthy = on.some(isBaristaSober);
+  const isTheDrunk = player?.characterId === 'drunk';
+  const drunkBy = soberAndHealthy ? null : (on.find((r) => r.label === 'Drunk') ?? null);
   return {
-    drunk: player?.characterId === 'drunk',
-    poisonedBy:
-      state.reminders.find(
-        (r) => r.playerId === playerId && r.label === 'Poisoned' && reminderActive(state, r),
-      ) ?? null,
+    isTheDrunk,
+    drunk: !soberAndHealthy && (isTheDrunk || drunkBy !== null),
+    drunkBy,
+    poisonedBy: soberAndHealthy ? null : (on.find((r) => r.label === 'Poisoned') ?? null),
+    soberAndHealthy,
   };
 }
 
 /**
  * Why a player's ability isn't working, phrased for Storyteller notes ("they're the Drunk",
- * "they're poisoned"), or null if it works.
+ * "they're drunk", "they're poisoned"), or null if it works.
  */
 export function impairment(state: GameState, playerId: PlayerId): string | null {
   const status = abilityStatus(state, playerId);
-  if (status.drunk) return "they're the Drunk";
+  if (status.isTheDrunk && !status.soberAndHealthy) return "they're the Drunk";
+  if (status.drunk) return "they're drunk";
   return status.poisonedBy ? "they're poisoned" : null;
 }
 
-/** True when the player is sober and healthy, so their ability works. */
+/** True when the player is sober and healthy, so their ability works (if they have one). */
 export function abilityWorks(state: GameState, playerId: PlayerId): boolean {
-  const status = abilityStatus(state, playerId);
-  return !status.drunk && !status.poisonedBy;
+  return computed(state).works.get(playerId) ?? true;
 }
 
 /**
- * A reminder only has an effect while the player who placed it still has that ability: alive,
- * still that character. (E.g. the Poisoner dies or becomes the Imp: their poison ends.)
+ * Whether the player has an ability at all: alive, or dead but keeping it (killed by the
+ * Vigormortis as a Minion, or chosen by the Bone Collector). Some abilities work when dead by
+ * their own wording (Ravenkeeper, Recluse, Klutz…); their modules handle that.
  */
-export function reminderActive(state: GameState, reminder: Reminder): boolean {
-  if (!reminder.sourcePlayerId) return true;
-  const source: PlayerState | undefined = state.players[reminder.sourcePlayerId];
-  return !!source && source.alive && source.characterId === reminder.sourceCharacterId;
+export function hasAbility(state: GameState, playerId: PlayerId): boolean {
+  const player = state.players[playerId];
+  return !!player && keepsAbility(state, player, computed(state).works);
 }
 
-/** Active reminders on a player. */
+/**
+ * Whether a reminder is in effect: the player whose ability placed it still has that ability
+ * and it's working. (E.g. the Poisoner dies or becomes the Imp: their poison ends.)
+ */
+export function reminderActive(state: GameState, reminder: Reminder): boolean {
+  return computed(state).active.some((r) => r.id === reminder.id);
+}
+
+/** Reminders in effect on a player, including worked-out ones (the No Dashii's poison). */
 export function remindersOn(state: GameState, playerId: PlayerId): Reminder[] {
-  return state.reminders.filter((r) => r.playerId === playerId && reminderActive(state, r));
+  return computed(state).active.filter((r) => r.playerId === playerId);
 }
 
 /** A once-per-game ability (Slayer, Virgin) is marked used with that character's "No Ability" reminder. */
@@ -61,5 +200,25 @@ export function abilityUsed(
 ): boolean {
   return remindersOn(state, playerId).some(
     (r) => r.sourceCharacterId === characterId && r.label === 'No Ability',
+  );
+}
+
+/** The Vortox is alive with its ability working: Townsfolk info is false. */
+export function vortoxWorks(state: GameState): boolean {
+  return Object.values(state.players).some(
+    (p) => p.characterId === 'vortox' && p.alive && abilityWorks(state, p.id),
+  );
+}
+
+/**
+ * The Witch's curse on a player works: placed by a Witch whose ability works, and more than 3
+ * players alive ("If just 3 players live, you lose this ability").
+ */
+export function witchCurse(state: GameState, playerId: PlayerId): boolean {
+  return (
+    aliveCount(state, { travellers: true }) > 3 &&
+    remindersOn(state, playerId).some(
+      (r) => r.label === 'Cursed' && r.sourceCharacterId === 'witch',
+    )
   );
 }

@@ -10,7 +10,7 @@ import {
   type Line,
   type Proposal,
 } from '../resolution/decisions';
-import { detectWin, saintLoss } from '../resolution/wins';
+import { detectWin, executionWin, klutzResult } from '../resolution/wins';
 import { executionOn, deathsDuring } from '../selectors/life';
 import {
   alignmentOf,
@@ -20,7 +20,13 @@ import {
   seatedPlayers,
 } from '../selectors/players';
 import { registersAs, registersAsTeam } from '../selectors/registration';
-import { abilityUsed, abilityWorks, impairment } from '../selectors/status';
+import {
+  abilityUsed,
+  abilityWorks,
+  impairment,
+  remindersOn,
+  witchCurse,
+} from '../selectors/status';
 
 /**
  * Things that happen by day that the app records (rules §3, §4.3). Nominations and votes
@@ -32,6 +38,10 @@ export type DayAction =
   | { kind: 'slayer'; slayerId: PlayerId; targetId: PlayerId }
   | { kind: 'virgin'; virginId: PlayerId; nominatorId: PlayerId }
   | { kind: 'gunslinger'; gunslingerId: PlayerId; targetId: PlayerId }
+  /** The Witch's cursed player nominated (they die, nominations carry on). */
+  | { kind: 'witch'; playerId: PlayerId }
+  /** The dead Klutz publicly chose a player. */
+  | { kind: 'klutz'; klutzId: PlayerId; chosenId: PlayerId }
   | { kind: 'death'; playerId: PlayerId };
 
 /** Who can do what today, so the Day screen only offers actions that make sense. */
@@ -43,6 +53,10 @@ export interface DayActors {
   gunslinger: PlayerState | null;
   /** Living Travellers, who can be exiled. */
   travellers: PlayerState[];
+  /** Living players the Witch cursed (with the curse still working). */
+  cursed: PlayerState[];
+  /** A dead Klutz (or someone who thinks they are) who hasn't chosen yet. */
+  klutz: PlayerState | null;
   /** Today's execution, if there's been one. */
   execution: Execution | undefined;
 }
@@ -56,6 +70,11 @@ export function dayActors(state: GameState): DayActors {
     virgin: believes('virgin'),
     gunslinger: alive.find((p) => p.characterId === 'gunslinger') ?? null,
     travellers: alive.filter(isTraveller),
+    cursed: alive.filter((p) => witchCurse(state, p.id)),
+    klutz:
+      seatedPlayers(state).find(
+        (p) => !p.alive && p.believedCharacterId === 'klutz' && !abilityUsed(state, p.id, 'klutz'),
+      ) ?? null,
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,
   };
 }
@@ -83,9 +102,13 @@ export function proposeDayAction(
         return blocked(`${label(target.id)} is a Traveller: Travellers are exiled, not executed.`);
       }
       const done = executionOn(state, day);
-      if (done) {
+      const butcher = seatedPlayers(state).find(
+        (p) => p.alive && p.characterId === 'butcher' && abilityWorks(state, p.id),
+      );
+      const today = state.executions.filter((e) => e.day === day).length;
+      if (done && (!butcher || today >= 2)) {
         return blocked(
-          `${label(done.playerId)} was already executed today. There's only one execution a day.`,
+          `${label(done.playerId)} was already executed today. There's only one execution a day${butcher ? ' (plus one from the Butcher’s extra nomination)' : ''}.`,
         );
       }
 
@@ -99,6 +122,7 @@ export function proposeDayAction(
           alignmentOf(p) !== null &&
           alignmentOf(p) === alignmentOf(target),
       );
+      const lines0: Line[] = [];
       const decisions: Decision[] = scapegoat
         ? [
             {
@@ -114,27 +138,33 @@ export function proposeDayAction(
       if (!allAnswered(decisions, answers)) return pending(decisions);
 
       const executed = answers.scapegoat === 'yes' && scapegoat ? scapegoat : target;
+      const mad = madness(state, executed);
+      if (mad) lines0.push(mad);
       if (!executed.alive) {
         return finish(
           state,
           decisions,
           [{ type: 'Executed', playerId: executed.id }],
           [
+            ...lines0,
             {
               tone: 'info',
-              text: `${label(executed.id)} is already dead: this still counts as today's execution (so no Mayor win today), but nobody dies.`,
+              text: `${label(executed.id)} is already dead: this still counts as today's execution (so no Mayor or Vortox win today), but nobody dies.`,
             },
           ],
         );
       }
-      const lines: Line[] = [{ tone: 'info', text: `${who(executed)} is executed and dies.` }];
+      const lines: Line[] = [
+        ...lines0,
+        { tone: 'info', text: `${who(executed)} is executed and dies.` },
+      ];
       if (executed.characterId === 'saint' && !abilityWorks(state, executed.id)) {
         lines.push({
           tone: 'info',
           text: `They're the Saint, but ${impairment(state, executed.id)}: evil doesn't win.`,
         });
       }
-      return executedBy(state, decisions, [], executed, lines);
+      return executedBy(state, decisions, [], executed, lines, answers, newId);
     }
 
     case 'exile': {
@@ -143,9 +173,31 @@ export function proposeDayAction(
         return blocked(`${label(target.id)} isn't a Traveller: only Travellers can be exiled.`);
       }
       if (!target.alive) return blocked(`${label(target.id)} is already dead.`);
+      const deviant: Decision[] =
+        target.characterId === 'deviant' && abilityWorks(state, target.id)
+          ? [
+              {
+                id: 'funny',
+                question: `${label(target.id)} is the Deviant: were they funny today?`,
+                options: [
+                  { value: 'yes', label: "Yes: they can't die by exile" },
+                  { value: 'no', label: 'No: they die' },
+                ],
+              },
+            ]
+          : [];
+      if (!allAnswered(deviant, answers)) return pending(deviant);
+      if (answers.funny === 'yes' && deviant.length > 0) {
+        return finish(
+          state,
+          deviant,
+          [],
+          [{ tone: 'info', text: `${who(target)} was funny today: they survive the exile.` }],
+        );
+      }
       return finish(
         state,
-        [],
+        deviant,
         [{ type: 'Exiled', playerId: target.id }],
         [
           { tone: 'info', text: `${who(target)} is exiled and dies.` },
@@ -185,9 +237,16 @@ export function proposeDayAction(
         ]);
       }
       if (isDemon(target)) {
-        return killedBy(state, [], used, target, 'slayer', [
-          { tone: 'warning', text: `${who(target)} is the Demon: they die.` },
-        ]);
+        return killedBy(
+          state,
+          [],
+          used,
+          target,
+          'slayer',
+          [{ tone: 'warning', text: `${who(target)} is the Demon: they die.` }],
+          answers,
+          newId,
+        );
       }
       if (registersAs(target, demonIdInPlay(state), state) === 'maybe') {
         const decisions: Decision[] = [
@@ -202,12 +261,21 @@ export function proposeDayAction(
         ];
         if (!allAnswered(decisions, answers)) return pending(decisions);
         if (answers.register === 'yes') {
-          return killedBy(state, decisions, used, target, 'slayer', [
-            {
-              tone: 'warning',
-              text: `${who(target)} registers as the Demon and dies. The real Demon is still alive.`,
-            },
-          ]);
+          return killedBy(
+            state,
+            decisions,
+            used,
+            target,
+            'slayer',
+            [
+              {
+                tone: 'warning',
+                text: `${who(target)} registers as the Demon and dies. The real Demon is still alive.`,
+              },
+            ],
+            answers,
+            newId,
+          );
         }
         return finish(state, decisions, used, [
           {
@@ -253,12 +321,20 @@ export function proposeDayAction(
       }
 
       const executeNominator = (decisions: Decision[], why: string) =>
-        executedBy(state, decisions, used, nominator, [
-          {
-            tone: 'warning',
-            text: `${why}: they're executed immediately and the day ends. Nobody else can be executed today.`,
-          },
-        ]);
+        executedBy(
+          state,
+          decisions,
+          used,
+          nominator,
+          [
+            {
+              tone: 'warning',
+              text: `${why}: they're executed immediately and the day ends. Nobody else can be executed today.`,
+            },
+          ],
+          answers,
+          newId,
+        );
       const townsfolk = registersAsTeam(nominator, 'townsfolk', state);
       if (townsfolk === 'yes') {
         return executeNominator([], `${who(nominator)} is a Townsfolk`);
@@ -332,18 +408,103 @@ export function proposeDayAction(
           ],
         );
       }
-      return killedBy(state, [], [], target, 'gunslinger', [
-        ...lines,
-        { tone: 'info', text: `${who(target)} is shot by the Gunslinger and dies.` },
-      ]);
+      return killedBy(
+        state,
+        [],
+        [],
+        target,
+        'gunslinger',
+        [...lines, { tone: 'info', text: `${who(target)} is shot by the Gunslinger and dies.` }],
+        answers,
+        newId,
+      );
+    }
+
+    case 'witch': {
+      const target = player(action.playerId);
+      if (!target.alive) {
+        return blocked(`${label(target.id)} is dead: the dead can't nominate.`);
+      }
+      const curse = remindersOn(state, target.id).find(
+        (r) => r.label === 'Cursed' && r.sourceCharacterId === 'witch',
+      );
+      if (!curse) return blocked(`${label(target.id)} isn't cursed by a working Witch.`);
+      if (!witchCurse(state, target.id)) {
+        return finish(
+          state,
+          [],
+          [],
+          [
+            {
+              tone: 'info',
+              text: 'Only 3 players are alive, so the Witch has lost her ability: nothing happens.',
+            },
+          ],
+        );
+      }
+      return killedBy(
+        state,
+        [],
+        [],
+        target,
+        'witch',
+        [
+          {
+            tone: 'warning',
+            text: `${who(target)} nominated while cursed by the Witch: they die straight away. The nomination still goes ahead.`,
+          },
+        ],
+        answers,
+        newId,
+      );
+    }
+
+    case 'klutz': {
+      const klutz = player(action.klutzId);
+      const chosen = player(action.chosenId);
+      if (!chosen.alive) return blocked('The Klutz must choose an alive player.');
+      const events: GameEvent[] = [
+        { type: 'KlutzChose', klutzId: klutz.id, chosenId: chosen.id },
+        noAbility(newId(), klutz.id, 'klutz'),
+      ];
+      if (!abilityWorks(state, klutz.id)) {
+        return finish(state, [], events, [
+          {
+            tone: 'warning',
+            text: `${label(klutz.id)} ${klutz.characterId === 'klutz' ? 'is' : "thinks they're"} the Klutz, but ${impairment(state, klutz.id)}: nothing happens.`,
+          },
+        ]);
+      }
+      const win = klutzResult(state, klutz.id, chosen.id);
+      return finish(
+        state,
+        [],
+        events,
+        [
+          {
+            tone: win ? 'warning' : 'info',
+            text: win
+              ? `${who(chosen)} is evil.`
+              : `${who(chosen)} is ${alignmentOf(chosen) === 'evil' ? 'evil, but good can’t win while both Twins live' : 'good'}: the game goes on.`,
+          },
+        ],
+        win,
+      );
     }
 
     case 'death': {
       const target = player(action.playerId);
       if (!target.alive) return blocked(`${label(target.id)} is already dead.`);
-      return killedBy(state, [], [], target, 'other', [
-        { tone: 'info', text: `${who(target)} dies.` },
-      ]);
+      return killedBy(
+        state,
+        [],
+        [],
+        target,
+        'other',
+        [{ tone: 'info', text: `${who(target)} dies.` }],
+        answers,
+        newId,
+      );
     }
   }
 }
@@ -366,19 +527,21 @@ function noAbility(reminderId: string, playerId: PlayerId, characterId: Characte
   };
 }
 
-/** A death (not an execution), plus what follows from it. */
+/** A death (not an execution), plus what follows from it (★ the Sweetheart's drunk). */
 function killedBy(
   state: GameState,
   decisions: Decision[],
   before: GameEvent[],
   target: PlayerState,
-  cause: 'slayer' | 'gunslinger' | 'other',
+  cause: 'slayer' | 'gunslinger' | 'witch' | 'other',
   lines: Line[],
+  answers: Answers,
+  newId: () => string,
 ): Proposal {
-  const aftermath = deathAftermath(state, target.id);
+  const aftermath = deathAftermath(state, target.id, answers, newId);
   return finish(
     state,
-    decisions,
+    [...decisions, ...aftermath.decisions],
     [...before, { type: 'PlayerDied', playerId: target.id, cause }, ...aftermath.events],
     [...lines, ...aftermath.lines],
   );
@@ -391,15 +554,29 @@ function executedBy(
   before: GameEvent[],
   target: PlayerState,
   lines: Line[],
+  answers: Answers,
+  newId: () => string,
 ): Proposal {
-  const aftermath = deathAftermath(state, target.id);
+  const aftermath = deathAftermath(state, target.id, answers, newId);
   return finish(
     state,
-    decisions,
+    [...decisions, ...aftermath.decisions],
     [...before, { type: 'Executed', playerId: target.id }, ...aftermath.events],
     [...lines, ...aftermath.lines],
-    saintLoss(state, target.id),
+    executionWin(state, target.id),
   );
+}
+
+/** A note when the executed player was mad (Cerenovus, Mutant): a madness execution. */
+function madness(state: GameState, player: PlayerState): Line | null {
+  const mad = remindersOn(state, player.id).find((r) => r.label === 'Mad');
+  if (mad) {
+    return {
+      tone: 'info',
+      text: `${player.name} was told to be mad (the Cerenovus). If they weren't, this can be a madness execution: it still counts as today's execution.`,
+    };
+  }
+  return null;
 }
 
 /** Works out whether the game would end once these events are recorded. */

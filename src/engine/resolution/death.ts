@@ -3,9 +3,9 @@ import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
 import { aliveCount } from '../selectors/life';
-import { characterOf, playerLabel, seatedPlayers } from '../selectors/players';
+import { characterOf, characterSummary, playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityWorks } from '../selectors/status';
-import type { Line } from './decisions';
+import type { Answers, Decision, Line } from './decisions';
 
 /** The Scarlet Woman needs this many living players (not Travellers) when the Demon dies. */
 export const SCARLET_WOMAN_MIN_ALIVE = 5;
@@ -36,55 +36,106 @@ export function scarletWomanHeir(before: GameState, demonId: PlayerId): PlayerSt
 export interface Aftermath {
   events: GameEvent[];
   lines: Line[];
+  /** Storyteller's-choice questions it raises (★ the Sweetheart's drunk player). */
+  decisions: Decision[];
 }
 
 /**
  * The consequences of a death (pass the state before it): if the Demon dies, the Scarlet Woman
- * may become the Demon. Whether the game ends is worked out afterwards (see wins.ts).
+ * may become the Demon; if the Sweetheart dies, someone is drunk (★); the Barber's haircuts and
+ * the Klutz's choice are flagged. Whether the game ends is worked out afterwards (wins.ts).
  */
-export function deathAftermath(before: GameState, dyingId: PlayerId): Aftermath {
+export function deathAftermath(
+  before: GameState,
+  dyingId: PlayerId,
+  answers: Answers = {},
+  newId: () => string = () => `${dyingId}-aftermath`,
+): Aftermath {
   const dying = before.players[dyingId];
-  if (!dying?.alive || !isDemon(dying)) return { events: [], lines: [] };
-  const otherDemon = seatedPlayers(before).some((p) => p.id !== dyingId && p.alive && isDemon(p));
-  if (otherDemon) return { events: [], lines: [] };
+  const none: Aftermath = { events: [], lines: [], decisions: [] };
+  if (!dying?.alive) return none;
+  const label = (id: PlayerId) => playerLabel(before, id);
+  const result = isDemon(dying) ? demonDeath(before, dying) : none;
+  const works = abilityWorks(before, dying.id);
+
+  if (dying.characterId === 'sweetheart' && works) {
+    const decision: Decision = {
+      id: 'sweetheart',
+      pick: 'player',
+      question: `${dying.name} is the Sweetheart: who is drunk from now on? (Any player: usually a Townsfolk.)`,
+      options: seatedPlayers(before)
+        .filter((p) => p.id !== dying.id)
+        .map((p) => ({ value: p.id, label: `${p.name} (${characterSummary(p)})` })),
+    };
+    result.decisions.push(decision);
+    const drunk = answers.sweetheart;
+    if (drunk && decision.options.some((o) => o.value === drunk)) {
+      result.events.push({
+        type: 'ReminderAdded',
+        reminderId: newId(),
+        playerId: drunk,
+        label: 'Drunk',
+        sourceCharacterId: 'sweetheart',
+        // No source player: it lasts for the rest of the game.
+        sourcePlayerId: null,
+        expires: 'never',
+      });
+      result.lines.push({
+        tone: 'warning',
+        text: `${label(drunk)} is drunk from now on (the Sweetheart).`,
+      });
+    }
+  }
+  if (dying.characterId === 'barber' && works) {
+    result.lines.push({
+      tone: 'info',
+      text: 'The Barber died: tonight the Demon may choose 2 players to swap characters.',
+    });
+  }
+  if (dying.believedCharacterId === 'klutz') {
+    result.lines.push({
+      tone: 'info',
+      text: `${dying.name} ${dying.characterId === 'klutz' ? 'is' : "thinks they're"} the Klutz: when they learn they died, they must publicly choose an alive player. Record it on the Day screen.`,
+    });
+  }
+  return result;
+}
+
+/** The Demon dies: the Scarlet Woman may take over (unless another Demon lives). */
+function demonDeath(before: GameState, dying: PlayerState): Aftermath {
+  const result: Aftermath = { events: [], lines: [], decisions: [] };
+  const otherDemon = seatedPlayers(before).some((p) => p.id !== dying.id && p.alive && isDemon(p));
+  if (otherDemon) return result;
 
   const label = (id: PlayerId) => playerLabel(before, id);
-  const heir = scarletWomanHeir(before, dyingId);
+  const heir = scarletWomanHeir(before, dying.id);
   const alive = aliveCount(before, { travellers: false });
   if (heir) {
     const demonName = getCharacter(dying.characterId!).name;
-    return {
-      events: [
-        {
-          type: 'CharacterChanged',
-          playerId: heir.id,
-          characterId: dying.characterId!,
-          cause: 'scarletwoman',
-        },
-      ],
-      lines: [
-        {
-          tone: 'warning',
-          text: `${label(heir.id)}, the Scarlet Woman, becomes the ${demonName} (${alive} players were alive, not counting Travellers). The game goes on: they're told tonight.`,
-        },
-      ],
-    };
+    result.events.push({
+      type: 'CharacterChanged',
+      playerId: heir.id,
+      characterId: dying.characterId!,
+      cause: 'scarletwoman',
+    });
+    result.lines.push({
+      tone: 'warning',
+      text: `${label(heir.id)}, the Scarlet Woman, becomes the ${demonName} (${alive} players were alive, not counting Travellers). The game goes on: they're told tonight.`,
+    });
+    return result;
   }
 
   const scarletWoman = seatedPlayers(before).find(
     (p) => p.alive && p.characterId === 'scarletwoman',
   );
-  if (!scarletWoman) return { events: [], lines: [] };
-  return {
-    events: [],
-    lines: [
-      {
-        tone: 'info',
-        text:
-          alive < SCARLET_WOMAN_MIN_ALIVE
-            ? `Only ${alive} players were alive (not counting Travellers), so the Scarlet Woman (${label(scarletWoman.id)}) can't take over.`
-            : `The Scarlet Woman (${label(scarletWoman.id)}) is drunk or poisoned, so she can't take over.`,
-      },
-    ],
-  };
+  if (scarletWoman) {
+    result.lines.push({
+      tone: 'info',
+      text:
+        alive < SCARLET_WOMAN_MIN_ALIVE
+          ? `Only ${alive} players were alive (not counting Travellers), so the Scarlet Woman (${label(scarletWoman.id)}) can't take over.`
+          : `The Scarlet Woman (${label(scarletWoman.id)}) is drunk or poisoned, so she can't take over.`,
+    });
+  }
+  return result;
 }

@@ -20,6 +20,10 @@ export interface NightContext {
   actor: PlayerState;
   /** Their ability works (sober and healthy). If false, any info is the Storyteller's call. */
   sober: boolean;
+  /** The Barista made them sober & healthy: their info is true, whatever else applies. */
+  trueInfo: boolean;
+  /** The Vortox: they're a Townsfolk (or think so), so any info they get must be false. */
+  falseInfo: boolean;
   /** "Mia (seat 4)" */
   label(playerId: PlayerId): string;
   /** Fresh id for reminders the step adds. */
@@ -51,13 +55,22 @@ export interface AnswerOption<T> {
 
 /**
  * What to tell a player. `truth` is the true answer for a sober, healthy player; `options` are
- * other answers the rules allow because of Spy/Recluse registration. When the player is drunk
- * or poisoned, `truth` is null and there are no options: the Storyteller decides, and the app
- * never makes anything up.
+ * other answers the rules allow because of Spy/Recluse registration. When the truth isn't
+ * required (drunk, poisoned) or isn't allowed (the Vortox), `truth` is null: the actual answer
+ * is given as `reference`, and `suggestions` lists a few plausible answers to pick from. Nothing
+ * is ever picked for the Storyteller.
  */
 export interface Answer<T> {
   truth: T | null;
   options: AnswerOption<T>[];
+  /** What's actually true, for reference only, when the truth isn't the answer. */
+  reference?: T | null;
+  /** Answers the rules forbid (the Vortox: the true one). */
+  avoid?: T[];
+  /** Plausible answers to pick from when the truth isn't required. Never pre-selected. */
+  suggestions?: AnswerOption<T>[];
+  /** Why the truth isn't the answer, e.g. "The Vortox is in play: their info must be false." */
+  note?: string;
 }
 
 /** The result of a player's choice, for the Storyteller to confirm. */
@@ -70,6 +83,15 @@ export interface ChoiceOutcome {
   yesNo?: Answer<boolean>;
   /** Ravenkeeper: the character token to show. */
   character?: Answer<CharacterId>;
+  /** Dreamer: a good and an evil token to show, one of them `truth` (when there is one). */
+  pair?: Answer<CharacterId>;
+}
+
+/** Info shown to a player with nothing to decide (the Evil Twin's twin). */
+export interface ShowCard {
+  /** Shown above the people, e.g. "Your twin". */
+  title: string;
+  people: Array<{ playerId: PlayerId; characterId?: CharacterId }>;
 }
 
 /**
@@ -78,6 +100,10 @@ export interface ChoiceOutcome {
  * - number: the Storyteller confirms a number, then the player is shown it (Chef, Empath).
  * - oneOfTwo: "1 of these 2 players is the X" (Washerwoman, Librarian, Investigator).
  * - character: the Storyteller shows a character token about a player (Undertaker).
+ * - yesno: the Storyteller confirms a yes or no, then the player is shown it (Flowergirl).
+ * - players: the Storyteller points out players (Sage).
+ * - decide: the Storyteller makes the choices (Barista).
+ * - show: the player is shown something fixed (Evil Twin).
  * - grimoire: the player looks at the grimoire (Spy).
  */
 export type NightBehaviour = {
@@ -90,23 +116,71 @@ export type NightBehaviour = {
       kind: 'choose';
       /** Shown to the player, e.g. "Choose a player to poison." */
       prompt: string;
+      /** How many players they choose (0: only a character, like the Philosopher). */
       count: number;
       allowSelf: boolean;
+      /** Who they may choose (default: anyone). The rest are greyed out on their circle. */
+      canChoose?(ctx: NightContext, playerId: PlayerId): boolean;
+      /** Why some players are greyed out, shown to the player, e.g. "Only living players." */
+      chooseHint?: string;
+      /** They may choose not to use their ability tonight (Seamstress, Philosopher). */
+      optional?: boolean;
+      /** They also choose a character (Cerenovus, Pit-Hag), or only one (Philosopher). */
+      character?: { prompt: string; choices(ctx: NightContext): CharacterId[] };
+      /** They learn something from their choice (the Vortox makes it false). */
+      givesInfo?: boolean;
+      /** What a yes or no answer means to the player. Default: the Fortune Teller's. */
+      yesNoMeaning?: [yes: string, no: string];
       /**
        * Storyteller's-choice questions (★) raised by the choice, e.g. who dies instead of the
        * Mayor. Called again as answers come in, so later questions can depend on earlier ones.
        */
-      decisions?(ctx: NightContext, choices: PlayerId[], answers: Answers): Decision[];
-      resolve(ctx: NightContext, choices: PlayerId[], answers: Answers): ChoiceOutcome;
+      decisions?(
+        ctx: NightContext,
+        choices: PlayerId[],
+        answers: Answers,
+        characterId?: CharacterId | null,
+      ): Decision[];
+      resolve(
+        ctx: NightContext,
+        choices: PlayerId[],
+        answers: Answers,
+        characterId?: CharacterId | null,
+      ): ChoiceOutcome;
     }
   | {
       kind: 'number';
       /** Shown to the player above the number, e.g. "Pairs of evil players". */
       prompt: string;
-      /** The largest number that could be given (the Storyteller picks from 0 to this). */
+      /** The largest number that could be given (the Storyteller picks from `min` to this). */
       max(ctx: NightContext): number;
+      /** The smallest number that makes sense (default 0; the Clockmaker's is 1). */
+      min?: number;
       answer(ctx: NightContext): Answer<number>;
     }
+  | {
+      kind: 'yesno';
+      /** Shown to the player, e.g. "Did a Demon vote today?" */
+      prompt: string;
+      meaning: [yes: string, no: string];
+      answer(ctx: NightContext): Answer<boolean>;
+    }
+  | {
+      kind: 'players';
+      /** Shown to the player above the names, e.g. "One of these players is the Demon". */
+      prompt: string;
+      /** How many players the Storyteller points out. */
+      count: number;
+      /** For a sober player, one of those shown must be `truth`. */
+      answer(ctx: NightContext): Answer<PlayerId>;
+    }
+  | {
+      /** The Storyteller decides everything (the Barista), then tells whoever it affects. */
+      kind: 'decide';
+      decisions(ctx: NightContext, answers: Answers): Decision[];
+      resolve(ctx: NightContext, answers: Answers): ChoiceOutcome;
+    }
+  | { kind: 'show'; card(ctx: NightContext): ShowCard }
   | { kind: 'oneOfTwo'; rules: OneOfTwoRules }
   | {
       kind: 'character';

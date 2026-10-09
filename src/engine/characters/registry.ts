@@ -20,12 +20,28 @@ import { spy } from './tb/spy';
 import { undertaker } from './tb/undertaker';
 import { virgin } from './tb/virgin';
 import { washerwoman } from './tb/washerwoman';
+import { clockmaker } from './snv/clockmaker';
+import { artist, savant } from './snv/dayTownsfolk';
+import { fanggu, nodashii, vigormortis, vortox } from './snv/demons';
+import { dreamer } from './snv/dreamer';
+import { flowergirl } from './snv/flowergirl';
+import { juggler } from './snv/juggler';
+import { mathematician } from './snv/mathematician';
+import { cerenovus, eviltwin, pithag, witch } from './snv/minions';
+import { oracle } from './snv/oracle';
+import { barber, klutz, mutant, sweetheart } from './snv/outsiders';
+import { philosopher } from './snv/philosopher';
+import { sage } from './snv/sage';
+import { seamstress } from './snv/seamstress';
+import { snakecharmer } from './snv/snakecharmer';
+import { towncrier } from './snv/towncrier';
 import { doomsayer } from './storyteller/doomsayer';
 import { sentinel } from './storyteller/sentinel';
 import { beggar } from './travellers/beggar';
 import { bureaucrat } from './travellers/bureaucrat';
 import { gunslinger } from './travellers/gunslinger';
 import { scapegoat } from './travellers/scapegoat';
+import { barista, bonecollector, butcher, deviant, harlot } from './travellers/snvTravellers';
 import { thief } from './travellers/thief';
 import type { CharacterModule } from './types';
 
@@ -57,6 +73,36 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     gunslinger,
     scapegoat,
     thief,
+    clockmaker,
+    dreamer,
+    snakecharmer,
+    mathematician,
+    flowergirl,
+    towncrier,
+    oracle,
+    savant,
+    seamstress,
+    philosopher,
+    artist,
+    juggler,
+    sage,
+    mutant,
+    sweetheart,
+    barber,
+    klutz,
+    eviltwin,
+    witch,
+    cerenovus,
+    pithag,
+    fanggu,
+    vigormortis,
+    nodashii,
+    vortox,
+    barista,
+    harlot,
+    butcher,
+    bonecollector,
+    deviant,
     doomsayer,
     sentinel,
   ].map((module) => [module.id, module]),

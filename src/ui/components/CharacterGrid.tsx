@@ -10,6 +10,8 @@ export interface CharacterChoice {
   /** Already given to someone else (still pickable: it asks to move it). */
   taken?: boolean;
   selected?: boolean;
+  /** Not allowed here: greyed out and can't be picked. */
+  disabled?: boolean;
 }
 
 const HEADINGS: Partial<Record<Team, string>> = {
@@ -59,7 +61,7 @@ export function CharacterGrid({
                     character={c.character}
                     selected={c.selected}
                     {...(c.note && { note: c.note })}
-                    onClick={() => onPick(c.character)}
+                    onClick={() => !c.disabled && onPick(c.character)}
                   />
                 ))}
             </div>
@@ -72,6 +74,7 @@ export function CharacterGrid({
                     key={c.character.id}
                     className={`character-tile${c.selected ? ' selected' : ''}${c.taken ? ' taken' : ''}`}
                     aria-pressed={c.selected}
+                    disabled={c.disabled}
                     onClick={() => onPick(c.character)}
                   >
                     <CharacterToken character={c.character} size={52} />

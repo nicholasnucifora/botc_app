@@ -1,13 +1,14 @@
-import type { GameResult, GameState } from '../model/state';
-import type { PlayerId } from '../model/types';
+import { findCharacter } from '../../data/characters';
+import type { GameResult, GameState, PlayerState } from '../model/state';
+import type { Alignment, PlayerId } from '../model/types';
 import { aliveCount, executionOn } from '../selectors/life';
-import { playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityWorks } from '../selectors/status';
+import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
+import { abilityWorks, vortoxWorks } from '../selectors/status';
 import { isDemon } from './death';
 
 /**
- * Win checks (rules §4.6). The app only ever announces a win: the Storyteller confirms it
- * before the game ends.
+ * Win checks (TB rules §4.6, S&V §4). The app only ever announces a win: the Storyteller
+ * confirms it before the game ends.
  */
 
 /** Wins that follow from who's alive: checked after every death. */
@@ -15,10 +16,21 @@ export function detectWin(state: GameState): GameResult | null {
   if (state.result) return null;
   const players = seatedPlayers(state);
   const demons = players.filter(isDemon);
-  // A game with no Demon (only possible mid-setup) has nothing to check.
-  if (demons.length === 0) return null;
   if (!demons.some((p) => p.alive)) {
-    return { winner: 'good', reason: 'The Demon is dead.' };
+    // A game with no Demon at all is only possible mid-setup, unless an ability (the Pit-Hag)
+    // turned the Demon into something else.
+    const demonRemoved = state.characterChanges.some(
+      (c) => c.from !== null && findCharacter(c.from)?.team === 'demon',
+    );
+    if (demons.length === 0 && !demonRemoved) return null;
+    const reason =
+      demons.length === 0
+        ? 'There is no Demon in play.'
+        : demons.length > 1
+          ? 'Every Demon is dead.'
+          : 'The Demon is dead.';
+    const good = goodWins(state, reason);
+    if (good) return good;
   }
   const alive = aliveCount(state, { travellers: false });
   if (alive <= 2) {
@@ -30,13 +42,97 @@ export function detectWin(state: GameState): GameResult | null {
   return null;
 }
 
+/** Good wins, unless the Evil Twin stops it (both Twins alive). */
+function goodWins(state: GameState, reason: string): GameResult | null {
+  return twinsBlockGood(state) ? null : { winner: 'good', reason };
+}
+
+/** A team wins (the Saint's or the Klutz's team loses): good wins can be blocked by the Twins. */
+function teamWins(state: GameState, winner: Alignment, reason: string): GameResult | null {
+  return winner === 'good' ? goodWins(state, reason) : { winner, reason };
+}
+
+/** The Evil Twin and the opposing player chosen as their twin. */
+export function twins(state: GameState): { evilTwin: PlayerState; twin: PlayerState } | null {
+  const evilTwin = seatedPlayers(state).find((p) => p.characterId === 'eviltwin');
+  const twin = state.goodTwinId ? state.players[state.goodTwinId] : undefined;
+  return evilTwin && twin ? { evilTwin, twin } : null;
+}
+
+/** "Good can't win if you both live": while the Evil Twin's ability works. */
+export function twinsBlockGood(state: GameState): boolean {
+  const pair = twins(state);
+  return !!pair && pair.evilTwin.alive && pair.twin.alive && abilityWorks(state, pair.evilTwin.id);
+}
+
+/**
+ * Losses caused by an execution: the Saint ("your team loses") and the Evil Twin ("if the good
+ * player is executed, evil wins"). Pass the state before the execution.
+ */
+export function executionWin(before: GameState, executedId: PlayerId): GameResult | null {
+  return saintLoss(before, executedId) ?? twinExecuted(before, executedId);
+}
+
 /** "If you die by execution, your team loses." Pass the state before the execution. */
 export function saintLoss(before: GameState, executedId: PlayerId): GameResult | null {
   const player = before.players[executedId];
   if (!player?.alive || player.characterId !== 'saint' || !abilityWorks(before, player.id)) {
     return null;
   }
-  return { winner: 'evil', reason: `The Saint (${playerLabel(before, player.id)}) was executed.` };
+  const loser = alignmentOf(player) ?? 'good';
+  return teamWins(
+    before,
+    loser === 'good' ? 'evil' : 'good',
+    `The Saint (${playerLabel(before, player.id)}) was executed.`,
+  );
+}
+
+/** The good-aligned Twin is executed while the Evil Twin's ability works: evil wins. */
+function twinExecuted(before: GameState, executedId: PlayerId): GameResult | null {
+  const pair = twins(before);
+  const executed = before.players[executedId];
+  if (!pair || !executed?.alive) return null;
+  if (executedId !== pair.evilTwin.id && executedId !== pair.twin.id) return null;
+  if (alignmentOf(executed) !== 'good') return null;
+  if (!pair.evilTwin.alive || !abilityWorks(before, pair.evilTwin.id)) return null;
+  return {
+    winner: 'evil',
+    reason: `${playerLabel(before, executedId)}, the good Twin, was executed.`,
+  };
+}
+
+/**
+ * The dead Klutz chose a player: if they're evil, the Klutz's team loses (an evil Klutz
+ * choosing an evil player loses for evil). Uses true alignment; a drunk Klutz has no ability.
+ */
+export function klutzResult(
+  state: GameState,
+  klutzId: PlayerId,
+  chosenId: PlayerId,
+): GameResult | null {
+  const klutz = state.players[klutzId];
+  const chosen = state.players[chosenId];
+  if (!klutz || !chosen || klutz.characterId !== 'klutz' || !abilityWorks(state, klutz.id)) {
+    return null;
+  }
+  if (alignmentOf(chosen) !== 'evil') return null;
+  const loser = alignmentOf(klutz) ?? 'good';
+  return teamWins(
+    state,
+    loser === 'good' ? 'evil' : 'good',
+    `The Klutz (${playerLabel(state, klutz.id)}) chose ${playerLabel(state, chosen.id)}, who is evil.`,
+  );
+}
+
+/** Wins checked at dusk: the Vortox (no execution today) and the Mayor. */
+export function duskWin(state: GameState, day: number): GameResult | null {
+  return vortoxWin(state, day) ?? mayorWin(state, day);
+}
+
+/** "Each day, if no-one is executed, evil wins." Exiles don't count. */
+export function vortoxWin(state: GameState, day: number): GameResult | null {
+  if (state.result || executionOn(state, day) || !vortoxWorks(state)) return null;
+  return { winner: 'evil', reason: 'Nobody was executed today, and the Vortox is in play.' };
 }
 
 /**
@@ -50,8 +146,8 @@ export function mayorWin(state: GameState, day: number): GameResult | null {
     (p) => p.alive && p.characterId === 'mayor' && abilityWorks(state, p.id),
   );
   if (!mayor) return null;
-  return {
-    winner: 'good',
-    reason: `Only 3 players are alive, nobody was executed today, and ${playerLabel(state, mayor.id)} is the Mayor.`,
-  };
+  return goodWins(
+    state,
+    `Only 3 players are alive, nobody was executed today, and ${playerLabel(state, mayor.id)} is the Mayor.`,
+  );
 }

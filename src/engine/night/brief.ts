@@ -3,8 +3,8 @@ import { characterModule } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { deathsDuring } from '../selectors/life';
-import { playerLabel } from '../selectors/players';
-import { abilityStatus, abilityWorks } from '../selectors/status';
+import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
+import { abilityStatus, abilityUsed, abilityWorks, vortoxWorks } from '../selectors/status';
 import type { Highlight, NightContext, Notice } from './behaviour';
 import { evilTeam, type NightStep } from './plan';
 
@@ -14,25 +14,59 @@ export function nightContext(
   actor: PlayerState,
   newId: () => string,
 ): NightContext {
+  const status = abilityStatus(state, actor.id);
   return {
     state,
     night,
     actor,
-    sober: abilityWorks(state, actor.id),
+    // A Philosopher who chose while drunk or poisoned only thinks they gained an ability.
+    sober:
+      abilityWorks(state, actor.id) &&
+      !(actor.gainedAbility && abilityUsed(state, actor.id, 'philosopher')),
+    trueInfo: status.soberAndHealthy,
+    falseInfo: !status.soberAndHealthy && isTownsfolk(actor) && vortoxWorks(state),
     label: (id) => playerLabel(state, id),
     newId,
   };
 }
 
-/** Drunk/poisoned warnings for a player, shown before they're woken. */
-export function statusNotices(state: GameState, player: PlayerState): Notice[] {
+/** A true Townsfolk (the Drunk only thinks so: the Vortox doesn't bind their info). */
+function isTownsfolk(player: PlayerState): boolean {
+  return !!player.characterId && findCharacter(player.characterId)?.team === 'townsfolk';
+}
+
+/**
+ * Drunk/poisoned warnings for a player, shown before they're woken (and the Vortox, if they're
+ * about to get info).
+ */
+export function statusNotices(state: GameState, player: PlayerState, info = true): Notice[] {
   const status = abilityStatus(state, player.id);
   const notices: Notice[] = [];
-  if (status.drunk) {
+  if (status.soberAndHealthy) {
+    return [
+      {
+        tone: 'ok',
+        text: `${player.name} is sober & healthy (the Barista): their ability works and their info is true, whatever else is on them.`,
+      },
+    ];
+  }
+  if (status.isTheDrunk) {
     const believed = player.believedCharacterId && findCharacter(player.believedCharacterId);
     notices.push({
       tone: 'warning',
       text: `${player.name} is the DRUNK${believed ? ` (thinks they're the ${believed.name})` : ''}. Their ability doesn't work: any info is your call.`,
+    });
+  } else if (status.drunkBy) {
+    const by = status.drunkBy.sourcePlayerId;
+    const why =
+      status.drunkBy.sourceCharacterId === 'sweetheart'
+        ? 'since the Sweetheart died'
+        : status.drunkBy.sourceCharacterId === 'philosopher'
+          ? `the Philosopher${by ? ` (${state.players[by]?.name})` : ''} took their ability`
+          : `by ${by ? `${state.players[by]?.name}, the ` : 'the '}${getCharacter(status.drunkBy.sourceCharacterId).name}`;
+    notices.push({
+      tone: 'warning',
+      text: `${player.name} is DRUNK (${why}). Their ability doesn't work: any info is your call.`,
     });
   }
   if (status.poisonedBy) {
@@ -41,6 +75,12 @@ export function statusNotices(state: GameState, player: PlayerState): Notice[] {
     notices.push({
       tone: 'warning',
       text: `${player.name} is POISONED (by ${by ? `${state.players[by]?.name}, the ` : 'the '}${source}). Their ability doesn't work: any info is your call.`,
+    });
+  }
+  if (info && isTownsfolk(player) && vortoxWorks(state)) {
+    notices.push({
+      tone: 'warning',
+      text: 'The Vortox is in play: any info they get must be false (even if drunk or poisoned).',
     });
   }
   if (notices.length === 0)
@@ -84,14 +124,44 @@ export function stepNotices(
       const actor = state.players[step.actorIds[0]!]!;
       const change = state.characterChanges.findLast((c) => c.playerId === actor.id);
       const name = getCharacter(step.characterId!).name;
+      const cause = change && findCharacter(change.cause);
       const how =
         change?.cause === 'scarletwoman'
           ? `the Scarlet Woman, became the ${name} when the Demon died`
-          : `became the ${name}`;
+          : change?.cause === 'snakecharmer' && step.characterId === 'snakecharmer'
+            ? 'was the Demon, chosen by the Snake Charmer: they swapped, so now they are the Snake Charmer (and poisoned)'
+            : change?.cause === 'fanggu'
+              ? 'was attacked by the Fang Gu as an Outsider, so now they are the Fang Gu'
+              : cause && change.cause !== step.characterId
+                ? `became the ${name} (the ${cause.name}'s ability)`
+                : `became the ${name}`;
+      const alignment = alignmentOf(actor);
       return [
         { tone: 'warning', text: `${label(actor.id)}, ${how}.` },
-        { tone: 'info', text: `Wake them: show "You are", then the ${name} token.` },
+        {
+          tone: 'info',
+          text: `Wake them: show "You are", the ${name} token, then thumbs ${alignment === 'evil' ? 'down (evil)' : 'up (good)'}.`,
+        },
       ];
+    }
+    case 'told': {
+      const actor = state.players[step.actorIds[0]!]!;
+      const source = getCharacter(step.characterId!).name;
+      const shown = step.shownCharacterId ? getCharacter(step.shownCharacterId).name : null;
+      const notices: Notice[] = [
+        {
+          tone: 'info',
+          text: `Wake ${label(actor.id)}: show "This character selected you" and the ${source} token${shown ? `, then the ${shown} token` : ''}.`,
+        },
+      ];
+      const chooser = seatedPlayers(state).find((p) => p.characterId === step.characterId);
+      if (chooser && !abilityWorks(state, chooser.id)) {
+        notices.push({
+          tone: 'warning',
+          text: `The ${source} (${label(chooser.id)}) is drunk or poisoned, so this has no effect. Telling them anyway is your call (or skip this step).`,
+        });
+      }
+      return notices;
     }
     case 'storyteller': {
       const def = getCharacter(step.characterId!);
@@ -109,7 +179,7 @@ export function stepNotices(
           ? { tone: 'ok', text: 'Nobody died tonight.' }
           : {
               tone: 'warning',
-              text: `Announce: ${deaths.map((d) => state.players[d.playerId]?.name ?? 'Unnamed').join(' and ')} died tonight. (Don't say how.)`,
+              text: `Announce: ${listNames(deaths.map((d) => state.players[d.playerId]?.name ?? 'Unnamed'))} died tonight. (Don't say how.)`,
             },
       ];
       notices.push({ tone: 'info', text: `Night ${night} is over. Wake everyone.` });
@@ -119,7 +189,11 @@ export function stepNotices(
       const actor = state.players[step.actorIds[0]!]!;
       const ctx = nightContext(state, night, actor, newId);
       const behaviour = characterModule(step.characterId!).night;
-      return [...statusNotices(state, actor), ...(behaviour?.notices?.(ctx) ?? [])];
+      const info =
+        behaviour?.kind === 'choose'
+          ? behaviour.givesInfo === true
+          : behaviour !== undefined && behaviour.kind !== 'grimoire' && behaviour.kind !== 'decide';
+      return [...statusNotices(state, actor, info), ...(behaviour?.notices?.(ctx) ?? [])];
     }
   }
 }
@@ -159,6 +233,13 @@ export function stepHighlights(
     default:
       return [];
   }
+}
+
+/** "Ann", "Ann and Ben", "Ann, Ben and Cat". */
+function listNames(names: readonly string[]): string {
+  return names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 /** The info shown to evil players on the first night. */

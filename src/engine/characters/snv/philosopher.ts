@@ -1,0 +1,75 @@
+import { getCharacter } from '../../../data/characters';
+import { getScript } from '../../../data/scripts';
+import type { GameEvent } from '../../model/events';
+import { seatedPlayers } from '../../selectors/players';
+import { abilityUsed, hasAbility } from '../../selectors/status';
+import type { CharacterModule } from '../types';
+
+/**
+ * "Once per game, at night, choose a good character: gain that ability. If this character is
+ * in play, they are drunk." They may wait. From then on they wake as that character. If they
+ * choose while drunk or poisoned, they gain nothing, though they think they did (app choice:
+ * marked No Ability, so the gained ability never works).
+ */
+export const philosopher: CharacterModule = {
+  id: 'philosopher',
+  wakes: ({ state, player }) =>
+    hasAbility(state, player.id) &&
+    !player.gainedAbility &&
+    !abilityUsed(state, player.id, 'philosopher'),
+  night: {
+    kind: 'choose',
+    prompt: 'You may choose a good character: you gain its ability.',
+    count: 0,
+    allowSelf: false,
+    optional: true,
+    character: {
+      prompt: 'Choose a good character.',
+      choices: (ctx) =>
+        getScript(ctx.state.scriptId).characterIds.filter((id) => {
+          const team = getCharacter(id).team;
+          return (team === 'townsfolk' || team === 'outsider') && id !== 'philosopher';
+        }),
+    },
+    resolve(ctx, _choices, _answers, characterId) {
+      if (!characterId) return { summary: 'No character chosen.', events: [] };
+      const name = getCharacter(characterId).name;
+      const events: GameEvent[] = [
+        { type: 'PhilosopherChose', playerId: ctx.actor.id, characterId },
+      ];
+      if (!ctx.sober) {
+        events.push({
+          type: 'ReminderAdded',
+          reminderId: ctx.newId(),
+          playerId: ctx.actor.id,
+          label: 'No Ability',
+          sourceCharacterId: 'philosopher',
+          sourcePlayerId: null,
+          expires: 'never',
+        });
+        return {
+          summary: `${ctx.actor.name} chose the ${name}, but they're drunk or poisoned, so they gain nothing. They still wake as the ${name} from now on (any info is your call).`,
+          events,
+        };
+      }
+      const holders = seatedPlayers(ctx.state).filter(
+        (p) => p.id !== ctx.actor.id && p.characterId === characterId,
+      );
+      for (const holder of holders) {
+        events.push({
+          type: 'ReminderAdded',
+          reminderId: ctx.newId(),
+          playerId: holder.id,
+          label: 'Drunk',
+          sourceCharacterId: 'philosopher',
+          sourcePlayerId: ctx.actor.id,
+          expires: 'never',
+        });
+      }
+      return {
+        summary: `${ctx.actor.name} gains the ${name}'s ability and wakes as the ${name} from now on.${holders.length > 0 ? ` ${holders.map((h) => ctx.label(h.id)).join(' and ')}, the ${name}, is drunk while the Philosopher's ability works.` : ''}`,
+        events,
+      };
+    },
+  },
+};

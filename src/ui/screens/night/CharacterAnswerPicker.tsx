@@ -7,25 +7,25 @@ import { CharacterGrid } from '../../components/CharacterGrid';
 import { ReferenceNote } from './AnswerPicker';
 
 /**
- * Picks the character token to show (Ravenkeeper, Undertaker). For a sober, healthy player the
- * true character is marked, plus any the Spy or Recluse might register as. For a drunk or
- * poisoned one nothing is suggested.
+ * Picks the character token to show (Ravenkeeper, Undertaker, Harlot). For a sober, healthy
+ * player the true character is marked, plus any the Spy or Recluse might register as. When the
+ * truth isn't required (drunk, poisoned) or allowed (the Vortox), it's shown for reference and
+ * a few believable tokens are suggested.
  */
 export function CharacterAnswerPicker({
   state,
   answer,
-  reference = null,
   value,
   onChange,
 }: {
   state: GameState;
   answer: Answer<CharacterId>;
-  /** For a drunk or poisoned player: the true character, for reference only. */
-  reference?: CharacterId | null;
   value: CharacterId | null;
   onChange: (characterId: CharacterId) => void;
 }) {
   const reason = (id: CharacterId) => answer.options.find((o) => o.value === id)?.reason;
+  const avoid = answer.avoid ?? [];
+  const suggested = (id: CharacterId) => answer.suggestions?.some((s) => s.value === id) ?? false;
   const legal = answer.truth === null || value === answer.truth || (value && reason(value));
 
   return (
@@ -35,8 +35,16 @@ export function CharacterAnswerPicker({
       </div>
       {answer.truth === null ? (
         <>
-          <p className="notice warning">No suggestion: they're drunk or poisoned. Your call.</p>
-          {reference !== null && <ReferenceNote text={getCharacter(reference).name} />}
+          {answer.note && <p className="notice warning">{answer.note}</p>}
+          {answer.reference && (
+            <ReferenceNote
+              text={getCharacter(answer.reference).name}
+              forbidden={avoid.length > 0}
+            />
+          )}
+          {!answer.note && !answer.reference && (
+            <p className="notice warning">No suggestion: it's your call.</p>
+          )}
         </>
       ) : (
         <p className="notice ok">True answer: {getCharacter(answer.truth).name}</p>
@@ -56,7 +64,16 @@ export function CharacterAnswerPicker({
         choices={characterChoices(state).map((id) => ({
           character: getCharacter(id),
           selected: value === id,
-          ...(id === answer.truth ? { note: 'True ✓' } : reason(id) ? { note: 'Allowed' } : {}),
+          disabled: avoid.includes(id),
+          ...(id === answer.truth
+            ? { note: 'True ✓' }
+            : reason(id)
+              ? { note: 'Allowed' }
+              : avoid.includes(id)
+                ? { note: 'Not allowed' }
+                : suggested(id)
+                  ? { note: 'Suggested' }
+                  : {}),
         }))}
         onPick={(c) => onChange(c.id)}
       />

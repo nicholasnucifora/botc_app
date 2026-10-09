@@ -1,9 +1,15 @@
-import type { Highlight } from '../../night/behaviour';
+import type { Highlight, NightContext } from '../../night/behaviour';
 import { seatedPlayers } from '../../selectors/players';
 import { adjacentPairs } from '../../selectors/seating';
+import { inform, numberSuggestions } from '../../night/answers';
 import { alignmentScenarios, countAnswer } from '../../night/scenarios';
 import { possibleAlignments } from '../../selectors/registration';
 import type { CharacterModule } from '../types';
+
+function max(ctx: NightContext): number {
+  return seatedPlayers(ctx.state).filter((p) => possibleAlignments(ctx.state, p).includes('evil'))
+    .length;
+}
 
 /**
  * "You start knowing how many pairs of evil players there are." Neighbouring evil players form
@@ -23,18 +29,16 @@ export const chef: CharacterModule = {
           ? [{ playerId: p.id, tone: 'info', label: 'Might register as evil' }]
           : [];
       }),
-    max: (ctx) =>
-      seatedPlayers(ctx.state).filter((p) => possibleAlignments(ctx.state, p).includes('evil'))
-        .length,
+    max,
     answer(ctx) {
-      if (!ctx.sober) return { truth: null, options: [] };
       const players = seatedPlayers(ctx.state);
       const pairs = adjacentPairs(ctx.state.seating);
       const scenarios = alignmentScenarios(ctx.state, players, ctx.label);
-      return countAnswer(
+      const answer = countAnswer(
         scenarios,
         (evil) => pairs.filter(([a, b]) => evil.has(a) && evil.has(b)).length,
       );
+      return inform(ctx, answer, numberSuggestions(max(ctx)));
     },
   },
 };

@@ -27,6 +27,12 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
       <span className={`seat-badge ${alignment}`}>{alignment === 'good' ? 'GOOD' : 'EVIL'}</span>
     ) : undefined;
     description = `${def.name}, ${alignment ?? 'alignment not set'} Traveller`;
+  } else if (player.alignmentOverride && alignment) {
+    // Turned by an ability (Snake Charmer, Fang Gu): not the token's usual side.
+    badge = (
+      <span className={`seat-badge ${alignment}`}>{alignment === 'good' ? 'GOOD' : 'EVIL'}</span>
+    );
+    description = `${def?.name}, now ${alignment}`;
   }
 
   // Reminder tokens, like in a physical grimoire: what's affecting this player right now.
@@ -39,6 +45,18 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
         })),
         ...(state.redHerringId === player.id
           ? [{ key: 'red-herring', label: 'Red herring', characterId: 'fortuneteller' }]
+          : []),
+        ...(state.goodTwinId === player.id
+          ? [{ key: 'twin', label: 'Twin', characterId: 'eviltwin' }]
+          : []),
+        ...(player.gainedAbility
+          ? [
+              {
+                key: 'gained',
+                label: `Is the ${findCharacter(player.gainedAbility)?.name ?? '?'}`,
+                characterId: 'philosopher',
+              },
+            ]
           : []),
       ]
     : [];

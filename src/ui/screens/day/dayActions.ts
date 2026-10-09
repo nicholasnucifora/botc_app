@@ -6,7 +6,7 @@ import type { Proposal } from '../../../engine/resolution/decisions';
 /** A day action being recorded: which kind, who's doing it, and who it happens to. */
 export interface ActionStart {
   kind: DayAction['kind'];
-  /** The Slayer, Virgin or Gunslinger doing it (for those actions). */
+  /** The Slayer, Virgin, Gunslinger or Klutz doing it (for those actions). */
   actorId?: PlayerId;
   /** Who it happens to, once picked. */
   playerId?: PlayerId;
@@ -26,6 +26,10 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
       return `Who nominated ${actor} (Virgin)?`;
     case 'gunslinger':
       return `Who did ${actor} (Gunslinger) shoot? It must be someone who voted in the first vote.`;
+    case 'witch':
+      return 'Who nominated while cursed by the Witch?';
+    case 'klutz':
+      return `Who did ${actor} (Klutz) choose?`;
     case 'death':
       return 'Who died?';
   }
@@ -46,6 +50,10 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
       return `${name} nominates ${actor} (Virgin)`;
     case 'gunslinger':
       return `${actor} (Gunslinger) shoots ${name}`;
+    case 'witch':
+      return `${name} nominates while cursed (Witch)`;
+    case 'klutz':
+      return `${actor} (Klutz) chooses ${name}`;
     case 'death':
       return `${name} dies`;
   }
@@ -56,8 +64,11 @@ export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
   switch (start.kind) {
     case 'execute':
     case 'exile':
+    case 'witch':
     case 'death':
       return { kind: start.kind, playerId };
+    case 'klutz':
+      return { kind: 'klutz', klutzId: actorId, chosenId: playerId };
     case 'slayer':
       return { kind: 'slayer', slayerId: actorId, targetId: playerId };
     case 'virgin':

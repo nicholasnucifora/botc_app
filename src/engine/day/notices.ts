@@ -51,7 +51,7 @@ export function dayNotices(state: GameState): DayNotice[] {
       player,
       sober: why === null,
       impairment: why,
-      is: abilityStatus(state, player.id).drunk ? "thinks they're" : 'is',
+      is: abilityStatus(state, player.id).isTheDrunk ? "thinks they're" : 'is',
       label: (id) => playerLabel(state, id),
       aliveNonTravellers,
       executionToday,

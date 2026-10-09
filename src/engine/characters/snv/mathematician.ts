@@ -1,0 +1,124 @@
+import { findCharacter } from '../../../data/characters';
+import type { GameState } from '../../model/state';
+import type { PlayerId } from '../../model/types';
+import type { NightContext } from '../../night/behaviour';
+import { playerLabel, seatedPlayers } from '../../selectors/players';
+import { abilityWorks, impairment, vortoxWorks } from '../../selectors/status';
+import type { CharacterModule } from '../types';
+
+/** A player whose ability may have worked abnormally since dawn, and why. */
+interface Abnormal {
+  playerId: PlayerId;
+  why: string;
+}
+
+/**
+ * Likely cases for the Mathematician (★: you decide): players who used their ability since
+ * dawn (today, then tonight so far) while drunk or poisoned, Townsfolk info made false by the
+ * Vortox, and players kept alive by protection. It's a starting point: only count an ability
+ * that actually went wrong, and never the Mathematician's own.
+ */
+export function abnormalSinceDawn(state: GameState, night: number, mathId: PlayerId): Abnormal[] {
+  const found: Abnormal[] = [];
+  const add = (playerId: PlayerId, why: string) => {
+    if (playerId !== mathId && !found.some((a) => a.playerId === playerId)) {
+      found.push({ playerId, why });
+    }
+  };
+  const vortox = vortoxWorks(state);
+  for (const step of state.completedSteps) {
+    if (step.night !== night || step.result.kind === 'done' || step.result.kind === 'declined') {
+      continue;
+    }
+    const philosopher = step.stepId.endsWith('-philosopher');
+    const characterId = step.stepId.replace(/-philosopher$/, '');
+    const actor = seatedPlayers(state).find((p) =>
+      philosopher
+        ? p.gainedAbility === characterId
+        : p.believedCharacterId === characterId && !p.gainedAbility,
+    );
+    const def = findCharacter(characterId);
+    if (!actor || !def) continue;
+    // Their character changed tonight: they may not be who woke for this step.
+    const changed = state.characterChanges.some(
+      (c) => c.playerId === actor.id && c.phase.kind === 'night' && c.phase.night === night,
+    );
+    if (changed) continue;
+    const why = impairment(state, actor.id);
+    if (why) {
+      add(actor.id, `${def.name}: ${why}, so their ability didn't work tonight (if it went wrong)`);
+    } else if (vortox && def.team === 'townsfolk' && actor.characterId !== 'drunk') {
+      add(actor.id, `${def.name}: the Vortox made their info false`);
+    }
+  }
+  // Abilities that stopped something happening tonight (a Demon kill that failed).
+  for (const p of seatedPlayers(state)) {
+    if (p.characterId === 'soldier' && p.alive && abilityWorks(state, p.id)) {
+      const attacked = state.completedSteps.some(
+        (s) =>
+          s.night === night &&
+          findCharacter(s.stepId)?.team === 'demon' &&
+          s.result.kind === 'choice' &&
+          s.result.playerIds.includes(p.id),
+      );
+      if (attacked) add(p.id, 'Soldier: survived the Demon');
+    }
+  }
+  return found;
+}
+
+/**
+ * "Each night, you learn how many players' abilities worked abnormally (since dawn) due to
+ * another character's ability." The count is the Storyteller's judgement: the app lists likely
+ * cases.
+ */
+export const mathematician: CharacterModule = {
+  id: 'mathematician',
+  night: {
+    kind: 'number',
+    prompt: 'Players whose abilities worked abnormally since dawn',
+    max: (ctx) => ctx.state.seating.length,
+    notices(ctx: NightContext) {
+      const cases = abnormalSinceDawn(ctx.state, ctx.night, ctx.actor.id);
+      return [
+        {
+          tone: 'info',
+          text: 'Count players (not the Mathematician) whose ability worked abnormally since dawn because of another character: drunk or poisoned players whose ability actually went wrong, false info from the Vortox, protected players… Your call.',
+        },
+        ...cases.map((c) => ({
+          tone: 'info' as const,
+          text: `${playerLabel(ctx.state, c.playerId)}: ${c.why}.`,
+        })),
+        ...(cases.length === 0
+          ? [{ tone: 'info' as const, text: 'Nothing obvious tonight. Think about today too.' }]
+          : []),
+      ];
+    },
+    highlights: (ctx) =>
+      abnormalSinceDawn(ctx.state, ctx.night, ctx.actor.id).map((c) => ({
+        playerId: c.playerId,
+        tone: 'info' as const,
+        label: 'Maybe abnormal',
+      })),
+    answer(ctx) {
+      const count = abnormalSinceDawn(ctx.state, ctx.night, ctx.actor.id).length;
+      const why = ctx.falseInfo
+        ? 'The Vortox is in play: the number you give must be false.'
+        : ctx.sober
+          ? `Your call. The cases listed suggest ${count}.`
+          : "They're drunk or poisoned: any number is your call.";
+      return {
+        truth: null,
+        options: [],
+        ...(ctx.sober && !ctx.falseInfo
+          ? {
+              suggestions: [
+                { value: count, reason: `${count} case${count === 1 ? '' : 's'} listed` },
+              ],
+            }
+          : {}),
+        note: why,
+      };
+    },
+  },
+};

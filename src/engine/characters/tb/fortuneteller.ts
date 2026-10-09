@@ -1,4 +1,5 @@
 import { getCharacter } from '../../../data/characters';
+import { inform, yesNoSuggestions } from '../../night/answers';
 import type { AnswerOption } from '../../night/behaviour';
 import { alignmentOf, characterOf, seatedPlayers } from '../../selectors/players';
 import { registersAs } from '../../selectors/registration';
@@ -49,6 +50,7 @@ export const fortuneteller: CharacterModule = {
     prompt: 'Choose 2 players. You will learn if either is a Demon.',
     count: 2,
     allowSelf: true,
+    givesInfo: true,
 
     notices(ctx) {
       const { state } = ctx;
@@ -102,13 +104,6 @@ export const fortuneteller: CharacterModule = {
       const { state } = ctx;
       const chosen = choices.map((id) => state.players[id]!);
       const names = choices.map(ctx.label).join(' and ');
-      if (!ctx.sober) {
-        return {
-          summary: `${ctx.actor.name} chose ${names}.`,
-          events: [],
-          yesNo: { truth: null, options: [] },
-        };
-      }
 
       const demon = chosen.find((p) => characterOf(p)?.team === 'demon');
       const redHerring = chosen.find((p) => p.id === state.redHerringId);
@@ -133,7 +128,7 @@ export const fortuneteller: CharacterModule = {
       return {
         summary: `${ctx.actor.name} chose ${names}: ${why}.`,
         events: [],
-        yesNo: { truth, options },
+        yesNo: inform(ctx, { truth, options }, yesNoSuggestions),
       };
     },
   },

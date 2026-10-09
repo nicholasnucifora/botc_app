@@ -1,0 +1,199 @@
+import type { GameEvent } from '../../model/events';
+import { characterAnswer } from '../../night/characterInfo';
+import { noEffect } from '../../night/effects';
+import { deathAftermath } from '../../resolution/death';
+import { allAnswered, YES_NO, type Decision } from '../../resolution/decisions';
+import { applyEvent } from '../../reducer';
+import { characterSummary, seatedPlayers } from '../../selectors/players';
+import { abilityUsed, hasAbility } from '../../selectors/status';
+import type { CharacterModule } from '../types';
+
+/**
+ * "Each night, until dusk, 1) a player becomes sober, healthy & gets true info, or 2) their
+ * ability works twice. They learn which." ★ The Storyteller chooses both; the player is woken
+ * and told straight after.
+ */
+export const barista: CharacterModule = {
+  id: 'barista',
+  night: {
+    kind: 'decide',
+    decisions: (ctx) => [
+      {
+        id: 'who',
+        pick: 'player',
+        question: 'Who does the Barista help tonight?',
+        options: seatedPlayers(ctx.state)
+          .filter((p) => p.alive)
+          .map((p) => ({ value: p.id, label: `${p.name} (${characterSummary(p)})` })),
+      },
+      {
+        id: 'what',
+        question: 'How?',
+        options: [
+          { value: 'sober', label: 'Sober, healthy and true info until dusk' },
+          { value: 'twice', label: 'Their ability works twice' },
+        ],
+      },
+    ],
+    resolve(ctx, answers) {
+      const who = answers.who;
+      if (!who) return { summary: '', events: [] };
+      if (!ctx.sober) return { summary: noEffect(ctx), events: [] };
+      const twice = answers.what === 'twice';
+      return {
+        summary: twice
+          ? `${ctx.label(who)}'s ability works twice until dusk (run it twice). They're told next.`
+          : `${ctx.label(who)} is sober and healthy and gets true info until dusk. They're told next.`,
+        events: [
+          {
+            type: 'ReminderAdded',
+            reminderId: ctx.newId(),
+            playerId: who,
+            label: twice ? 'Acts Twice' : 'Sober & Healthy',
+            sourceCharacterId: 'barista',
+            sourcePlayerId: ctx.actor.id,
+            expires: 'dusk',
+          },
+        ],
+      };
+    },
+  },
+};
+
+/**
+ * "Each night*, choose a living player: if they agree, you learn their character, but you both
+ * might die." ★ Whether they agree is theirs; whether both die is the Storyteller's.
+ */
+export const harlot: CharacterModule = {
+  id: 'harlot',
+  night: {
+    kind: 'choose',
+    prompt: 'Choose a living player.',
+    count: 1,
+    allowSelf: false,
+    canChoose: (ctx, id) => ctx.state.players[id]!.alive,
+    chooseHint: 'Only living players.',
+    decisions(ctx, [target], answers) {
+      const name = ctx.state.players[target!]?.name ?? '?';
+      const asked: Decision[] = [
+        {
+          id: 'agree',
+          question: `Wake ${name}: do they agree to show the Harlot their character?`,
+          options: YES_NO,
+        },
+      ];
+      if (!allAnswered(asked, answers) || answers.agree !== 'yes') return asked;
+      asked.push({ id: 'die', question: 'Do they both die? (Your call.)', options: YES_NO });
+      if (!allAnswered(asked, answers) || answers.die !== 'yes') return asked;
+      return [...asked, ...bothDie(ctx.state, ctx.actor.id, target!, answers, ctx.newId).decisions];
+    },
+    resolve(ctx, [targetId], answers) {
+      const target = ctx.state.players[targetId!]!;
+      if (answers.agree !== 'yes') {
+        return { summary: `${target.name} doesn't agree: nothing happens.`, events: [] };
+      }
+      const died =
+        answers.die === 'yes'
+          ? bothDie(ctx.state, ctx.actor.id, target.id, answers, ctx.newId)
+          : null;
+      return {
+        summary: `${target.name} agrees: the Harlot learns they're the ${characterSummary(target)}.${died ? ` ${died.lines.join(' ')}` : ''}`,
+        events: died?.events ?? [],
+        character: characterAnswer(ctx, target),
+      };
+    },
+  },
+};
+
+/** The Harlot and their chosen player both die, plus what follows. */
+function bothDie(
+  state: Parameters<typeof deathAftermath>[0],
+  harlotId: string,
+  targetId: string,
+  answers: Parameters<typeof deathAftermath>[2],
+  newId: () => string,
+) {
+  const events: GameEvent[] = [];
+  const lines: string[] = [];
+  const decisions: Decision[] = [];
+  let current = state;
+  for (const id of [targetId, harlotId]) {
+    if (!current.players[id]?.alive) continue;
+    const aftermath = deathAftermath(current, id, answers, newId);
+    const mine: GameEvent[] = [
+      { type: 'PlayerDied', playerId: id, cause: 'other' },
+      ...aftermath.events,
+    ];
+    events.push(...mine);
+    lines.push(`${current.players[id]!.name} dies.`, ...aftermath.lines.map((l) => l.text));
+    decisions.push(...aftermath.decisions);
+    current = mine.reduce(applyEvent, current);
+  }
+  return { events, lines, decisions };
+}
+
+/**
+ * "Once per game, at night*, choose a dead player: they regain their ability until dusk." If
+ * it acts at night, they wake at their usual time.
+ */
+export const bonecollector: CharacterModule = {
+  id: 'bonecollector',
+  wakes: ({ state, player, night }) =>
+    night > 1 && hasAbility(state, player.id) && !abilityUsed(state, player.id, 'bonecollector'),
+  night: {
+    kind: 'choose',
+    prompt: 'You may choose a dead player: they regain their ability until dusk.',
+    count: 1,
+    allowSelf: false,
+    optional: true,
+    canChoose: (ctx, id) => !ctx.state.players[id]!.alive,
+    chooseHint: 'Only dead players.',
+    resolve(ctx, [targetId]) {
+      const target = ctx.state.players[targetId!]!;
+      const events: GameEvent[] = [
+        {
+          type: 'ReminderAdded',
+          reminderId: ctx.newId(),
+          playerId: ctx.actor.id,
+          label: 'No Ability',
+          sourceCharacterId: 'bonecollector',
+          sourcePlayerId: null,
+          expires: 'never',
+        },
+      ];
+      if (!ctx.sober) return { summary: `${noEffect(ctx)} It's used up.`, events };
+      events.push({
+        type: 'ReminderAdded',
+        reminderId: ctx.newId(),
+        playerId: target.id,
+        label: 'Has Ability',
+        sourceCharacterId: 'bonecollector',
+        sourcePlayerId: null,
+        expires: 'dusk',
+      });
+      return {
+        summary: `${ctx.label(target.id)}, the ${characterSummary(target)}, has their ability until dusk (they wake at their usual time if it acts at night).`,
+        events,
+      };
+    },
+  },
+};
+
+/** "Each day, after the 1st execution, you may nominate again." */
+export const butcher: CharacterModule = {
+  id: 'butcher',
+  dayNotices: (ctx) =>
+    ctx.executionToday && ctx.sober
+      ? [
+          {
+            tone: 'info',
+            text: `${ctx.label(ctx.player.id)} is the Butcher: they may nominate again, and a second execution today is allowed.`,
+          },
+        ]
+      : [],
+};
+
+/** "If you were funny today, you cannot die by exile." Asked when they're exiled. */
+export const deviant: CharacterModule = {
+  id: 'deviant',
+};

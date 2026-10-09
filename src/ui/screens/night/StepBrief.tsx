@@ -1,11 +1,13 @@
 import { evilInfoCard, officialReminder } from '../../../engine/night/brief';
 import type { Notice } from '../../../engine/night/behaviour';
+import { allAnswered } from '../../../engine/resolution/decisions';
 import { StartingInfoEditor } from '../setup/StartingInfoEditor';
 import { useSetup } from '../setup/useSetup';
 import { useGame } from '../../useGame';
+import { DecisionList } from '../../components/DecisionList';
 import { AnswerPicker } from './AnswerPicker';
-import type { StepEnv } from './stepEnv';
-import { EvilInfoView } from './PlayerCards';
+import { decideOutcome, type StepEnv } from './stepEnv';
+import { EvilInfoView, PeopleView } from './PlayerCards';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { BriefGrimoire } from './BriefGrimoire';
 import { oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
@@ -19,10 +21,13 @@ import { WinCard } from '../game/WinCard';
 export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] }) {
   const { dispatch } = useGame();
   const { issues } = useSetup();
-  const { step, behaviour, ctx, night } = env;
+  const { step, behaviour, ctx, night, runner } = env;
   const actorName = ctx?.actor.name;
+  const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
 
   let body = null;
+  /** The brief's own grimoire, when the Storyteller picks players on it (the Sage). */
+  let picking: { selected: string[]; onTap: (id: string) => void } | null = null;
   let primary: { label: string; onClick: () => void; enabled?: boolean } | null = null;
 
   switch (step.kind) {
@@ -42,9 +47,12 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       break;
     case 'youare':
       primary = {
-        label: `Show ${env.state.players[step.actorIds[0]!]?.name} who they are now`,
+        label: `Show ${firstActor} who they are now`,
         onClick: () => env.set({ stage: 'player' }),
       };
+      break;
+    case 'told':
+      primary = { label: `Show ${firstActor}`, onClick: () => env.set({ stage: 'player' }) };
       break;
     case 'minioninfo':
     case 'demoninfo':
@@ -58,24 +66,33 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       primary = { label: 'Show to them', onClick: () => env.set({ stage: 'player' }) };
       break;
     case 'character':
-      if (!behaviour) {
+      if (!behaviour || !ctx) {
         body = <OfficialReminder text={officialReminder(step, night)} />;
         primary = { label: 'Done', onClick: () => env.complete({ kind: 'done' }) };
       } else if (behaviour.kind === 'choose') {
         body = <OfficialReminder text={officialReminder(step, night)} />;
         primary = {
           label: `Hand the phone to ${actorName}`,
-          onClick: () => env.set({ stage: 'player', view: 'prompt', choices: [], decisions: {} }),
+          onClick: () =>
+            env.set({
+              stage: 'player',
+              view: 'prompt',
+              choices: [],
+              decisions: {},
+              picked: null,
+              declined: false,
+              answer: null,
+            }),
         };
       } else if (behaviour.kind === 'number') {
-        const answer = behaviour.answer(ctx!);
-        const value = (env.runner.answer as number | null) ?? answer.truth;
-        const max = behaviour.max(ctx!);
+        const answer = behaviour.answer(ctx);
+        const value = (runner.answer as number | null) ?? answer.truth;
+        const max = behaviour.max(ctx);
+        const min = behaviour.min ?? 0;
         body = (
           <AnswerPicker
             answer={answer}
-            reference={ctx!.sober ? null : behaviour.answer({ ...ctx!, sober: true }).truth}
-            values={Array.from({ length: max + 1 }, (_, i) => i)}
+            values={Array.from({ length: max - min + 1 }, (_, i) => i + min)}
             value={value}
             onChange={(v) => env.set({ answer: v })}
             format={String}
@@ -86,6 +103,104 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           enabled: value !== null,
           onClick: () => env.set({ stage: 'player', answer: value }),
         };
+      } else if (behaviour.kind === 'yesno') {
+        const answer = behaviour.answer(ctx);
+        const value = typeof runner.answer === 'boolean' ? runner.answer : answer.truth;
+        body = (
+          <AnswerPicker
+            answer={answer}
+            values={[true, false]}
+            value={value}
+            onChange={(v) => env.set({ answer: v })}
+            format={(v) => (v ? 'Yes' : 'No')}
+          />
+        );
+        primary = {
+          label: `Show ${actorName} the answer`,
+          enabled: value !== null,
+          onClick: () => env.set({ stage: 'player', answer: value }),
+        };
+      } else if (behaviour.kind === 'players') {
+        const answer = behaviour.answer(ctx);
+        const selected = Array.isArray(runner.answer) ? runner.answer : [];
+        const avoid = answer.avoid ?? [];
+        picking = {
+          selected,
+          onTap: (id) =>
+            env.set({
+              answer: selected.includes(id)
+                ? selected.filter((s) => s !== id)
+                : [...selected, id].slice(-behaviour.count),
+            }),
+        };
+        const name = (id: string) => env.state.players[id]?.name ?? '?';
+        body = (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <p className="notice info">
+              Tap {behaviour.count} players on the grimoire to show them.
+            </p>
+            {answer.truth !== null && (
+              <p className="notice ok">One of them must be {name(answer.truth)}.</p>
+            )}
+            {answer.truth === null && answer.note && (
+              <p className="notice warning">{answer.note}</p>
+            )}
+            {answer.reference && avoid.length > 0 && (
+              <p className="notice reference">
+                Don't include {name(answer.reference)}: neither player may be the true answer.
+              </p>
+            )}
+            {answer.truth !== null &&
+              selected.length === behaviour.count &&
+              !selected.includes(answer.truth) && (
+                <p className="notice warning">
+                  Neither is {name(answer.truth)}, so this isn't true for a sober, healthy player.
+                </p>
+              )}
+            {selected.some((id) => avoid.includes(id)) && (
+              <p className="notice warning">
+                {name(selected.find((id) => avoid.includes(id))!)} is the true answer: it must be
+                false.
+              </p>
+            )}
+          </div>
+        );
+        primary = {
+          label: `Show ${actorName} the players`,
+          enabled: selected.length === behaviour.count,
+          onClick: () => env.set({ stage: 'player' }),
+        };
+      } else if (behaviour.kind === 'decide') {
+        const decisions = behaviour.decisions(ctx, runner.decisions);
+        const outcome = decideOutcome(env);
+        const answered = allAnswered(decisions, runner.decisions);
+        body = (
+          <>
+            <DecisionList
+              state={env.state}
+              decisions={decisions}
+              answers={runner.decisions}
+              onAnswer={(id, value) => env.set({ decisions: { ...runner.decisions, [id]: value } })}
+            />
+            {answered && outcome?.outcome.summary && (
+              <p className="notice info">{outcome.outcome.summary}</p>
+            )}
+          </>
+        );
+        primary = {
+          label: 'Confirm: next step',
+          enabled: outcome !== null,
+          onClick: () => outcome && env.complete(outcome.result, outcome.outcome.events),
+        };
+      } else if (behaviour.kind === 'show') {
+        const card = behaviour.card(ctx);
+        body = (
+          <div className="card" style={{ textAlign: 'center' }}>
+            <div className="section-title">They will see: {card.title}</div>
+            <PeopleView state={env.state} people={card.people} />
+          </div>
+        );
+        primary = { label: 'Show to them', onClick: () => env.set({ stage: 'player' }) };
       } else if (behaviour.kind === 'oneOfTwo') {
         body = <OneOfTwoBrief env={env} />;
         primary = {
@@ -96,13 +211,12 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
             !hasBlockingIssues(issues.filter((i) => i.topic === behaviour.rules.holderId)),
         };
       } else if (behaviour.kind === 'character') {
-        const answer = behaviour.answer(ctx!);
-        const value = (env.runner.answer as string | null) ?? answer.truth;
+        const answer = behaviour.answer(ctx);
+        const value = (runner.answer as string | null) ?? answer.truth;
         body = (
           <CharacterAnswerPicker
             state={env.state}
             answer={answer}
-            reference={ctx!.sober ? null : behaviour.answer({ ...ctx!, sober: true }).truth}
             value={value}
             onChange={(v) => env.set({ answer: v })}
           />
@@ -132,7 +246,12 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       </ul>
       {/* The 1-of-2 info editor has its own grimoire to pick on. */}
       {step.kind !== 'dusk' && behaviour?.kind !== 'oneOfTwo' && (
-        <BriefGrimoire state={env.state} step={step} night={night} />
+        <BriefGrimoire
+          state={env.state}
+          step={step}
+          night={night}
+          {...(picking && { selected: picking.selected, onPlayerTap: picking.onTap })}
+        />
       )}
       {body}
       <div className="sticky-actions">
@@ -146,7 +265,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
             {primary.label}
           </button>
         )}
-        {step.kind === 'character' && behaviour && (
+        {(step.kind === 'told' || (step.kind === 'character' && behaviour)) && (
           <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
             Skip this step
           </button>

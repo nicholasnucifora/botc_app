@@ -37,9 +37,7 @@ export const undertaker: CharacterModule = {
     subject: (ctx) => executedToday(ctx)?.id ?? null,
     answer(ctx) {
       const executed = executedToday(ctx);
-      return executed
-        ? characterAnswer(ctx.state, executed, ctx.sober, ctx.label)
-        : { truth: null, options: [] };
+      return executed ? characterAnswer(ctx, executed) : { truth: null, options: [] };
     },
   },
 };

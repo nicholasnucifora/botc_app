@@ -14,10 +14,15 @@ export function BriefGrimoire({
   state,
   step,
   night,
+  selected,
+  onPlayerTap,
 }: {
   state: GameState;
   step: NightStep;
   night: number;
+  /** Players the Storyteller has picked here (the Sage's 2). */
+  selected?: readonly string[];
+  onPlayerTap?: (playerId: string) => void;
 }) {
   const highlights = stepHighlights(state, step, night, newId);
   const actors = new Set(step.actorIds);
@@ -38,9 +43,10 @@ export function BriefGrimoire({
       bluffs="none"
       seat={(p) => {
         const ring = actors.has(p.id) ? 'actor' : tones.get(p.id);
-        return ring ? { ring } : {};
+        return { ...(ring && { ring }), ...(selected?.includes(p.id) && { highlight: true }) };
       }}
       legend={legend}
+      {...(onPlayerTap && { onPlayerTap })}
     />
   );
 }

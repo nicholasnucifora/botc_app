@@ -1,7 +1,8 @@
 import { findCharacter } from '../data/characters';
 import type { GameEvent } from './model/events';
 import type { DeathCause, GameState, PlayerState } from './model/state';
-import type { PlayerId } from './model/types';
+import { startingAlignment, type PlayerId } from './model/types';
+import { alignmentOf } from './selectors/players';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
 export class InvalidEventError extends Error {
@@ -43,6 +44,9 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       executions: [],
       characterChanges: [],
       result: null,
+      goodTwinId: null,
+      dayFlags: {},
+      jugglerGuesses: [],
     };
   }
   if (!state) throw new InvalidEventError(event, 'no GameCreated event first');
@@ -97,6 +101,8 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         characterId: p.characterId,
         believedCharacterId: p.believedCharacterId,
         travellerAlignment: p.travellerAlignment,
+        alignmentOverride: p.alignmentOverride,
+        gainedAbility: p.gainedAbility,
       });
       return {
         ...state,
@@ -135,6 +141,8 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         characterId: null,
         believedCharacterId: null,
         travellerAlignment: null,
+        alignmentOverride: null,
+        gainedAbility: null,
       }));
     case 'BagChosen':
       return {
@@ -215,6 +223,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       const { reminderId, playerId, label, sourceCharacterId, sourcePlayerId, expires } = event;
       const reminder = {
         id: reminderId,
+        phase: state.phase,
         playerId,
         label,
         sourceCharacterId,
@@ -227,9 +236,12 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       return { ...state, reminders: state.reminders.filter((r) => r.id !== event.reminderId) };
 
     case 'Executed': {
-      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      // By day, or at night for madness (Mutant), which isn't the next day's execution.
+      if (state.phase.kind === 'setup')
+        throw new InvalidEventError(event, 'the game has not started');
       const player = requirePlayer(state, event, event.playerId);
-      const execution = { day: state.phase.day, playerId: player.id, died: player.alive };
+      const day = state.phase.kind === 'day' ? state.phase.day : null;
+      const execution = { day, playerId: player.id, died: player.alive };
       const next = { ...state, executions: [...state.executions, execution] };
       return player.alive ? kill(next, player.id, 'execution') : next;
     }
@@ -272,7 +284,12 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         to: event.characterId,
         cause: event.cause,
         phase: state.phase,
+        afterStep: state.completedSteps.length,
       };
+      // Alignment stays what it was unless the ability says otherwise.
+      const alignment = event.alignment ?? alignmentOf(player);
+      const team = findCharacter(event.characterId)?.team;
+      const natural = team ? startingAlignment(team) : null;
       return {
         ...state,
         players: {
@@ -281,11 +298,60 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
             ...player,
             characterId: event.characterId,
             believedCharacterId: event.characterId === 'drunk' ? null : event.characterId,
+            alignmentOverride: alignment && natural && alignment !== natural ? alignment : null,
+            // A new character means a new ability: a Philosopher's gained one is gone.
+            gainedAbility: null,
           },
         },
         characterChanges: [...state.characterChanges, change],
       };
     }
+    case 'TwinChosen':
+      if (event.playerId !== null) requirePlayer(state, event, event.playerId);
+      return { ...state, goodTwinId: event.playerId };
+    case 'DayFlagSet': {
+      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      const day = state.phase.day;
+      const flags = state.dayFlags[day] ?? { demonVoted: false, minionNominated: false };
+      return {
+        ...state,
+        dayFlags: { ...state.dayFlags, [day]: { ...flags, [event.flag]: event.value } },
+      };
+    }
+    case 'PhilosopherChose':
+      return updatePlayer(state, event, (p) => ({ ...p, gainedAbility: event.characterId }));
+    case 'JugglerGuessed': {
+      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      requirePlayer(state, event, event.jugglerId);
+      const correct = event.guesses.filter(
+        (g) => state.players[g.playerId]?.characterId === g.characterId,
+      ).length;
+      const record = {
+        day: state.phase.day,
+        jugglerId: event.jugglerId,
+        guesses: event.guesses.map((g) => ({ ...g })),
+        correct,
+      };
+      return {
+        ...state,
+        jugglerGuesses: [
+          ...state.jugglerGuesses.filter(
+            (j) => !(j.day === record.day && j.jugglerId === record.jugglerId),
+          ),
+          record,
+        ],
+      };
+    }
+    case 'SavantTold':
+      requirePlayer(state, event, event.savantId);
+      return state;
+    case 'ArtistAnswered':
+      requirePlayer(state, event, event.artistId);
+      return state;
+    case 'KlutzChose':
+      requirePlayer(state, event, event.klutzId);
+      requirePlayer(state, event, event.chosenId);
+      return state;
     case 'StorytellerCharacterAdded': {
       const team = findCharacter(event.characterId)?.team;
       if (team !== 'fabled' && team !== 'loric') {
@@ -330,6 +396,8 @@ function newPlayer(id: PlayerId, name: string, rosterId: string | null): PlayerS
     characterId: null,
     believedCharacterId: null,
     travellerAlignment: null,
+    alignmentOverride: null,
+    gainedAbility: null,
     alive: true,
   };
 }

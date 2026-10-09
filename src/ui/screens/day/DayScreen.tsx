@@ -5,7 +5,8 @@ import { dayActors } from '../../../engine/day/actions';
 import type { DeathCause, GameState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 import { votesToPutOnBlock } from '../../../engine/day/votes';
-import { mayorWin } from '../../../engine/resolution/wins';
+import { duskWin } from '../../../engine/resolution/wins';
+import { abilityUsed } from '../../../engine/selectors/status';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
 import { GrimoireView } from '../../components/GrimoireView';
 import { Sheet } from '../../components/Sheet';
@@ -19,6 +20,11 @@ import { ProposalView } from './ProposalView';
 import { SpeechTimerPanel } from './SpeechTimerPanel';
 import { TravellerJoinSheet } from './TravellerJoinSheet';
 import { pickPrompt, preview, type ActionStart } from './dayActions';
+import { holders, jugglerCanGuess } from './dayAbilities';
+import { ArtistSheet, DayFlagsCard, JugglerSheet, SavantSheet } from './SnvDayTools';
+
+/** A Townsfolk's day ability being used (shown in a pop-up). */
+type Tool = { kind: 'savant' | 'artist' | 'juggler'; playerId: PlayerId };
 
 /**
  * The day: timers, things to watch, the grimoire, and recording what happens (executions,
@@ -36,6 +42,7 @@ export function DayScreen({ day }: { day: number }) {
   const [action, setAction] = useState<ActionStart | null>(null);
   const [joining, setJoining] = useState(false);
   const [fabled, setFabled] = useState(false);
+  const [tool, setTool] = useState<Tool | null>(null);
   const grimoireRef = useRef<HTMLDivElement>(null);
   const dawnSeq =
     events?.findLast((e) => e.event.type === 'DawnReached' && e.event.night === day)?.seq ?? 0;
@@ -77,6 +84,7 @@ export function DayScreen({ day }: { day: number }) {
       </p>
       <SpeechTimerPanel />
       <DayNotesCard state={state} />
+      <DayFlagsCard state={state} day={day} />
 
       <div ref={grimoireRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {picking && (
@@ -107,6 +115,7 @@ export function DayScreen({ day }: { day: number }) {
         onAction={startAction}
         onJoin={() => setJoining(true)}
         onFabled={() => setFabled(true)}
+        onTool={setTool}
       />
       <EndDay state={state} day={day} />
 
@@ -126,6 +135,19 @@ export function DayScreen({ day }: { day: number }) {
           <DaySeatSheet playerId={seat} onAction={setAction} onClose={() => setSeat(null)} />
         </Sheet>
       )}
+      {tool && state.players[tool.playerId] && (
+        <Sheet label="Day ability" onClose={() => setTool(null)}>
+          {tool.kind === 'savant' && (
+            <SavantSheet savant={state.players[tool.playerId]!} onClose={() => setTool(null)} />
+          )}
+          {tool.kind === 'artist' && (
+            <ArtistSheet artist={state.players[tool.playerId]!} onClose={() => setTool(null)} />
+          )}
+          {tool.kind === 'juggler' && (
+            <JugglerSheet juggler={state.players[tool.playerId]!} onClose={() => setTool(null)} />
+          )}
+        </Sheet>
+      )}
       {joining && <TravellerJoinSheet onClose={() => setJoining(false)} />}
       {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
     </main>
@@ -138,12 +160,14 @@ function DayActions({
   onAction,
   onJoin,
   onFabled,
+  onTool,
 }: {
   state: GameState;
   day: number;
   onAction: (start: ActionStart) => void;
   onJoin: () => void;
   onFabled: () => void;
+  onTool: (tool: Tool) => void;
 }) {
   const actors = dayActors(state);
   const today = deathsDuring(state, { kind: 'day', day });
@@ -189,6 +213,39 @@ function DayActions({
         {actors.travellers.length > 0 && (
           <button onClick={() => onAction({ kind: 'exile' })}>Exile</button>
         )}
+        {actors.cursed.length > 0 && (
+          <button onClick={() => onAction({ kind: 'witch' })}>Cursed player nominated</button>
+        )}
+        {actors.klutz && (
+          <button onClick={() => onAction({ kind: 'klutz', actorId: actors.klutz!.id })}>
+            Klutz chooses ({actors.klutz.name})
+          </button>
+        )}
+        {holders(state, 'savant').map((p) => (
+          <button key={`savant-${p.id}`} onClick={() => onTool({ kind: 'savant', playerId: p.id })}>
+            Savant visit ({p.name})
+          </button>
+        ))}
+        {holders(state, 'artist')
+          .filter((p) => !abilityUsed(state, p.id, 'artist'))
+          .map((p) => (
+            <button
+              key={`artist-${p.id}`}
+              onClick={() => onTool({ kind: 'artist', playerId: p.id })}
+            >
+              Artist question ({p.name})
+            </button>
+          ))}
+        {holders(state, 'juggler')
+          .filter((p) => jugglerCanGuess(state, p, day))
+          .map((p) => (
+            <button
+              key={`juggler-${p.id}`}
+              onClick={() => onTool({ kind: 'juggler', playerId: p.id })}
+            >
+              Juggler guesses ({p.name})
+            </button>
+          ))}
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>
         <button onClick={onJoin}>Traveller joins</button>
         <button onClick={onFabled}>Fabled &amp; Loric</button>
@@ -202,20 +259,26 @@ const CAUSE: Record<DeathCause, string> = {
   exile: 'exiled',
   slayer: 'killed by the Slayer',
   gunslinger: 'shot by the Gunslinger',
+  witch: 'died (cursed by the Witch)',
   demon: 'died',
   other: 'died',
 };
 
-/** Ends the day. If the Mayor wins at dusk (3 alive, no execution), that ends the game. */
+/**
+ * Ends the day. If someone wins at dusk (the Vortox with no execution, or the Mayor with 3
+ * alive), that ends the game.
+ */
 function EndDay({ state, day }: { state: GameState; day: number }) {
   const { dispatch } = useGame();
-  const win = mayorWin(state, day);
+  const win = duskWin(state, day);
   if (win) {
     return (
       <>
-        <p className="notice warning">Ending the day now means good wins: {win.reason}</p>
+        <p className="notice warning">
+          Ending the day now means {win.winner} wins: {win.reason}
+        </p>
         <button className="primary" onClick={() => dispatch({ type: 'GameEnded', ...win })}>
-          End the day: good wins (Mayor)
+          End the day: {win.winner} wins
         </button>
       </>
     );

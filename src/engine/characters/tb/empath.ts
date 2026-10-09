@@ -1,4 +1,5 @@
 import type { NightContext } from '../../night/behaviour';
+import { inform, numberSuggestions } from '../../night/answers';
 import { alignmentScenarios, countAnswer } from '../../night/scenarios';
 import { aliveNeighbours } from '../../selectors/seating';
 import type { CharacterModule } from '../types';
@@ -34,10 +35,13 @@ export const empath: CharacterModule = {
         label: 'Alive neighbour',
       })),
     answer(ctx) {
-      if (!ctx.sober) return { truth: null, options: [] };
       const neighbours = neighboursOf(ctx);
       const scenarios = alignmentScenarios(ctx.state, neighbours, ctx.label);
-      return countAnswer(scenarios, (evil) => neighbours.filter((p) => evil.has(p.id)).length);
+      const answer = countAnswer(
+        scenarios,
+        (evil) => neighbours.filter((p) => evil.has(p.id)).length,
+      );
+      return inform(ctx, answer, numberSuggestions(neighbours.length));
     },
   },
 };

@@ -2,11 +2,6 @@ import type { Answer } from '../../../engine/night/behaviour';
 
 interface Props<T extends number | boolean> {
   answer: Answer<T>;
-  /**
-   * For a drunk or poisoned player: what a sober one would be told. Shown for reference only,
-   * never marked or pre-selected.
-   */
-  reference?: T | null;
   /** Every value that could be given (e.g. 0–2 for the Empath, yes/no for the Fortune Teller). */
   values: readonly T[];
   value: T | null;
@@ -16,21 +11,31 @@ interface Props<T extends number | boolean> {
 
 /**
  * Lets the Storyteller pick what to tell a player. For a sober, healthy player the true answer
- * is marked (and any Spy/Recluse alternatives explained); anything else gets a warning. For a
- * drunk or poisoned player nothing is suggested: it's the Storyteller's call.
+ * is marked (and any Spy/Recluse alternatives explained). When the truth isn't required (drunk,
+ * poisoned) or isn't allowed (the Vortox), the truth is shown for reference, answers the rules
+ * forbid are greyed out, and a few believable answers are marked as suggestions. Nothing is
+ * ever picked for the Storyteller.
  */
 export function AnswerPicker<T extends number | boolean>({
   answer,
-  reference = null,
   values,
   value,
   onChange,
   format,
 }: Props<T>) {
+  const avoid = answer.avoid ?? [];
+  // Under the Vortox every value might be the truth's only alternative: make room for one more.
+  const shown =
+    typeof values[0] === 'number' && avoid.length > 0 && values.every((v) => avoid.includes(v))
+      ? ([...values, ((values[values.length - 1] as number) + 1) as T] as T[])
+      : values;
   const legal = new Set<T>(
-    answer.truth === null ? values : [answer.truth, ...answer.options.map((o) => o.value)],
+    answer.truth === null
+      ? shown.filter((v) => !avoid.includes(v))
+      : [answer.truth, ...answer.options.map((o) => o.value)],
   );
   const reasonFor = (v: T) => answer.options.find((o) => o.value === v)?.reason;
+  const suggested = (v: T) => answer.suggestions?.some((s) => s.value === v) ?? false;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -38,23 +43,38 @@ export function AnswerPicker<T extends number | boolean>({
         What to tell them
       </div>
       <div className="chip-row">
-        {values.map((v) => (
-          <button
-            key={String(v)}
-            className={`chip${value === v ? ' selected' : ''}`}
-            aria-pressed={value === v}
-            onClick={() => onChange(v)}
-            style={{ minWidth: 64, fontSize: '1.1rem' }}
-          >
-            {format(v)}
-            {answer.truth === v && ' ✓'}
-          </button>
-        ))}
+        {shown.map((v) => {
+          const forbidden = avoid.includes(v);
+          return (
+            <button
+              key={String(v)}
+              className={`chip${value === v ? ' selected' : ''}${suggested(v) ? ' suggested' : ''}`}
+              aria-pressed={value === v}
+              disabled={forbidden}
+              onClick={() => onChange(v)}
+              style={{ minWidth: 64, fontSize: '1.1rem' }}
+            >
+              {format(v)}
+              {answer.truth === v && ' ✓'}
+            </button>
+          );
+        })}
       </div>
       {answer.truth === null ? (
         <>
-          <p className="notice warning">No suggestion: they're drunk or poisoned. Your call.</p>
-          {reference !== null && <ReferenceNote text={format(reference)} />}
+          {answer.note && <p className="notice warning">{answer.note}</p>}
+          {answer.reference !== undefined && answer.reference !== null && (
+            <ReferenceNote text={format(answer.reference)} forbidden={avoid.length > 0} />
+          )}
+          {(answer.suggestions?.length ?? 0) > 0 && (
+            <p className="notice info">
+              Suggested (dashed): {answer.suggestions!.map((s) => format(s.value)).join(', ')}. Tap
+              one, or anything else allowed.
+            </p>
+          )}
+          {!answer.note && answer.reference === undefined && (
+            <p className="notice warning">No suggestion: it's your call.</p>
+          )}
         </>
       ) : (
         <>
@@ -66,7 +86,7 @@ export function AnswerPicker<T extends number | boolean>({
           ))}
         </>
       )}
-      {value !== null && !legal.has(value) && (
+      {value !== null && !legal.has(value) && answer.truth !== null && (
         <p className="notice warning">
           {format(value)} isn't true for a sober, healthy player. Are you sure?
         </p>
@@ -80,12 +100,23 @@ export function AnswerPicker<T extends number | boolean>({
   );
 }
 
-/** The true answer for a drunk or poisoned player: good to know, but not a suggestion. */
-export function ReferenceNote({ text }: { text: string }) {
+/**
+ * The true answer when it isn't the answer to give (drunk, poisoned, or the Vortox): good to
+ * know, but not a suggestion.
+ */
+export function ReferenceNote({ text, forbidden = false }: { text: string; forbidden?: boolean }) {
   return (
     <p className="notice reference">
-      For reference only: if they were sober, the true answer would be <strong>{text}</strong>. They
-      aren't, so tell them whatever you like.
+      {forbidden ? (
+        <>
+          The true answer is <strong>{text}</strong>: you can't give it (it must be false).
+        </>
+      ) : (
+        <>
+          For reference only: if they were sober, the true answer would be <strong>{text}</strong>.
+          They aren't, so tell them whatever you like.
+        </>
+      )}
     </p>
   );
 }

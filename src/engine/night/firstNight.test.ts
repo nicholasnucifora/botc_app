@@ -136,16 +136,18 @@ describe('Chef', () => {
     ]);
   });
 
-  it('gives no suggestion to a drunk or poisoned Chef', () => {
+  it('never picks for a drunk or poisoned Chef: the truth is a reference, plus false suggestions', () => {
     let state = night1();
     for (const e of behaviourOf('poisoner', 'choose').resolve(ctxFor(state, 'alex'), ['mia'], {})
       .events) {
       state = applyEvent(state, e);
     }
-    expect(behaviourOf('chef', 'number').answer(ctxFor(state, 'mia'))).toEqual({
-      truth: null,
-      options: [],
-    });
+    const answer = behaviourOf('chef', 'number').answer(ctxFor(state, 'mia'));
+    expect(answer.truth).toBeNull();
+    expect(answer.options).toEqual([]);
+    expect(answer.reference).toBe(2);
+    expect(answer.avoid ?? []).toEqual([]);
+    expect(answer.suggestions?.map((s) => s.value)).toEqual([1, 3]);
   });
 });
 

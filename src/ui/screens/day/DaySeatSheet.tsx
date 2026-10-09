@@ -59,6 +59,17 @@ export function DaySeatSheet({
           },
         ]
       : []),
+    ...(actors.cursed.some((p) => p.id === player.id)
+      ? [{ label: 'Nominated (cursed by the Witch)', start: { kind: 'witch' } as ActionStart }]
+      : []),
+    ...(actors.klutz
+      ? [
+          {
+            label: `Chosen by the Klutz (${actors.klutz.name})`,
+            start: { kind: 'klutz', actorId: actors.klutz.id } as ActionStart,
+          },
+        ]
+      : []),
     { label: 'Died (another way)', start: { kind: 'death' } },
   ];
   // Only what's possible for this player right now, each with what it would do.

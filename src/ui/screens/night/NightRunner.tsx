@@ -3,6 +3,7 @@ import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { runnerFor, useRunnerStore } from '../../../app/nightRunner';
+import { getCharacter } from '../../../data/characters';
 import { characterModule } from '../../../engine/characters/registry';
 import { nightContext, stepNotices } from '../../../engine/night/brief';
 import { buildNightPlan, currentStep, stepTitle } from '../../../engine/night/plan';
@@ -56,10 +57,12 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   if (runner.stage === 'player') return <PlayerStage env={env} />;
   if (runner.stage === 'handback') {
     const names = runner.choices.map((id) => state.players[id]?.name).filter(Boolean);
+    const picked = runner.picked ? [`the ${getCharacter(runner.picked).name}`] : [];
+    const chose = runner.declined ? ['nothing tonight'] : [...names, ...picked];
     return (
       <HandBack
         onUnlock={() => env.set({ stage: 'result' })}
-        {...(names.length > 0 && { chose: `Chose ${names.join(' and ')}` })}
+        {...(chose.length > 0 && { chose: `Chose ${chose.join(' and ')}` })}
       />
     );
   }

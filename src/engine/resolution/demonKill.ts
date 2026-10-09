@@ -1,12 +1,13 @@
-import { getCharacter } from '../../data/characters';
+import { findCharacter, getCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
-import { alivePlayers } from '../selectors/life';
+import { applyEvent } from '../reducer';
+import { alivePlayers, samePhase } from '../selectors/life';
 import { characterOf, characterSummary, playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityWorks, impairment, remindersOn } from '../selectors/status';
 import { deathAftermath, scarletWomanHeir } from './death';
-import { allAnswered, type Answers, type Decision, type Line } from './decisions';
+import { allAnswered, YES_NO, type Answers, type Decision, type Line } from './decisions';
 
 /** What the Demon's kill does: questions for the Storyteller, then lines and events. */
 export interface KillResolution {
@@ -26,22 +27,39 @@ export function soberSoldier(state: GameState, player: PlayerState): boolean {
   return player.characterId === 'soldier' && abilityWorks(state, player.id);
 }
 
+/** The Pit-Hag made a Demon tonight, so tonight's deaths are the Storyteller's call. */
+export function arbitraryDeathsTonight(state: GameState): boolean {
+  if (state.phase.kind !== 'night') return false;
+  const tonight = state.phase;
+  return state.characterChanges.some(
+    (c) =>
+      c.cause === 'pithag' && samePhase(c.phase, tonight) && findCharacter(c.to)?.team === 'demon',
+  );
+}
+
+/** The Fang Gu has already jumped to an Outsider this game (it only happens once). */
+export function fangGuJumped(state: GameState): boolean {
+  return state.characterChanges.some((c) => c.cause === 'fanggu');
+}
+
 /**
- * The Imp's night kill (rules §4.2): poisoned Imp, dead target, Monk, Soldier, the Mayor's
- * bounce (★ who dies instead) and the starpass (★ which Minion, unless the Scarlet Woman must
- * take it).
+ * A Demon's night kill (TB rules §4.2, S&V §3 Demons): impaired Demon, dead target, Monk,
+ * Soldier, the Mayor's bounce (★ who dies instead), the Imp's starpass (★ which Minion), the
+ * Fang Gu's jump, the Vigormortis's Minions (★ which neighbour is poisoned), and the Pit-Hag
+ * making a Demon (★ whether this kill happens at all).
  */
 export function resolveDemonKill(
   state: GameState,
   demonId: PlayerId,
   targetId: PlayerId,
   answers: Answers,
+  newId: () => string,
 ): KillResolution {
   const label = (id: PlayerId) => playerLabel(state, id);
   const demon = state.players[demonId]!;
   const target = state.players[targetId]!;
-  const nobody = (text: string): KillResolution => ({
-    decisions: [],
+  const nobody = (text: string, decisions: Decision[] = []): KillResolution => ({
+    decisions,
     lines: [{ tone: 'ok', text: `${text} Nobody dies.` }],
     events: [],
   });
@@ -50,15 +68,35 @@ export function resolveDemonKill(
     return nobody(`${label(demon.id)} is the Demon, but ${impairment(state, demon.id)}.`);
   }
   if (!target.alive) return nobody(`${label(target.id)} is already dead.`);
+
+  const asked: Decision[] = [];
+  if (arbitraryDeathsTonight(state)) {
+    const decision: Decision = {
+      id: 'arbitrary',
+      question: 'The Pit-Hag made a Demon tonight, so deaths are your call. Does this kill happen?',
+      options: YES_NO,
+    };
+    asked.push(decision);
+    if (!allAnswered(asked, answers)) return { decisions: asked, lines: [], events: [] };
+    if (answers.arbitrary === 'no') return nobody('You decided this kill doesn’t happen.', asked);
+  }
+
   if (monkProtected(state, target.id)) {
     return nobody(
       target.id === demon.id
         ? `${label(target.id)} chose themself, but the Monk is protecting them, so there's no starpass.`
         : `${label(target.id)} is protected by the Monk.`,
+      asked,
     );
   }
-  if (target.id === demon.id) return starpass(state, demon, answers);
-  if (soberSoldier(state, target)) return nobody(`${label(target.id)} is the Soldier.`);
+  if (target.id === demon.id) {
+    const self =
+      demon.characterId === 'imp'
+        ? starpass(state, demon, answers, newId)
+        : dies(state, demon, answers, newId);
+    return { ...self, decisions: [...asked, ...self.decisions] };
+  }
+  if (soberSoldier(state, target)) return nobody(`${label(target.id)} is the Soldier.`, asked);
 
   if (target.characterId === 'mayor' && abilityWorks(state, target.id)) {
     const others = seatedPlayers(state).filter((p) => p.id !== target.id);
@@ -84,23 +122,45 @@ export function resolveDemonKill(
           : []),
       ],
     };
-    if (!allAnswered([decision], answers)) return { decisions: [decision], lines: [], events: [] };
+    asked.push(decision);
+    if (!allAnswered(asked, answers)) return { decisions: asked, lines: [], events: [] };
     if (answers.mayor === 'nobody') {
-      return {
-        ...nobody("The Mayor's death goes to someone who can't die."),
-        decisions: [decision],
-      };
+      return nobody("The Mayor's death goes to someone who can't die.", asked);
     }
     const dying = state.players[answers.mayor!]!;
-    return { decisions: [decision], ...dies(state, dying) };
+    const result = dies(state, dying, answers, newId);
+    return { ...result, decisions: [...asked, ...result.decisions] };
   }
 
-  return { decisions: [], ...dies(state, target) };
+  if (
+    demon.characterId === 'fanggu' &&
+    characterOf(target)?.team === 'outsider' &&
+    !fangGuJumped(state)
+  ) {
+    const result = fangGuJump(state, demon, target, answers, newId);
+    return { ...result, decisions: [...asked, ...result.decisions] };
+  }
+
+  const result = dies(state, target, answers, newId);
+  if (demon.characterId === 'vigormortis' && characterOf(target)?.team === 'minion') {
+    const kept = vigormortisMinion(state, demon, target, answers, newId);
+    return {
+      decisions: [...asked, ...result.decisions, ...kept.decisions],
+      lines: [...result.lines, ...kept.lines],
+      events: [...result.events, ...kept.events],
+    };
+  }
+  return { ...result, decisions: [...asked, ...result.decisions] };
 }
 
-/** The target dies, plus what follows (Scarlet Woman, Ravenkeeper). */
-function dies(state: GameState, player: PlayerState): Omit<KillResolution, 'decisions'> {
-  const aftermath = deathAftermath(state, player.id);
+/** The target dies, plus what follows (Scarlet Woman, Sweetheart, Ravenkeeper, Sage…). */
+function dies(
+  state: GameState,
+  player: PlayerState,
+  answers: Answers,
+  newId: () => string,
+): KillResolution {
+  const aftermath = deathAftermath(state, player.id, answers, newId);
   const lines: Line[] = [
     {
       tone: 'warning',
@@ -108,23 +168,153 @@ function dies(state: GameState, player: PlayerState): Omit<KillResolution, 'deci
     },
     ...aftermath.lines,
   ];
-  if (player.believedCharacterId === 'ravenkeeper') {
+  const wakesTonight: Record<string, string> = {
+    ravenkeeper: 'to choose a player',
+    sage: 'to learn that the Demon is 1 of 2 players',
+  };
+  const wakes = player.believedCharacterId && wakesTonight[player.believedCharacterId];
+  if (wakes) {
+    const name = getCharacter(player.believedCharacterId!).name;
     lines.push({
       tone: 'info',
       text:
-        player.characterId === 'ravenkeeper'
-          ? 'They are the Ravenkeeper, so they wake tonight to choose a player.'
-          : "They think they're the Ravenkeeper, so they still wake tonight to choose a player (any info is your call).",
+        player.characterId === player.believedCharacterId
+          ? `They are the ${name}, so they wake tonight ${wakes}.`
+          : `They think they're the ${name}, so they still wake tonight ${wakes} (any info is your call).`,
     });
   }
   return {
+    decisions: aftermath.decisions,
     lines,
     events: [{ type: 'PlayerDied', playerId: player.id, cause: 'demon' }, ...aftermath.events],
   };
 }
 
+/**
+ * The Fang Gu attacks an Outsider for the first time: the Outsider becomes an evil Fang Gu and
+ * the old Fang Gu dies instead.
+ */
+function fangGuJump(
+  state: GameState,
+  demon: PlayerState,
+  target: PlayerState,
+  answers: Answers,
+  newId: () => string,
+): KillResolution {
+  const label = (id: PlayerId) => playerLabel(state, id);
+  const becomes: GameEvent = {
+    type: 'CharacterChanged',
+    playerId: target.id,
+    characterId: 'fanggu',
+    cause: 'fanggu',
+    alignment: 'evil',
+  };
+  // Worked out after the jump, so the new Fang Gu counts as the living Demon.
+  const jumped = applyEvent(state, becomes);
+  const aftermath = deathAftermath(jumped, demon.id, answers, newId);
+  return {
+    decisions: aftermath.decisions,
+    lines: [
+      {
+        tone: 'warning',
+        text: `${label(target.id)}, the ${characterSummary(target)}, is an Outsider: they become an evil Fang Gu instead of dying. ${label(demon.id)}, the old Fang Gu, dies.`,
+      },
+      { tone: 'info', text: 'The new Fang Gu is woken next and told. This only happens once.' },
+      ...aftermath.lines,
+    ],
+    events: [
+      becomes,
+      { type: 'PlayerDied', playerId: demon.id, cause: 'demon' },
+      ...aftermath.events,
+    ],
+  };
+}
+
+/** The nearest Townsfolk each way round the circle from a player (alive or dead). */
+export function nearestTownsfolk(state: GameState, playerId: PlayerId): PlayerId[] {
+  const seating = state.seating;
+  const n = seating.length;
+  const i = seating.indexOf(playerId);
+  const found: PlayerId[] = [];
+  for (const step of [1, -1]) {
+    for (let k = 1; k < n; k++) {
+      const other = seating[(((i + step * k) % n) + n) % n]!;
+      const team = characterOf(state.players[other]!)?.team;
+      if (team !== 'townsfolk') continue;
+      if (!found.includes(other)) found.push(other);
+      break;
+    }
+  }
+  return found;
+}
+
+/** The Vigormortis killed a Minion: they keep their ability, and ★ a Townsfolk neighbour is poisoned. */
+function vigormortisMinion(
+  state: GameState,
+  demon: PlayerState,
+  minion: PlayerState,
+  answers: Answers,
+  newId: () => string,
+): KillResolution {
+  const label = (id: PlayerId) => playerLabel(state, id);
+  const keeps: GameEvent = {
+    type: 'ReminderAdded',
+    reminderId: newId(),
+    playerId: minion.id,
+    label: 'Has Ability',
+    sourceCharacterId: 'vigormortis',
+    sourcePlayerId: demon.id,
+    expires: 'never',
+  };
+  const lines: Line[] = [
+    {
+      tone: 'info',
+      text: `${label(minion.id)} is a Minion killed by the Vigormortis: they keep their ability while the Vigormortis lives.`,
+    },
+  ];
+  const neighbours = nearestTownsfolk(state, minion.id);
+  if (neighbours.length === 0) {
+    return { decisions: [], lines, events: [keeps] };
+  }
+  const decision: Decision = {
+    id: 'vigormortis',
+    pick: 'player',
+    question: `Which of ${minion.name}'s Townsfolk neighbours is poisoned?`,
+    options: neighbours.map((id) => ({
+      value: id,
+      label: `${state.players[id]!.name} (${characterSummary(state.players[id]!)})`,
+    })),
+  };
+  if (!allAnswered([decision], answers)) return { decisions: [decision], lines, events: [keeps] };
+  const poisoned = answers.vigormortis!;
+  return {
+    decisions: [decision],
+    lines: [
+      ...lines,
+      { tone: 'info', text: `${label(poisoned)} is poisoned while the Vigormortis lives.` },
+    ],
+    events: [
+      keeps,
+      {
+        type: 'ReminderAdded',
+        reminderId: newId(),
+        playerId: poisoned,
+        label: 'Poisoned',
+        sourceCharacterId: 'vigormortis',
+        sourcePlayerId: demon.id,
+        expires: 'never',
+      },
+    ],
+  };
+}
+
 /** The Imp killed themself: an alive Minion becomes the Imp (rules §4.4). */
-function starpass(state: GameState, demon: PlayerState, answers: Answers): KillResolution {
+function starpass(
+  state: GameState,
+  demon: PlayerState,
+  answers: Answers,
+  newId: () => string,
+): KillResolution {
   const label = (id: PlayerId) => playerLabel(state, id);
   const demonCharacter = demon.characterId!;
   const demonName = getCharacter(demonCharacter).name;
@@ -161,10 +351,15 @@ function starpass(state: GameState, demon: PlayerState, answers: Answers): KillR
     (p) => p.id !== demon.id && characterOf(p)?.team === 'minion',
   );
   if (minions.length === 0) {
+    // Nobody takes over: it's an ordinary death (another Demon may still be alive).
+    const result = dies(state, demon, answers, newId);
     return {
-      decisions: [],
-      lines: [first, { tone: 'warning', text: `No Minion is alive to become the ${demonName}.` }],
-      events: [died],
+      ...result,
+      lines: [
+        first,
+        { tone: 'warning', text: `No Minion is alive to become the ${demonName}.` },
+        ...result.lines.slice(1),
+      ],
     };
   }
   if (minions.length === 1) {

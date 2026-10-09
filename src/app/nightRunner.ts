@@ -24,10 +24,15 @@ export interface RunnerState {
   /** Players the player chose (confirmed). */
   choices: PlayerId[];
   /**
-   * The answer the Storyteller picked: a number (Chef, Empath), yes/no (Fortune Teller) or a
-   * character id (Ravenkeeper, Undertaker).
+   * The answer the Storyteller picked: a number (Chef, Empath), yes/no (Fortune Teller), a
+   * character id (Ravenkeeper, Undertaker), or several ids (the Dreamer's 2 tokens, the Sage's
+   * 2 players).
    */
-  answer: number | boolean | string | null;
+  answer: number | boolean | string | string[] | null;
+  /** A character the player chose (Philosopher, Cerenovus, Pit-Hag). */
+  picked: string | null;
+  /** The player chose not to use their ability tonight (Seamstress, Philosopher…). */
+  declined: boolean;
   /** The Storyteller's answers to questions raised by the step (e.g. who dies instead of the Mayor). */
   decisions: Record<string, string>;
 }
@@ -59,8 +64,13 @@ export function runnerFor(
   stepId: string,
 ): RunnerState {
   if (runner && runner.gameId === gameId && runner.night === night && runner.stepId === stepId) {
-    // Saved by an older version of the app, before steps could ask questions.
-    return runner.decisions ? runner : { ...runner, decisions: {} };
+    // Saved by an older version of the app, before steps could ask questions or pick characters.
+    return {
+      ...runner,
+      decisions: runner.decisions ?? {},
+      picked: runner.picked ?? null,
+      declined: runner.declined ?? false,
+    };
   }
   return {
     gameId,
@@ -71,6 +81,8 @@ export function runnerFor(
     choices: [],
     answer: null,
     decisions: {},
+    picked: null,
+    declined: false,
   };
 }
 

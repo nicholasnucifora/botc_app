@@ -15,6 +15,7 @@ export const ravenkeeper: CharacterModule = {
     prompt: 'You died tonight. Choose a player: you learn their character.',
     count: 1,
     allowSelf: true,
+    givesInfo: true,
     notices: (ctx) => [
       { tone: 'info', text: `${ctx.actor.name} died tonight, so they wake to choose a player.` },
     ],
@@ -23,7 +24,7 @@ export const ravenkeeper: CharacterModule = {
       return {
         summary: `${ctx.actor.name} chose ${ctx.label(target.id)}, the ${characterSummary(target)}.`,
         events: [],
-        character: characterAnswer(ctx.state, target, ctx.sober, ctx.label),
+        character: characterAnswer(ctx, target),
       };
     },
   },

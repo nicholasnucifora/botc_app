@@ -1,0 +1,282 @@
+import { getCharacter } from '../../../data/characters';
+import { getScript } from '../../../data/scripts';
+import type { GameEvent } from '../../model/events';
+import type { GameState } from '../../model/state';
+import { noEffect, reminderFromActor } from '../../night/effects';
+import { applyEvent } from '../../reducer';
+import { deathAftermath } from '../../resolution/death';
+import { allAnswered, type Decision } from '../../resolution/decisions';
+import { alivePlayers, aliveCount } from '../../selectors/life';
+import { alignmentOf, characterSummary, seatedPlayers } from '../../selectors/players';
+import { hasAbility, remindersOn, witchCurse } from '../../selectors/status';
+import type { SetupIssue } from '../../setup/issues';
+import type { CharacterModule } from '../types';
+
+/**
+ * "Each night, choose a player: if they nominate tomorrow, they die. If just 3 players live,
+ * you lose this ability." The curse is checked on the Day screen.
+ */
+export const witch: CharacterModule = {
+  id: 'witch',
+  wakes: ({ state, player }) =>
+    hasAbility(state, player.id) && aliveCount(state, { travellers: true }) > 3,
+  night: {
+    kind: 'choose',
+    prompt: 'Choose a player to curse.',
+    count: 1,
+    allowSelf: true,
+    resolve(ctx, [target]) {
+      if (!ctx.sober) return { summary: noEffect(ctx), events: [] };
+      return {
+        summary: `${ctx.label(target!)} is cursed: if they nominate tomorrow, they die.`,
+        events: [reminderFromActor(ctx, target!, 'Cursed', 'dusk')],
+      };
+    },
+  },
+  dayNotices(ctx) {
+    const cursed = alivePlayers(ctx.state).filter((p) => witchCurse(ctx.state, p.id));
+    return cursed.map((p) => ({
+      tone: 'warning' as const,
+      text: `${ctx.label(p.id)} is cursed by the Witch: if they nominate today, they die (use "Cursed player nominated").`,
+    }));
+  },
+};
+
+/** Good characters on the script (Townsfolk and Outsiders). */
+function goodCharacters(state: GameState): string[] {
+  return getScript(state.scriptId).characterIds.filter((id) => {
+    const team = getCharacter(id).team;
+    return team === 'townsfolk' || team === 'outsider';
+  });
+}
+
+/** What the Cerenovus chose last night: who must be mad, and about which character. */
+export function madness(state: GameState, day: number) {
+  const step = state.completedSteps.find(
+    (s) => s.night === day && s.stepId === 'cerenovus' && s.result.kind === 'picked',
+  );
+  if (!step || step.result.kind !== 'picked' || !step.result.characterId) return null;
+  const playerId = step.result.playerIds[0];
+  return playerId ? { playerId, characterId: step.result.characterId } : null;
+}
+
+/**
+ * "Each night, choose a player & a good character: they are “mad” they are this character
+ * tomorrow, or might be executed." They're woken and told straight after.
+ */
+export const cerenovus: CharacterModule = {
+  id: 'cerenovus',
+  night: {
+    kind: 'choose',
+    prompt: 'Choose a player, then a good character: they must be "mad" they are it tomorrow.',
+    count: 1,
+    allowSelf: true,
+    character: { prompt: 'Choose a good character.', choices: (ctx) => goodCharacters(ctx.state) },
+    resolve(ctx, [target], _answers, characterId) {
+      const as = characterId ? getCharacter(characterId).name : '?';
+      if (!ctx.sober) {
+        return {
+          summary: `${noEffect(ctx)} You may still wake ${ctx.state.players[target!]?.name} and tell them (your call).`,
+          events: [],
+        };
+      }
+      return {
+        summary: `${ctx.label(target!)} must be mad they're the ${as} tomorrow, or might be executed. They're told next.`,
+        events: [reminderFromActor(ctx, target!, 'Mad', 'dusk')],
+      };
+    },
+  },
+  dayNotices(ctx) {
+    if (ctx.state.phase.kind !== 'day') return [];
+    const mad = madness(ctx.state, ctx.state.phase.day);
+    if (!mad || !remindersOn(ctx.state, mad.playerId).some((r) => r.label === 'Mad')) return [];
+    return [
+      {
+        tone: 'info',
+        text: `${ctx.label(mad.playerId)} must be mad they're the ${getCharacter(mad.characterId).name} today. If they break madness, you may execute them (your call; it counts as today's execution).`,
+      },
+    ];
+  },
+};
+
+/** How many more players the Storyteller may kill tonight after the Pit-Hag makes a Demon. */
+const MAX_ARBITRARY_DEATHS = 5;
+
+/**
+ * "Each night*, choose a player & a character they become (if not in play). If a Demon is
+ * made, deaths tonight are arbitrary." Alignment stays the same. ★ If a Demon is made, you
+ * choose who else dies tonight (and each Demon kill tonight is your call too).
+ */
+export const pithag: CharacterModule = {
+  id: 'pithag',
+  wakes: ({ state, player, night }) => night > 1 && hasAbility(state, player.id),
+  night: {
+    kind: 'choose',
+    prompt: 'Choose a player, then a character for them to become.',
+    count: 1,
+    allowSelf: true,
+    character: {
+      prompt: 'Choose a character.',
+      choices: (ctx) => getScript(ctx.state.scriptId).characterIds.filter((id) => id !== 'drunk'),
+    },
+    decisions(ctx, [target], answers, characterId) {
+      if (!ctx.sober || !characterId || inPlay(ctx.state, characterId)) return [];
+      if (getCharacter(characterId).team !== 'demon') return [];
+      return arbitraryDeaths(ctx.state, target!, answers);
+    },
+    resolve(ctx, [targetId], answers, characterId) {
+      const target = ctx.state.players[targetId!]!;
+      if (!characterId) return { summary: 'No character chosen.', events: [] };
+      const def = getCharacter(characterId);
+      if (!ctx.sober) return { summary: noEffect(ctx), events: [] };
+      if (inPlay(ctx.state, characterId)) {
+        return { summary: `The ${def.name} is already in play: nothing happens.`, events: [] };
+      }
+      const events: GameEvent[] = [
+        { type: 'CharacterChanged', playerId: target.id, characterId, cause: 'pithag' },
+      ];
+      const lines = [
+        `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}). They're told next.`,
+      ];
+      if (def.team === 'demon') {
+        lines.push(
+          'A Demon was made, so deaths tonight are your call: you chose who else dies, and each Demon kill tonight is up to you too.',
+        );
+        for (const decision of arbitraryDeaths(ctx.state, target.id, answers)) {
+          const who = answers[decision.id];
+          if (!who || who === 'none') continue;
+          const before = events.reduce(applyEvent, ctx.state);
+          const aftermath = deathAftermath(before, who, answers, ctx.newId);
+          events.push({ type: 'PlayerDied', playerId: who, cause: 'other' }, ...aftermath.events);
+          lines.push(`${ctx.label(who)} dies.`, ...aftermath.lines.map((l) => l.text));
+        }
+      }
+      return { summary: lines.join(' '), events };
+    },
+  },
+};
+
+/** Whether any player has this character. */
+function inPlay(state: GameState, characterId: string): boolean {
+  return seatedPlayers(state).some((p) => p.characterId === characterId);
+}
+
+/** ★ Who else dies tonight, one at a time, until "nobody else". */
+function arbitraryDeaths(
+  state: GameState,
+  newDemonId: string,
+  answers: Readonly<Record<string, string>>,
+): Decision[] {
+  const decisions: Decision[] = [];
+  const dying: string[] = [];
+  for (let i = 1; i <= MAX_ARBITRARY_DEATHS; i++) {
+    const decision: Decision = {
+      id: `death${i}`,
+      pick: 'player',
+      question:
+        i === 1
+          ? 'A Demon was made: does anyone else die tonight? (Pick them, or nobody.)'
+          : 'Anyone else?',
+      options: [
+        ...alivePlayers(state)
+          .filter((p) => !dying.includes(p.id))
+          .map((p) => ({
+            value: p.id,
+            label: `${p.name} dies (${p.id === newDemonId ? 'the new Demon' : characterSummary(p)})`,
+          })),
+        { value: 'none', label: i === 1 ? 'Nobody' : 'Nobody else' },
+      ],
+    };
+    decisions.push(decision);
+    if (!allAnswered([decision], answers) || answers[decision.id] === 'none') break;
+    dying.push(answers[decision.id]!);
+  }
+  return decisions;
+}
+
+/**
+ * "You & an opposing player know each other. If the good player is executed, evil wins. Good
+ * can't win if you both live." The twin is chosen at setup (★). On the first night both wake
+ * together and learn each other's character.
+ */
+export const eviltwin: CharacterModule = {
+  id: 'eviltwin',
+  validateSetup(ctx) {
+    const issues: SetupIssue[] = [];
+    const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
+    for (const evilTwin of ctx.withCharacter('eviltwin')) {
+      if (!twin) {
+        issues.push({
+          severity: 'error',
+          section: 'prep',
+          topic: 'eviltwin',
+          message: 'Choose the Evil Twin’s twin (a player of the opposite alignment).',
+        });
+      } else if (alignmentOf(twin) === alignmentOf(evilTwin)) {
+        issues.push({
+          severity: 'error',
+          section: 'prep',
+          topic: 'eviltwin',
+          message: `${ctx.label(twin.id)} is the same alignment as the Evil Twin: the twin must be on the other side.`,
+          playerIds: [twin.id],
+        });
+      }
+    }
+    return issues;
+  },
+  actors: ({ state, player }) => (state.goodTwinId ? [player.id, state.goodTwinId] : [player.id]),
+  wakes: ({ state, player, night }) => night === 1 && player.alive && state.goodTwinId !== null,
+  night: {
+    kind: 'show',
+    notices(ctx) {
+      const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
+      if (!twin) return [];
+      const notices = [
+        {
+          tone: 'info' as const,
+          text: `Wake both Twins: ${ctx.label(ctx.actor.id)} (the Evil Twin) and ${ctx.label(twin.id)}, the ${characterSummary(twin)}. They see each other and each other's character.`,
+        },
+      ];
+      if (twin.characterId === 'drunk') {
+        notices.push({
+          tone: 'info' as const,
+          text: 'The twin is the Drunk: the rules show their real token (the Drunk), so both will see it.',
+        });
+      }
+      return notices;
+    },
+    highlights(ctx) {
+      const id = ctx.state.goodTwinId;
+      return id ? [{ playerId: id, tone: 'info', label: 'Twin' }] : [];
+    },
+    card(ctx) {
+      const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
+      return {
+        title: 'The Twins',
+        people: [
+          { playerId: ctx.actor.id, characterId: 'eviltwin' },
+          ...(twin?.characterId ? [{ playerId: twin.id, characterId: twin.characterId }] : []),
+        ],
+      };
+    },
+  },
+  dayNotices(ctx) {
+    const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
+    if (!twin) return [];
+    if (!ctx.sober) {
+      return [
+        {
+          tone: 'info',
+          text: `${ctx.label(ctx.player.id)} is the Evil Twin, but ${ctx.impairment}: the Twins don't stop good winning, and executing the good Twin doesn't win.`,
+        },
+      ];
+    }
+    const good = [ctx.player, twin].find((p) => alignmentOf(p) === 'good');
+    return [
+      {
+        tone: 'warning',
+        text: `Twins: ${ctx.label(ctx.player.id)} (Evil Twin) and ${ctx.label(twin.id)}.${good ? ` If ${good.name} (the good Twin) is executed, evil wins.` : ''}${twin.alive ? " While both live, good can't win." : ''}`,
+      },
+    ];
+  },
+};

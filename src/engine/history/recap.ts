@@ -200,11 +200,13 @@ function describeStep(
   const actor = before.players[step.actorIds[0]!]!;
   const characterId = step.characterId!;
   const status = abilityStatus(before, actor.id);
-  const note = status.drunk
+  const note = status.isTheDrunk
     ? `${actor.name} was the Drunk: no effect, info may be false.`
-    : status.poisonedBy
-      ? `${actor.name} was poisoned: no effect, info may be false.`
-      : undefined;
+    : status.drunk
+      ? `${actor.name} was drunk: no effect, info may be false.`
+      : status.poisonedBy
+        ? `${actor.name} was poisoned: no effect, info may be false.`
+        : undefined;
   const base = { title: getCharacter(characterId).name, characterId, ...(note && { note }) };
   const me = actor.name;
   const names = (ids: readonly PlayerId[]) => ids.map(who).join(' and ');
@@ -213,16 +215,21 @@ function describeStep(
     case 'choice': {
       const [target] = result.playerIds;
       const playerIds = [actor.id, ...result.playerIds];
-      if (characterId !== 'imp') {
-        const verb = CHOICE_VERBS[characterId] ?? ((t: string) => `chose ${t}`);
-        return { ...base, lines: [`${me} ${verb(names(result.playerIds))}.`], playerIds };
-      }
-      const deaths = events.flatMap((e) => (e.type === 'PlayerDied' ? [e.playerId] : []));
-      const newDemon = events.flatMap((e) =>
+      const changes = events.flatMap((e) =>
         e.type === 'CharacterChanged'
           ? [`${who(e.playerId)} became the ${getCharacter(e.characterId).name}.`]
           : [],
       );
+      if (getCharacter(characterId).team !== 'demon' || characterId === 'barber') {
+        const verb = CHOICE_VERBS[characterId] ?? ((t: string) => `chose ${t}`);
+        return {
+          ...base,
+          lines: [`${me} ${verb(names(result.playerIds))}.`, ...changes],
+          playerIds,
+        };
+      }
+      const deaths = events.flatMap((e) => (e.type === 'PlayerDied' ? [e.playerId] : []));
+      const newDemon = changes;
       let line: string;
       if (target === actor.id) {
         line = deaths.includes(actor.id)
@@ -240,7 +247,11 @@ function describeStep(
     case 'yesno':
       return {
         ...base,
-        lines: [`${me} chose ${names(result.playerIds)}: ${result.value ? 'yes' : 'no'}.`],
+        lines: [
+          result.playerIds.length > 0
+            ? `${me} chose ${names(result.playerIds)}: ${result.value ? 'yes' : 'no'}.`
+            : `${me} was told ${result.value ? 'yes' : 'no'}.`,
+        ],
         playerIds: [actor.id, ...result.playerIds],
       };
     case 'number':
@@ -273,6 +284,34 @@ function describeStep(
         playerIds: [actor.id, ...result.playerIds],
       };
     }
+    case 'pair':
+      return {
+        ...base,
+        lines: [
+          `${me} chose ${names(result.playerIds)}: shown ${result.characterIds.map((id) => getCharacter(id).name).join(' and ')}.`,
+        ],
+        playerIds: [actor.id, ...result.playerIds],
+      };
+    case 'picked': {
+      const character = result.characterId ? getCharacter(result.characterId).name : 'nothing';
+      return {
+        ...base,
+        lines: [
+          result.playerIds.length > 0
+            ? `${me} chose ${names(result.playerIds)} and the ${character}.`
+            : `${me} chose the ${character}.`,
+        ],
+        playerIds: [actor.id, ...result.playerIds],
+      };
+    }
+    case 'players':
+      return {
+        ...base,
+        lines: [`${me} was shown ${names(result.playerIds)}: one of them is the Demon.`],
+        playerIds: [actor.id, ...result.playerIds],
+      };
+    case 'declined':
+      return null;
   }
 }
 
@@ -282,11 +321,21 @@ const CHOICE_VERBS: Record<string, (targets: string) => string> = {
   butler: (t) => `chose ${t} as Master`,
   bureaucrat: (t) => `gave ${t} 3 votes`,
   thief: (t) => `gave ${t} a negative vote`,
+  witch: (t) => `cursed ${t}`,
+  snakecharmer: (t) => `chose ${t}`,
+  barber: (t) => `swapped ${t} (the Barber's haircut)`,
+  bonecollector: (t) => `gave ${t} back their ability until dusk`,
+  harlot: (t) => `visited ${t}`,
 };
 
 const NUMBER_PHRASES: Record<string, (n: number) => string> = {
   chef: (n) => `learned ${n} ${n === 1 ? 'pair' : 'pairs'} of evil players`,
   empath: (n) => `learned ${n} evil ${n === 1 ? 'neighbour' : 'neighbours'}`,
+  clockmaker: (n) =>
+    `learned the Demon is ${n} ${n === 1 ? 'step' : 'steps'} from its nearest Minion`,
+  oracle: (n) => `learned ${n} dead ${n === 1 ? 'player is' : 'players are'} evil`,
+  juggler: (n) => `learned ${n} ${n === 1 ? 'guess was' : 'guesses were'} correct`,
+  mathematician: (n) => `learned ${n} ${n === 1 ? 'ability' : 'abilities'} worked abnormally`,
 };
 
 /** A character in a few words, for inside brackets: "Imp", "Drunk, thinks Empath", "Thief, evil". */

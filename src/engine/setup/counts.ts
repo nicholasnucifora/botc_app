@@ -52,10 +52,17 @@ export function legalTeamCounts(
   inPlay: Iterable<CharacterId>,
   storytellerCharacters: readonly CharacterId[] = [],
 ): TeamCounts[] {
-  const expected = expectedTeamCounts(playerCount, inPlay);
+  let options = [expectedTeamCounts(playerCount, inPlay)];
+  // Setup abilities where the Storyteller picks one of several (the Godfather).
+  for (const id of new Set(inPlay)) {
+    const choices = characterModule(id).setupChoices;
+    if (choices) options = options.flatMap((c) => choices(c));
+  }
   return [
-    expected,
-    ...storytellerCharacters.flatMap((id) => characterModule(id).setupVariants?.(expected) ?? []),
+    ...options,
+    ...storytellerCharacters.flatMap((id) =>
+      options.flatMap((c) => characterModule(id).setupVariants?.(c) ?? []),
+    ),
   ];
 }
 

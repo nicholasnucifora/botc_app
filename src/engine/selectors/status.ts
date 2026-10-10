@@ -60,7 +60,25 @@ function soberAndHealthy(player: PlayerState, active: readonly Reminder[]): bool
   const on = active.filter((r) => r.playerId === player.id);
   if (on.some(isBaristaSober)) return true;
   if (player.characterId === 'drunk') return false;
+  if (minstrelDrunk(player, active)) return false;
   return !on.some((r) => r.label === 'Drunk' || r.label === 'Poisoned');
+}
+
+/**
+ * The Minstrel: after a Minion is executed, everyone else (not Travellers) is drunk until dusk
+ * tomorrow. One reminder on the Minstrel stands for all of them.
+ */
+function minstrelDrunk(player: PlayerState, active: readonly Reminder[]): Reminder | null {
+  const team = player.characterId ? findCharacter(player.characterId)?.team : undefined;
+  if (team === 'traveller') return null;
+  return (
+    active.find(
+      (r) =>
+        r.sourceCharacterId === 'minstrel' &&
+        r.label === 'Everyone Is Drunk' &&
+        r.playerId !== player.id,
+    ) ?? null
+  );
 }
 
 function isBaristaSober(r: Reminder): boolean {
@@ -140,10 +158,13 @@ function noDashiiPoison(state: GameState, works: ReadonlyMap<PlayerId, boolean>)
 
 export function abilityStatus(state: GameState, playerId: PlayerId): AbilityStatus {
   const player = state.players[playerId];
-  const on = computed(state).active.filter((r) => r.playerId === playerId);
+  const active = computed(state).active;
+  const on = active.filter((r) => r.playerId === playerId);
   const soberAndHealthy = on.some(isBaristaSober);
   const isTheDrunk = player?.characterId === 'drunk';
-  const drunkBy = soberAndHealthy ? null : (on.find((r) => r.label === 'Drunk') ?? null);
+  const drunkBy = soberAndHealthy
+    ? null
+    : (on.find((r) => r.label === 'Drunk') ?? (player ? minstrelDrunk(player, active) : null));
   return {
     isTheDrunk,
     drunk: !soberAndHealthy && (isTheDrunk || drunkBy !== null),

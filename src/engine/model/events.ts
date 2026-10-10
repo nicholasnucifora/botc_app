@@ -19,8 +19,12 @@ export const stepResultSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('choice'), playerIds: z.array(id) }),
   /** The Fortune Teller chose 2 players and was told yes or no. */
   z.object({ kind: z.literal('yesno'), playerIds: z.array(id), value: z.boolean() }),
-  /** A number was shown (Chef, Empath). */
-  z.object({ kind: z.literal('number'), value: z.number().int().min(0) }),
+  /** A number was shown (Chef, Empath), about the players chosen if any (Chambermaid). */
+  z.object({
+    kind: z.literal('number'),
+    value: z.number().int().min(0),
+    playerIds: z.array(id).optional(),
+  }),
   /** "1 of 2 players is a particular X" (Washerwoman, Librarian, Investigator). */
   z.object({
     kind: z.literal('oneOfTwo'),
@@ -146,6 +150,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     sourceCharacterId: id,
     sourcePlayerId: id.nullable(),
     expires: z.enum(['dusk', 'dawn', 'never']),
+    /** Also comes off at the dusk that starts this night (the Courtier's 3 nights and days). */
+    untilNight: z.number().int().min(1).optional(),
   }),
   z.object({ type: z.literal('ReminderRemoved'), reminderId: id }),
 
@@ -154,15 +160,38 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * A player is executed (by vote, or straight away by the Virgin). At most one a day. Executing
    * a dead player still counts as the day's execution, but nobody dies.
    */
-  z.object({ type: z.literal('Executed'), playerId: id }),
+  z.object({
+    type: z.literal('Executed'),
+    playerId: id,
+    /**
+     * They were executed but didn't die (Tea Lady, Sailor, Fool, Devil's Advocate, Pacifist):
+     * still the day's execution.
+     */
+    survived: z.boolean().optional(),
+  }),
   /** A Traveller is exiled, and dies. Exile is not an execution. */
   z.object({ type: z.literal('Exiled'), playerId: id }),
   /** A player dies other than by execution or exile. */
   z.object({
     type: z.literal('PlayerDied'),
     playerId: id,
-    cause: z.enum(['demon', 'slayer', 'gunslinger', 'witch', 'other']),
+    cause: z.enum(['demon', 'slayer', 'gunslinger', 'witch', 'assassin', 'other']),
   }),
+  /**
+   * The Zombuul's first death: announced and shown as dead, but they live on (and still
+   * attack). `cause` is how they "died".
+   */
+  z.object({
+    type: z.literal('PlayerSeemedToDie'),
+    playerId: id,
+    cause: z.enum(['execution', 'demon', 'slayer', 'gunslinger', 'witch', 'assassin', 'other']),
+  }),
+  /** A dead player comes back to life by an ability (Professor, Shabaloth). */
+  z.object({ type: z.literal('PlayerResurrected'), playerId: id, cause: id }),
+  /** An ability changed a player's alignment without changing their character (the Goon). */
+  z.object({ type: z.literal('AlignmentChanged'), playerId: id, alignment, cause: id }),
+  /** A player gained another character's ability (the Apprentice). */
+  z.object({ type: z.literal('AbilityGained'), playerId: id, characterId: id, cause: id }),
   /** A correction: a player marked dead by mistake is alive again. */
   z.object({ type: z.literal('PlayerRevived'), playerId: id }),
   /** The Slayer used their once-per-game shot (whatever it did). */
@@ -188,11 +217,12 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('TwinChosen'), playerId: id.nullable() }),
   /**
    * Things the Storyteller notes during the day for night abilities: whether a Demon voted
-   * (Flowergirl), whether a Minion nominated (Town Crier).
+   * (Flowergirl), whether a Minion nominated (Town Crier), whether the Gossip's statement was
+   * true.
    */
   z.object({
     type: z.literal('DayFlagSet'),
-    flag: z.enum(['demonVoted', 'minionNominated']),
+    flag: z.enum(['demonVoted', 'minionNominated', 'gossipTrue']),
     value: z.boolean(),
   }),
   /** The Philosopher gained another good character's ability. */
@@ -213,6 +243,13 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   }),
   /** The dead Klutz chose a player. */
   z.object({ type: z.literal('KlutzChose'), klutzId: id, chosenId: id }),
+  /** The dead Moonchild chose a player: if good, they die tonight. */
+  z.object({ type: z.literal('MoonchildChose'), moonchildId: id, chosenId: id }),
+  /**
+   * The Demon was executed while the Mastermind lives: the game goes on for one more day, and
+   * whoever is executed then loses for their team.
+   */
+  z.object({ type: z.literal('MastermindTriggered') }),
   /**
    * A Fabled or Loric joins the game: a Storyteller character that changes the rules for
    * everyone, added at setup or mid-game.

@@ -73,9 +73,7 @@ function describe(
   const all = <T extends GameEvent['type']>(type: T) =>
     events.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type);
   // What a death led to: a new Demon, said once at the end of the beat.
-  const changes = all('CharacterChanged').map(
-    (c) => `${who(c.playerId)} became the ${getCharacter(c.characterId).name}.`,
-  );
+  const changes = eventNotes(events, who);
 
   const started = find('NightStarted');
   if (started?.night === 1) {
@@ -124,9 +122,11 @@ function describe(
     const p = before.players[executed.playerId];
     push(
       'Execution',
-      p?.alive
-        ? `${who(executed.playerId)} was executed.`
-        : `${who(executed.playerId)} was executed (already dead).`,
+      !p?.alive
+        ? `${who(executed.playerId)} was executed (already dead).`
+        : executed.survived
+          ? `${who(executed.playerId)} was executed but didn't die.`
+          : `${who(executed.playerId)} was executed.`,
       [executed.playerId],
     );
   } else if (died.length > 0) {
@@ -161,6 +161,36 @@ function describe(
         def.id,
       );
     }
+  }
+  for (const seeming of all('PlayerSeemedToDie')) {
+    if (seeming.cause === 'execution') continue;
+    push('Death', `${who(seeming.playerId)} "died" (the Zombuul: alive, but registers as dead).`, [
+      seeming.playerId,
+    ]);
+  }
+  for (const chose of all('MoonchildChose')) {
+    push(
+      'Moonchild',
+      `${who(chose.moonchildId)} chose ${who(chose.chosenId)}.`,
+      [chose.moonchildId, chose.chosenId],
+      'moonchild',
+    );
+  }
+  for (const chose of all('KlutzChose')) {
+    push(
+      'Klutz',
+      `${who(chose.klutzId)} chose ${who(chose.chosenId)}.`,
+      [chose.klutzId, chose.chosenId],
+      'klutz',
+    );
+  }
+  if (find('MastermindTriggered')) {
+    push(
+      'Mastermind',
+      'The Demon was executed, but the Mastermind keeps the game going one more day.',
+      [],
+      'mastermind',
+    );
   }
   for (const exile of all('Exiled')) {
     push('Exile', `${who(exile.playerId)} was exiled.`, [exile.playerId]);
@@ -215,11 +245,7 @@ function describeStep(
     case 'choice': {
       const [target] = result.playerIds;
       const playerIds = [actor.id, ...result.playerIds];
-      const changes = events.flatMap((e) =>
-        e.type === 'CharacterChanged'
-          ? [`${who(e.playerId)} became the ${getCharacter(e.characterId).name}.`]
-          : [],
-      );
+      const changes = eventNotes(events, who);
       if (getCharacter(characterId).team !== 'demon' || characterId === 'barber') {
         const verb = CHOICE_VERBS[characterId] ?? ((t: string) => `chose ${t}`);
         return {
@@ -313,6 +339,28 @@ function describeStep(
     case 'declined':
       return null;
   }
+}
+
+/** Short notes for changes an action caused: new characters, sides, abilities, comebacks. */
+function eventNotes(events: readonly GameEvent[], who: (id: PlayerId) => string): string[] {
+  return events.flatMap((e) => {
+    switch (e.type) {
+      case 'CharacterChanged':
+        return [`${who(e.playerId)} became the ${getCharacter(e.characterId).name}.`];
+      case 'AlignmentChanged':
+        return [`${who(e.playerId)} turned ${e.alignment} (the ${getCharacter(e.cause).name}).`];
+      case 'AbilityGained':
+        return [`${who(e.playerId)} gained the ${getCharacter(e.characterId).name}'s ability.`];
+      case 'PlayerResurrected':
+        return [`${who(e.playerId)} came back to life (the ${getCharacter(e.cause).name}).`];
+      case 'PlayerSeemedToDie':
+        return e.cause === 'execution'
+          ? [`${who(e.playerId)} is the Zombuul: they live on, registering as dead.`]
+          : [];
+      default:
+        return [];
+    }
+  });
 }
 
 const CHOICE_VERBS: Record<string, (targets: string) => string> = {

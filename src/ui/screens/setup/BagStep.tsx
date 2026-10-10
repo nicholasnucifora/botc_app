@@ -4,9 +4,10 @@ import type { CharacterDef } from '../../../data/schema';
 import type { Bag } from '../../../engine/model/state';
 import { bagEvents, effectiveBag, randomBag } from '../../../engine/setup/bag';
 import {
-  expectedTeamCounts,
+  legalTeamCounts,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  sameCounts,
   type TeamCounts,
 } from '../../../engine/setup/counts';
 import { CharacterGrid } from '../../components/CharacterGrid';
@@ -84,10 +85,12 @@ export function BagStep() {
   const counted = people - travellersChosen.length;
   const actual: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
   for (const d of defs) if (d.team in actual) actual[d.team as keyof TeamCounts]++;
-  const expected =
+  // The legal counts (the Godfather and Sentinel allow more than one): the one matching, if any.
+  const legal =
     counted >= MIN_PLAYERS && counted <= MAX_PLAYERS
-      ? expectedTeamCounts(counted, bag.characterIds)
-      : null;
+      ? legalTeamCounts(counted, bag.characterIds, state.storytellerCharacters)
+      : [];
+  const expected = legal.find((c) => sameCounts(c, actual)) ?? legal[0] ?? null;
 
   const scriptCharacters = script.characterIds.map(getCharacter);
   const drunkOptions = scriptCharacters.filter((c) => c.team === 'townsfolk' && !chosen.has(c.id));

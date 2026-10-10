@@ -2,11 +2,14 @@ import type { DayContext, DayNotice } from '../day/notices';
 import type { Highlight, NightBehaviour, NightContext, Notice } from '../night/behaviour';
 import { SCARLET_WOMAN_MIN_ALIVE, isDemon, scarletWomanHeir } from '../resolution/death';
 import { arbitraryDeathsTonight, monkProtected, resolveDemonKill } from '../resolution/demonKill';
+import { noEffect } from '../night/effects';
 import { twins, twinsBlockGood } from '../resolution/wins';
 import { alivePlayers } from '../selectors/life';
 import { characterOf, seatedPlayers } from '../selectors/players';
 import { abilityUsed, abilityWorks } from '../selectors/status';
 import { hasStorytellerCharacter } from '../selectors/storyteller';
+
+export type ChooseBehaviour = Extract<NightBehaviour, { kind: 'choose' }>;
 
 /** Extra brief notes and grimoire highlights for one Demon's kill. */
 interface DemonExtras {
@@ -18,7 +21,7 @@ interface DemonExtras {
  * "Each night*, choose a player: they die." Shared by every Demon: protection (Monk, Soldier),
  * the Mayor, the Toymaker and the Pit-Hag's arbitrary deaths, plus each Demon's own notes.
  */
-export function demonKill(extras: DemonExtras = {}): NightBehaviour {
+export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
   return {
     kind: 'choose',
     prompt: 'Choose a player to kill.',
@@ -86,9 +89,13 @@ export function demonKill(extras: DemonExtras = {}): NightBehaviour {
       });
       return [...extra, ...general];
     },
+    // `ctx.sober` too: choosing the Goon makes them drunk for this very choice.
     decisions: (ctx, [target], answers) =>
-      resolveDemonKill(ctx.state, ctx.actor.id, target!, answers, ctx.newId).decisions,
+      ctx.sober
+        ? resolveDemonKill(ctx.state, ctx.actor.id, target!, answers, ctx.newId).decisions
+        : [],
     resolve(ctx, [target], answers) {
+      if (!ctx.sober) return { summary: noEffect(ctx), events: [] };
       const kill = resolveDemonKill(ctx.state, ctx.actor.id, target!, answers, ctx.newId);
       return { summary: kill.lines.map((l) => l.text).join(' '), events: kill.events };
     },

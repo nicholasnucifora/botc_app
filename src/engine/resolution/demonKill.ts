@@ -5,8 +5,9 @@ import type { PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
 import { alivePlayers, samePhase } from '../selectors/life';
 import { characterOf, characterSummary, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityWorks, impairment, remindersOn } from '../selectors/status';
+import { abilityWorks, impairment } from '../selectors/status';
 import { deathAftermath, scarletWomanHeir } from './death';
+import { killPlayer, monkProtected, soberSoldier } from './kill';
 import { allAnswered, YES_NO, type Answers, type Decision, type Line } from './decisions';
 
 /** What the Demon's kill does: questions for the Storyteller, then lines and events. */
@@ -16,16 +17,7 @@ export interface KillResolution {
   events: GameEvent[];
 }
 
-/** Protected by a Monk whose ability works (the Safe reminder is only placed if it does). */
-export function monkProtected(state: GameState, playerId: PlayerId): boolean {
-  return remindersOn(state, playerId).some(
-    (r) => r.label === 'Safe' && r.sourceCharacterId === 'monk',
-  );
-}
-
-export function soberSoldier(state: GameState, player: PlayerState): boolean {
-  return player.characterId === 'soldier' && abilityWorks(state, player.id);
-}
+export { monkProtected, soberSoldier };
 
 /** The Pit-Hag made a Demon tonight, so tonight's deaths are the Storyteller's call. */
 export function arbitraryDeathsTonight(state: GameState): boolean {
@@ -160,14 +152,9 @@ function dies(
   answers: Answers,
   newId: () => string,
 ): KillResolution {
-  const aftermath = deathAftermath(state, player.id, answers, newId);
-  const lines: Line[] = [
-    {
-      tone: 'warning',
-      text: `${playerLabel(state, player.id)}, the ${characterSummary(player)}, dies.`,
-    },
-    ...aftermath.lines,
-  ];
+  const kill = killPlayer(state, player.id, 'demon', answers, newId);
+  const lines: Line[] = [...kill.lines];
+  if (!kill.died) return { decisions: kill.decisions, lines, events: kill.events };
   const wakesTonight: Record<string, string> = {
     ravenkeeper: 'to choose a player',
     sage: 'to learn that the Demon is 1 of 2 players',
@@ -183,11 +170,36 @@ function dies(
           : `They think they're the ${name}, so they still wake tonight ${wakes} (any info is your call).`,
     });
   }
-  return {
-    decisions: aftermath.decisions,
-    lines,
-    events: [{ type: 'PlayerDied', playerId: player.id, cause: 'demon' }, ...aftermath.events],
-  };
+  return { decisions: kill.decisions, lines, events: kill.events };
+}
+
+/**
+ * Several Demon attacks in one night (the Shabaloth's 2, the Po's 3), one after another: each
+ * sees the deaths before it. Questions are numbered per attack so their answers don't mix.
+ */
+export function resolveDemonKills(
+  state: GameState,
+  demonId: PlayerId,
+  targetIds: readonly PlayerId[],
+  answers: Answers,
+  newId: () => string,
+): KillResolution {
+  const result: KillResolution = { decisions: [], lines: [], events: [] };
+  let current = state;
+  targetIds.forEach((targetId, i) => {
+    const prefix = `${i + 1}:`;
+    const mine = Object.fromEntries(
+      Object.entries(answers)
+        .filter(([k]) => k.startsWith(prefix))
+        .map(([k, v]) => [k.slice(prefix.length), v]),
+    );
+    const kill = resolveDemonKill(current, demonId, targetId, mine, newId);
+    result.decisions.push(...kill.decisions.map((d) => ({ ...d, id: prefix + d.id })));
+    result.lines.push(...kill.lines);
+    result.events.push(...kill.events);
+    current = kill.events.reduce(applyEvent, current);
+  });
+  return result;
 }
 
 /**

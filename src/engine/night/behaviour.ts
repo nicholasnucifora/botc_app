@@ -24,6 +24,11 @@ export interface NightContext {
   trueInfo: boolean;
   /** The Vortox: they're a Townsfolk (or think so), so any info they get must be false. */
   falseInfo: boolean;
+  /**
+   * The Goon was chosen at this position among several attacks (the Shabaloth's, the Po's):
+   * attacks from there on fail. Undefined when it doesn't apply.
+   */
+  goonAt?: number;
   /** "Mia (seat 4)" */
   label(playerId: PlayerId): string;
   /** Fresh id for reminders the step adds. */
@@ -85,13 +90,25 @@ export interface ChoiceOutcome {
   character?: Answer<CharacterId>;
   /** Dreamer: a good and an evil token to show, one of them `truth` (when there is one). */
   pair?: Answer<CharacterId>;
+  /** Chambermaid: a number to show, from 0 to `max`. */
+  number?: Answer<number> & { max: number };
 }
 
-/** Info shown to a player with nothing to decide (the Evil Twin's twin). */
+/** Info shown to a player with nothing to decide (the Evil Twin's twin, the Godfather). */
 export interface ShowCard {
   /** Shown above the people, e.g. "Your twin". */
   title: string;
   people: Array<{ playerId: PlayerId; characterId?: CharacterId }>;
+  /** Character tokens on their own (the Outsiders in play, for the Godfather). */
+  characters?: CharacterId[];
+  /** Shown when there's nothing else, e.g. "There are no Outsiders in play." */
+  message?: string;
+}
+
+/** What happens at a Demon's step when it doesn't wake (the Exorcist chose it). */
+export interface AsleepBehaviour {
+  decisions?(ctx: NightContext, answers: Answers): Decision[];
+  resolve(ctx: NightContext, answers: Answers): ChoiceOutcome;
 }
 
 /**
@@ -115,16 +132,23 @@ export type NightBehaviour = {
   | {
       kind: 'choose';
       /** Shown to the player, e.g. "Choose a player to poison." */
-      prompt: string;
-      /** How many players they choose (0: only a character, like the Philosopher). */
-      count: number;
+      prompt: string | ((ctx: NightContext) => string);
+      /**
+       * How many players they choose (0: only a character, like the Philosopher). Can depend
+       * on the night (the Po: 3 after choosing no-one).
+       */
+      count: number | ((ctx: NightContext) => number);
       allowSelf: boolean;
       /** Who they may choose (default: anyone). The rest are greyed out on their circle. */
       canChoose?(ctx: NightContext, playerId: PlayerId): boolean;
       /** Why some players are greyed out, shown to the player, e.g. "Only living players." */
       chooseHint?: string;
-      /** They may choose not to use their ability tonight (Seamstress, Philosopher). */
-      optional?: boolean;
+      /** They may choose not to use their ability tonight (Seamstress, Philosopher, the Po). */
+      optional?: boolean | ((ctx: NightContext) => boolean);
+      /** What still happens when they don't wake (the Exorcist chose the Demon). */
+      asleep?: AsleepBehaviour;
+      /** Several attacks one after another: choosing the Goon only stops those from it on. */
+      sequential?: boolean;
       /** They also choose a character (Cerenovus, Pit-Hag), or only one (Philosopher). */
       character?: { prompt: string; choices(ctx: NightContext): CharacterId[] };
       /** They learn something from their choice (the Vortox makes it false). */
@@ -173,6 +197,19 @@ export type NightBehaviour = {
       count: number;
       /** For a sober player, one of those shown must be `truth`. */
       answer(ctx: NightContext): Answer<PlayerId>;
+      /** Who may be pointed out (default: anyone). The rest are greyed out. */
+      canPick?(ctx: NightContext, playerId: PlayerId): boolean;
+      /** Show each player's character token too (the Grandmother's grandchild). */
+      showCharacters?: boolean;
+    }
+  | {
+      /**
+       * The Storyteller makes up Demon info (the Lunatic): "these are your Minions" (any
+       * players) and 3 good characters as bluffs.
+       */
+      kind: 'fakeDemonInfo';
+      /** How many "Minions" to point out. */
+      minions(ctx: NightContext): number;
     }
   | {
       /** The Storyteller decides everything (the Barista), then tells whoever it affects. */
@@ -192,3 +229,22 @@ export type NightBehaviour = {
     }
   | { kind: 'grimoire' }
 );
+
+type ChooseBehaviour = Extract<NightBehaviour, { kind: 'choose' }>;
+
+/** How many players they choose tonight. */
+export function chooseCount(behaviour: ChooseBehaviour, ctx: NightContext): number {
+  return typeof behaviour.count === 'function' ? behaviour.count(ctx) : behaviour.count;
+}
+
+/** Whether they may choose not to use their ability tonight. */
+export function chooseOptional(behaviour: ChooseBehaviour, ctx: NightContext): boolean {
+  return typeof behaviour.optional === 'function'
+    ? behaviour.optional(ctx)
+    : (behaviour.optional ?? false);
+}
+
+/** What the player is asked to do tonight. */
+export function choosePrompt(behaviour: ChooseBehaviour, ctx: NightContext): string {
+  return typeof behaviour.prompt === 'function' ? behaviour.prompt(ctx) : behaviour.prompt;
+}

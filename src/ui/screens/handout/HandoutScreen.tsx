@@ -74,12 +74,12 @@ function Handout({ gameId }: { gameId: string }) {
   const player = state.players[seats[seat] ?? ''];
   const set = (patch: Partial<HandoutState>) => save({ ...progress, ...patch });
 
-  // Every character on the script except the Drunk (whom nobody is ever shown), in or out of
-  // play, so the spinner gives nothing away.
+  // Every character on the script except the Drunk and the Lunatic (whom nobody is ever
+  // shown), in or out of play, so the spinner gives nothing away.
   const spinChoices = useMemo(
     () =>
       getScript(state.scriptId)
-        .characterIds.filter((id) => id !== 'drunk')
+        .characterIds.filter((id) => id !== 'drunk' && id !== 'lunatic')
         .map(getCharacter),
     [state.scriptId],
   );

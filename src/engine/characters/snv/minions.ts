@@ -4,7 +4,7 @@ import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { applyEvent } from '../../reducer';
-import { deathAftermath } from '../../resolution/death';
+import { killPlayer } from '../../resolution/kill';
 import { allAnswered, type Decision } from '../../resolution/decisions';
 import { alivePlayers, aliveCount } from '../../selectors/life';
 import { alignmentOf, characterSummary, seatedPlayers } from '../../selectors/players';
@@ -146,9 +146,9 @@ export const pithag: CharacterModule = {
           const who = answers[decision.id];
           if (!who || who === 'none') continue;
           const before = events.reduce(applyEvent, ctx.state);
-          const aftermath = deathAftermath(before, who, answers, ctx.newId);
-          events.push({ type: 'PlayerDied', playerId: who, cause: 'other' }, ...aftermath.events);
-          lines.push(`${ctx.label(who)} dies.`, ...aftermath.lines.map((l) => l.text));
+          const kill = killPlayer(before, who, 'other', answers, ctx.newId);
+          events.push(...kill.events);
+          lines.push(...kill.lines.map((l) => l.text));
         }
       }
       return { summary: lines.join(' '), events };

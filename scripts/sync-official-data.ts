@@ -35,7 +35,7 @@ const CCC_LOGO = path.join(ROOT, 'public/ccc-logo.png');
  * Editions whose icons are bundled (every Traveller is always included). Icons are precached
  * for offline play, so only add editions once the app supports them.
  */
-const ICON_EDITIONS = new Set(['tb', 'snv', 'fabled', 'loric']);
+const ICON_EDITIONS = new Set(['tb', 'bmr', 'snv', 'fabled', 'loric']);
 
 const warnings: string[] = [];
 

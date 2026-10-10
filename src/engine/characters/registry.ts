@@ -20,6 +20,24 @@ import { spy } from './tb/spy';
 import { undertaker } from './tb/undertaker';
 import { virgin } from './tb/virgin';
 import { washerwoman } from './tb/washerwoman';
+import { po, pukka, shabaloth, zombuul } from './bmr/demons';
+import { assassin, devilsadvocate, godfather, mastermind } from './bmr/minions';
+import { goon, lunatic, moonchild, tinker } from './bmr/outsiders';
+import {
+  chambermaid,
+  courtier,
+  exorcist,
+  fool,
+  gambler,
+  gossip,
+  grandmother,
+  innkeeper,
+  minstrel,
+  pacifist,
+  professor,
+  sailor,
+  tealady,
+} from './bmr/townsfolk';
 import { clockmaker } from './snv/clockmaker';
 import { artist, savant } from './snv/dayTownsfolk';
 import { fanggu, nodashii, vigormortis, vortox } from './snv/demons';
@@ -43,6 +61,8 @@ import { gunslinger } from './travellers/gunslinger';
 import { scapegoat } from './travellers/scapegoat';
 import { barista, bonecollector, butcher, deviant, harlot } from './travellers/snvTravellers';
 import { thief } from './travellers/thief';
+import { apprentice, bishop, judge, matron, voudon } from './travellers/bmrTravellers';
+import type { NightBehaviour } from '../night/behaviour';
 import type { CharacterModule } from './types';
 
 const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
@@ -73,6 +93,36 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     gunslinger,
     scapegoat,
     thief,
+    grandmother,
+    sailor,
+    chambermaid,
+    exorcist,
+    innkeeper,
+    gambler,
+    gossip,
+    courtier,
+    professor,
+    minstrel,
+    tealady,
+    pacifist,
+    fool,
+    tinker,
+    moonchild,
+    goon,
+    lunatic,
+    godfather,
+    devilsadvocate,
+    assassin,
+    mastermind,
+    zombuul,
+    pukka,
+    shabaloth,
+    po,
+    apprentice,
+    matron,
+    judge,
+    bishop,
+    voudon,
     clockmaker,
     dreamer,
     snakecharmer,
@@ -111,4 +161,10 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
 /** The rules module for a character, or an empty generic one if it has no special rules yet. */
 export function characterModule(id: CharacterId): CharacterModule {
   return MODULES.get(id) ?? { id };
+}
+
+/** What a character does when they wake on this night (some differ on the first night). */
+export function nightBehaviour(id: CharacterId, night: number): NightBehaviour | undefined {
+  const module = characterModule(id);
+  return night === 1 && module.firstNight ? module.firstNight : module.night;
 }

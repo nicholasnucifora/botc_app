@@ -178,7 +178,7 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
     );
     if (!legal.some((c) => sameCounts(c, actual))) {
       const modifiers = inPlay
-        .filter((id) => characterModule(id).setupModifier)
+        .filter((id) => characterModule(id).setupModifier || characterModule(id).setupChoices)
         .map((id) => getCharacter(id).name);
       error(
         `Character counts don't match ${counted} players${modifiers.length ? ` with ${modifiers.join(', ')}` : ''}: ${mismatches

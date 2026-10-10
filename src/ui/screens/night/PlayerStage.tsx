@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getCharacter } from '../../../data/characters';
+import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
 import { evilInfoCard } from '../../../engine/night/brief';
 import { alignmentOf, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
@@ -57,7 +58,10 @@ export function PlayerStage({ env }: { env: StepEnv }) {
   if (step.kind === 'told') {
     return (
       <PlayerMode onStorytellerUnlock={toResult}>
-        <CharacterReveal characterId={step.characterId!} caption="This character selected you" />
+        <CharacterReveal
+          characterId={step.characterId!}
+          caption={step.characterId === 'lunatic' ? 'The Lunatic' : 'This character selected you'}
+        />
         {step.shownCharacterId && <TokensView characterIds={[step.shownCharacterId]} />}
         {step.message && <div className="player-message">{step.message}</div>}
       </PlayerMode>
@@ -89,6 +93,13 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           </PlayerMode>
         );
       }
+      if (runner.view === 'answer' && typeof runner.answer === 'number') {
+        return (
+          <PlayerMode title={title} onStorytellerUnlock={answered}>
+            <NumberView value={runner.answer} />
+          </PlayerMode>
+        );
+      }
       if (runner.view === 'answer' && Array.isArray(runner.answer)) {
         return (
           <PlayerMode
@@ -116,20 +127,46 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           )}
         </PlayerMode>
       );
-    case 'players':
+    case 'players': {
+      const ids = Array.isArray(runner.answer) ? runner.answer : [];
       return (
         <PlayerMode title={title} message={`${behaviour.prompt}:`} onStorytellerUnlock={toResult}>
-          <PlayersView
-            state={state}
-            playerIds={Array.isArray(runner.answer) ? runner.answer : []}
-          />
+          {behaviour.showCharacters ? (
+            <PeopleView
+              state={state}
+              people={ids.map((id) => ({
+                playerId: id,
+                ...(state.players[id]?.characterId && {
+                  characterId: state.players[id].characterId,
+                }),
+              }))}
+            />
+          ) : (
+            <PlayersView state={state} playerIds={ids} />
+          )}
         </PlayerMode>
       );
+    }
     case 'show': {
       const card = behaviour.card(ctx);
       return (
         <PlayerMode message={card.title} onStorytellerUnlock={toResult}>
           <PeopleView state={state} people={card.people} />
+          {card.characters && <TokensView characterIds={card.characters} />}
+          {card.message && <div className="player-message">{card.message}</div>}
+        </PlayerMode>
+      );
+    }
+    case 'fakeDemonInfo': {
+      const picked = Array.isArray(runner.answer) ? runner.answer : [];
+      return (
+        <PlayerMode title={title} onStorytellerUnlock={toResult}>
+          <EvilInfoView
+            card={{
+              minions: picked.flatMap((id) => (state.players[id] ? [state.players[id]] : [])),
+              bluffs: picked.filter((id) => !state.players[id]),
+            }}
+          />
         </PlayerMode>
       );
     }
@@ -170,9 +207,10 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
   const [stage, setStage] = useState<'players' | 'character' | 'confirm'>('players');
   if (behaviour?.kind !== 'choose' || !ctx) return null;
   const players = seatedPlayers(state);
-  const needsPlayers = behaviour.count > 0;
+  const count = chooseCount(behaviour, ctx);
+  const needsPlayers = count > 0;
   const current = !needsPlayers && stage === 'players' ? 'character' : stage;
-  const playersDone = selected.length === behaviour.count;
+  const playersDone = selected.length === count;
   const names = selected.map((id) => state.players[id]?.name).join(' and ');
   const title = believedTitle(env);
   const handBack = (declined: boolean) =>
@@ -184,7 +222,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
       decisions: {},
       answer: null,
     });
-  const decline = behaviour.optional && (
+  const decline = chooseOptional(behaviour, ctx) && (
     <button style={{ minHeight: 48 }} onClick={() => handBack(true)}>
       Not tonight
     </button>
@@ -256,11 +294,11 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
     );
   }
 
-  const remaining = behaviour.count - selected.length;
+  const remaining = count - selected.length;
   return (
     <PlayerMode
       title={title}
-      message={behaviour.prompt}
+      message={choosePrompt(behaviour, ctx)}
       footer={
         <>
           <button
@@ -283,7 +321,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         players={players}
         storytellerSlot={state.storytellerSlot}
         selfId={ctx.actor.id}
-        count={behaviour.count}
+        count={count}
         allowSelf={behaviour.allowSelf}
         {...(behaviour.canChoose && { canChoose: (id: string) => behaviour.canChoose!(ctx, id) })}
         {...(behaviour.chooseHint && { hint: behaviour.chooseHint })}

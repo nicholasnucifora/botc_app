@@ -14,6 +14,12 @@ export function EvilInfoView({ card }: { card: EvilInfoCard }) {
           <div className="player-name-big">{card.demon.name}</div>
         </section>
       )}
+      {card.lunatic && (
+        <section>
+          <div className="player-title">This player is the Lunatic</div>
+          <div className="player-name-big">{card.lunatic.name}</div>
+        </section>
+      )}
       {card.minions.length > 0 && (
         <section>
           <div className="player-title">

@@ -28,6 +28,14 @@ export function alignmentOf(player: PlayerState): Alignment | null {
   return def.team === 'traveller' ? player.travellerAlignment : startingAlignment(def.team);
 }
 
+/**
+ * Alive as far as the table knows: the Zombuul after its first death is alive but registers
+ * (and is shown) as dead.
+ */
+export function appearsAlive(player: PlayerState): boolean {
+  return player.alive && !player.registersDead;
+}
+
 /** Players that count for setup and win conditions (everyone except Travellers). */
 export function nonTravellers(state: GameState): PlayerState[] {
   return seatedPlayers(state).filter((p) => !isTraveller(p));
@@ -54,9 +62,9 @@ export function playerLabel(state: GameState, playerId: PlayerId): string {
 export function characterSummary(player: PlayerState): string {
   const def = characterOf(player);
   if (!def) return 'no character';
-  if (player.characterId === 'drunk') {
+  if (player.characterId === 'drunk' || player.characterId === 'lunatic') {
     const believed = player.believedCharacterId && findCharacter(player.believedCharacterId);
-    return believed ? `Drunk (thinks they're the ${believed.name})` : 'Drunk';
+    return believed ? `${def.name} (thinks they're the ${believed.name})` : def.name;
   }
   if (def.team === 'traveller') {
     return `${def.name} (${player.travellerAlignment ?? 'alignment not set'} Traveller)`;

@@ -4,6 +4,7 @@ import { getCharacter } from '../../../data/characters';
 import type { GameEvent, StepResult } from '../../../engine/model/events';
 import type { GameResult, GameState } from '../../../engine/model/state';
 import { nightContext } from '../../../engine/night/brief';
+import { choiceDecisions, resolveChoice } from '../../../engine/night/choice';
 import { applyEvent } from '../../../engine/reducer';
 import { allAnswered } from '../../../engine/resolution/decisions';
 import { detectWin } from '../../../engine/resolution/wins';
@@ -42,6 +43,13 @@ export function completeShownStep(env: StepEnv): void {
     env.complete({ kind: 'yesno', playerIds: [], value: runner.answer });
   } else if (behaviour?.kind === 'players') {
     env.complete({ kind: 'players', playerIds: ids(runner.answer) });
+  } else if (behaviour?.kind === 'fakeDemonInfo') {
+    const picked = ids(runner.answer);
+    env.complete({
+      kind: 'pair',
+      playerIds: picked.filter((id) => state.players[id]),
+      characterIds: picked.filter((id) => !state.players[id]),
+    });
   } else if (behaviour?.kind === 'oneOfTwo') {
     const info = state.startingInfo[behaviour.rules.holderId];
     env.complete(
@@ -65,7 +73,14 @@ export function completeShownStep(env: StepEnv): void {
 export function previewChoice(env: StepEnv): ChoiceOutcome | null {
   const { behaviour, runner, ctx } = env;
   if (behaviour?.kind !== 'choose' || !ctx || runner.declined) return null;
-  return behaviour.resolve(ctx, runner.choices, runner.decisions, runner.picked);
+  return resolveChoice(ctx, behaviour, runner.choices, runner.decisions, runner.picked);
+}
+
+/** The Storyteller's questions about the player's choice. */
+export function choiceQuestions(env: StepEnv) {
+  const { behaviour, runner, ctx } = env;
+  if (behaviour?.kind !== 'choose' || !ctx || runner.declined) return [];
+  return choiceDecisions(ctx, behaviour, runner.choices, runner.decisions, runner.picked);
 }
 
 /**
@@ -81,11 +96,12 @@ export function choiceOutcome(env: StepEnv): {
   if (behaviour?.kind !== 'choose' || !ctx) return null;
   if (runner.declined) return { result: { kind: 'declined' }, effects: [], win: null };
   const answers = runner.decisions;
-  const decisions = behaviour.decisions?.(ctx, runner.choices, answers, runner.picked) ?? [];
+  const decisions = choiceDecisions(ctx, behaviour, runner.choices, answers, runner.picked);
   if (!allAnswered(decisions, answers)) return null;
   // A fresh context, so any reminders recorded get their final ids.
-  const outcome = behaviour.resolve(
+  const outcome = resolveChoice(
     nightContext(state, night, ctx.actor, newId),
+    behaviour,
     runner.choices,
     answers,
     runner.picked,
@@ -103,6 +119,10 @@ export function choiceOutcome(env: StepEnv): {
     const pair = ids(runner.answer);
     if (pair.length !== 2) return null;
     result = { kind: 'pair', playerIds: runner.choices, characterIds: pair };
+  } else if (outcome.number) {
+    const value = typeof runner.answer === 'number' ? runner.answer : outcome.number.truth;
+    if (value === null) return null;
+    result = { kind: 'number', value, playerIds: runner.choices };
   } else if (behaviour.character) {
     result = { kind: 'picked', playerIds: runner.choices, characterId: runner.picked };
   } else {
@@ -143,6 +163,10 @@ export function believedTitle(env: StepEnv): string | undefined {
   const id = env.step.characterId;
   if (!id) return undefined;
   const actor = env.ctx?.actor;
+  // The Lunatic is told they're the Demon they think they are.
+  if (id === 'lunatic' && actor?.believedCharacterId) {
+    return `You are the ${getCharacter(actor.believedCharacterId).name}`;
+  }
   // Woken for someone else's ability (the Demon at the Barber's step): no title.
   if (actor && actor.believedCharacterId !== id && actor.gainedAbility !== id) return undefined;
   if (actor?.gainedAbility === id && actor.believedCharacterId) {

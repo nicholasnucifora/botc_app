@@ -43,7 +43,8 @@ export function dayNotices(state: GameState): DayNotice[] {
   const notices: DayNotice[] = [];
 
   for (const player of alive) {
-    const characterId = player.believedCharacterId;
+    // The Lunatic only thinks they're the Demon: their notes are the Lunatic's.
+    const characterId = player.characterId === 'lunatic' ? 'lunatic' : player.believedCharacterId;
     if (!characterId) continue;
     const why = impairment(state, player.id);
     const ctx: DayContext = {

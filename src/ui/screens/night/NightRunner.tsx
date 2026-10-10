@@ -4,7 +4,7 @@ import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { runnerFor, useRunnerStore } from '../../../app/nightRunner';
 import { getCharacter } from '../../../data/characters';
-import { characterModule } from '../../../engine/characters/registry';
+import { nightBehaviour } from '../../../engine/characters/registry';
 import { nightContext, stepNotices } from '../../../engine/night/brief';
 import { buildNightPlan, currentStep, stepTitle } from '../../../engine/night/plan';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -43,7 +43,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     night,
     step,
     runner,
-    behaviour: step.characterId ? characterModule(step.characterId).night : undefined,
+    behaviour: step.characterId ? nightBehaviour(step.characterId, night) : undefined,
     ctx: actor && step.kind === 'character' ? nightContext(state, night, actor, newId) : undefined,
     set: (patch) => update({ ...runner, ...patch }),
     complete: (result, effects = [], then = []) => {

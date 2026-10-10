@@ -1,5 +1,6 @@
 import { findCharacter } from '../characters';
 import { scriptFileSchema, scriptMetaSchema } from '../schema';
+import badMoonRisingJson from './bad-moon-rising.json';
 import sectsAndVioletsJson from './sects-and-violets.json';
 import troubleBrewingJson from './trouble-brewing.json';
 
@@ -50,6 +51,7 @@ export function parseScript(id: string, json: unknown): Script {
 }
 
 export const TROUBLE_BREWING = parseScript('trouble-brewing', troubleBrewingJson);
+export const BAD_MOON_RISING = parseScript('bad-moon-rising', badMoonRisingJson);
 export const SECTS_AND_VIOLETS = parseScript('sects-and-violets', sectsAndVioletsJson);
 
 export type ScriptStatus = 'ready' | 'coming-later';
@@ -70,7 +72,7 @@ export function getScript(id: string): Script {
 
 export const SCRIPT_LISTINGS: readonly ScriptListing[] = [
   { id: TROUBLE_BREWING.id, name: TROUBLE_BREWING.name, status: 'ready', script: TROUBLE_BREWING },
-  { id: 'bad-moon-rising', name: 'Bad Moon Rising', status: 'coming-later' },
+  { id: BAD_MOON_RISING.id, name: BAD_MOON_RISING.name, status: 'ready', script: BAD_MOON_RISING },
   {
     id: SECTS_AND_VIOLETS.id,
     name: SECTS_AND_VIOLETS.name,

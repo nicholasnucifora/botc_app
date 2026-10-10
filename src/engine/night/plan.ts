@@ -1,4 +1,4 @@
-import { getCharacter } from '../../data/characters';
+import { findCharacter, getCharacter } from '../../data/characters';
 import { characterModule } from '../characters/registry';
 import type { Script } from '../../data/scripts';
 import type { GameState, PlayerState } from '../model/state';
@@ -41,6 +41,11 @@ export interface NightStep {
   shownCharacterId?: CharacterId;
   /** "Told" steps: what to tell them. */
   message?: string;
+  /**
+   * A Demon chosen by the Exorcist: they don't wake tonight. Only what happens without them
+   * (the Pukka's poisoned player dying…) is run.
+   */
+  asleep?: boolean;
 }
 
 /**
@@ -79,7 +84,10 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   // gained): while they have an ability, unless their character says otherwise (e.g. the
   // Ravenkeeper, the night they die).
   for (const player of players) {
-    const wakesAs = player.gainedAbility ?? player.believedCharacterId;
+    // The Lunatic thinks they're the Demon, but wakes at the Lunatic's own time.
+    const wakesAs =
+      player.gainedAbility ??
+      (player.characterId === 'lunatic' ? 'lunatic' : player.believedCharacterId);
     if (!wakesAs) continue;
     const module = characterModule(wakesAs);
     const ctx = { state, night, player };
@@ -87,8 +95,11 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     const actorIds = module.actors?.(ctx) ?? [player.id];
     const step: NightStep = { id: wakesAs, kind: 'character', characterId: wakesAs, actorIds };
     if (player.gainedAbility) {
-      // The Philosopher wakes when that character would; the character may be in play too.
-      add({ ...step, id: `${wakesAs}-philosopher` }, philosopherSlot(state, order, night, player));
+      // The Philosopher (or Apprentice) wakes when that character would; it may be in play too.
+      add(
+        { ...step, id: `${wakesAs}-${player.characterId}` },
+        gainedSlot(state, order, night, player),
+      );
     } else {
       add(step);
     }
@@ -121,11 +132,19 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     else unslotted.push(step);
   }
 
+  const exorcised = exorcisedDemon(state, night);
   const ordered = slotted
     .map((s) => ({ ...s, at: order.indexOf(s.slot) }))
     .filter((s) => s.at >= 0)
     .sort((a, b) => a.at - b.at)
-    .map((s) => s.step);
+    .map((s) =>
+      exorcised &&
+      s.step.kind === 'character' &&
+      s.step.actorIds.includes(exorcised) &&
+      findCharacter(s.step.characterId!)?.team === 'demon'
+        ? { ...s.step, asleep: true }
+        : s.step,
+    );
   // Anything without a slot of its own goes straight after dusk.
   ordered.splice(1, 0, ...unslotted);
 
@@ -157,10 +176,10 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
 }
 
 /**
- * Where a Philosopher wakes with their gained ability: that character's slot. A first-night-only
- * ability gained on a later night is used straight after the Philosopher's choice.
+ * Where a Philosopher (or Apprentice) wakes with their gained ability: that character's slot.
+ * A first-night-only ability gained on a later night is used straight after it was gained.
  */
-function philosopherSlot(
+function gainedSlot(
   state: GameState,
   order: readonly string[],
   night: number,
@@ -168,10 +187,28 @@ function philosopherSlot(
 ): string {
   const gained = player.gainedAbility!;
   if (order.includes(gained) || night === 1) return gained;
-  const choseTonight = state.completedSteps.some(
-    (s) => s.night === night && s.stepId === 'philosopher' && s.result.kind === 'picked',
+  const gainedTonight = state.completedSteps.some(
+    (s) => s.night === night && s.stepId === player.characterId && s.result.kind !== 'declined',
   );
-  return choseTonight ? 'philosopher' : gained;
+  return gainedTonight ? player.characterId! : gained;
+}
+
+/**
+ * The Demon the Exorcist chose tonight (with the Exorcist's ability working): they don't wake
+ * to attack. Null if none.
+ */
+export function exorcisedDemon(state: GameState, night: number): PlayerId | null {
+  if (night === 1) return null;
+  const step = state.completedSteps.find(
+    (s) => s.night === night && s.stepId === 'exorcist' && s.result.kind === 'choice',
+  );
+  const chosen = step?.result.kind === 'choice' ? step.result.playerIds[0] : undefined;
+  const exorcist = seatedPlayers(state).find(
+    (p) => (p.gainedAbility ?? p.believedCharacterId) === 'exorcist',
+  );
+  if (!chosen || !exorcist || !abilityWorks(state, exorcist.id)) return null;
+  const target = state.players[chosen];
+  return target && characterOf(target)?.team === 'demon' ? chosen : null;
 }
 
 /** The Demons who act for a Barber who died today or tonight (with their ability working). */
@@ -230,6 +267,63 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
         },
       });
     }
+  }
+  // The Demon learns who the Exorcist is, and that they don't attack tonight.
+  const exorcised = exorcisedDemon(state, night);
+  const exorcist = seatedPlayers(state).find(
+    (p) => (p.gainedAbility ?? p.believedCharacterId) === 'exorcist',
+  );
+  if (exorcised && exorcist) {
+    steps.push({
+      after: ['exorcist'],
+      step: {
+        id: 'exorcist-told',
+        kind: 'told',
+        characterId: 'exorcist',
+        actorIds: [exorcised],
+        message: `${exorcist.name} is the Exorcist. You don't wake to attack tonight.`,
+      },
+    });
+  }
+  // The real Demon learns who the Lunatic chose.
+  for (const done of state.completedSteps) {
+    if (done.night !== night || done.stepId !== 'lunatic' || night === 1) continue;
+    if (done.result.kind !== 'choice' && done.result.kind !== 'declined') continue;
+    const lunatic = seatedPlayers(state).find((p) => p.characterId === 'lunatic');
+    const demons = seatedPlayers(state).filter((p) => p.alive && characterOf(p)?.team === 'demon');
+    if (!lunatic || demons.length === 0) continue;
+    const chose = done.result.kind === 'choice' ? done.result.playerIds : [];
+    const names = chose.map((id) => state.players[id]?.name ?? '?');
+    steps.push({
+      after: ['lunatic'],
+      step: {
+        id: 'lunatic-told',
+        kind: 'told',
+        characterId: 'lunatic',
+        actorIds: demons.map((p) => p.id),
+        message: `${lunatic.name} is the Lunatic. Tonight they chose ${names.length > 0 ? names.join(' and ') : 'no-one'}.`,
+      },
+    });
+  }
+  // The Apprentice learns the ability they gained.
+  const apprenticeStep = state.completedSteps.find(
+    (s) => s.night === night && s.stepId === 'apprentice' && s.result.kind === 'choice',
+  );
+  const apprentice = apprenticeStep
+    ? seatedPlayers(state).find((p) => p.characterId === 'apprentice' && p.gainedAbility)
+    : undefined;
+  if (apprentice?.gainedAbility) {
+    steps.push({
+      after: ['apprentice'],
+      step: {
+        id: 'apprentice-told',
+        kind: 'told',
+        characterId: 'apprentice',
+        shownCharacterId: apprentice.gainedAbility,
+        actorIds: [apprentice.id],
+        message: "You have this character's ability.",
+      },
+    });
   }
   const gift = state.reminders.find(
     (r) => r.sourceCharacterId === 'barista' && samePhase(r.phase, tonight),

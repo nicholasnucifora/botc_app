@@ -30,6 +30,8 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
       return 'Who nominated while cursed by the Witch?';
     case 'klutz':
       return `Who did ${actor} (Klutz) choose?`;
+    case 'moonchild':
+      return `Who did ${actor} (Moonchild) choose?`;
     case 'death':
       return 'Who died?';
   }
@@ -54,6 +56,8 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
       return `${name} nominates while cursed (Witch)`;
     case 'klutz':
       return `${actor} (Klutz) chooses ${name}`;
+    case 'moonchild':
+      return `${actor} (Moonchild) chooses ${name}`;
     case 'death':
       return `${name} dies`;
   }
@@ -69,6 +73,8 @@ export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
       return { kind: start.kind, playerId };
     case 'klutz':
       return { kind: 'klutz', klutzId: actorId, chosenId: playerId };
+    case 'moonchild':
+      return { kind: 'moonchild', moonchildId: actorId, chosenId: playerId };
     case 'slayer':
       return { kind: 'slayer', slayerId: actorId, targetId: playerId };
     case 'virgin':

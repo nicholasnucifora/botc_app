@@ -11,7 +11,7 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 | Topic                                   | Decision                                                                                                                                                                       |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Platform                                | Installable web app (PWA), fully offline once installed. Target phone: **Android** (Chrome).                                                                                   |
-| Scripts                                 | **Trouble Brewing** in v1, **Sects & Violets** added 2026-10-09. Bad Moon Rising and Custom appear as "coming later".                                                          |
+| Scripts                                 | **Trouble Brewing** in v1, **Sects & Violets** added 2026-10-09, **Bad Moon Rising** 2026-10-11. Custom appears as "coming later".                                             |
 | Custom (far future)                     | Build your own script from any official characters, including experimental ones. Night order comes automatically from the official master night sheet.                         |
 | Handing out characters                  | Physical bag. You enter what each seat drew.                                                                                                                                   |
 | Info for sober, healthy players         | The app **suggests the true info** and you can change it. Spy/Recluse cases show every legal answer and you pick.                                                              |
@@ -240,15 +240,16 @@ BOTC_App/
 
 ## 7. Roadmap
 
-| Phase                        | Delivers                                                                                                           | You can test                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| **0. Scaffold** ✅           | Project, CI, data sync, engine types, empty screens, deployed to a URL                                             | Install it on your Android phone |
-| **1. Setup + grimoire** ✅   | Players clockwise, circle view, character picker (incl. Drunk & travellers), night-1 prep, validation, save/resume | Set up a real game end-to-end    |
-| **2. First night** ✅        | Night runner for night 1, show-to-player screens, true-info suggestions, poison/drunk warnings                     | Run night 1 of a real game       |
-| **3. Other nights + day** ✅ | Night\* steps, death resolution, starpass, Scarlet Woman, Ravenkeeper, Undertaker, day actions, win alerts, undo   | **Run a full game: v1**          |
-| **4. Hardening**             | Phone end-to-end tests, offline checks, polish from your playtest feedback                                         |                                  |
-| **5. Sects & Violets** ✅    | All 25 characters + the 5 S&V Travellers: alignment changes, ability lifetimes, madness, Vortox, multiple Demons   | Run an S&V game                  |
-| Later                        | Nominations & votes, BMR, custom script builder                                                                    |                                  |
+| Phase                        | Delivers                                                                                                                            | You can test                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| **0. Scaffold** ✅           | Project, CI, data sync, engine types, empty screens, deployed to a URL                                                              | Install it on your Android phone |
+| **1. Setup + grimoire** ✅   | Players clockwise, circle view, character picker (incl. Drunk & travellers), night-1 prep, validation, save/resume                  | Set up a real game end-to-end    |
+| **2. First night** ✅        | Night runner for night 1, show-to-player screens, true-info suggestions, poison/drunk warnings                                      | Run night 1 of a real game       |
+| **3. Other nights + day** ✅ | Night\* steps, death resolution, starpass, Scarlet Woman, Ravenkeeper, Undertaker, day actions, win alerts, undo                    | **Run a full game: v1**          |
+| **4. Hardening**             | Phone end-to-end tests, offline checks, polish from your playtest feedback                                                          |                                  |
+| **5. Sects & Violets** ✅    | All 25 characters + the 5 S&V Travellers: alignment changes, ability lifetimes, madness, Vortox, multiple Demons                    | Run an S&V game                  |
+| **6. Bad Moon Rising** ✅    | All 25 characters + the 5 BMR Travellers: protection from death, Zombuul, Pukka, Shabaloth, Po, Lunatic, Goon, Exorcist, Mastermind | Run a BMR game                   |
+| Later                        | Nominations & votes, custom script builder                                                                                          |                                  |
 
 ---
 

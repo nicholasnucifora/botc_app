@@ -8,6 +8,7 @@ import {
   choiceOutcome,
   completeChoiceStep,
   completeShownStep,
+  choiceQuestions,
   previewChoice,
   type StepEnv,
 } from './stepEnv';
@@ -76,10 +77,11 @@ export function StepResultView({ env }: { env: StepEnv }) {
 
   // Choice steps: what they chose, any questions for the Storyteller, and what it means.
   const answers = runner.decisions;
-  const decisions = behaviour.decisions?.(ctx, runner.choices, answers, runner.picked) ?? [];
+  const decisions = choiceQuestions(env);
   const answered = allAnswered(decisions, answers);
   const preview = previewChoice(env)!;
-  const { yesNo, character, pair } = preview;
+  const { yesNo, character, pair, number } = preview;
+  const numberAnswer = typeof runner.answer === 'number' ? runner.answer : (number?.truth ?? null);
   const yesNoAnswer = typeof runner.answer === 'boolean' ? runner.answer : (yesNo?.truth ?? null);
   const characterAnswer =
     typeof runner.answer === 'string' ? runner.answer : (character?.truth ?? null);
@@ -129,6 +131,26 @@ export function StepResultView({ env }: { env: StepEnv }) {
           {toPhone(characterAnswer, 'Show the character on the phone')}
         </>
       )}
+      {number && (
+        <>
+          <AnswerPicker
+            answer={number}
+            values={Array.from({ length: number.max + 1 }, (_, i) => i)}
+            value={numberAnswer}
+            onChange={(v) => env.set({ answer: v })}
+            format={String}
+          />
+          <button
+            onClick={() =>
+              numberAnswer !== null &&
+              env.set({ stage: 'player', view: 'answer', answer: numberAnswer })
+            }
+            disabled={numberAnswer === null}
+          >
+            Show the number on the phone
+          </button>
+        </>
+      )}
       {pair && (
         <>
           <PairPicker
@@ -153,7 +175,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
       >
         {outcome?.win
           ? `Confirm: ${side} wins`
-          : yesNo || character || pair
+          : yesNo || character || pair || number
             ? 'Answer given: next step'
             : 'Confirm: next step'}
       </button>

@@ -1,7 +1,8 @@
 import type { GameEvent } from '../../model/events';
 import { characterAnswer } from '../../night/characterInfo';
 import { noEffect } from '../../night/effects';
-import { deathAftermath } from '../../resolution/death';
+import { killPlayer } from '../../resolution/kill';
+import type { GameState } from '../../model/state';
 import { allAnswered, YES_NO, type Decision } from '../../resolution/decisions';
 import { applyEvent } from '../../reducer';
 import { characterSummary, seatedPlayers } from '../../selectors/players';
@@ -107,10 +108,10 @@ export const harlot: CharacterModule = {
 
 /** The Harlot and their chosen player both die, plus what follows. */
 function bothDie(
-  state: Parameters<typeof deathAftermath>[0],
+  state: GameState,
   harlotId: string,
   targetId: string,
-  answers: Parameters<typeof deathAftermath>[2],
+  answers: Readonly<Record<string, string>>,
   newId: () => string,
 ) {
   const events: GameEvent[] = [];
@@ -119,15 +120,11 @@ function bothDie(
   let current = state;
   for (const id of [targetId, harlotId]) {
     if (!current.players[id]?.alive) continue;
-    const aftermath = deathAftermath(current, id, answers, newId);
-    const mine: GameEvent[] = [
-      { type: 'PlayerDied', playerId: id, cause: 'other' },
-      ...aftermath.events,
-    ];
-    events.push(...mine);
-    lines.push(`${current.players[id]!.name} dies.`, ...aftermath.lines.map((l) => l.text));
-    decisions.push(...aftermath.decisions);
-    current = mine.reduce(applyEvent, current);
+    const kill = killPlayer(current, id, 'other', answers, newId);
+    events.push(...kill.events);
+    lines.push(...kill.lines.map((l) => l.text));
+    decisions.push(...kill.decisions);
+    current = kill.events.reduce(applyEvent, current);
   }
   return { events, lines, decisions };
 }

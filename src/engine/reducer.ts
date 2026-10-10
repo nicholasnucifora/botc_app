@@ -47,6 +47,9 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       goodTwinId: null,
       dayFlags: {},
       jugglerGuesses: [],
+      moonchildChoices: [],
+      mastermind: null,
+      resurrections: [],
     };
   }
   if (!state) throw new InvalidEventError(event, 'no GameCreated event first');
@@ -103,6 +106,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         travellerAlignment: p.travellerAlignment,
         alignmentOverride: p.alignmentOverride,
         gainedAbility: p.gainedAbility,
+        registersDead: p.registersDead,
       });
       return {
         ...state,
@@ -128,13 +132,29 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         state.seats.filter((id) => id !== event.playerId),
       );
     }
-    case 'CharacterAssigned':
-      return updatePlayer(state, event, (p) => ({
+    case 'CharacterAssigned': {
+      const assigned = updatePlayer(state, event, (p) => ({
         ...p,
         characterId: event.characterId,
-        // The Drunk's believed character is chosen separately (DrunkCharacterChosen).
-        believedCharacterId: event.characterId === 'drunk' ? null : event.characterId,
+        // The Drunk's believed character is chosen separately (DrunkCharacterChosen). The
+        // Lunatic thinks they're the Demon in play, like swapping their token for the Demon's.
+        believedCharacterId:
+          event.characterId === 'drunk'
+            ? null
+            : event.characterId === 'lunatic'
+              ? demonInPlay(state)
+              : event.characterId,
       }));
+      if (findCharacter(event.characterId)?.team !== 'demon') return assigned;
+      // A Demon arrived after the Lunatic: they think they're it.
+      const players = { ...assigned.players };
+      for (const p of Object.values(players)) {
+        if (p.characterId === 'lunatic' && !p.believedCharacterId) {
+          players[p.id] = { ...p, believedCharacterId: event.characterId };
+        }
+      }
+      return { ...assigned, players };
+    }
     case 'CharacterCleared':
       return updatePlayer(state, event, (p) => ({
         ...p,
@@ -156,9 +176,10 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         },
       };
     case 'DrunkCharacterChosen':
+      // The Drunk (a Townsfolk) and the Lunatic (a Demon) believe they're someone else.
       return updatePlayer(state, event, (p) => {
-        if (p.characterId !== 'drunk')
-          throw new InvalidEventError(event, 'player is not the Drunk');
+        if (p.characterId !== 'drunk' && p.characterId !== 'lunatic')
+          throw new InvalidEventError(event, 'player is not the Drunk or the Lunatic');
         return { ...p, believedCharacterId: event.believedCharacterId };
       });
     case 'TravellerAlignmentSet':
@@ -196,7 +217,9 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       return {
         ...state,
         phase: { kind: 'night', night: event.night },
-        reminders: state.reminders.filter((r) => r.expires !== 'dusk'),
+        reminders: state.reminders.filter(
+          (r) => r.expires !== 'dusk' && (r.untilNight === undefined || r.untilNight > event.night),
+        ),
       };
     }
     case 'NightStepCompleted': {
@@ -229,6 +252,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         sourceCharacterId,
         sourcePlayerId,
         expires,
+        ...(event.untilNight !== undefined && { untilNight: event.untilNight }),
       };
       return { ...state, reminders: [...state.reminders, reminder] };
     }
@@ -241,9 +265,10 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         throw new InvalidEventError(event, 'the game has not started');
       const player = requirePlayer(state, event, event.playerId);
       const day = state.phase.kind === 'day' ? state.phase.day : null;
-      const execution = { day, playerId: player.id, died: player.alive };
+      const dies = player.alive && !event.survived;
+      const execution = { day, playerId: player.id, died: dies };
       const next = { ...state, executions: [...state.executions, execution] };
-      return player.alive ? kill(next, player.id, 'execution') : next;
+      return dies ? kill(next, player.id, 'execution') : next;
     }
     case 'Exiled': {
       if (!requirePlayer(state, event, event.playerId).alive) {
@@ -257,6 +282,65 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       }
       return kill(state, event.playerId, event.cause);
     }
+    case 'PlayerSeemedToDie': {
+      const player = requirePlayer(state, event, event.playerId);
+      if (!player.alive || player.registersDead) {
+        throw new InvalidEventError(event, 'player is already dead');
+      }
+      return {
+        ...state,
+        players: { ...state.players, [player.id]: { ...player, registersDead: true } },
+        deaths: [
+          ...state.deaths,
+          { playerId: player.id, cause: event.cause, phase: state.phase, seeming: true },
+        ],
+      };
+    }
+    case 'PlayerResurrected': {
+      const player = requirePlayer(state, event, event.playerId);
+      if (player.alive && !player.registersDead) {
+        throw new InvalidEventError(event, 'player is alive');
+      }
+      return {
+        ...state,
+        players: {
+          ...state.players,
+          [player.id]: { ...player, alive: true, registersDead: false },
+        },
+        resurrections: [
+          ...state.resurrections,
+          { playerId: player.id, cause: event.cause, phase: state.phase },
+        ],
+      };
+    }
+    case 'AlignmentChanged': {
+      const player = requirePlayer(state, event, event.playerId);
+      const team = player.characterId ? findCharacter(player.characterId)?.team : undefined;
+      const natural = team ? startingAlignment(team) : null;
+      if (team === 'traveller') {
+        return updatePlayer(state, event, (p) => ({ ...p, travellerAlignment: event.alignment }));
+      }
+      return updatePlayer(state, event, (p) => ({
+        ...p,
+        alignmentOverride: natural && event.alignment !== natural ? event.alignment : null,
+      }));
+    }
+    case 'AbilityGained':
+      return updatePlayer(state, event, (p) => ({ ...p, gainedAbility: event.characterId }));
+    case 'MoonchildChose': {
+      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      requirePlayer(state, event, event.moonchildId);
+      requirePlayer(state, event, event.chosenId);
+      const record = {
+        day: state.phase.day,
+        moonchildId: event.moonchildId,
+        chosenId: event.chosenId,
+      };
+      return { ...state, moonchildChoices: [...state.moonchildChoices, record] };
+    }
+    case 'MastermindTriggered':
+      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      return { ...state, mastermind: { day: state.phase.day } };
     case 'PlayerRevived': {
       const player = requirePlayer(state, event, event.playerId);
       if (player.alive) throw new InvalidEventError(event, 'player is alive');
@@ -312,7 +396,11 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     case 'DayFlagSet': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
       const day = state.phase.day;
-      const flags = state.dayFlags[day] ?? { demonVoted: false, minionNominated: false };
+      const flags = state.dayFlags[day] ?? {
+        demonVoted: false,
+        minionNominated: false,
+        gossipTrue: false,
+      };
       return {
         ...state,
         dayFlags: { ...state.dayFlags, [day]: { ...flags, [event.flag]: event.value } },
@@ -378,6 +466,13 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
   }
 }
 
+/** The Demon in play (a player's, else the bag's), for the Lunatic to believe they are. */
+function demonInPlay(state: GameState): string | null {
+  const isDemon = (id: string | null) => !!id && findCharacter(id)?.team === 'demon';
+  const held = Object.values(state.players).find((p) => isDemon(p.characterId));
+  return held?.characterId ?? state.bag?.characterIds.find(isDemon) ?? null;
+}
+
 /** Marks a living player dead and records how. */
 function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameState {
   const player = state.players[playerId]!;
@@ -399,6 +494,7 @@ function newPlayer(id: PlayerId, name: string, rosterId: string | null): PlayerS
     alignmentOverride: null,
     gainedAbility: null,
     alive: true,
+    registersDead: false,
   };
 }
 

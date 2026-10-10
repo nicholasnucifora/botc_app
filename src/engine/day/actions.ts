@@ -2,7 +2,8 @@ import type { GameEvent } from '../model/events';
 import type { Execution, GameResult, GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
-import { deathAftermath, isDemon } from '../resolution/death';
+import { isDemon } from '../resolution/death';
+import { executePlayer, killPlayer } from '../resolution/kill';
 import {
   allAnswered,
   type Answers,
@@ -42,6 +43,8 @@ export type DayAction =
   | { kind: 'witch'; playerId: PlayerId }
   /** The dead Klutz publicly chose a player. */
   | { kind: 'klutz'; klutzId: PlayerId; chosenId: PlayerId }
+  /** The dead Moonchild publicly chose a player (if good, they die tonight). */
+  | { kind: 'moonchild'; moonchildId: PlayerId; chosenId: PlayerId }
   | { kind: 'death'; playerId: PlayerId };
 
 /** Who can do what today, so the Day screen only offers actions that make sense. */
@@ -57,6 +60,8 @@ export interface DayActors {
   cursed: PlayerState[];
   /** A dead Klutz (or someone who thinks they are) who hasn't chosen yet. */
   klutz: PlayerState | null;
+  /** A dead Moonchild who hasn't chosen yet. */
+  moonchild: PlayerState | null;
   /** Today's execution, if there's been one. */
   execution: Execution | undefined;
 }
@@ -74,6 +79,13 @@ export function dayActors(state: GameState): DayActors {
     klutz:
       seatedPlayers(state).find(
         (p) => !p.alive && p.believedCharacterId === 'klutz' && !abilityUsed(state, p.id, 'klutz'),
+      ) ?? null,
+    moonchild:
+      seatedPlayers(state).find(
+        (p) =>
+          !p.alive &&
+          p.believedCharacterId === 'moonchild' &&
+          !state.moonchildChoices.some((c) => c.moonchildId === p.id),
       ) ?? null,
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,
   };
@@ -152,12 +164,10 @@ export function proposeDayAction(
               text: `${label(executed.id)} is already dead: this still counts as today's execution (so no Mayor or Vortox win today), but nobody dies.`,
             },
           ],
+          executionWin(state, executed.id, false),
         );
       }
-      const lines: Line[] = [
-        ...lines0,
-        { tone: 'info', text: `${who(executed)} is executed and dies.` },
-      ];
+      const lines: Line[] = [...lines0];
       if (executed.characterId === 'saint' && !abilityWorks(state, executed.id)) {
         lines.push({
           tone: 'info',
@@ -243,7 +253,7 @@ export function proposeDayAction(
           used,
           target,
           'slayer',
-          [{ tone: 'warning', text: `${who(target)} is the Demon: they die.` }],
+          [{ tone: 'warning', text: `${label(target.id)} is the Demon.` }],
           answers,
           newId,
         );
@@ -270,7 +280,7 @@ export function proposeDayAction(
             [
               {
                 tone: 'warning',
-                text: `${who(target)} registers as the Demon and dies. The real Demon is still alive.`,
+                text: `${label(target.id)} registers as the Demon. The real Demon is still alive.`,
               },
             ],
             answers,
@@ -414,7 +424,7 @@ export function proposeDayAction(
         [],
         target,
         'gunslinger',
-        [...lines, { tone: 'info', text: `${who(target)} is shot by the Gunslinger and dies.` }],
+        [...lines, { tone: 'info', text: `${label(target.id)} is shot by the Gunslinger.` }],
         answers,
         newId,
       );
@@ -451,7 +461,7 @@ export function proposeDayAction(
         [
           {
             tone: 'warning',
-            text: `${who(target)} nominated while cursed by the Witch: they die straight away. The nomination still goes ahead.`,
+            text: `${label(target.id)} nominated while cursed by the Witch. The nomination still goes ahead.`,
           },
         ],
         answers,
@@ -492,19 +502,26 @@ export function proposeDayAction(
       );
     }
 
+    case 'moonchild': {
+      const chosen = player(action.chosenId);
+      if (!chosen.alive) return blocked('The Moonchild must choose an alive player.');
+      return finish(
+        state,
+        [],
+        [{ type: 'MoonchildChose', moonchildId: action.moonchildId, chosenId: chosen.id }],
+        [
+          {
+            tone: 'info',
+            text: `Tonight, if ${chosen.name} is good (they're ${alignmentOf(chosen)}), they die${abilityWorks(state, action.moonchildId) ? '' : " (the Moonchild is drunk or poisoned now: it depends on whether they're sober tonight)"}.`,
+          },
+        ],
+      );
+    }
+
     case 'death': {
       const target = player(action.playerId);
       if (!target.alive) return blocked(`${label(target.id)} is already dead.`);
-      return killedBy(
-        state,
-        [],
-        [],
-        target,
-        'other',
-        [{ tone: 'info', text: `${who(target)} dies.` }],
-        answers,
-        newId,
-      );
+      return killedBy(state, [], [], target, 'other', [], answers, newId);
     }
   }
 }
@@ -538,12 +555,12 @@ function killedBy(
   answers: Answers,
   newId: () => string,
 ): Proposal {
-  const aftermath = deathAftermath(state, target.id, answers, newId);
+  const kill = killPlayer(state, target.id, cause, answers, newId);
   return finish(
     state,
-    [...decisions, ...aftermath.decisions],
-    [...before, { type: 'PlayerDied', playerId: target.id, cause }, ...aftermath.events],
-    [...lines, ...aftermath.lines],
+    [...decisions, ...kill.decisions],
+    [...before, ...kill.events],
+    [...lines, ...kill.lines],
   );
 }
 
@@ -557,13 +574,15 @@ function executedBy(
   answers: Answers,
   newId: () => string,
 ): Proposal {
-  const aftermath = deathAftermath(state, target.id, answers, newId);
+  const execution = executePlayer(state, target.id, answers, newId);
   return finish(
     state,
-    [...decisions, ...aftermath.decisions],
-    [...before, { type: 'Executed', playerId: target.id }, ...aftermath.events],
-    [...lines, ...aftermath.lines],
-    executionWin(state, target.id),
+    [...decisions, ...execution.decisions],
+    [...before, ...execution.events],
+    [...lines, ...execution.lines],
+    allAnswered(execution.decisions, answers)
+      ? executionWin(state, target.id, execution.died)
+      : null,
   );
 }
 

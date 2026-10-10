@@ -16,7 +16,8 @@ export function detectWin(state: GameState): GameResult | null {
   if (state.result) return null;
   const players = seatedPlayers(state);
   const demons = players.filter(isDemon);
-  if (!demons.some((p) => p.alive)) {
+  // The Mastermind's extra day: the game goes on until that day's execution (or dusk).
+  if (!demons.some((p) => p.alive) && !state.mastermind) {
     // A game with no Demon at all is only possible mid-setup, unless an ability (the Pit-Hag)
     // turned the Demon into something else.
     const demonRemoved = state.characterChanges.some(
@@ -66,11 +67,33 @@ export function twinsBlockGood(state: GameState): boolean {
 }
 
 /**
- * Losses caused by an execution: the Saint ("your team loses") and the Evil Twin ("if the good
- * player is executed, evil wins"). Pass the state before the execution.
+ * Wins caused by an execution: the Mastermind's extra day ("their team loses"), the Saint
+ * ("your team loses", only if they die) and the Evil Twin ("if the good player is executed,
+ * evil wins"). Pass the state before the execution, and whether they died.
  */
-export function executionWin(before: GameState, executedId: PlayerId): GameResult | null {
-  return saintLoss(before, executedId) ?? twinExecuted(before, executedId);
+export function executionWin(
+  before: GameState,
+  executedId: PlayerId,
+  died = true,
+): GameResult | null {
+  return (
+    mastermindExecution(before, executedId) ??
+    (died ? saintLoss(before, executedId) : null) ??
+    twinExecuted(before, executedId)
+  );
+}
+
+/** The Mastermind's deciding day: whoever is executed, their team loses. */
+function mastermindExecution(before: GameState, executedId: PlayerId): GameResult | null {
+  const player = before.players[executedId];
+  if (!before.mastermind || !player || before.phase.kind !== 'day') return null;
+  if (before.phase.day !== before.mastermind.day + 1) return null;
+  const loser = alignmentOf(player) ?? 'good';
+  return teamWins(
+    before,
+    loser === 'good' ? 'evil' : 'good',
+    `The Mastermind's extra day: ${playerLabel(before, executedId)} (${loser}) was executed, so their team loses.`,
+  );
 }
 
 /** "If you die by execution, your team loses." Pass the state before the execution. */
@@ -124,8 +147,11 @@ export function klutzResult(
   );
 }
 
-/** Wins checked at dusk: the Vortox (no execution today) and the Mayor. */
+/** Wins checked at dusk: the Mastermind's extra day, the Vortox (no execution), the Mayor. */
 export function duskWin(state: GameState, day: number): GameResult | null {
+  if (state.mastermind && day === state.mastermind.day + 1 && !executionOn(state, day)) {
+    return goodWins(state, "Nobody was executed on the Mastermind's extra day.");
+  }
   return vortoxWin(state, day) ?? mayorWin(state, day);
 }
 

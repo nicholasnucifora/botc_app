@@ -20,9 +20,11 @@ export interface PlayerState {
    * Charmer turned evil, a good Witch made by the Pit-Hag). Null: the team's alignment.
    */
   alignmentOverride: Alignment | null;
-  /** A Philosopher's chosen ability: they act as this character from now on. */
+  /** A Philosopher's (or Apprentice's) gained ability: they act as this character from now on. */
   gainedAbility: CharacterId | null;
   alive: boolean;
+  /** Alive, but registers (and is shown) as dead: the Zombuul after its first death. */
+  registersDead: boolean;
 }
 
 export interface StartingInfo {
@@ -59,6 +61,8 @@ export interface Reminder {
   /** The player whose ability placed it. Its effect ends if they lose that ability. */
   sourcePlayerId: PlayerId | null;
   expires: ReminderExpiry;
+  /** Also comes off at the dusk that starts this night. */
+  untilNight?: number;
 }
 
 /** A night step the Storyteller has finished. */
@@ -70,13 +74,15 @@ export interface CompletedStep {
 
 /** How a player died. Execution and exile have their own events; the rest come from PlayerDied. */
 export type DeathCause =
-  'execution' | 'exile' | 'demon' | 'slayer' | 'gunslinger' | 'witch' | 'other';
+  'execution' | 'exile' | 'demon' | 'slayer' | 'gunslinger' | 'witch' | 'assassin' | 'other';
 
 export interface Death {
   playerId: PlayerId;
   cause: DeathCause;
   /** When it happened (the night or day). */
   phase: Phase;
+  /** The Zombuul's first death: they only seem to die. */
+  seeming?: boolean;
 }
 
 /** The day's execution (at most one a day). */
@@ -104,6 +110,8 @@ export interface CharacterChange {
 export interface DayFlags {
   demonVoted: boolean;
   minionNominated: boolean;
+  /** The Gossip made a true statement today. */
+  gossipTrue: boolean;
 }
 
 export interface JugglerGuesses {
@@ -160,4 +168,10 @@ export interface GameState {
   /** Per day: did a Demon vote, did a Minion nominate. */
   dayFlags: Record<number, DayFlags>;
   jugglerGuesses: JugglerGuesses[];
+  /** What each dead Moonchild chose (they die tonight if good). */
+  moonchildChoices: Array<{ day: number; moonchildId: PlayerId; chosenId: PlayerId }>;
+  /** The Mastermind's extra day: the Demon was executed on `day`, so `day + 1` decides. */
+  mastermind: { day: number } | null;
+  /** Players brought back to life (Professor, Shabaloth), to announce at dawn. */
+  resurrections: Array<{ playerId: PlayerId; cause: CharacterId; phase: Phase }>;
 }

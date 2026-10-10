@@ -70,6 +70,14 @@ export function DaySeatSheet({
           },
         ]
       : []),
+    ...(actors.moonchild
+      ? [
+          {
+            label: `Chosen by the Moonchild (${actors.moonchild.name})`,
+            start: { kind: 'moonchild', actorId: actors.moonchild.id } as ActionStart,
+          },
+        ]
+      : []),
     { label: 'Died (another way)', start: { kind: 'death' } },
   ];
   // Only what's possible for this player right now, each with what it would do.

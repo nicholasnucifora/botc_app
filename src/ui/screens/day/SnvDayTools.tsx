@@ -64,9 +64,14 @@ export function DayFlagsCard({ state, day }: { state: GameState; day: number }) 
   const { dispatch } = useGame();
   const flowergirl = holders(state, 'flowergirl').length > 0;
   const towncrier = holders(state, 'towncrier').length > 0;
-  if (!flowergirl && !towncrier) return null;
-  const flags = state.dayFlags[day] ?? { demonVoted: false, minionNominated: false };
-  const toggle = (flag: 'demonVoted' | 'minionNominated', label: string) => (
+  const gossip = holders(state, 'gossip').length > 0;
+  if (!flowergirl && !towncrier && !gossip) return null;
+  const flags = state.dayFlags[day] ?? {
+    demonVoted: false,
+    minionNominated: false,
+    gossipTrue: false,
+  };
+  const toggle = (flag: 'demonVoted' | 'minionNominated' | 'gossipTrue', label: string) => (
     <button
       className={`chip${flags[flag] ? ' selected' : ''}`}
       aria-pressed={flags[flag]}
@@ -78,13 +83,14 @@ export function DayFlagsCard({ state, day }: { state: GameState; day: number }) 
   );
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <strong>During nominations</strong>
+      <strong>Today</strong>
       <span className="muted" style={{ fontSize: '0.85rem' }}>
-        Tap when it happens (exiles don't count). Tonight's info uses this.
+        Tap when it happens (exiles don't count). Tonight uses this.
       </span>
       <div className="chip-row">
         {flowergirl && toggle('demonVoted', 'A Demon voted')}
         {towncrier && toggle('minionNominated', 'A Minion nominated')}
+        {gossip && toggle('gossipTrue', "The Gossip's statement was true")}
       </div>
     </section>
   );

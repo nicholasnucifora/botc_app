@@ -11,7 +11,8 @@ import type { SeatView } from './SeatCircle';
  */
 export function grimoireSeat(player: PlayerState, index: number, state?: GameState): SeatView {
   const def = characterOf(player);
-  const isDrunk = player.characterId === 'drunk';
+  // The Drunk and the Lunatic are shown as who they think they are, with a badge.
+  const isDrunk = player.characterId === 'drunk' || player.characterId === 'lunatic';
   const believed =
     isDrunk && player.believedCharacterId ? findCharacter(player.believedCharacterId) : undefined;
   const shown = isDrunk ? (believed ?? def) : def;
@@ -20,13 +21,21 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
   let badge;
   let description = def?.name;
   if (isDrunk) {
-    badge = <span className="seat-badge drunk">DRUNK</span>;
-    description = `Drunk${believed ? `, thinks they're the ${believed.name}` : ''}`;
+    badge = (
+      <span className="seat-badge drunk">
+        {player.characterId === 'drunk' ? 'DRUNK' : 'LUNATIC'}
+      </span>
+    );
+    description = `${def?.name}${believed ? `, thinks they're the ${believed.name}` : ''}`;
   } else if (def?.team === 'traveller') {
     badge = alignment ? (
       <span className={`seat-badge ${alignment}`}>{alignment === 'good' ? 'GOOD' : 'EVIL'}</span>
     ) : undefined;
     description = `${def.name}, ${alignment ?? 'alignment not set'} Traveller`;
+  } else if (player.registersDead) {
+    // The Zombuul after its first death: shown dead, but alive.
+    badge = <span className="seat-badge good">ALIVE</span>;
+    description = `${def?.name}, registers as dead but is alive`;
   } else if (player.alignmentOverride && alignment) {
     // Turned by an ability (Snake Charmer, Fang Gu): not the token's usual side.
     badge = (
@@ -64,7 +73,7 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
   return {
     key: player.id,
     name: player.name,
-    dead: !player.alive,
+    dead: !player.alive || player.registersDead,
     ...(reminders.length > 0 && { reminders }),
     seatNumber: index + 1,
     token: shown ? (

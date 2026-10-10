@@ -30,10 +30,11 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
     if (step.night !== night || step.result.kind === 'done' || step.result.kind === 'declined') {
       continue;
     }
-    const philosopher = step.stepId.endsWith('-philosopher');
-    const characterId = step.stepId.replace(/-philosopher$/, '');
+    // A gained ability's step: "dreamer-philosopher", "monk-apprentice".
+    const gained = /-(philosopher|apprentice)$/.test(step.stepId);
+    const characterId = step.stepId.replace(/-(philosopher|apprentice)$/, '');
     const actor = seatedPlayers(state).find((p) =>
-      philosopher
+      gained
         ? p.gainedAbility === characterId
         : p.believedCharacterId === characterId && !p.gainedAbility,
     );

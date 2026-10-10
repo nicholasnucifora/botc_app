@@ -23,6 +23,11 @@ export interface CharacterModule {
    */
   setupVariants?(counts: TeamCounts): TeamCounts[];
   /**
+   * A setup ability where the Storyteller picks one of these instead of the standard counts
+   * (the Godfather: 1 more or 1 fewer Outsider).
+   */
+  setupChoices?(counts: TeamCounts): TeamCounts[];
+  /**
    * Whether this character *might* register as another character (Storyteller's choice each
    * time), e.g. the Spy as a Townsfolk or Outsider, the Recluse as a Minion or Demon.
    */
@@ -36,6 +41,8 @@ export interface CharacterModule {
   validateSetup?(ctx: SetupContext): SetupIssue[];
   /** What happens when this character wakes at night. */
   night?: NightBehaviour;
+  /** What happens on the first night, if it's different (the Lunatic, the Godfather). */
+  firstNight?: NightBehaviour;
   /**
    * Whether they wake tonight (if the night sheet has a slot for them). Default: only while
    * alive. E.g. the Ravenkeeper wakes the night they die; the Undertaker only after an

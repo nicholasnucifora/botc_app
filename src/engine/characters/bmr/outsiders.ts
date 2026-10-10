@@ -1,0 +1,229 @@
+import { findCharacter, getCharacter } from '../../../data/characters';
+import type { GameState } from '../../model/state';
+import type { PlayerId } from '../../model/types';
+import { chooseCount, choosePrompt } from '../../night/behaviour';
+import { YES_NO, allAnswered, type Decision } from '../../resolution/decisions';
+import { killPlayer } from '../../resolution/kill';
+import { deathsDuring } from '../../selectors/life';
+import { alignmentOf, characterOf, characterSummary, seatedPlayers } from '../../selectors/players';
+import { possibleAlignments } from '../../selectors/registration';
+import { startingEvilInfo } from '../../selectors/storyteller';
+import type { SetupIssue } from '../../setup/issues';
+import { characterModule } from '../registry';
+import type { CharacterModule } from '../types';
+
+/** "You might die at any time." ★ You decide; protection applies. */
+export const tinker: CharacterModule = {
+  id: 'tinker',
+  night: {
+    kind: 'decide',
+    notices: () => [
+      {
+        tone: 'info',
+        text: "The Tinker doesn't wake. You may have them die tonight (or any time by day).",
+      },
+    ],
+    decisions(ctx, answers) {
+      const ask: Decision = {
+        id: 'dies',
+        question: 'Does the Tinker die tonight? (Your call.)',
+        options: YES_NO,
+      };
+      if (!allAnswered([ask], answers) || answers.dies !== 'yes') return [ask];
+      return [ask, ...killPlayer(ctx.state, ctx.actor.id, 'other', answers, ctx.newId).decisions];
+    },
+    resolve(ctx, answers) {
+      if (answers.dies !== 'yes') return { summary: 'The Tinker lives.', events: [] };
+      if (!ctx.sober)
+        return {
+          summary: "The Tinker is drunk or poisoned: they can't die from their ability.",
+          events: [],
+        };
+      const kill = killPlayer(ctx.state, ctx.actor.id, 'other', answers, ctx.newId);
+      return { summary: kill.lines.map((l) => l.text).join(' '), events: kill.events };
+    },
+  },
+  dayNotices: (ctx) =>
+    ctx.sober
+      ? [
+          {
+            tone: 'info',
+            text: `${ctx.label(ctx.player.id)} is the Tinker: you may have them die at any time (use "Someone died").`,
+          },
+        ]
+      : [],
+};
+
+/** What the Moonchild chose today (they learned they died), if anything. */
+export function moonchildChoice(state: GameState, moonchildId: PlayerId, day: number) {
+  return state.moonchildChoices.find((c) => c.moonchildId === moonchildId && c.day === day);
+}
+
+/**
+ * "When you learn that you died, publicly choose 1 alive player. Tonight, if it was a good
+ * player, they die." The choice is recorded on the Day screen; this is tonight's death.
+ */
+export const moonchild: CharacterModule = {
+  id: 'moonchild',
+  wakes: ({ state, player, night }) => moonchildChoice(state, player.id, night - 1) !== undefined,
+  night: {
+    kind: 'decide',
+    notices(ctx) {
+      const choice = moonchildChoice(ctx.state, ctx.actor.id, ctx.night - 1);
+      return choice
+        ? [
+            {
+              tone: 'info',
+              text: `The Moonchild chose ${ctx.label(choice.chosenId)} today. The Moonchild doesn't wake: if that player is good, they die now.`,
+            },
+          ]
+        : [];
+    },
+    decisions(ctx, answers) {
+      const choice = moonchildChoice(ctx.state, ctx.actor.id, ctx.night - 1);
+      if (!choice || !ctx.sober) return [];
+      const chosen = ctx.state.players[choice.chosenId]!;
+      const could = possibleAlignments(ctx.state, chosen);
+      const asked: Decision[] =
+        could.length > 1
+          ? [
+              {
+                id: 'register',
+                question: `Does ${chosen.name} (${characterSummary(chosen)}) register as good?`,
+                options: YES_NO,
+              },
+            ]
+          : [];
+      if (!allAnswered(asked, answers)) return asked;
+      const good = could.length > 1 ? answers.register === 'yes' : could[0] === 'good';
+      return good
+        ? [...asked, ...killPlayer(ctx.state, chosen.id, 'other', answers, ctx.newId).decisions]
+        : asked;
+    },
+    resolve(ctx, answers) {
+      const choice = moonchildChoice(ctx.state, ctx.actor.id, ctx.night - 1);
+      if (!choice) return { summary: '', events: [] };
+      if (!ctx.sober) {
+        return { summary: 'The Moonchild is drunk or poisoned tonight: nobody dies.', events: [] };
+      }
+      const chosen = ctx.state.players[choice.chosenId]!;
+      const could = possibleAlignments(ctx.state, chosen);
+      const good = could.length > 1 ? answers.register === 'yes' : could[0] === 'good';
+      if (!good) return { summary: `${ctx.label(chosen.id)} is evil: nobody dies.`, events: [] };
+      const kill = killPlayer(ctx.state, chosen.id, 'other', answers, ctx.newId);
+      return {
+        summary: `${ctx.label(chosen.id)} is good. ${kill.lines.map((l) => l.text).join(' ')}`,
+        events: kill.events,
+      };
+    },
+  },
+};
+
+/** "Each night, the 1st player to choose you with their ability is drunk until dusk. You become their alignment." (See night/choice.ts.) */
+export const goon: CharacterModule = {
+  id: 'goon',
+  dayNotices: (ctx) => [
+    {
+      tone: 'info',
+      text: `${ctx.label(ctx.player.id)} is the Goon (now ${alignmentOf(ctx.player)}): the first player each night to choose them is drunk until dusk, and the Goon turns to their side.`,
+    },
+  ],
+};
+
+/** Nobody died today (a dead player's execution isn't a death; the Zombuul's first "death" is). */
+export function nobodyDiedToday(state: GameState, day: number): boolean {
+  return deathsDuring(state, { kind: 'day', day }).length === 0;
+}
+
+/**
+ * The Po: charged if its last choice (on a night it woke) was no-one. `stepId` is "po", or
+ * "lunatic" for a Lunatic who thinks they're the Po.
+ */
+export function poCharged(state: GameState, stepId: string, night: number): boolean {
+  const last = state.completedSteps
+    .filter(
+      (s) =>
+        s.stepId === stepId &&
+        s.night < night &&
+        (s.result.kind === 'choice' || s.result.kind === 'declined'),
+    )
+    .at(-1);
+  return last?.result.kind === 'declined';
+}
+
+/**
+ * "You think you are a Demon, but you are not. The Demon knows who you are & who you choose at
+ * night." Night 1: fake Demon info. Other nights: they "attack" like their Demon; nothing
+ * happens, and the real Demon is told.
+ */
+export const lunatic: CharacterModule = {
+  id: 'lunatic',
+  validateSetup(ctx) {
+    const issues: SetupIssue[] = [];
+    for (const player of ctx.withCharacter('lunatic')) {
+      const believed = player.believedCharacterId
+        ? findCharacter(player.believedCharacterId)
+        : undefined;
+      if (!believed || believed.team !== 'demon') {
+        issues.push({
+          severity: 'error',
+          section: 'grimoire',
+          message: `${ctx.label(player.id)} is the Lunatic: they must think they're a Demon. Put a Demon in play first.`,
+          playerIds: [player.id],
+        });
+      }
+    }
+    return issues;
+  },
+  dayNotices: (ctx) => [
+    {
+      tone: 'info',
+      text: `${ctx.label(ctx.player.id)} is the Lunatic (thinks they're the ${ctx.player.believedCharacterId ? getCharacter(ctx.player.believedCharacterId).name : 'Demon'}): nothing they do as the Demon has any effect.`,
+    },
+  ],
+  wakes: ({ state, player, night }) => {
+    if (!player.alive) return false;
+    if (night === 1) return startingEvilInfo(state);
+    // A Lunatic who thinks they're the Zombuul only "attacks" when nobody died today.
+    return player.believedCharacterId === 'zombuul' ? nobodyDiedToday(state, night - 1) : true;
+  },
+  firstNight: {
+    kind: 'fakeDemonInfo',
+    minions: (ctx) =>
+      seatedPlayers(ctx.state).filter((p) => characterOf(p)?.team === 'minion').length,
+    notices: (ctx) => [
+      {
+        tone: 'info',
+        text: `${ctx.actor.name} is the Lunatic: they think they're the ${ctx.actor.believedCharacterId ? getCharacter(ctx.actor.believedCharacterId).name : 'Demon'}. Show them "These are your Minions" (any players, your call) and 3 good characters as bluffs.`,
+      },
+    ],
+  },
+  night: {
+    kind: 'choose',
+    // Whatever their Demon would be asked.
+    prompt: (ctx) => {
+      const believed = ctx.actor.believedCharacterId;
+      const demon = believed ? characterModule(believed).night : undefined;
+      return demon?.kind === 'choose' ? choosePrompt(demon, ctx) : 'Choose a player to kill.';
+    },
+    count: (ctx) => {
+      const believed = ctx.actor.believedCharacterId;
+      if (believed === 'po') return poCharged(ctx.state, 'lunatic', ctx.night) ? 3 : 1;
+      const demon = believed ? characterModule(believed).night : undefined;
+      return demon?.kind === 'choose' ? chooseCount(demon, ctx) : 1;
+    },
+    optional: (ctx) =>
+      ctx.actor.believedCharacterId === 'po' && !poCharged(ctx.state, 'lunatic', ctx.night),
+    allowSelf: true,
+    notices: (ctx) => [
+      {
+        tone: 'info',
+        text: `${ctx.actor.name} is the Lunatic (thinks they're the ${ctx.actor.believedCharacterId ? getCharacter(ctx.actor.believedCharacterId).name : 'Demon'}). Let them "attack": nothing happens. The real Demon is told who they chose, next.`,
+      },
+    ],
+    resolve: (ctx, choices) => ({
+      summary: `The Lunatic chose ${choices.length > 0 ? choices.map(ctx.label).join(' and ') : 'no-one'}: nothing happens. Next, the real Demon is shown who.`,
+      events: [],
+    }),
+  },
+};

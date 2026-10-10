@@ -1,8 +1,8 @@
 import { findCharacter, getCharacter } from '../../data/characters';
-import { characterModule } from '../characters/registry';
+import { nightBehaviour } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
-import { deathsDuring } from '../selectors/life';
+import { deathsDuring, samePhase } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityStatus, abilityUsed, abilityWorks, vortoxWorks } from '../selectors/status';
 import type { Highlight, NightContext, Notice } from './behaviour';
@@ -148,6 +148,14 @@ export function stepNotices(
       const actor = state.players[step.actorIds[0]!]!;
       const source = getCharacter(step.characterId!).name;
       const shown = step.shownCharacterId ? getCharacter(step.shownCharacterId).name : null;
+      if (step.characterId === 'lunatic') {
+        return [
+          {
+            tone: 'info',
+            text: `Wake the Demon (${step.actorIds.map(label).join(', ')}): show the Lunatic token, point to the Lunatic, then to who they chose. The phone shows it too.`,
+          },
+        ];
+      }
       const notices: Notice[] = [
         {
           tone: 'info',
@@ -182,18 +190,27 @@ export function stepNotices(
               text: `Announce: ${listNames(deaths.map((d) => state.players[d.playerId]?.name ?? 'Unnamed'))} died tonight. (Don't say how.)`,
             },
       ];
+      const back = state.resurrections.filter((r) => samePhase(r.phase, { kind: 'night', night }));
+      if (back.length > 0) {
+        notices.push({
+          tone: 'warning',
+          text: `Announce: ${listNames(back.map((r) => state.players[r.playerId]?.name ?? 'Unnamed'))} ${back.length === 1 ? 'is' : 'are'} alive again. (Don't say why.)`,
+        });
+      }
       notices.push({ tone: 'info', text: `Night ${night} is over. Wake everyone.` });
       return notices;
     }
     case 'character': {
       const actor = state.players[step.actorIds[0]!]!;
       const ctx = nightContext(state, night, actor, newId);
-      const behaviour = characterModule(step.characterId!).night;
+      const behaviour = nightBehaviour(step.characterId!, night);
       const info =
         behaviour?.kind === 'choose'
           ? behaviour.givesInfo === true
           : behaviour !== undefined && behaviour.kind !== 'grimoire' && behaviour.kind !== 'decide';
-      return [...statusNotices(state, actor, info), ...(behaviour?.notices?.(ctx) ?? [])];
+      // The Lunatic has no ability to be drunk or poisoned out of.
+      const status = actor.characterId === 'lunatic' ? [] : statusNotices(state, actor, info);
+      return [...status, ...(behaviour?.notices?.(ctx) ?? [])];
     }
   }
 }
@@ -218,7 +235,7 @@ export function stepHighlights(
     case 'demoninfo':
       return team.minions.map(minion);
     case 'character': {
-      const behaviour = characterModule(step.characterId!).night;
+      const behaviour = nightBehaviour(step.characterId!, night);
       if (behaviour?.kind === 'oneOfTwo') {
         const info = state.startingInfo[behaviour.rules.holderId];
         return (info?.playerIds ?? []).map((id) => ({
@@ -246,6 +263,8 @@ function listNames(names: readonly string[]): string {
 export interface EvilInfoCard {
   /** "This is the Demon" (Minion and Traveller info). */
   demon?: PlayerState;
+  /** "This player is the Lunatic" (Demon info). */
+  lunatic?: PlayerState;
   /** Minions shown (to the Demon, or to each other). */
   minions: PlayerState[];
   /** "These characters are not in play" (Demon info). */
@@ -262,8 +281,10 @@ export function evilInfoCard(state: GameState, step: NightStep): EvilInfoCard {
         minions: team.minions.length > 1 ? team.minions : [],
         bluffs: [],
       };
-    case 'demoninfo':
-      return { minions: team.minions, bluffs: state.bluffs };
+    case 'demoninfo': {
+      const lunatic = seatedPlayers(state).find((p) => p.characterId === 'lunatic');
+      return { minions: team.minions, bluffs: state.bluffs, ...(lunatic && { lunatic }) };
+    }
     case 'travellerinfo':
       return { ...(team.demon && { demon: team.demon }), minions: [], bluffs: [] };
     default:

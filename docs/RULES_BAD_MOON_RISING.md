@@ -1,0 +1,141 @@
+# Bad Moon Rising — Rules Reference (engine spec)
+
+The spec the app is built and tested against for Bad Moon Rising (BMR). General rules are as in [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md), and the shared machinery (abilities ending with their source, alignment separate from character, false-info suggestions) as in [RULES_SECTS_AND_VIOLETS.md](RULES_SECTS_AND_VIOLETS.md). Every rule traces to the character's page on the official wiki (`https://wiki.bloodontheclocktower.com/<Name>`).
+
+**Legend:** ★ Storyteller's choice: the app asks, never decides. ⚠ Easy to get wrong: needs a test.
+
+---
+
+## 1. What BMR changes in the engine
+
+### 1.1 Protection from death ⚠
+
+Many characters stop a death. When anything would kill a player, the app checks, in this order:
+
+| Protection                                | Stops                                                                                                                                                | Source           |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| **Assassin**                              | Nothing stops it: "they die, even if for some reason they could not" (Fool, Tea Lady, Innkeeper, Sailor, Goon named)                                 | Assassin         |
+| **Innkeeper** "Safe"                      | Any death **tonight** (not by day)                                                                                                                   | Innkeeper        |
+| **Tea Lady**                              | Any death (including execution) of either alive neighbour, while both her alive neighbours are good (dead neighbours skipped; checked at the moment) | Tea Lady         |
+| **Sailor**                                | Any death (including execution) of the Sailor while sober                                                                                            | Sailor           |
+| **Devil's Advocate** "Survives Execution" | Execution only                                                                                                                                       | Devil's Advocate |
+| **Pacifist** ★                            | Execution of a good player: the Storyteller decides whether they die                                                                                 | Pacifist         |
+| **Fool**                                  | The first death of the Fool, any cause; then "No Ability". A drunk or poisoned Fool dies                                                             | Fool             |
+| Monk, Soldier (TB)                        | The Demon only                                                                                                                                       | TB               |
+
+A protected execution **still counts as the day's execution** ("executed but remains alive"; announce it without saying why).
+
+### 1.2 The Zombuul's first death ⚠
+
+The first time the Zombuul dies (any cause, the Assassin too: it does die, it just lives on), they **stay alive but register as dead**: announced as dead, a shroud, they lose their vote after using it once, they can't nominate. They still attack. The second death is real. A drunk or poisoned Zombuul that dies, dies for real. The Zombuul only wakes if **nobody died today** (an execution of a dead player isn't a death; the Zombuul's own first "death" is).
+
+### 1.3 Resurrection
+
+The Professor and the Shabaloth bring players back. They regain their ability, even a used "once per game" one. At dawn, announce who is alive again (not why).
+
+### 1.4 The Exorcist ⚠
+
+When the Exorcist (sober) chooses the Demon, the Demon is woken to learn who the Exorcist is and **doesn't wake to attack tonight**. Its other effects still happen: the Pukka's poisoned player still dies, the Shabaloth may still regurgitate, the Po keeps a charge. The Exorcist can't choose the same player two nights running.
+
+### 1.5 The Goon ⚠
+
+Each night, the **first** player to choose the Goon with their own ability (not the Storyteller) is drunk until dusk, and the Goon turns to that player's alignment straight away (changing back and forth while alive). That player's ability fails tonight and tomorrow; targets chosen **before** the Goon in the same action still count (a Shabaloth choosing the Gambler, then the Goon: the Gambler dies). A chooser who was already drunk or poisoned still triggers it. App choice: a drunk or poisoned Goon does nothing.
+
+### 1.6 The Lunatic ⚠
+
+The Lunatic is an Outsider who thinks they're a Demon (like the Drunk, they're shown a Demon token).
+
+- Night 1 (with Minion and Demon info): shown "These are your Minions" (any players, as many as there are Minions) and 3 good bluffs, chosen by the Storyteller ★. The real Demon learns who the Lunatic is.
+- Each night\*: the Lunatic wakes before the Demon and "attacks" as their Demon would (1 player; 2 for a Shabaloth; 0 or 3 for a Po). **Nothing happens.** The real Demon is then woken and shown who the Lunatic chose.
+
+### 1.7 Mastermind ⚠
+
+If the Demon dies by **execution** and that would end the game (no other Demon, no Scarlet Woman), and the Mastermind is alive with their ability working: the game goes on for one more night and day. On that day, if a player is executed, **their team loses**; if nobody is executed, good wins.
+
+### 1.8 Durations
+
+- The Courtier's drunk lasts 3 nights and 3 days: from tonight until the dusk 3 nights later.
+- The Minstrel: when a Minion dies by execution, every other player (not Travellers, not the Minstrel) is drunk until dusk tomorrow.
+- Innkeeper's and Sailor's drunk: until dusk. Devil's Advocate: tomorrow's execution.
+
+---
+
+## 2. Setup
+
+- **Godfather** [−1 or +1 Outsider] ★: the Storyteller adds or removes one Outsider (not neither).
+- **Lunatic**: their token is swapped for a Demon token (usually the real Demon's), like the Drunk.
+- **Grandmother**: the grandchild (any good Townsfolk or Outsider) is chosen at their night-1 step ★.
+
+---
+
+## 3. Characters
+
+### Townsfolk
+
+- **Grandmother** ⚠ (night 1): learns a good player and their character (the grandchild). If the **Demon** kills the grandchild (any Demon kill, the Pukka's included), the Grandmother dies too. Execution or other deaths don't count.
+- **Sailor** ⚠ (each night): chooses an alive player (may be themself): ★ either the Sailor or the chosen player is drunk until dusk (choosing themself: the Sailor). Can't die while sober.
+- **Chambermaid** (each night): chooses 2 alive players (not themself): how many woke tonight because of their **own** ability (drunk ones count; Storyteller wake-ups, Minion/Demon info and being woken by someone else's ability don't).
+- **Exorcist** ⚠ (night\*): see 1.4.
+- **Innkeeper** ⚠ (night\*): chooses 2 players (may include themself): they can't die tonight, ★ 1 of them is drunk until dusk.
+- **Gambler** (night\*): chooses a player (anyone, even dead or themself) and guesses their character: if wrong, the Gambler dies (protection applies).
+- **Gossip** ★ (day, then night\*): may make public statements; you judge if one was true (the Day screen toggle). That night, if the Gossip is sober and was true, ★ you choose a player who dies (protection applies).
+- **Courtier** (once, night): chooses a character: whoever has it is drunk for 3 nights and 3 days (1.8). Used up even if that character isn't in play. Ends if the Courtier dies or is drunk/poisoned (and resumes if sober again within the time).
+- **Professor** (once, night\*): may choose a dead player: if they're a Townsfolk, they're resurrected (1.3). Used up either way.
+- **Minstrel** ⚠: 1.8.
+- **Tea Lady** ⚠: 1.1.
+- **Pacifist** ★: 1.1.
+- **Fool** ⚠: 1.1.
+
+### Outsiders
+
+- **Tinker** ★: you may kill them at any time (the Day screen's "Someone died", or their night step). Protection applies.
+- **Moonchild** ⚠: when they learn they died, they publicly choose an alive player (Day screen). That night, if that player is good (and the Moonchild is sober at night), they die (protection applies).
+- **Goon** ⚠: 1.5.
+- **Lunatic** ⚠: 1.6.
+
+### Minions
+
+- **Godfather** (night 1): learns which Outsiders are in play (their tokens). Night\*: if an Outsider died **today** (any cause by day; night deaths don't count), chooses a player: they die.
+- **Devil's Advocate** (each night): chooses a living player (not last night's): if executed tomorrow, they don't die (1.1).
+- **Assassin** ⚠ (once, night\*): may choose a player: they die, whatever protects them. Used up even if drunk or poisoned (app choice).
+- **Mastermind** ⚠: 1.7.
+
+### Demons
+
+- **Zombuul** ⚠: each night\*, if nobody died today, chooses a player: they die. First death: 1.2.
+- **Pukka** ⚠: each night, **including the first**, chooses a player: they're poisoned. At its next step, the previously poisoned player **dies** (as a Demon kill, so protection applies), then is healthy. A drunk Pukka poisons nobody; while the Pukka is drunk the poisoned player is healthy and doesn't die, but the poison resumes when it's sober.
+- **Shabaloth** ⚠: each night\*, chooses 2 players (dead ones allowed): they die. ★ At its next step (before it wakes), you may regurgitate one dead player it chose last night (1.3).
+- **Po** ⚠: each night\*, may choose a player (or no-one). If its last choice was no-one, it must choose 3 players tonight. A no-one choice while drunk still charges it; nights it didn't wake (Exorcist) don't count.
+
+No BMR Demon starpasses: a Demon choosing themself dies.
+
+### Travellers (BMR set)
+
+- **Apprentice** ★ (night 1): you choose a Townsfolk (if good) or Minion (if evil) ability from the script; they're told it and act as it from then on.
+- **Matron**, **Judge**, **Bishop**, **Voudon**: about seating, nominations and votes. The app shows reminders; you run them.
+
+---
+
+## 4. Win checks added for BMR
+
+- The Zombuul's first death doesn't end the game (the Demon is still alive).
+- Mastermind: 1.7.
+- Everything else as Trouble Brewing (and S&V's checks if those characters are in play).
+
+---
+
+## 5. How the app runs it
+
+- Protection is checked for every death (Demon, execution, Godfather, Gossip, Gambler, Moonchild, Tinker, Slayer, …), with a line saying who saved them.
+- **Night steps added automatically**: the Demon told about the Lunatic's choices and about the Exorcist; Demon steps "asleep" after the Exorcist (only automatic effects, e.g. the Pukka's victim, happen); the Gossip's and Tinker's steps are your decisions.
+- **Day screen**: "The Gossip's statement was true" toggle, "Moonchild chooses", Pacifist and Devil's Advocate at execution, "executed but survives".
+
+Scenario tests: `src/engine/characters/bmr/bmr.test.ts`.
+
+---
+
+## 6. Sources
+
+Official character pages on the wiki ("How to Run", "Examples", "Tips & Tricks"): Lunatic, Zombuul, Pukka, Shabaloth, Po, Goon, Mastermind, Professor, Courtier, Exorcist, Innkeeper, Sailor, Tea Lady, Fool, Pacifist, Grandmother, Gambler, Gossip, Chambermaid, Moonchild, Tinker, Godfather, Devil's Advocate, Assassin, Minstrel, Apprentice, Judge: `https://wiki.bloodontheclocktower.com/<Name>`. Ability text, reminders and night order: The Pandemonium Institute's `roles.json` and `nightsheet.json`.
+
+App choices (the wiki doesn't say; flagged for playtesting): a drunk or poisoned Goon does nothing; the Assassin used up while drunk; the Zombuul's first death applies against the Assassin; the Courtier affects the true character's holder (not a Drunk who believes it); the Po's 3 choices are 3 different players.

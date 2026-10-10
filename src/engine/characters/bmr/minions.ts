@@ -1,0 +1,153 @@
+import type { GameEvent } from '../../model/events';
+import type { GameState } from '../../model/state';
+import { noEffect, reminderFromActor } from '../../night/effects';
+import { killPlayer } from '../../resolution/kill';
+import { deathsDuring } from '../../selectors/life';
+import { characterOf, seatedPlayers } from '../../selectors/players';
+import { abilityUsed, hasAbility } from '../../selectors/status';
+import type { CharacterModule } from '../types';
+import { chosenLastNight } from './townsfolk';
+
+/** An Outsider died by day (any cause; night deaths don't count). */
+export function outsiderDiedToday(state: GameState, day: number): boolean {
+  return deathsDuring(state, { kind: 'day', day }).some((d) => {
+    const player = state.players[d.playerId];
+    return !!player && characterOf(player)?.team === 'outsider';
+  });
+}
+
+/**
+ * "You start knowing which Outsiders are in play. If 1 died today, choose a player tonight:
+ * they die. [-1 or +1 Outsider]" ★ You add or remove one Outsider at setup.
+ */
+export const godfather: CharacterModule = {
+  id: 'godfather',
+  setupChoices: (counts) =>
+    [
+      { ...counts, outsider: counts.outsider + 1, townsfolk: counts.townsfolk - 1 },
+      { ...counts, outsider: counts.outsider - 1, townsfolk: counts.townsfolk + 1 },
+    ].filter((c) => c.outsider >= 0 && c.townsfolk >= 0),
+  wakes: ({ state, player, night }) =>
+    hasAbility(state, player.id) && (night === 1 || outsiderDiedToday(state, night - 1)),
+  firstNight: {
+    kind: 'show',
+    card(ctx) {
+      const outsiders = seatedPlayers(ctx.state)
+        .filter((p) => characterOf(p)?.team === 'outsider')
+        .map((p) => p.characterId!);
+      return {
+        title: 'The Outsiders in play',
+        people: [],
+        characters: [...new Set(outsiders)],
+        ...(outsiders.length === 0 && { message: 'There are no Outsiders in play.' }),
+      };
+    },
+  },
+  night: {
+    kind: 'choose',
+    prompt: 'An Outsider died today: choose a player. They die.',
+    count: 1,
+    allowSelf: true,
+    notices: (ctx) => [
+      { tone: 'info', text: 'An Outsider died today, so the Godfather wakes to kill.' },
+      ...(ctx.sober
+        ? []
+        : [{ tone: 'warning' as const, text: 'They are drunk or poisoned: nobody dies.' }]),
+    ],
+    decisions: (ctx, [target], answers) =>
+      ctx.sober ? killPlayer(ctx.state, target!, 'other', answers, ctx.newId).decisions : [],
+    resolve(ctx, [target], answers) {
+      if (!ctx.sober) return { summary: noEffect(ctx), events: [] };
+      const kill = killPlayer(ctx.state, target!, 'other', answers, ctx.newId);
+      return { summary: kill.lines.map((l) => l.text).join(' '), events: kill.events };
+    },
+  },
+};
+
+/**
+ * "Each night, choose a living player (different to last night): if executed tomorrow, they
+ * don't die."
+ */
+export const devilsadvocate: CharacterModule = {
+  id: 'devilsadvocate',
+  night: {
+    kind: 'choose',
+    prompt:
+      "Choose a living player (not last night's): if they're executed tomorrow, they don't die.",
+    count: 1,
+    allowSelf: true,
+    canChoose: (ctx, id) =>
+      ctx.state.players[id]!.alive &&
+      id !== chosenLastNight(ctx.state, 'devilsadvocate', ctx.night),
+    chooseHint: 'Only living players, and not the same one as last night.',
+    resolve(ctx, [target]) {
+      if (!ctx.sober) return { summary: noEffect(ctx), events: [] };
+      return {
+        summary: `If ${ctx.label(target!)} is executed tomorrow, they don't die.`,
+        events: [reminderFromActor(ctx, target!, 'Survives Execution', 'dusk')],
+      };
+    },
+  },
+};
+
+/**
+ * "Once per game, at night*, choose a player: they die, even if for some reason they could
+ * not." Used up even if drunk or poisoned (app choice).
+ */
+export const assassin: CharacterModule = {
+  id: 'assassin',
+  wakes: ({ state, player, night }) =>
+    night > 1 && hasAbility(state, player.id) && !abilityUsed(state, player.id, 'assassin'),
+  night: {
+    kind: 'choose',
+    prompt: 'You may choose a player: they die, even if something would stop it.',
+    count: 1,
+    allowSelf: true,
+    optional: true,
+    decisions: (ctx, [target], answers) =>
+      ctx.sober ? killPlayer(ctx.state, target!, 'assassin', answers, ctx.newId).decisions : [],
+    resolve(ctx, [target], answers) {
+      const used: GameEvent = {
+        type: 'ReminderAdded',
+        reminderId: ctx.newId(),
+        playerId: ctx.actor.id,
+        label: 'No Ability',
+        sourceCharacterId: 'assassin',
+        sourcePlayerId: null,
+        expires: 'never',
+      };
+      if (!ctx.sober) return { summary: `${noEffect(ctx)} It's used up.`, events: [used] };
+      const kill = killPlayer(ctx.state, target!, 'assassin', answers, ctx.newId);
+      return { summary: kill.lines.map((l) => l.text).join(' '), events: [used, ...kill.events] };
+    },
+  },
+};
+
+/**
+ * "If the Demon dies by execution (ending the game), play for 1 more day. If a player is then
+ * executed, their team loses." (See resolution/kill.ts and wins.ts.)
+ */
+export const mastermind: CharacterModule = {
+  id: 'mastermind',
+  dayNotices(ctx) {
+    const { state } = ctx;
+    if (state.mastermind && state.phase.kind === 'day') {
+      if (state.phase.day === state.mastermind.day + 1) {
+        return [
+          {
+            tone: 'warning',
+            text: "The Mastermind's extra day: if someone is executed today, their team loses. If nobody is, good wins.",
+          },
+        ];
+      }
+    }
+    return ctx.sober
+      ? [
+          {
+            tone: 'info',
+            text: `${ctx.label(ctx.player.id)} is the Mastermind: if the Demon is executed, the game goes on for one more day.`,
+          },
+        ]
+      : [];
+  },
+};

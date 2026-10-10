@@ -7,7 +7,8 @@ import { useGame } from '../../useGame';
 import { DecisionList } from '../../components/DecisionList';
 import { AnswerPicker } from './AnswerPicker';
 import { decideOutcome, type StepEnv } from './stepEnv';
-import { EvilInfoView, PeopleView } from './PlayerCards';
+import { EvilInfoView, PeopleView, TokensView } from './PlayerCards';
+import { FakeDemonInfo } from './FakeDemonInfo';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { BriefGrimoire } from './BriefGrimoire';
 import { oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
@@ -27,7 +28,11 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
 
   let body = null;
   /** The brief's own grimoire, when the Storyteller picks players on it (the Sage). */
-  let picking: { selected: string[]; onTap: (id: string) => void } | null = null;
+  let picking: {
+    selected: string[];
+    onTap: (id: string) => void;
+    canPick?: (id: string) => boolean;
+  } | null = null;
   let primary: { label: string; onClick: () => void; enabled?: boolean } | null = null;
 
   switch (step.kind) {
@@ -66,7 +71,36 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       primary = { label: 'Show to them', onClick: () => env.set({ stage: 'player' }) };
       break;
     case 'character':
-      if (!behaviour || !ctx) {
+      if (step.asleep) {
+        // The Exorcist chose this Demon: they don't wake. Only what happens without them.
+        const asleep = behaviour?.kind === 'choose' ? behaviour.asleep : undefined;
+        const decisions = asleep && ctx ? (asleep.decisions?.(ctx, runner.decisions) ?? []) : [];
+        const ready = allAnswered(decisions, runner.decisions);
+        const outcome = asleep && ctx && ready ? asleep.resolve(ctx, runner.decisions) : null;
+        body = (
+          <>
+            <p className="notice warning">
+              The Exorcist chose {actorName}: don't wake them. They don't attack tonight.
+            </p>
+            {decisions.length > 0 && (
+              <DecisionList
+                state={env.state}
+                decisions={decisions}
+                answers={runner.decisions}
+                onAnswer={(id, value) =>
+                  env.set({ decisions: { ...runner.decisions, [id]: value } })
+                }
+              />
+            )}
+            {outcome?.summary && <p className="notice info">{outcome.summary}</p>}
+          </>
+        );
+        primary = {
+          label: 'Done: next step',
+          enabled: ready,
+          onClick: () => env.complete({ kind: 'done' }, outcome?.events ?? []),
+        };
+      } else if (!behaviour || !ctx) {
         body = <OfficialReminder text={officialReminder(step, night)} />;
         primary = { label: 'Done', onClick: () => env.complete({ kind: 'done' }) };
       } else if (behaviour.kind === 'choose') {
@@ -124,9 +158,12 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         const answer = behaviour.answer(ctx);
         const selected = Array.isArray(runner.answer) ? runner.answer : [];
         const avoid = answer.avoid ?? [];
+        const canPick = (id: string) => behaviour.canPick?.(ctx, id) ?? true;
         picking = {
           selected,
+          canPick,
           onTap: (id) =>
+            canPick(id) &&
             env.set({
               answer: selected.includes(id)
                 ? selected.filter((s) => s !== id)
@@ -137,7 +174,8 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         body = (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <p className="notice info">
-              Tap {behaviour.count} players on the grimoire to show them.
+              Tap {behaviour.count} player{behaviour.count === 1 ? '' : 's'} on the grimoire to show
+              them.
             </p>
             {answer.truth !== null && (
               <p className="notice ok">One of them must be {name(answer.truth)}.</p>
@@ -166,7 +204,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           </div>
         );
         primary = {
-          label: `Show ${actorName} the players`,
+          label: `Show ${actorName} the player${behaviour.count === 1 ? '' : 's'}`,
           enabled: selected.length === behaviour.count,
           onClick: () => env.set({ stage: 'player' }),
         };
@@ -192,12 +230,46 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           enabled: outcome !== null,
           onClick: () => outcome && env.complete(outcome.result, outcome.outcome.events),
         };
+      } else if (behaviour.kind === 'fakeDemonInfo') {
+        const count = behaviour.minions(ctx);
+        const picked = Array.isArray(runner.answer) ? runner.answer : [];
+        const minions = picked.filter((id) => env.state.players[id]);
+        const bluffs = picked.filter((id) => !env.state.players[id]);
+        picking = {
+          selected: minions,
+          canPick: (id) => id !== ctx.actor.id,
+          onTap: (id) =>
+            id !== ctx.actor.id &&
+            env.set({
+              answer: [
+                ...(minions.includes(id)
+                  ? minions.filter((m) => m !== id)
+                  : [...minions, id].slice(-count)),
+                ...bluffs,
+              ],
+            }),
+        };
+        body = (
+          <FakeDemonInfo
+            count={count}
+            minions={minions}
+            bluffs={bluffs}
+            onBluffs={(next) => env.set({ answer: [...minions, ...next] })}
+          />
+        );
+        primary = {
+          label: `Show ${actorName} their info`,
+          enabled: minions.length === count && bluffs.length === 3,
+          onClick: () => env.set({ stage: 'player' }),
+        };
       } else if (behaviour.kind === 'show') {
         const card = behaviour.card(ctx);
         body = (
           <div className="card" style={{ textAlign: 'center' }}>
             <div className="section-title">They will see: {card.title}</div>
             <PeopleView state={env.state} people={card.people} />
+            {card.characters && <TokensView characterIds={card.characters} />}
+            {card.message && <p>{card.message}</p>}
           </div>
         );
         primary = { label: 'Show to them', onClick: () => env.set({ stage: 'player' }) };
@@ -250,7 +322,11 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           state={env.state}
           step={step}
           night={night}
-          {...(picking && { selected: picking.selected, onPlayerTap: picking.onTap })}
+          {...(picking && {
+            selected: picking.selected,
+            onPlayerTap: picking.onTap,
+            ...(picking.canPick && { canPick: picking.canPick }),
+          })}
         />
       )}
       {body}

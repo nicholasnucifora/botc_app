@@ -211,9 +211,13 @@ function DayActions({
   const today = deathsDuring(state, { kind: 'day', day });
   const name = (id: PlayerId) => state.players[id]?.name ?? '?';
   const summary = [
-    actors.execution &&
-      !actors.execution.died &&
-      `${name(actors.execution.playerId)} executed (already dead)`,
+    ...state.executions
+      .filter((e) => e.day === day && !e.died)
+      .map((e) =>
+        state.players[e.playerId]?.alive
+          ? `${name(e.playerId)} executed (survived)`
+          : `${name(e.playerId)} executed (already dead)`,
+      ),
     ...today.map((d) => `${name(d.playerId)} ${CAUSE[d.cause]}`),
   ].filter(Boolean);
 
@@ -254,6 +258,11 @@ function DayActions({
         {actors.cursed.length > 0 && (
           <button onClick={() => onAction({ kind: 'witch' })}>Cursed player nominated</button>
         )}
+        {actors.moonchild && (
+          <button onClick={() => onAction({ kind: 'moonchild', actorId: actors.moonchild!.id })}>
+            Moonchild chooses ({actors.moonchild.name})
+          </button>
+        )}
         {actors.klutz && (
           <button onClick={() => onAction({ kind: 'klutz', actorId: actors.klutz!.id })}>
             Klutz chooses ({actors.klutz.name})
@@ -289,6 +298,7 @@ const CAUSE: Record<DeathCause, string> = {
   slayer: 'killed by the Slayer',
   gunslinger: 'shot by the Gunslinger',
   witch: 'died (cursed by the Witch)',
+  assassin: 'died',
   demon: 'died',
   other: 'died',
 };

@@ -1,5 +1,6 @@
 import { useSettings } from '../../app/settings';
 import type { PlayerState } from '../../engine/model/state';
+import { appearsAlive } from '../../engine/selectors/players';
 import type { PlayerId } from '../../engine/model/types';
 import { SeatCircle } from './SeatCircle';
 
@@ -53,7 +54,8 @@ export function PlayerPicker({
           name: p.id === selfId ? `${p.name} (you)` : p.name,
           seatNumber: i + 1,
           highlight: selected.includes(p.id),
-          dead: !p.alive,
+          // The Zombuul after its first death looks dead to everyone.
+          dead: !appearsAlive(p),
           disabled: !allowed(p.id),
         }))}
         onSeatTap={(index) => toggle(players[index]!.id)}

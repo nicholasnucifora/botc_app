@@ -6,7 +6,6 @@ import type { DeathCause, GameState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 import { votesToPutOnBlock } from '../../../engine/day/votes';
 import { duskWin } from '../../../engine/resolution/wins';
-import { abilityUsed } from '../../../engine/selectors/status';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
 import { GrimoireView } from '../../components/GrimoireView';
 import { Sheet } from '../../components/Sheet';
@@ -20,11 +19,11 @@ import { ProposalView } from './ProposalView';
 import { SpeechTimerPanel } from './SpeechTimerPanel';
 import { TravellerJoinSheet } from './TravellerJoinSheet';
 import { pickPrompt, preview, type ActionStart } from './dayActions';
-import { holders, jugglerCanGuess } from './dayAbilities';
+import { dayToolsOnScript, realUsers, DAY_TOOLS, type DayTool } from './dayAbilities';
 import { ArtistSheet, DayFlagsCard, JugglerSheet, SavantSheet } from './SnvDayTools';
 
 /** A Townsfolk's day ability being used (shown in a pop-up). */
-type Tool = { kind: 'savant' | 'artist' | 'juggler'; playerId: PlayerId };
+type Tool = { kind: DayTool; playerId: PlayerId };
 
 /**
  * The day: timers, things to watch, the grimoire, and recording what happens (executions,
@@ -43,6 +42,14 @@ export function DayScreen({ day }: { day: number }) {
   const [joining, setJoining] = useState(false);
   const [fabled, setFabled] = useState(false);
   const [tool, setTool] = useState<Tool | null>(null);
+  /** A day ability's button was pressed: now pick who is using (or bluffing) it. */
+  const [toolPick, setToolPick] = useState<DayTool | null>(null);
+  const pickTool = (kind: DayTool) => {
+    setTool(null);
+    setSeat(null);
+    setToolPick(kind);
+    grimoireRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
   const grimoireRef = useRef<HTMLDivElement>(null);
   const dawnSeq =
     events?.findLast((e) => e.event.type === 'DawnReached' && e.event.night === day)?.seq ?? 0;
@@ -87,6 +94,14 @@ export function DayScreen({ day }: { day: number }) {
       <DayFlagsCard state={state} day={day} />
 
       <div ref={grimoireRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {toolPick && (
+          <div className="pick-banner">
+            <span className="grow">
+              {DAY_TOOLS.find((t) => t.kind === toolPick)?.who} Tap them (bluffers too).
+            </span>
+            <button onClick={() => setToolPick(null)}>Cancel</button>
+          </div>
+        )}
         {picking && (
           <div className="pick-banner">
             <span className="grow">{pickPrompt(state, action)} Tap them.</span>
@@ -96,11 +111,19 @@ export function DayScreen({ day }: { day: number }) {
         <GrimoireView
           state={state}
           bluffs={picking ? 'none' : 'toggle'}
-          onPlayerTap={(id) => (picking ? setAction({ ...action, playerId: id }) : setSeat(id))}
+          onPlayerTap={(id) => {
+            if (toolPick) {
+              setTool({ kind: toolPick, playerId: id });
+              setToolPick(null);
+            } else if (picking) setAction({ ...action, playerId: id });
+            else setSeat(id);
+          }}
           seat={(p) =>
-            picking
-              ? { disabled: Boolean(preview(state, action, p.id).blocked) }
-              : { highlight: p.id === seat || p.id === action?.playerId }
+            toolPick
+              ? { disabled: !p.alive }
+              : picking
+                ? { disabled: Boolean(preview(state, action, p.id).blocked) }
+                : { highlight: p.id === seat || p.id === action?.playerId }
           }
         />
         {!picking && (
@@ -116,6 +139,7 @@ export function DayScreen({ day }: { day: number }) {
         onJoin={() => setJoining(true)}
         onFabled={() => setFabled(true)}
         onTool={setTool}
+        onPickTool={pickTool}
       />
       <EndDay state={state} day={day} />
 
@@ -138,13 +162,25 @@ export function DayScreen({ day }: { day: number }) {
       {tool && state.players[tool.playerId] && (
         <Sheet label="Day ability" onClose={() => setTool(null)}>
           {tool.kind === 'savant' && (
-            <SavantSheet savant={state.players[tool.playerId]!} onClose={() => setTool(null)} />
+            <SavantSheet
+              savant={state.players[tool.playerId]!}
+              onClose={() => setTool(null)}
+              onSomeoneElse={() => pickTool('savant')}
+            />
           )}
           {tool.kind === 'artist' && (
-            <ArtistSheet artist={state.players[tool.playerId]!} onClose={() => setTool(null)} />
+            <ArtistSheet
+              artist={state.players[tool.playerId]!}
+              onClose={() => setTool(null)}
+              onSomeoneElse={() => pickTool('artist')}
+            />
           )}
           {tool.kind === 'juggler' && (
-            <JugglerSheet juggler={state.players[tool.playerId]!} onClose={() => setTool(null)} />
+            <JugglerSheet
+              juggler={state.players[tool.playerId]!}
+              onClose={() => setTool(null)}
+              onSomeoneElse={() => pickTool('juggler')}
+            />
           )}
         </Sheet>
       )}
@@ -161,6 +197,7 @@ function DayActions({
   onJoin,
   onFabled,
   onTool,
+  onPickTool,
 }: {
   state: GameState;
   day: number;
@@ -168,6 +205,7 @@ function DayActions({
   onJoin: () => void;
   onFabled: () => void;
   onTool: (tool: Tool) => void;
+  onPickTool: (kind: DayTool) => void;
 }) {
   const actors = dayActors(state);
   const today = deathsDuring(state, { kind: 'day', day });
@@ -221,31 +259,22 @@ function DayActions({
             Klutz chooses ({actors.klutz.name})
           </button>
         )}
-        {holders(state, 'savant').map((p) => (
-          <button key={`savant-${p.id}`} onClick={() => onTool({ kind: 'savant', playerId: p.id })}>
-            Savant visit ({p.name})
-          </button>
-        ))}
-        {holders(state, 'artist')
-          .filter((p) => !abilityUsed(state, p.id, 'artist'))
-          .map((p) => (
+        {dayToolsOnScript(state).map((t) => {
+          // One real user: straight to them. Otherwise (or for a bluff) pick who on the circle.
+          const real = realUsers(state, t.kind, day);
+          const only = real.length === 1 ? real[0]! : null;
+          return (
             <button
-              key={`artist-${p.id}`}
-              onClick={() => onTool({ kind: 'artist', playerId: p.id })}
+              key={t.kind}
+              onClick={() =>
+                only ? onTool({ kind: t.kind, playerId: only.id }) : onPickTool(t.kind)
+              }
             >
-              Artist question ({p.name})
+              {t.label}
+              {only ? ` (${only.name})` : ''}
             </button>
-          ))}
-        {holders(state, 'juggler')
-          .filter((p) => jugglerCanGuess(state, p, day))
-          .map((p) => (
-            <button
-              key={`juggler-${p.id}`}
-              onClick={() => onTool({ kind: 'juggler', playerId: p.id })}
-            >
-              Juggler guesses ({p.name})
-            </button>
-          ))}
+          );
+        })}
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>
         <button onClick={onJoin}>Traveller joins</button>
         <button onClick={onFabled}>Fabled &amp; Loric</button>

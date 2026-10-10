@@ -172,6 +172,17 @@ button:active {
   color: var(--evil);
 }
 
+/* A small text-only action, e.g. "Someone else (a bluff)?". */
+.link-button {
+  background: none;
+  border: none;
+  min-height: 0;
+  padding: 2px 0;
+  color: var(--accent);
+  text-decoration: underline;
+  font-size: 0.9rem;
+}
+
 .row {
   display: flex;
   gap: 8px;

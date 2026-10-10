@@ -9,7 +9,39 @@ import { abilityWorks, impairment, vortoxWorks } from '../../../engine/selectors
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { GrimoireView } from '../../components/GrimoireView';
 import { useGame } from '../../useGame';
-import { holders } from './dayAbilities';
+import { characterSummary } from '../../../engine/selectors/players';
+import { holders, isRealUser, type DayTool } from './dayAbilities';
+
+/**
+ * Someone bluffing a day ability (an evil player claiming to be the Savant…): say so, and that
+ * nothing is recorded. The screen still works, so you look busy.
+ */
+function BluffNotice({
+  state,
+  player,
+  kind,
+}: {
+  state: GameState;
+  player: PlayerState;
+  kind: DayTool;
+}) {
+  if (isRealUser(state, kind, player.id)) return null;
+  return (
+    <p className="notice warning">
+      Bluff: {player.name} is really the {characterSummary(player)}, not the{' '}
+      {getCharacter(kind).name}. This is just so you look busy: nothing is recorded.
+    </p>
+  );
+}
+
+/** Switches to someone else (a bluff), e.g. an evil player claiming to be the Juggler. */
+function SomeoneElse({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="link-button" style={{ alignSelf: 'flex-start' }} onClick={onClick}>
+      Someone else (a bluff)?
+    </button>
+  );
+}
 
 /** Why a Townsfolk's info today isn't simply true (the Vortox, drunk, poisoned), or null. */
 function infoWarning(state: GameState, player: PlayerState): string | null {
@@ -62,8 +94,17 @@ export function DayFlagsCard({ state, day }: { state: GameState; day: number }) 
  * The Savant's visit: ideas for 2 statements (1 true, 1 false) worked out from the grimoire.
  * Tap two to record what you told them.
  */
-export function SavantSheet({ savant, onClose }: { savant: PlayerState; onClose: () => void }) {
+export function SavantSheet({
+  savant,
+  onClose,
+  onSomeoneElse,
+}: {
+  savant: PlayerState;
+  onClose: () => void;
+  onSomeoneElse: () => void;
+}) {
   const { state, dispatch } = useGame();
+  const real = isRealUser(state, 'savant', savant.id);
   const [round, setRound] = useState(0);
   const [chosen, setChosen] = useState<string[]>([]);
   const ideas = useMemo(
@@ -97,13 +138,17 @@ export function SavantSheet({ savant, onClose }: { savant: PlayerState; onClose:
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <strong>{savant.name} visits (Savant)</strong>
-      <p className={`notice ${warning ? 'warning' : 'info'}`}>
-        {vortox
-          ? 'The Vortox is in play: tell them 2 false things.'
-          : warning
-            ? `${warning} Any 2 statements (true or false).`
-            : 'Tell them 2 things: 1 true and 1 false.'}
-      </p>
+      <SomeoneElse onClick={onSomeoneElse} />
+      <BluffNotice state={state} player={savant} kind="savant" />
+      {real && (
+        <p className={`notice ${warning ? 'warning' : 'info'}`}>
+          {vortox
+            ? 'The Vortox is in play: tell them 2 false things.'
+            : warning
+              ? `${warning} Any 2 statements (true or false).`
+              : 'Tell them 2 things: 1 true and 1 false.'}
+        </p>
+      )}
       {group('True', ideas.true, '✓')}
       {group('False', ideas.false, '✗')}
       <button onClick={() => setRound((r) => r + 1)}>More ideas</button>
@@ -111,27 +156,39 @@ export function SavantSheet({ savant, onClose }: { savant: PlayerState; onClose:
         <button className="grow" onClick={onClose}>
           Close
         </button>
-        <button
-          className="grow primary"
-          disabled={chosen.length !== 2}
-          style={{ opacity: chosen.length === 2 ? 1 : 0.5 }}
-          onClick={() => {
-            dispatch({ type: 'SavantTold', savantId: savant.id, statements: chosen });
-            onClose();
-          }}
-        >
-          Record these 2
-        </button>
+        {real && (
+          <button
+            className="grow primary"
+            disabled={chosen.length !== 2}
+            style={{ opacity: chosen.length === 2 ? 1 : 0.5 }}
+            onClick={() => {
+              dispatch({ type: 'SavantTold', savantId: savant.id, statements: chosen });
+              onClose();
+            }}
+          >
+            Record these 2
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
 /** The Artist's one yes/no question: record the answer (it uses up their ability). */
-export function ArtistSheet({ artist, onClose }: { artist: PlayerState; onClose: () => void }) {
+export function ArtistSheet({
+  artist,
+  onClose,
+  onSomeoneElse,
+}: {
+  artist: PlayerState;
+  onClose: () => void;
+  onSomeoneElse: () => void;
+}) {
   const { state, dispatch } = useGame();
   const warning = infoWarning(state, artist);
+  const real = isRealUser(state, 'artist', artist.id);
   const answer = (value: 'yes' | 'no' | 'unknown') => {
+    if (!real) return onClose();
     dispatch(
       { type: 'ArtistAnswered', artistId: artist.id, answer: value },
       {
@@ -149,9 +206,13 @@ export function ArtistSheet({ artist, onClose }: { artist: PlayerState; onClose:
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <strong>{artist.name} asks a question (Artist)</strong>
-      <p className={`notice ${warning ? 'warning' : 'info'}`}>
-        {warning ?? 'Answer truthfully: Yes, No, or "I don’t know" if it can’t be answered.'}
-      </p>
+      <SomeoneElse onClick={onSomeoneElse} />
+      <BluffNotice state={state} player={artist} kind="artist" />
+      {real && (
+        <p className={`notice ${warning ? 'warning' : 'info'}`}>
+          {warning ?? 'Answer truthfully: Yes, No, or "I don’t know" if it can’t be answered.'}
+        </p>
+      )}
       <div className="row">
         <button className="grow" onClick={() => answer('yes')}>
           Yes
@@ -169,8 +230,17 @@ export function ArtistSheet({ artist, onClose }: { artist: PlayerState; onClose:
 }
 
 /** The Juggler's public guesses (up to 5): who, and as which character. */
-export function JugglerSheet({ juggler, onClose }: { juggler: PlayerState; onClose: () => void }) {
+export function JugglerSheet({
+  juggler,
+  onClose,
+  onSomeoneElse,
+}: {
+  juggler: PlayerState;
+  onClose: () => void;
+  onSomeoneElse: () => void;
+}) {
   const { state, dispatch } = useGame();
+  const real = isRealUser(state, 'juggler', juggler.id);
   const day = state.phase.kind === 'day' ? state.phase.day : 0;
   const existing = state.jugglerGuesses.find((g) => g.jugglerId === juggler.id && g.day === day);
   const [guesses, setGuesses] = useState(existing?.guesses ?? []);
@@ -203,9 +273,11 @@ export function JugglerSheet({ juggler, onClose }: { juggler: PlayerState; onClo
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <strong>{juggler.name}'s guesses (Juggler)</strong>
+      <SomeoneElse onClick={onSomeoneElse} />
+      <BluffNotice state={state} player={juggler} kind="juggler" />
       <span className="muted" style={{ fontSize: '0.9rem' }}>
-        Up to 5, made publicly today. Tap a player to add a guess. They learn how many were right
-        tonight.
+        Up to 5, made publicly today. Tap a player to add a guess.
+        {real && ' They learn how many were right tonight.'}
       </span>
       <GrimoireView
         state={state}
@@ -246,11 +318,11 @@ export function JugglerSheet({ juggler, onClose }: { juggler: PlayerState; onClo
           disabled={guesses.length === 0}
           style={{ opacity: guesses.length > 0 ? 1 : 0.5 }}
           onClick={() => {
-            dispatch({ type: 'JugglerGuessed', jugglerId: juggler.id, guesses });
+            if (real) dispatch({ type: 'JugglerGuessed', jugglerId: juggler.id, guesses });
             onClose();
           }}
         >
-          Record guesses
+          {real ? 'Record guesses' : 'Done'}
         </button>
       </div>
     </div>

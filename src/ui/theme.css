@@ -1427,3 +1427,11 @@ button:active {
   font-weight: 600;
   padding: 12px 18px;
 }
+
+/* The Day screen with the grimoire hidden (the phone is the table's timer). */
+.hidden-grimoire {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}

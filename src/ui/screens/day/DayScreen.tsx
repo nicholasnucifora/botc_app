@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
 import { dayActors } from '../../../engine/day/actions';
@@ -17,6 +17,7 @@ import { DaySeatSheet } from './DaySeatSheet';
 import { DayTimerPanel } from './DayTimerPanel';
 import { ProposalView } from './ProposalView';
 import { SpeechTimerPanel } from './SpeechTimerPanel';
+import { TownSquare } from './TownSquare';
 import { TravellerJoinSheet } from './TravellerJoinSheet';
 import { pickPrompt, preview, type ActionStart } from './dayActions';
 import { dayToolsOnScript, realUsers, DAY_TOOLS, type DayTool } from './dayAbilities';
@@ -30,6 +31,10 @@ type Tool = { kind: DayTool; playerId: PlayerId };
  * deaths, the Slayer, the Virgin, Travellers). Tap a player for what could happen to them, or
  * an action button and then the player. Either way a pop-up shows the outcome to confirm.
  * Nominations and votes themselves aren't tracked.
+ *
+ * The phone doubles as the table's timer, so the grimoire starts hidden: just names and who is
+ * dead. Anything that could give away a character (tokens, notes, role buttons, win warnings)
+ * only shows once the Storyteller reveals it, and hides again when the screen turns off.
  */
 export function DayScreen({ day }: { day: number }) {
   const { state } = useGame();
@@ -51,6 +56,28 @@ export function DayScreen({ day }: { day: number }) {
     grimoireRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   const grimoireRef = useRef<HTMLDivElement>(null);
+  const [revealed, setRevealed] = useState(false);
+  const hide = () => {
+    setRevealed(false);
+    setSeat(null);
+    setAction(null);
+    setTool(null);
+    setToolPick(null);
+  };
+  // Phone locked or app in the background: hide the grimoire again.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) {
+        setRevealed(false);
+        setSeat(null);
+        setAction(null);
+        setTool(null);
+        setToolPick(null);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
   const dawnSeq =
     events?.findLast((e) => e.event.type === 'DawnReached' && e.event.night === day)?.seq ?? 0;
 
@@ -73,6 +100,7 @@ export function DayScreen({ day }: { day: number }) {
           ‹
         </button>
         <h1 className="grow">Day {day}</h1>
+        {revealed && <button onClick={hide}>Hide grimoire</button>}
         <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
           Undo
         </button>
@@ -90,58 +118,80 @@ export function DayScreen({ day }: { day: number }) {
         the same count ties (no execution) and more replaces them.
       </p>
       <SpeechTimerPanel />
-      <DayNotesCard state={state} />
-      <DayFlagsCard state={state} day={day} />
+      {!revealed && (
+        <>
+          <section className="card hidden-grimoire">
+            <span className="grow">Grimoire hidden: safe to leave on the table as a timer.</span>
+            <button className="primary" onClick={() => setRevealed(true)}>
+              Show grimoire
+            </button>
+          </section>
+          <TownSquare
+            state={state}
+            onPlayerTap={(id) => {
+              setRevealed(true);
+              setSeat(id);
+            }}
+          />
+          <EndDay state={state} day={day} hidden onReveal={() => setRevealed(true)} />
+        </>
+      )}
+      {revealed && (
+        <>
+          <DayNotesCard state={state} />
+          <DayFlagsCard state={state} day={day} />
 
-      <div ref={grimoireRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {toolPick && (
-          <div className="pick-banner">
-            <span className="grow">
-              {DAY_TOOLS.find((t) => t.kind === toolPick)?.who} Tap them (bluffers too).
-            </span>
-            <button onClick={() => setToolPick(null)}>Cancel</button>
+          <div ref={grimoireRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {toolPick && (
+              <div className="pick-banner">
+                <span className="grow">
+                  {DAY_TOOLS.find((t) => t.kind === toolPick)?.who} Tap them (bluffers too).
+                </span>
+                <button onClick={() => setToolPick(null)}>Cancel</button>
+              </div>
+            )}
+            {picking && (
+              <div className="pick-banner">
+                <span className="grow">{pickPrompt(state, action)} Tap them.</span>
+                <button onClick={() => setAction(null)}>Cancel</button>
+              </div>
+            )}
+            <GrimoireView
+              state={state}
+              bluffs={picking ? 'none' : 'toggle'}
+              onPlayerTap={(id) => {
+                if (toolPick) {
+                  setTool({ kind: toolPick, playerId: id });
+                  setToolPick(null);
+                } else if (picking) setAction({ ...action, playerId: id });
+                else setSeat(id);
+              }}
+              seat={(p) =>
+                toolPick
+                  ? { disabled: !p.alive }
+                  : picking
+                    ? { disabled: Boolean(preview(state, action, p.id).blocked) }
+                    : { highlight: p.id === seat || p.id === action?.playerId }
+              }
+            />
+            {!picking && (
+              <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
+                Tap a player to record what happened to them.
+              </p>
+            )}
           </div>
-        )}
-        {picking && (
-          <div className="pick-banner">
-            <span className="grow">{pickPrompt(state, action)} Tap them.</span>
-            <button onClick={() => setAction(null)}>Cancel</button>
-          </div>
-        )}
-        <GrimoireView
-          state={state}
-          bluffs={picking ? 'none' : 'toggle'}
-          onPlayerTap={(id) => {
-            if (toolPick) {
-              setTool({ kind: toolPick, playerId: id });
-              setToolPick(null);
-            } else if (picking) setAction({ ...action, playerId: id });
-            else setSeat(id);
-          }}
-          seat={(p) =>
-            toolPick
-              ? { disabled: !p.alive }
-              : picking
-                ? { disabled: Boolean(preview(state, action, p.id).blocked) }
-                : { highlight: p.id === seat || p.id === action?.playerId }
-          }
-        />
-        {!picking && (
-          <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
-            Tap a player to record what happened to them.
-          </p>
-        )}
-      </div>
-      <DayActions
-        state={state}
-        day={day}
-        onAction={startAction}
-        onJoin={() => setJoining(true)}
-        onFabled={() => setFabled(true)}
-        onTool={setTool}
-        onPickTool={pickTool}
-      />
-      <EndDay state={state} day={day} />
+          <DayActions
+            state={state}
+            day={day}
+            onAction={startAction}
+            onJoin={() => setJoining(true)}
+            onFabled={() => setFabled(true)}
+            onTool={setTool}
+            onPickTool={pickTool}
+          />
+          <EndDay state={state} day={day} />
+        </>
+      )}
 
       {action?.playerId && (
         <Sheet label="What happens" onClose={done}>
@@ -305,11 +355,32 @@ const CAUSE: Record<DeathCause, string> = {
 
 /**
  * Ends the day. If someone wins at dusk (the Vortox with no execution, or the Mayor with 3
- * alive), that ends the game.
+ * alive), that ends the game. While the grimoire is hidden the button gives nothing away: if a
+ * win is waiting, it shows the grimoire (and the warning) instead.
  */
-function EndDay({ state, day }: { state: GameState; day: number }) {
+function EndDay({
+  state,
+  day,
+  hidden = false,
+  onReveal,
+}: {
+  state: GameState;
+  day: number;
+  hidden?: boolean;
+  onReveal?: () => void;
+}) {
   const { dispatch } = useGame();
   const win = duskWin(state, day);
+  if (hidden) {
+    return (
+      <button
+        className="primary"
+        onClick={() => (win ? onReveal?.() : dispatch({ type: 'NightStarted', night: day + 1 }))}
+      >
+        End the day
+      </button>
+    );
+  }
   if (win) {
     return (
       <>

@@ -1,3 +1,4 @@
+import { usePlayerPhotos } from '../../../app/friends';
 import { useSettings } from '../../../app/settings';
 import type { GameState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
@@ -17,6 +18,7 @@ export function TownSquare({
 }) {
   const storytellerName = useSettings((s) => s.storytellerName);
   const players = seatedPlayers(state);
+  const photos = usePlayerPhotos(players);
   return (
     <SeatCircle
       storytellerSlot={state.storytellerSlot}
@@ -26,6 +28,7 @@ export function TownSquare({
         name: p.name,
         seatNumber: i + 1,
         dead: !appearsAlive(p),
+        ...(photos[p.id] && { photo: photos[p.id] }),
       }))}
       onSeatTap={(index) => onPlayerTap(players[index]!.id)}
     />

@@ -9,8 +9,13 @@ export interface SeatView {
   /** Empty seats have no name. */
   name?: string;
   seatNumber: number;
-  /** The token to show. Empty seats show their number; seats without a token show an initial. */
+  /**
+   * The token to show. Empty seats show their number; seats without a token show the person's
+   * photo, or else their initial.
+   */
   token?: ReactNode;
+  /** The person's photo (from the friends list), shown when there's no token. */
+  photo?: string;
   /** A small label on the token, e.g. "DRUNK". */
   badge?: ReactNode;
   highlight?: boolean;
@@ -228,13 +233,15 @@ export function SeatCircle({
           >
             <span className="seat-token">
               {seat.token ??
-                (seat.name ? (
+                (seat.photo ? (
+                  <img className="seat-photo" src={seat.photo} alt="" draggable={false} />
+                ) : seat.name ? (
                   <span className="seat-initial">{seat.name.charAt(0).toUpperCase()}</span>
                 ) : (
                   <span className="seat-empty">{seat.seatNumber}</span>
                 ))}
             </span>
-            {seat.dead && <span className="seat-shroud">DEAD</span>}
+            {seat.dead && <Shroud />}
             {seat.badge}
           </button>
         );
@@ -308,5 +315,18 @@ export function SeatCircle({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The shroud laid over a dead player's token, like in a physical grimoire: a dark banner
+ * hanging from the top (the token underneath is greyed out too).
+ */
+function Shroud() {
+  return (
+    <svg className="seat-shroud" viewBox="0 0 40 64" aria-hidden="true">
+      <path d="M4 0 H36 V58 L20 46 L4 58 Z" />
+      <path d="M13 14 L27 28 M27 14 L13 28" className="seat-shroud-mark" />
+    </svg>
   );
 }

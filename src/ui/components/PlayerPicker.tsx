@@ -1,3 +1,4 @@
+import { usePlayerPhotos } from '../../app/friends';
 import { useSettings } from '../../app/settings';
 import type { PlayerState } from '../../engine/model/state';
 import { appearsAlive } from '../../engine/selectors/players';
@@ -36,6 +37,7 @@ export function PlayerPicker({
   onChange,
 }: Props) {
   const storytellerName = useSettings((s) => s.storytellerName);
+  const photos = usePlayerPhotos(players);
   const allowed = (id: PlayerId) => (id !== selfId || allowSelf) && canChoose(id);
   const toggle = (id: PlayerId) => {
     if (!allowed(id)) return;
@@ -57,6 +59,7 @@ export function PlayerPicker({
           // The Zombuul after its first death looks dead to everyone.
           dead: !appearsAlive(p),
           disabled: !allowed(p.id),
+          ...(photos[p.id] && { photo: photos[p.id] }),
         }))}
         onSeatTap={(index) => toggle(players[index]!.id)}
         storytellerName={storytellerName}

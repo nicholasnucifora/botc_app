@@ -607,10 +607,6 @@ button:active {
   outline-offset: 2px;
 }
 
-.seat.dead .seat-token {
-  opacity: 0.4;
-}
-
 .notice {
   border-radius: var(--radius);
   padding: 10px 12px;
@@ -979,22 +975,31 @@ button.timer-clock {
 
 .seat-shroud {
   position: absolute;
-  top: -6px;
+  top: -2%;
   left: 50%;
+  width: 46%;
+  height: 74%;
   transform: translateX(-50%);
-  font-size: 0.55rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #0b0908;
-  color: var(--text);
-  border: 1px solid var(--border);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
 }
 
+.seat-shroud path {
+  fill: #121010;
+  stroke: #6b6358;
+  stroke-width: 1.5;
+}
+
+.seat-shroud .seat-shroud-mark {
+  fill: none;
+  stroke: #bfb5a4;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* Dead: the token greyed out under its shroud (no words to read). */
 .seat.dead .seat-token {
-  opacity: 0.45;
-  filter: grayscale(1);
+  filter: grayscale(1) brightness(0.6);
 }
 
 .list-button.selected {
@@ -1473,4 +1478,112 @@ button.timer-clock {
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 35;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* A person's photo, or their initial. */
+.avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-initial {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+
+/* A label that opens a file picker, styled like the app's buttons. */
+.button-like {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+/* Framing a photo: drag it under a circle. */
+.photo-framer {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #000;
+  cursor: grab;
+}
+
+.photo-framer img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.photo-framer-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.55);
+  outline: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+/* A person's photo in their seat, when roles aren't shown. */
+.seat-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border);
+}
+
+.friend-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Who to wake for this night step, at the top of the step. */
+.wake-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+}
+
+.wake-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.wake-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wake-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  font-size: 1.05rem;
+}
+
+.wake-name .muted {
+  font-size: 0.8rem;
 }

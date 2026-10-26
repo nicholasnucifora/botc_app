@@ -12,6 +12,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGame } from '../../useGame';
 import { HandBack } from './PlayerMode';
 import { LeaveView } from './LeaveView';
+import { WakeBar } from './WakeBar';
 import { PlayerStage } from './PlayerStage';
 import { StepBrief } from './StepBrief';
 import { StepResultView } from './StepResult';
@@ -71,7 +72,6 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   }
 
   const index = plan.findIndex((s) => s.id === step.id);
-  const actorNames = step.actorIds.map((id) => state.players[id]?.name).join(', ');
 
   return (
     <main className="screen">
@@ -84,7 +84,6 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
             Night {night} · step {index + 1} of {plan.length}
           </div>
           <h1 style={{ fontSize: '1.4rem' }}>{stepTitle(step)}</h1>
-          {actorNames && <div className="muted">{actorNames}</div>}
         </div>
         <button onClick={() => setShowGrimoire(true)}>Grimoire</button>
         <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
@@ -94,6 +93,8 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
       <div className="progress-bar" aria-hidden="true">
         <span style={{ width: `${(index / Math.max(1, plan.length - 1)) * 100}%` }} />
       </div>
+      {/* Who to go to (not for a Demon the Exorcist put to sleep: nobody wakes). */}
+      {!step.asleep && <WakeBar state={state} playerIds={step.actorIds} />}
 
       {runner.stage === 'brief' ? (
         <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />

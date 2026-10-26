@@ -1,5 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
+import { Avatar } from '../components/Avatar';
+import { PhotoFramer } from '../components/PhotoFramer';
 import { useNavigation } from '../../app/navigation';
 import type { Friend } from '../../app/persistence/db';
 import { useSettings } from '../../app/settings';
@@ -138,6 +140,7 @@ function FriendName({
   );
   return (
     <button className="friend-name" {...press} aria-label={`${friend.name} (hold to edit)`}>
+      <Avatar name={friend.name} {...(friend.photo && { photo: friend.photo })} size={28} />
       {friend.name}
     </button>
   );
@@ -146,8 +149,44 @@ function FriendName({
 function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }) {
   const rename = useFriends((s) => s.rename);
   const remove = useFriends((s) => s.remove);
+  const setPhoto = useFriends((s) => s.setPhoto);
+  const photo = useFriends((s) => s.friends?.find((f) => f.id === friend.id)?.photo);
   const [name, setName] = useState(friend.name);
   const [confirming, setConfirming] = useState(false);
+  /** A photo just taken or picked, being framed. */
+  const [framing, setFraming] = useState<File | null>(null);
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) setFraming(file);
+    e.target.value = '';
+  };
+
+  if (framing) {
+    return (
+      <div
+        className="overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Photo of ${friend.name}`}
+      >
+        <div className="overlay-header">
+          <div className="grow" style={{ fontWeight: 600 }}>
+            Photo of {friend.name}
+          </div>
+        </div>
+        <div className="overlay-body">
+          <PhotoFramer
+            file={framing}
+            onCancel={() => setFraming(null)}
+            onSave={(dataUrl) => {
+              setPhoto(friend.id, dataUrl);
+              setFraming(null);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -165,6 +204,29 @@ function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }
         <button onClick={onClose}>Cancel</button>
       </div>
       <form className="overlay-body" onSubmit={save}>
+        <div className="row" style={{ gap: 12 }}>
+          <Avatar name={friend.name} {...(photo && { photo })} size={72} />
+          <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {/* "capture" opens the front camera on a phone; the other opens the gallery. */}
+            <label className="button-like">
+              Take a photo
+              <input type="file" accept="image/*" capture="user" hidden onChange={pick} />
+            </label>
+            <label className="button-like">
+              Choose a photo
+              <input type="file" accept="image/*" hidden onChange={pick} />
+            </label>
+            {photo && (
+              <button
+                type="button"
+                className="danger-text"
+                onClick={() => setPhoto(friend.id, null)}
+              >
+                Remove photo
+              </button>
+            )}
+          </div>
+        </div>
         <input
           className="text-input"
           value={name}

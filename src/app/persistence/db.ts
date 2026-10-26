@@ -16,6 +16,8 @@ export const friendSchema = z.object({
   /** Playing tonight. Active friends fill the seats of a new game. */
   active: z.boolean(),
   addedAt: z.string(),
+  /** Their photo, framed and shrunk (a JPEG data URL). Shown on the circle when roles aren't. */
+  photo: z.string().optional(),
 });
 export type Friend = z.infer<typeof friendSchema>;
 

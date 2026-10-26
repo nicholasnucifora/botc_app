@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePlayerPhotos } from '../../../app/friends';
 import { useHandout } from '../../../app/handout';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
@@ -59,6 +60,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   const [stage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
   const [mode, setMode] = useState<DragMode>('roles');
   const seats = state.seats;
+  const photos = usePlayerPhotos(Object.values(state.players));
   const setStage = (next: Stage) => {
     stageByGame.set(state.id, next);
     setStageState(next);
@@ -108,9 +110,14 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
 
   const views: SeatView[] = seats.map((id, i) => {
     if (!id) return { key: `empty-${i}`, seatNumber: i + 1 };
-    // Seating people: names only, no characters yet.
+    // Seating people: names (and photos) only, no characters yet.
     return stage === 'seats'
-      ? { key: id, name: state.players[id]!.name, seatNumber: i + 1 }
+      ? {
+          key: id,
+          name: state.players[id]!.name,
+          seatNumber: i + 1,
+          ...(photos[id] && { photo: photos[id] }),
+        }
       : grimoireSeat(state.players[id]!, i, state);
   });
   const draggingPeople = stage === 'seats' || mode === 'people';

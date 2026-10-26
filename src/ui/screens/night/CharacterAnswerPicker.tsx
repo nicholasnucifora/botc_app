@@ -50,8 +50,8 @@ export function CharacterAnswerPicker({
         <p className="notice ok">True answer: {getCharacter(answer.truth).name}</p>
       )}
       {answer.options.length > 0 && (
-        <p className="notice info">
-          They might register as another character (your call): those are marked "Allowed".
+        <p className="notice warning">
+          Your call: they might register as another character. Those are marked "Allowed".
         </p>
       )}
       {value !== null && reason(value) && <p className="notice info">{reason(value)}.</p>}

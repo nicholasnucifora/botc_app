@@ -11,6 +11,7 @@ import { GrimoireView } from '../../components/GrimoireView';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGame } from '../../useGame';
 import { HandBack } from './PlayerMode';
+import { LeaveView } from './LeaveView';
 import { PlayerStage } from './PlayerStage';
 import { StepBrief } from './StepBrief';
 import { StepResultView } from './StepResult';
@@ -25,6 +26,8 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const stored = useRunnerStore((s) => s.runner);
   const update = useRunnerStore((s) => s.update);
   const [showGrimoire, setShowGrimoire] = useState(false);
+  /** A player tapped in the night's grimoire: they have to leave the game. */
+  const [leaving, setLeaving] = useState<string | null>(null);
 
   const plan = useMemo(() => buildNightPlan(state, script, night), [state, script, night]);
   const step = currentStep(state, plan, night) ?? plan[plan.length - 1]!;
@@ -106,14 +109,35 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
             </div>
             <button
               className="icon-button"
-              onClick={() => setShowGrimoire(false)}
+              onClick={() => {
+                setShowGrimoire(false);
+                setLeaving(null);
+              }}
               aria-label="Close"
             >
               ✕
             </button>
           </div>
           <div className="overlay-body">
-            <GrimoireView state={state} />
+            {leaving ? (
+              <LeaveView
+                playerId={leaving}
+                onDone={() => {
+                  setLeaving(null);
+                  setShowGrimoire(false);
+                }}
+              />
+            ) : (
+              <>
+                <GrimoireView
+                  state={state}
+                  onPlayerTap={(id) => state.players[id]?.alive && setLeaving(id)}
+                />
+                <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>
+                  Someone has to leave? Tap them.
+                </p>
+              </>
+            )}
           </div>
         </div>
       )}

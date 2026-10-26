@@ -132,10 +132,12 @@ function describe(
   } else if (died.length > 0) {
     for (const d of died) {
       push(
-        d.cause === 'gunslinger' ? 'Gunslinger shot' : 'Death',
+        d.cause === 'gunslinger' ? 'Gunslinger shot' : d.cause === 'left' ? 'Left' : 'Death',
         d.cause === 'gunslinger'
           ? `${who(d.playerId)} was shot by the Gunslinger and died.`
-          : `${who(d.playerId)} died.`,
+          : d.cause === 'left'
+            ? `${who(d.playerId)} left the game.`
+            : `${who(d.playerId)} died.`,
         [d.playerId],
         d.cause === 'gunslinger' ? 'gunslinger' : undefined,
       );

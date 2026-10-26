@@ -73,8 +73,8 @@ export const fortuneteller: CharacterModule = {
       for (const p of players) {
         if (registersAs(p, demons[0]?.characterId ?? 'imp', state) === 'maybe') {
           notices.push({
-            tone: 'info' as const,
-            text: `${ctx.label(p.id)} is the ${getCharacter(p.characterId!).name} and might register as the Demon (your call).`,
+            tone: 'warning' as const,
+            text: `Your call: ${ctx.label(p.id)} is the ${getCharacter(p.characterId!).name} and might register as the Demon.`,
           });
         }
       }

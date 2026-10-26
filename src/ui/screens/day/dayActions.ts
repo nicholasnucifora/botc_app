@@ -34,6 +34,8 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
       return `Who did ${actor} (Moonchild) choose?`;
     case 'death':
       return 'Who died?';
+    case 'leave':
+      return 'Who left the game?';
   }
 }
 
@@ -60,6 +62,8 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
       return `${actor} (Moonchild) chooses ${name}`;
     case 'death':
       return `${name} dies`;
+    case 'leave':
+      return `${name} leaves the game`;
   }
 }
 
@@ -70,6 +74,7 @@ export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
     case 'exile':
     case 'witch':
     case 'death':
+    case 'leave':
       return { kind: start.kind, playerId };
     case 'klutz':
       return { kind: 'klutz', klutzId: actorId, chosenId: playerId };

@@ -5,7 +5,7 @@ import type { CharacterId, PlayerId } from '../model/types';
 import { deathsDuring, samePhase } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityStatus, abilityUsed, abilityWorks, vortoxWorks } from '../selectors/status';
-import type { Highlight, NightContext, Notice } from './behaviour';
+import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
 import { evilTeam, type NightStep } from './plan';
 
 export function nightContext(
@@ -210,8 +210,36 @@ export function stepNotices(
           : behaviour !== undefined && behaviour.kind !== 'grimoire' && behaviour.kind !== 'decide';
       // The Lunatic has no ability to be drunk or poisoned out of.
       const status = actor.characterId === 'lunatic' ? [] : statusNotices(state, actor, info);
-      return [...status, ...(behaviour?.notices?.(ctx) ?? [])];
+      return [
+        ...status,
+        ...registrationNotices(ctx, behaviour),
+        ...(behaviour?.notices?.(ctx) ?? []),
+      ];
     }
+  }
+}
+
+/**
+ * Where a Spy or Recluse (or similar) might register differently and change the answer: a
+ * warning at the top of the brief, so it can't be missed. Your call each time.
+ */
+function registrationNotices(ctx: NightContext, behaviour: NightBehaviour | undefined): Notice[] {
+  const say = <T>(answer: Answer<T>, format: (value: T) => string): Notice[] =>
+    answer.truth === null
+      ? []
+      : answer.options.map((o) => ({
+          tone: 'warning' as const,
+          text: `Your call: ${o.reason.charAt(0).toLowerCase()}${o.reason.slice(1)}, the answer is ${format(o.value)} instead of ${format(answer.truth!)}.`,
+        }));
+  switch (behaviour?.kind) {
+    case 'number':
+      return say(behaviour.answer(ctx), String);
+    case 'yesno':
+      return say(behaviour.answer(ctx), (v) => (v ? 'yes' : 'no'));
+    case 'character':
+      return say(behaviour.answer(ctx), (id) => `the ${getCharacter(id).name}`);
+    default:
+      return [];
   }
 }
 

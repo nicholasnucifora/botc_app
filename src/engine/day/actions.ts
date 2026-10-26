@@ -4,6 +4,7 @@ import type { CharacterId, PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
 import { isDemon } from '../resolution/death';
 import { executePlayer, killPlayer } from '../resolution/kill';
+import { proposeLeave } from '../resolution/leave';
 import {
   allAnswered,
   type Answers,
@@ -43,6 +44,8 @@ export type DayAction =
   | { kind: 'witch'; playerId: PlayerId }
   /** The dead Klutz publicly chose a player. */
   | { kind: 'klutz'; klutzId: PlayerId; chosenId: PlayerId }
+  /** A player had to leave the game early: dead from now on. */
+  | { kind: 'leave'; playerId: PlayerId }
   /** The dead Moonchild publicly chose a player (if good, they die tonight). */
   | { kind: 'moonchild'; moonchildId: PlayerId; chosenId: PlayerId }
   | { kind: 'death'; playerId: PlayerId };
@@ -523,6 +526,9 @@ export function proposeDayAction(
       if (!target.alive) return blocked(`${label(target.id)} is already dead.`);
       return killedBy(state, [], [], target, 'other', [], answers, newId);
     }
+
+    case 'leave':
+      return proposeLeave(state, action.playerId, answers, newId);
   }
 }
 

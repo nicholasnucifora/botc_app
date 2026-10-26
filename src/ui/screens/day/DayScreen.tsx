@@ -7,6 +7,7 @@ import type { PlayerId } from '../../../engine/model/types';
 import { votesToPutOnBlock } from '../../../engine/day/votes';
 import { duskWin } from '../../../engine/resolution/wins';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
+import { GameClock } from '../../components/GameClock';
 import { GrimoireView } from '../../components/GrimoireView';
 import { Sheet } from '../../components/Sheet';
 import { useGame } from '../../useGame';
@@ -94,13 +95,17 @@ export function DayScreen({ day }: { day: number }) {
   };
 
   return (
-    <main className="screen">
+    // Room at the bottom so the floating Hide button never covers "End the day".
+    <main className="screen" style={revealed ? { paddingBottom: 88 } : undefined}>
       <header className="screen-header">
         <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
           ‹
         </button>
-        <h1 className="grow">Day {day}</h1>
-        {revealed && <button onClick={hide}>Hide grimoire</button>}
+        <div className="grow">
+          <h1>Day {day}</h1>
+          <GameClock />
+        </div>
+
         <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
           Undo
         </button>
@@ -138,6 +143,12 @@ export function DayScreen({ day }: { day: number }) {
       )}
       {revealed && (
         <>
+          <section className="card shown-grimoire">
+            <span className="grow">Grimoire shown: roles are visible.</span>
+            <button className="primary" onClick={hide}>
+              Hide grimoire
+            </button>
+          </section>
           <DayNotesCard state={state} />
           <DayFlagsCard state={state} day={day} />
 
@@ -233,6 +244,12 @@ export function DayScreen({ day }: { day: number }) {
             />
           )}
         </Sheet>
+      )}
+      {revealed && (
+        // Always in reach while roles are on screen, however far down the grimoire you are.
+        <button className="primary hide-grimoire-fab" onClick={hide}>
+          Hide grimoire
+        </button>
       )}
       {joining && <TravellerJoinSheet onClose={() => setJoining(false)} />}
       {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
@@ -335,6 +352,7 @@ function DayActions({
           );
         })}
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>
+        <button onClick={() => onAction({ kind: 'leave' })}>Someone left</button>
         <button onClick={onJoin}>Traveller joins</button>
         <button onClick={onFabled}>Fabled &amp; Loric</button>
       </div>
@@ -349,6 +367,7 @@ const CAUSE: Record<DeathCause, string> = {
   gunslinger: 'shot by the Gunslinger',
   witch: 'died (cursed by the Witch)',
   assassin: 'died',
+  left: 'left the game',
   demon: 'died',
   other: 'died',
 };

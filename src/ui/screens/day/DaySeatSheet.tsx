@@ -79,6 +79,7 @@ export function DaySeatSheet({
         ]
       : []),
     { label: 'Died (another way)', start: { kind: 'death' } },
+    { label: 'Left the game', start: { kind: 'leave' } },
   ];
   // Only what's possible for this player right now, each with what it would do.
   const actions = candidates.flatMap((c) => {

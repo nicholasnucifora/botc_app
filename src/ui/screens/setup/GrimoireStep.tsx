@@ -3,7 +3,6 @@ import { useHandout } from '../../../app/handout';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
 import type { GameEvent } from '../../../engine/model/events';
-import type { PlayerId } from '../../../engine/model/types';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
 import { SeatCircle, type SeatView } from '../../components/SeatCircle';
@@ -22,8 +21,6 @@ type DragMode = 'people' | 'roles';
  */
 type Stage = 'seats' | 'roles';
 const stageByGame = new Map<string, Stage>();
-
-const STORYTELLER = Symbol('storyteller');
 
 /**
  * The grimoire. First everyone is put where they really sit (names only), and the Storyteller
@@ -90,20 +87,14 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
     if (events.length > 0) dispatch(...events);
   };
 
-  /** Moves the Storyteller to another slot without changing anyone's neighbours. */
+  /**
+   * Moves the Storyteller round the circle, and everyone turns with them: nobody's neighbours
+   * change (the Storyteller's included). To sit the Storyteller between other people, move the
+   * people.
+   */
   const moveStoryteller = (toSlot: number) => {
-    const slots = seats.length + 1;
-    const st = storytellerSlotFor(seats.length, state.storytellerSlot);
-    const ring: Array<PlayerId | null | typeof STORYTELLER> = Array.from({ length: slots });
-    ring[st] = STORYTELLER;
-    seats.forEach((id, i) => (ring[(st + 1 + i) % slots] = id));
-    const others = ring.filter((x) => x !== STORYTELLER) as Array<PlayerId | null>;
-    // Seat 1 is the first seat clockwise from the Storyteller's new slot.
-    const next = [...others.slice(toSlot), ...others.slice(0, toSlot)];
-    dispatch(
-      { type: 'SeatsArranged', seats: next },
-      { type: 'StorytellerPositioned', slot: toSlot },
-    );
+    if (toSlot === storytellerSlotFor(seats.length, state.storytellerSlot)) return;
+    dispatch({ type: 'StorytellerPositioned', slot: toSlot });
   };
 
   if (seats.length === 0) {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useFriends } from '../../app/friends';
+import { formatDuration, gameDuration } from '../../app/gameLog';
 import { useGameStore } from '../../app/gameStore';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
@@ -7,7 +8,7 @@ import { deleteGame, listGames, type GameListing } from '../../app/persistence/d
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
-import { seatEventsFor } from '../../engine/setup/randomDeal';
+import { seatEventsFor, type RememberedSeating } from '../../engine/setup/randomDeal';
 import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
 import { CharacterToken } from '../components/CharacterToken';
@@ -20,13 +21,16 @@ export function Home() {
   const tonight = friends?.filter((f) => f.active).length ?? 0;
   const { games, remove } = useSavedGames();
 
-  /** A new game seats everyone playing tonight at random; next, the Storyteller picks the bag. */
+  /**
+   * A new game seats everyone playing tonight as they sat in the last game tonight (or at
+   * random); next, the Storyteller picks the bag.
+   */
   const start = (scriptId: string) => {
     const people = (friends ?? [])
       .filter((f) => f.active)
       .map((f) => ({ name: f.name, rosterId: f.id }));
     const gameId = create(scriptId, [
-      ...seatEventsFor(people, newId),
+      ...seatEventsFor(people, newId, Math.random, lastSeating(games)),
       // An empty bag, so the Characters step asks for the right number from the start.
       { type: 'BagChosen', characterIds: [], drunkBelieves: null },
     ]);
@@ -132,6 +136,22 @@ interface Saved {
 }
 
 /** Every saved game, replayed once for its summary. */
+/** How long ago a game can be and still count as "tonight" for remembering seats. */
+const SAME_SESSION_MS = 12 * 60 * 60 * 1000;
+
+/** The seating of the most recent game tonight, to sit everyone the same way again. */
+function lastSeating(games: readonly Saved[]): RememberedSeating | null {
+  const last = games.find((g) => g.state && g.state.seats.length > 0);
+  if (!last?.state || Date.now() - Date.parse(last.listing.updatedAt) > SAME_SESSION_MS) {
+    return null;
+  }
+  const { state } = last;
+  return {
+    rosterIds: state.seats.map((id) => (id ? (state.players[id]?.rosterId ?? null) : null)),
+    storytellerSlot: state.storytellerSlot,
+  };
+}
+
 function useSavedGames() {
   const openGameId = useGameStore((s) => s.game?.id);
   const close = useGameStore((s) => s.close);
@@ -246,7 +266,16 @@ function PastGames({ games }: { games: Saved[] }) {
                   onClick={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
                 >
                   <span className="row" style={{ width: '100%' }}>
-                    <strong className="grow">Game {g.number}</strong>
+                    <strong className="grow">
+                      Game {g.number}
+                      {g.saved.listing.game &&
+                        gameDuration(g.saved.listing.game, Date.now()) !== null && (
+                          <span className="muted" style={{ fontWeight: 400 }}>
+                            {' '}
+                            · {formatDuration(gameDuration(g.saved.listing.game, Date.now())!)}
+                          </span>
+                        )}
+                    </strong>
                     <span
                       className={
                         g.saved.state!.result!.winner === 'good' ? 'good-text' : 'evil-text'

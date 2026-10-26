@@ -39,3 +39,21 @@ export function undoLastAction(game: SavedGame, at: string): SavedGame {
   const lastAction = game.events[game.events.length - 1]!.action;
   return { ...game, updatedAt: at, events: game.events.filter((e) => e.action !== lastAction) };
 }
+
+/**
+ * How long the game has been going: from the first night to the end (or `now`, while it's still
+ * being played). Null before the first night.
+ */
+export function gameDuration(game: SavedGame, now: number): number | null {
+  const start = game.events.find((e) => e.event.type === 'NightStarted')?.at;
+  if (!start) return null;
+  const end = game.events.find((e) => e.event.type === 'GameEnded')?.at;
+  return Math.max(0, (end ? Date.parse(end) : now) - Date.parse(start));
+}
+
+/** "47m", "1h 05m". */
+export function formatDuration(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours}h ${String(minutes % 60).padStart(2, '0')}m` : `${minutes}m`;
+}

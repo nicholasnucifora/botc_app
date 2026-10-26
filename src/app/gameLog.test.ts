@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { replay } from '../engine/reducer';
-import { appendAction, canUndo, newGame, undoLastAction } from './gameLog';
+import {
+  appendAction,
+  canUndo,
+  formatDuration,
+  gameDuration,
+  newGame,
+  undoLastAction,
+} from './gameLog';
 import { readSavedGame } from './persistence/saveFormat';
 
 const T = '2026-10-05T10:00:00.000Z';
@@ -42,5 +49,21 @@ describe('game log', () => {
     const game = newGame('g1', 'trouble-brewing', T);
     const corrupt = { ...game, events: [{ ...game.events[0], event: { type: 'Nonsense' } }] };
     expect(() => readSavedGame(corrupt)).toThrow();
+  });
+
+  it('times the game from the first night to the end', () => {
+    let game = newGame('g1', 'trouble-brewing', T);
+    expect(gameDuration(game, Date.parse(T))).toBeNull();
+    game = appendAction(game, [{ type: 'NightStarted', night: 1 }], '2026-10-05T10:05:00.000Z');
+    expect(gameDuration(game, Date.parse('2026-10-05T10:52:00.000Z'))).toBe(47 * 60_000);
+    game = appendAction(
+      game,
+      [{ type: 'GameEnded', winner: 'good', reason: 'test' }],
+      '2026-10-05T11:10:00.000Z',
+    );
+    // Stopped at the end, however late it is now.
+    expect(formatDuration(gameDuration(game, Date.parse('2026-10-06T00:00:00.000Z'))!)).toBe(
+      '1h 05m',
+    );
   });
 });

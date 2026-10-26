@@ -1,5 +1,6 @@
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
+import { GameClock } from '../../components/GameClock';
 import { GrimoireView } from '../../components/GrimoireView';
 import { useGame } from '../../useGame';
 
@@ -26,16 +27,23 @@ export function GameOverScreen() {
       <section className={`card win-card ${result.winner}`} style={{ textAlign: 'center' }}>
         <h2 className="game-over">{result.winner === 'good' ? 'Good wins!' : 'Evil wins!'}</h2>
         <span>{result.reason}</span>
+        <GameClock />
       </section>
-      <button className="primary" onClick={() => navigate({ name: 'recap', gameId: state.id })}>
-        Save &amp; review game
-      </button>
+      <div className="row">
+        <button className="grow" onClick={() => reset({ name: 'home' })}>
+          Done: home
+        </button>
+        <button
+          className="grow primary"
+          onClick={() => navigate({ name: 'recap', gameId: state.id })}
+        >
+          Review game
+        </button>
+      </div>
       <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
-        Games save as you play. This one stays under Past games on the home screen, to review night
-        by night whenever you like.
+        The game is saved either way: review it any time from Previous games on the home screen.
       </p>
       <GrimoireView state={state} />
-      <button onClick={() => reset({ name: 'home' })}>Home</button>
     </main>
   );
 }

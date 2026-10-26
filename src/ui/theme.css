@@ -884,6 +884,16 @@ button:active {
   font-variant-numeric: tabular-nums;
 }
 
+/* The clock is a button (tap to take time off instead): don't look like one. */
+button.timer-clock {
+  background: none;
+  border: none;
+  color: inherit;
+  width: 100%;
+  min-height: 0;
+  padding: 4px 0;
+}
+
 .timer-card.over .timer-clock {
   color: var(--evil);
   font-size: 2.2rem;
@@ -1434,4 +1444,33 @@ button:active {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* "Hide grimoire" while it's shown on the Day screen. */
+.shown-grimoire {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-color: var(--accent);
+}
+
+/* "Game 47m": how long the game has been going. */
+.game-clock {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted .game-clock {
+  display: inline;
+}
+
+/* Floating "Hide grimoire" while roles are on the Day screen (below pop-ups). */
+.hide-grimoire-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 35;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 }

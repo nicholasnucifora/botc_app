@@ -80,8 +80,9 @@ export function AnswerPicker<T extends number | boolean>({
         <>
           <p className="notice ok">True answer: {format(answer.truth)}</p>
           {answer.options.map((o) => (
-            <p key={String(o.value)} className="notice info">
-              Also allowed: {format(o.value)}. {o.reason}.
+            <p key={String(o.value)} className="notice warning">
+              Your call: {o.reason.charAt(0).toLowerCase() + o.reason.slice(1)}, the answer is{' '}
+              {format(o.value)} instead.
             </p>
           ))}
         </>

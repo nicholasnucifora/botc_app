@@ -142,16 +142,41 @@ export interface Person {
   rosterId: string | null;
 }
 
+/** How people sat last time: friends-list ids clockwise from seat 1, and the Storyteller. */
+export interface RememberedSeating {
+  rosterIds: Array<string | null>;
+  storytellerSlot: number | null;
+}
+
 /**
- * The events that seat everyone playing tonight in a random order. Their roles come from the
- * bag the Storyteller chooses next; then people and tokens are dragged into place.
+ * The events that seat everyone playing tonight. If they played together just before
+ * (`remembered`), they sit as they did then, with anyone new at the end; otherwise in a random
+ * order. Their roles come from the bag the Storyteller chooses next; then people and tokens are
+ * dragged into place.
  */
 export function seatEventsFor(
   people: readonly Person[],
   newId: () => PlayerId,
   random: () => number = Math.random,
+  remembered: RememberedSeating | null = null,
 ): GameEvent[] {
-  const seated = shuffle(people, random);
+  const known = (remembered?.rosterIds ?? []).flatMap((id) => {
+    const person = id ? people.find((p) => p.rosterId === id) : undefined;
+    return person ? [person] : [];
+  });
+  const follow = known.length >= 2;
+  const seated = follow
+    ? [
+        ...known,
+        ...shuffle(
+          people.filter((p) => !known.includes(p)),
+          random,
+        ),
+      ]
+    : shuffle(people, random);
+  // The same table: the Storyteller sits where they did too.
+  const sameTable =
+    follow && remembered?.storytellerSlot != null && seated.length === remembered.rosterIds.length;
   return [
     { type: 'SeatsArranged', seats: seated.map(() => null) },
     ...seated.map((person, seatIndex): GameEvent => ({
@@ -161,5 +186,8 @@ export function seatEventsFor(
       rosterId: person.rosterId,
       seatIndex,
     })),
+    ...(sameTable
+      ? [{ type: 'StorytellerPositioned' as const, slot: remembered!.storytellerSlot! }]
+      : []),
   ];
 }

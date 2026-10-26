@@ -74,7 +74,16 @@ export interface CompletedStep {
 
 /** How a player died. Execution and exile have their own events; the rest come from PlayerDied. */
 export type DeathCause =
-  'execution' | 'exile' | 'demon' | 'slayer' | 'gunslinger' | 'witch' | 'assassin' | 'other';
+  | 'execution'
+  | 'exile'
+  | 'demon'
+  | 'slayer'
+  | 'gunslinger'
+  | 'witch'
+  | 'assassin'
+  /** Had to leave the game early. */
+  | 'left'
+  | 'other';
 
 export interface Death {
   playerId: PlayerId;

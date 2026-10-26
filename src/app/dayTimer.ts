@@ -59,7 +59,8 @@ export function startStage(
 
 /** Adds time; if the alarm already went off, it can go off again at the new end. */
 export function extend<T extends Countdown>(timer: T, ms: number, now: number): T {
-  const left = Math.max(0, remaining(timer, now)) + ms;
+  // Taking time off never goes below zero.
+  const left = Math.max(0, Math.max(0, remaining(timer, now)) + ms);
   return {
     ...timer,
     endsAt: timer.pausedRemaining === null ? now + left : null,

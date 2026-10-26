@@ -1,6 +1,7 @@
 import type { NightContext } from '../../night/behaviour';
 import { inform, numberSuggestions } from '../../night/answers';
 import { alignmentScenarios, countAnswer } from '../../night/scenarios';
+import { possibleAlignments } from '../../selectors/registration';
 import { aliveNeighbours } from '../../selectors/seating';
 import type { CharacterModule } from '../types';
 
@@ -29,11 +30,16 @@ export const empath: CharacterModule = {
       return [{ tone: 'info', text: `Alive neighbours: ${names.join(' and ')}.` }];
     },
     highlights: (ctx) =>
-      neighboursOf(ctx).map((p) => ({
-        playerId: p.id,
-        tone: 'neighbour',
-        label: 'Alive neighbour',
-      })),
+      neighboursOf(ctx).map((p) => {
+        const could = possibleAlignments(ctx.state, p);
+        return could.length > 1
+          ? {
+              playerId: p.id,
+              tone: 'redherring' as const,
+              label: `Neighbour who might register as ${could[1]}`,
+            }
+          : { playerId: p.id, tone: 'neighbour' as const, label: 'Alive neighbour' };
+      }),
     answer(ctx) {
       const neighbours = neighboursOf(ctx);
       const scenarios = alignmentScenarios(ctx.state, neighbours, ctx.label);

@@ -19,7 +19,9 @@ export function DayNotesCard({ state }: { state: GameState }) {
         aria-expanded={open}
       >
         <strong className="grow">Things to watch today ({notes.length})</strong>
-        <span className="muted">{open ? 'Hide' : 'Show'}</span>
+        <span className="muted" aria-hidden="true">
+          {open ? '▲' : '▼'}
+        </span>
       </button>
       {open && (
         <ul className="list">

@@ -175,7 +175,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('PlayerDied'),
     playerId: id,
-    cause: z.enum(['demon', 'slayer', 'gunslinger', 'witch', 'assassin', 'other']),
+    /** "left": they had to leave the game early. */
+    cause: z.enum(['demon', 'slayer', 'gunslinger', 'witch', 'assassin', 'left', 'other']),
   }),
   /**
    * The Zombuul's first death: announced and shown as dead, but they live on (and still

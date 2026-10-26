@@ -33,6 +33,8 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
   const stored = useDayTimer((s) => s.timer);
   const save = useDayTimer((s) => s.set);
   const [now, setNow] = useState(() => Date.now());
+  /** Tapping the clock flips the +1/+2 buttons to take time off (rarely needed, so tucked away). */
+  const [minus, setMinus] = useState(false);
   const current = stored && stored.gameId === gameId && stored.dawnSeq === dawnSeq ? stored : null;
 
   // A new day: start the discussion timer straight away.
@@ -122,23 +124,27 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
           {paused ? 'Resume' : 'Pause'}
         </button>
       </div>
-      <div className="timer-clock">
+      <button
+        className="timer-clock"
+        onClick={() => setMinus((m) => !m)}
+        aria-label={minus ? 'Add time instead' : 'Take time off instead'}
+      >
         {over ? `Time's up ${formatClock(left)}` : formatClock(left)}
-      </div>
+      </button>
       <div className="row">
         <button
           className="grow"
           style={{ whiteSpace: 'nowrap', padding: '0 6px' }}
-          onClick={() => update(extend(current, MIN, Date.now()))}
+          onClick={() => update(extend(current, minus ? -MIN : MIN, Date.now()))}
         >
-          +1 min
+          {minus ? '−1 min' : '+1 min'}
         </button>
         <button
           className="grow"
           style={{ whiteSpace: 'nowrap', padding: '0 6px' }}
-          onClick={() => update(extend(current, 2 * MIN, Date.now()))}
+          onClick={() => update(extend(current, (minus ? -2 : 2) * MIN, Date.now()))}
         >
-          +2 min
+          {minus ? '−2 min' : '+2 min'}
         </button>
         {/* Wider, so the longer label fits on a phone. */}
         <button

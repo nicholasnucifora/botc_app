@@ -71,6 +71,7 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 - **Votes to put someone on the block**: "7 alive: 4 votes", always half the living players (Travellers included), rounded up.
 - **Timed nomination**: an optional accusation-then-defence countdown (2 min each by default).
 - The Storyteller's name (Players page, default Nick) is shown where they sit in the circle.
+- **Prepared bags**: from the home screen, make bags for a script and player count ahead of time (saved on the phone). Starting a game with that many players offers them at the Characters step; a bag is used up once a game played with it is over (and free again if that game is deleted or switched to other characters).
 - **Sects & Violets helpers**: toggles for what the Flowergirl and Town Crier learn; a **Savant statement generator** (true and false statements worked out from the grimoire, "More ideas" for new ones); the Artist's answer; the Juggler's guesses (checked when made); the Witch's cursed nominator; the Klutz's choice; the Vortox's "no execution, evil wins" at dusk.
 
 ### 2d. Fabled and Loric

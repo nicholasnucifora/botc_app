@@ -21,15 +21,33 @@ export const friendSchema = z.object({
 });
 export type Friend = z.infer<typeof friendSchema>;
 
+/**
+ * A bag of characters prepared ahead of time for a script and a number of players (see
+ * engine/setup/preparedBags.ts).
+ */
+export const preparedBagSchema = z.object({
+  id: z.string().min(1),
+  scriptId: z.string().min(1),
+  playerCount: z.number().int().min(1),
+  characterIds: z.array(z.string().min(1)),
+  drunkBelieves: z.string().min(1).nullable(),
+  createdAt: z.string(),
+  /** The game it was used in, if any (it's gone once that game is over). */
+  usedBy: z.string().min(1).nullable(),
+});
+export type PreparedBag = z.infer<typeof preparedBagSchema>;
+
 class StorytellerDb extends Dexie {
   games!: EntityTable<GameRow, 'id'>;
   friends!: EntityTable<Friend, 'id'>;
+  bags!: EntityTable<PreparedBag, 'id'>;
 
   constructor() {
     super('botc-storyteller');
     // Never edit an existing version: add a new one, so installed apps upgrade in place.
     this.version(1).stores({ games: 'id, updatedAt' });
     this.version(2).stores({ games: 'id, updatedAt', friends: 'id' });
+    this.version(3).stores({ games: 'id, updatedAt', friends: 'id', bags: 'id, scriptId' });
   }
 }
 
@@ -82,6 +100,22 @@ export async function putFriend(friend: Friend): Promise<void> {
 
 export async function deleteFriend(id: string): Promise<void> {
   await db.friends.delete(id);
+}
+
+export async function listPreparedBags(): Promise<PreparedBag[]> {
+  const rows = await db.bags.toArray();
+  return rows.flatMap((row) => {
+    const parsed = preparedBagSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+export async function putPreparedBag(bag: PreparedBag): Promise<void> {
+  await db.bags.put(bag);
+}
+
+export async function deletePreparedBag(id: string): Promise<void> {
+  await db.bags.delete(id);
 }
 
 /**

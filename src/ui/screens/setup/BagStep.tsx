@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { usePreparedBags } from '../../../app/preparedBags';
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
 import type { CharacterDef } from '../../../data/schema';
 import type { Bag } from '../../../engine/model/state';
@@ -10,6 +11,7 @@ import {
   sameCounts,
   type TeamCounts,
 } from '../../../engine/setup/counts';
+import { BagTokens } from '../../components/BagTokens';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { IssueList } from '../../components/IssueList';
 import { TeamCountsBar } from '../../components/TeamCountsBar';
@@ -33,6 +35,12 @@ export function BagStep() {
   const [showTravellers, setShowTravellers] = useState(travellersChosen.length > 0);
   const [problem, setProblem] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const prepared = usePreparedBags((s) => s.bags);
+  const loadPrepared = usePreparedBags((s) => s.load);
+  const markUsed = usePreparedBags((s) => s.use);
+  useEffect(() => {
+    if (prepared === null) void loadPrepared();
+  }, [prepared, loadPrepared]);
 
   const update = (next: Bag) => dispatch(...bagEvents(state, next));
 
@@ -92,6 +100,25 @@ export function BagStep() {
       : [];
   const expected = legal.find((c) => sameCounts(c, actual)) ?? legal[0] ?? null;
 
+  // Bags prepared ahead of time for this many players (not ones another game is using).
+  const preparedHere = (prepared ?? []).filter(
+    (b) =>
+      b.scriptId === state.scriptId &&
+      b.playerCount === counted &&
+      (b.usedBy === null || b.usedBy === state.id),
+  );
+  const choosePrepared = (bagId: string) => {
+    const chosenBag = preparedHere.find((b) => b.id === bagId);
+    if (!chosenBag) return;
+    setProblem(null);
+    update({
+      characterIds: [...chosenBag.characterIds, ...travellerIds],
+      drunkBelieves: chosenBag.drunkBelieves,
+      pinned: [...chosenBag.characterIds],
+    });
+    markUsed(chosenBag.id, state.id);
+  };
+
   const scriptCharacters = script.characterIds.map(getCharacter);
   const drunkOptions = scriptCharacters.filter((c) => c.team === 'townsfolk' && !chosen.has(c.id));
   const travellers = [...TRAVELLERS].sort(
@@ -101,6 +128,25 @@ export function BagStep() {
 
   return (
     <>
+      {preparedHere.length > 0 && (
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <strong>Your prepared bags for {counted} players</strong>
+          {preparedHere.map((b) => (
+            <button
+              key={b.id}
+              className={`list-button prepared-bag${b.usedBy === state.id ? ' selected' : ''}`}
+              aria-pressed={b.usedBy === state.id}
+              onClick={() => choosePrepared(b.id)}
+            >
+              <BagTokens characterIds={b.characterIds} />
+              <span className="muted" style={{ fontSize: '0.85rem' }}>
+                {b.usedBy === state.id ? '✓ Using this one' : 'Tap to use'} · made{' '}
+                {new Date(b.createdAt).toLocaleDateString()}
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
       <div className="row">
         <p className="grow" style={{ margin: 0 }}>
           <strong>

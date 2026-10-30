@@ -1,6 +1,7 @@
 import { useCurrentScreen } from '../app/navigation';
 import { UpdateBanner } from './components/UpdateBanner';
 import { About } from './screens/About';
+import { BagsScreen } from './screens/BagsScreen';
 import { Home } from './screens/Home';
 import { PlayersScreen } from './screens/PlayersScreen';
 import { ScriptOverview } from './screens/ScriptOverview';
@@ -17,6 +18,7 @@ export function App() {
       <UpdateBanner />
       {screen.name === 'home' && <Home />}
       {screen.name === 'script' && <ScriptOverview scriptId={screen.scriptId} />}
+      {screen.name === 'bags' && <BagsScreen key={screen.scriptId} scriptId={screen.scriptId} />}
       {screen.name === 'about' && <About />}
       {screen.name === 'players' && <PlayersScreen />}
       {screen.name === 'settings' && <SettingsScreen />}

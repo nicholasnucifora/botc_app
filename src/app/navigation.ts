@@ -13,6 +13,8 @@ export type SetupStep = 'bag' | 'grimoire' | 'prep' | 'review';
 export type Screen =
   | { name: 'home' }
   | { name: 'script'; scriptId: string }
+  /** Bags prepared ahead of time for a script. */
+  | { name: 'bags'; scriptId: string }
   | { name: 'about' }
   | { name: 'players' }
   | { name: 'settings' }
@@ -117,6 +119,7 @@ function isScreen(value: unknown): value is Screen {
     case 'settings':
       return true;
     case 'script':
+    case 'bags':
       return typeof v.scriptId === 'string';
     case 'game':
     case 'recap':

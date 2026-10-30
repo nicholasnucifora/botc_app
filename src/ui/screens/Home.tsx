@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useFriends } from '../../app/friends';
 import { formatDuration, gameDuration } from '../../app/gameLog';
 import { useGameStore } from '../../app/gameStore';
+import { usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
 import { deleteGame, listGames, type GameListing } from '../../app/persistence/db';
@@ -19,7 +20,17 @@ export function Home() {
   const create = useGameStore((s) => s.create);
   const friends = useFriends((s) => s.friends);
   const tonight = friends?.filter((f) => f.active).length ?? 0;
-  const { games, remove } = useSavedGames();
+  const { games, loaded, remove } = useSavedGames();
+  const { bags, load: loadBags, settle } = usePreparedBags();
+  useEffect(() => {
+    if (bags === null) void loadBags();
+  }, [bags, loadBags]);
+  // Prepared bags used in a game that's now over are used up (and freed if not used after all).
+  useEffect(() => {
+    if (loaded && bags !== null) settle(games.map((g) => ({ id: g.listing.id, state: g.state })));
+  }, [loaded, games, bags, settle]);
+  const bagsFor = (scriptId: string) =>
+    (bags ?? []).filter((b) => b.scriptId === scriptId && b.usedBy === null).length;
 
   /**
    * A new game seats everyone playing tonight as they sat in the last game tonight (or at
@@ -59,19 +70,31 @@ export function Home() {
           {SCRIPT_LISTINGS.map((listing) => (
             <li key={listing.id}>
               {listing.status === 'ready' ? (
-                <div className="row">
-                  <button className="list-button grow primary" onClick={() => start(listing.id)}>
+                <div className="script-card">
+                  <button className="list-button primary" onClick={() => start(listing.id)}>
                     <span>{listing.name}</span>
                     <span>
                       {tonight} seat{tonight === 1 ? '' : 's'} ›
                     </span>
                   </button>
-                  <button
-                    onClick={() => navigate({ name: 'script', scriptId: listing.id })}
-                    aria-label={`${listing.name} characters`}
-                  >
-                    Characters
-                  </button>
+                  <div className="row">
+                    <button
+                      className="chip grow"
+                      onClick={() => navigate({ name: 'script', scriptId: listing.id })}
+                      aria-label={`${listing.name} characters`}
+                    >
+                      Characters
+                    </button>
+                    <button
+                      className="chip grow"
+                      onClick={() => navigate({ name: 'bags', scriptId: listing.id })}
+                      aria-label={`${listing.name} prepared bags`}
+                    >
+                      {bagsFor(listing.id) > 0
+                        ? `Prepared bags (${bagsFor(listing.id)})`
+                        : 'Prepared bags'}
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="list-button card muted">
@@ -174,7 +197,7 @@ function useSavedGames() {
     setGames((list) => list?.filter((g) => g.listing.id !== id) ?? null);
   };
 
-  return { games: games ?? [], remove };
+  return { games: games ?? [], loaded: games !== null, remove };
 }
 
 function GamesInProgress({

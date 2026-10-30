@@ -1587,3 +1587,18 @@ button.timer-clock {
 .wake-name .muted {
   font-size: 0.8rem;
 }
+
+/* A prepared bag in a list: its tokens, then a note. */
+.prepared-bag {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+}
+
+/* A script on the home screen: start a game, and below it the characters and prepared bags. */
+.script-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

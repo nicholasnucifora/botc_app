@@ -78,6 +78,16 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 
 Storyteller characters you can add to any game: on the Characters step during setup, or with _Fabled & Loric_ on the Day screen. They sit in the middle of the grimoire; tap one for its ability (abilities stay hidden otherwise).
 
+### 2e. Stats
+
+_Stats_ on the home screen adds up every finished game on the phone (deleted games are gone for good). Filters: script, and all time or just the latest game night (games less than 6 hours apart).
+
+- **Overview**: games, time played, average length, good vs evil wins, and every game as a square coloured by who won (tap one for how it was won and a link to its review).
+- **Players**, ranked by one stat at a time, as a percentage of the games each played (anyone with fewer than 3 games goes after the rest) or as a count: wins (split as good / as evil), killed first (the first to die at night; leaving doesn't count), executed first, made the final 3 (alive when only 3 players were left, Travellers not counted), games as evil, games played. Tap someone for all their stats, streaks, results and characters dealt.
+- **Fun facts** (win streaks, the Demon the most, the Demon's favourite target, longest and quickest games…), **how games were won**, and **how each Demon did**.
+
+It's all worked out from the games' event logs (`engine/history/stats.ts`): nothing extra is saved.
+
 - Every one with a slot in the official night order gets a night step showing its official reminder (Angel, Buddhist, Toymaker, Storm Catcher, Tor, Duchess).
 - The ones that change what the app does are built in: **Toymaker** (Minion and Demon info even with fewer than 7 players, so bluffs are needed; a reminder at the Imp's step that the Demon may choose not to attack), **Tor** (no Minion or Demon info), **Sentinel** (1 more or 1 fewer Outsider is accepted), **Doomsayer** (a day note while 4+ are alive).
 - The rest are reference only for now (their ability and night reminder): the Storyteller runs them.

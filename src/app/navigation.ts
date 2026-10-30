@@ -18,6 +18,8 @@ export type Screen =
   | { name: 'about' }
   | { name: 'players' }
   | { name: 'settings' }
+  /** Stats from every finished game. */
+  | { name: 'stats' }
   | { name: 'setup'; gameId: string; step: SetupStep }
   | { name: 'game'; gameId: string }
   /** A finished game, told step by step. */
@@ -117,6 +119,7 @@ function isScreen(value: unknown): value is Screen {
     case 'about':
     case 'players':
     case 'settings':
+    case 'stats':
       return true;
     case 'script':
     case 'bags':

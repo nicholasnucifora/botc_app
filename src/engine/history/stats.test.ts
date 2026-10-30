@@ -1,0 +1,362 @@
+import { describe, expect, it } from 'vitest';
+import type { GameEvent } from '../model/events';
+import type { GameResult, GameState } from '../model/state';
+import { replay } from '../reducer';
+import { detectWin, duskWin, executionWin, klutzResult, saintLoss } from '../resolution/wins';
+import { seatEvents, until, type SeatSpec } from '../testing/builders';
+import { gameNights, gameStats, playedGame, type Ending, type PlayedGame } from './stats';
+
+const night = (n: number): GameEvent => ({ type: 'NightStarted', night: n });
+const dawn = (n: number): GameEvent => ({ type: 'DawnReached', night: n });
+const executed = (playerId: string): GameEvent => ({ type: 'Executed', playerId });
+const killed = (playerId: string): GameEvent => ({ type: 'PlayerDied', playerId, cause: 'demon' });
+
+/**
+ * Ends the game the way the app does, with the win it finds. `win` sees the game so far; `then`
+ * happens before the game ends (e.g. the execution a Saint's loss is worked out for).
+ */
+function endWith(
+  events: GameEvent[],
+  win: (state: GameState) => GameResult | null,
+  then: GameEvent[] = [],
+): GameEvent[] {
+  const result = win(replay(events));
+  if (!result) throw new Error('nobody won');
+  return [...events, ...then, { type: 'GameEnded', winner: result.winner, reason: result.reason }];
+}
+
+const play = (events: GameEvent[], id = 'g1', endedAt = 0, duration: number | null = null) =>
+  playedGame({ id, events, endedAt, duration });
+
+const SEVEN: SeatSpec[] = [
+  ['Zoe', 'imp'],
+  ['Pat', 'poisoner'],
+  ['Mia', 'chef'],
+  ['Em', 'empath'],
+  ['Sam', 'monk'],
+  ['Ali', 'slayer'],
+  ['Bo', 'virgin'],
+];
+
+/** Mia executed, Em killed, Pat executed, Sam killed (3 left), then the Imp executed. */
+const SEVEN_PLAYED: GameEvent[] = [
+  ...seatEvents(SEVEN),
+  ...until({ kind: 'day', day: 1 }),
+  executed('mia'),
+  night(2),
+  killed('em'),
+  dawn(2),
+  executed('pat'),
+  night(3),
+  killed('sam'),
+  dawn(3),
+  executed('zoe'),
+];
+
+const FIVE: SeatSpec[] = [
+  ['Zoe', 'imp'],
+  ['Pat', 'poisoner'],
+  ['Mia', 'chef'],
+  ['Em', 'empath'],
+  ['Sam', 'monk'],
+];
+const with5 = (seat: string, characterId: string): SeatSpec[] =>
+  FIVE.map((s) => (s[0] === seat ? [seat, characterId] : s));
+
+describe('a finished game', () => {
+  it('records who died first, who was executed first and who made the final three', () => {
+    const game = play(endWith(SEVEN_PLAYED, detectWin))!;
+    expect(game).toMatchObject({
+      winner: 'good',
+      ending: 'demon-executed',
+      days: 3,
+      playerCount: 7,
+      demons: ['imp'],
+    });
+    const names = (pick: (p: PlayedGame['players'][number]) => boolean) =>
+      game.players.filter(pick).map((p) => p.name);
+    expect(names((p) => p.executedFirst)).toEqual(['Mia']);
+    expect(names((p) => p.killedFirst)).toEqual(['Em']);
+    expect(names((p) => p.finalThree)).toEqual(['Zoe', 'Ali', 'Bo']);
+    expect(names((p) => p.aliveAtEnd)).toEqual(['Ali', 'Bo']);
+    expect(names((p) => p.won)).toEqual(['Mia', 'Em', 'Sam', 'Ali', 'Bo']);
+    expect(names((p) => p.demon)).toEqual(['Zoe']);
+    expect(game.players.find((p) => p.name === 'Sam')).toMatchObject({
+      characterId: 'monk',
+      alignment: 'good',
+      killedByDemon: 1,
+      executed: 0,
+    });
+  });
+
+  it("isn't counted until it's over", () => {
+    expect(play(SEVEN_PLAYED)).toBeNull();
+  });
+
+  it('counts a Minion who became the Demon, and the character they were dealt', () => {
+    const seats = with5('Pat', 'scarletwoman');
+    const events = [
+      ...seatEvents(seats),
+      ...until({ kind: 'day', day: 1 }),
+      night(2),
+      // The Imp kills themself and the Scarlet Woman takes over.
+      { type: 'PlayerDied', playerId: 'zoe', cause: 'demon' },
+      {
+        type: 'CharacterChanged',
+        playerId: 'pat',
+        characterId: 'imp',
+        cause: 'imp',
+      },
+      dawn(2),
+      executed('pat'),
+    ] satisfies GameEvent[];
+    const game = play(endWith(events, detectWin))!;
+    const pat = game.players.find((p) => p.name === 'Pat')!;
+    expect(pat).toMatchObject({ characterId: 'scarletwoman', demon: true });
+    // The Imp killing themself still counts: the Demon killed them.
+    expect(game.players.find((p) => p.name === 'Zoe')?.killedFirst).toBe(true);
+    expect(game).toMatchObject({ ending: 'demon-executed', demons: ['imp'] });
+  });
+
+  it("doesn't count someone leaving as being killed", () => {
+    const events = [
+      ...seatEvents(SEVEN),
+      ...until({ kind: 'night', night: 2 }),
+      { type: 'PlayerDied', playerId: 'bo', cause: 'left' },
+      killed('em'),
+      dawn(2),
+      executed('zoe'),
+    ] satisfies GameEvent[];
+    const game = play(endWith(events, detectWin))!;
+    expect(game.players.filter((p) => p.killedFirst).map((p) => p.name)).toEqual(['Em']);
+  });
+});
+
+describe('how games were won', () => {
+  const cases: Array<[Ending, GameEvent[]]> = [
+    [
+      'demon-shot',
+      endWith(
+        [
+          ...seatEvents(with5('Sam', 'slayer')),
+          ...until({ kind: 'day', day: 1 }),
+          { type: 'SlayerShot', slayerId: 'sam', targetId: 'zoe' },
+          { type: 'PlayerDied', playerId: 'zoe', cause: 'slayer' },
+        ],
+        detectWin,
+      ),
+    ],
+    [
+      'demon-left',
+      endWith(
+        [
+          ...seatEvents(FIVE),
+          ...until({ kind: 'day', day: 1 }),
+          { type: 'PlayerDied', playerId: 'zoe', cause: 'left' },
+        ],
+        detectWin,
+      ),
+    ],
+    [
+      'two-left',
+      endWith(
+        [
+          ...seatEvents(FIVE),
+          ...until({ kind: 'day', day: 1 }),
+          executed('mia'),
+          night(2),
+          killed('em'),
+          dawn(2),
+          executed('sam'),
+        ],
+        detectWin,
+      ),
+    ],
+    [
+      'saint',
+      endWith(
+        [...seatEvents(with5('Sam', 'saint')), ...until({ kind: 'day', day: 1 })],
+        (state) => saintLoss(state, 'sam'),
+        [executed('sam')],
+      ),
+    ],
+    [
+      'mayor',
+      endWith(
+        [
+          ...seatEvents(with5('Mia', 'mayor')),
+          ...until({ kind: 'day', day: 1 }),
+          executed('pat'),
+          night(2),
+          killed('em'),
+          dawn(2),
+        ],
+        (state) => duskWin(state, 2),
+      ),
+    ],
+    [
+      'vortox',
+      endWith(
+        [
+          ...seatEvents(
+            [
+              ['Zoe', 'vortox'],
+              ['Pat', 'witch'],
+              ['Mia', 'clockmaker'],
+              ['Em', 'dreamer'],
+              ['Sam', 'flowergirl'],
+            ],
+            'sects-and-violets',
+          ),
+          ...until({ kind: 'day', day: 1 }),
+        ],
+        (state) => duskWin(state, 1),
+      ),
+    ],
+    [
+      'klutz',
+      endWith(
+        [
+          ...seatEvents(
+            [
+              ['Zoe', 'fanggu'],
+              ['Pat', 'witch'],
+              ['Mia', 'klutz'],
+              ['Em', 'dreamer'],
+              ['Sam', 'clockmaker'],
+            ],
+            'sects-and-violets',
+          ),
+          ...until({ kind: 'day', day: 1 }),
+          executed('mia'),
+        ],
+        (state) => klutzResult(state, 'mia', 'pat'),
+      ),
+    ],
+    [
+      'twin',
+      endWith(
+        [
+          ...seatEvents(
+            [
+              ['Zoe', 'fanggu'],
+              ['Pat', 'eviltwin'],
+              ['Mia', 'clockmaker'],
+              ['Em', 'dreamer'],
+              ['Sam', 'flowergirl'],
+            ],
+            'sects-and-violets',
+          ),
+          { type: 'TwinChosen', playerId: 'mia' },
+          ...until({ kind: 'day', day: 1 }),
+        ],
+        (state) => executionWin(state, 'mia'),
+        [executed('mia')],
+      ),
+    ],
+    [
+      'mastermind',
+      endWith(
+        [
+          ...seatEvents(
+            [
+              ['Zoe', 'po'],
+              ['Pat', 'mastermind'],
+              ['Mia', 'chambermaid'],
+              ['Em', 'grandmother'],
+              ['Sam', 'innkeeper'],
+            ],
+            'bad-moon-rising',
+          ),
+          ...until({ kind: 'day', day: 1 }),
+          executed('zoe'),
+          { type: 'MastermindTriggered' },
+          night(2),
+          dawn(2),
+        ],
+        (state) => executionWin(state, 'mia'),
+        [executed('mia')],
+      ),
+    ],
+  ];
+
+  it.each(cases)('%s', (ending, events) => {
+    expect(play(events)?.ending).toBe(ending);
+  });
+});
+
+describe('stats across games', () => {
+  const HOUR = 60 * 60 * 1000;
+  const won = play(endWith(SEVEN_PLAYED, detectWin), 'won', 10 * HOUR, HOUR)!;
+  const lost = play(
+    endWith(
+      [
+        ...seatEvents(SEVEN),
+        ...until({ kind: 'day', day: 1 }),
+        executed('ali'),
+        night(2),
+        killed('bo'),
+        dawn(2),
+        executed('mia'),
+        night(3),
+        killed('sam'),
+        dawn(3),
+        executed('em'),
+      ],
+      detectWin,
+    ),
+    'lost',
+    11 * HOUR,
+    30 * 60 * 1000,
+  )!;
+
+  it('adds up wins, first deaths and the final three, with how many games each played', () => {
+    const stats = gameStats([lost, won]);
+    expect(stats.games.map((g) => g.id)).toEqual(['won', 'lost']);
+    expect(stats).toMatchObject({
+      goodWins: 1,
+      evilWins: 1,
+      timePlayed: 1.5 * HOUR,
+      averageDuration: 0.75 * HOUR,
+      endings: [
+        { ending: 'demon-executed', winner: 'good', count: 1 },
+        { ending: 'two-left', winner: 'evil', count: 1 },
+      ],
+      demons: [{ characterId: 'imp', games: 2, evilWins: 1 }],
+    });
+    expect(stats.longest?.id).toBe('won');
+    expect(stats.shortest?.id).toBe('lost');
+
+    const mia = stats.players.find((p) => p.name === 'Mia')!;
+    expect(mia).toMatchObject({
+      games: 2,
+      wins: 1,
+      good: { games: 2, wins: 1 },
+      evil: { games: 0, wins: 0 },
+      executedFirst: 1,
+      executed: 2,
+      bestStreak: 1,
+      streak: { won: false, length: 1 },
+      characters: [{ characterId: 'chef', count: 2 }],
+    });
+    const zoe = stats.players.find((p) => p.name === 'Zoe')!;
+    expect(zoe).toMatchObject({ wins: 1, demon: 2, finalThree: 2, streak: { won: true } });
+    expect(stats.players.find((p) => p.name === 'Bo')).toMatchObject({ killedFirst: 1 });
+  });
+
+  it('counts a friend typed in by name as the same person', () => {
+    const asFriend = {
+      ...won,
+      players: won.players.map((p) => (p.name === 'Mia' ? { ...p, rosterId: 'f-mia' } : p)),
+    };
+    const typedIn = { ...lost, players: lost.players.map((p) => ({ ...p, rosterId: null })) };
+    const mia = gameStats([asFriend, typedIn]).players.filter((p) => p.name === 'Mia');
+    expect(mia).toEqual([expect.objectContaining({ key: 'f-mia', rosterId: 'f-mia', games: 2 })]);
+  });
+
+  it('groups games into game nights', () => {
+    const at = (id: string, hours: number) => ({ ...won, id, endedAt: hours * HOUR });
+    const nights = gameNights([at('c', 26), at('a', 20), at('b', 22), at('d', 50)]);
+    expect(nights.map((n) => n.map((g) => g.id))).toEqual([['a', 'b', 'c'], ['d']]);
+  });
+});

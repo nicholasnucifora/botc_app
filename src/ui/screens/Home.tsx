@@ -262,6 +262,13 @@ function PastGames({ games }: { games: Saved[] }) {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <button className="list-button" onClick={() => navigate({ name: 'stats' })}>
+        <span className="action-text">
+          Stats
+          <span className="action-hint">Who wins, who dies first, records</span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
       <button className="list-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span>Previous games ({total})</span>
         <span className="muted">{open ? 'Hide' : 'Show'}</span>

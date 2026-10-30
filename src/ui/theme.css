@@ -1602,3 +1602,392 @@ button.timer-clock {
   flex-direction: column;
   gap: 6px;
 }
+
+/* --- Stats ------------------------------------------------------------------------------ */
+
+/*
+ * Chart colours, for marks only (text keeps the text colours). Good and evil were checked to
+ * stay apart for colour-blind eyes on the dark surfaces.
+ */
+.stats {
+  --mark-good: #3987e5;
+  --mark-evil: #e66767;
+  --mark-accent: var(--accent);
+  --mark-track: var(--surface-2);
+}
+
+.stats-filters,
+.stats-section,
+.stats-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* A script with no games yet: greyed out, not crossed out like a wrong pick. */
+.stats-filters .chip:disabled {
+  text-decoration: none;
+}
+
+.stats-when,
+.stats-note {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.stats-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stat-tile-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.stat-tile-value {
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.fill.good,
+.swatch.good,
+.result-square.good {
+  background: var(--mark-good);
+}
+
+.fill.evil,
+.swatch.evil,
+.result-square.evil {
+  background: var(--mark-evil);
+}
+
+.fill.accent,
+.swatch.accent {
+  background: var(--mark-accent);
+}
+
+/* A thin bar on a faint track; stacked parts meet with a 2px gap. Square at the start,
+   rounded at the end. */
+.bar-track {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  background: var(--mark-track);
+  border-radius: 0 4px 4px 0;
+}
+
+.bar-track .fill {
+  min-width: 0;
+}
+
+.bar-track .fill:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+/* Good vs evil as one bar split in two. */
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.split-bar.tall {
+  height: 16px;
+}
+
+.split-bar .fill {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.split-bar .fill:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.split-bar .fill:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.split-bar .fill:only-child {
+  border-radius: 4px;
+}
+
+.win-split {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.win-split-labels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+
+.legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-left: 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.stats-card .legend {
+  margin-left: 0;
+}
+
+/* Each game as a square, coloured by who won; game nights a little further apart. */
+.results-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.results-night {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.result-square {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+}
+
+.result-square[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* One player's games: filled if they won, hollow if they lost. */
+.result-square.small {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.result-square.unknown {
+  background: var(--border);
+}
+
+.result-square.lost {
+  background: none;
+  border: 2px solid var(--border);
+}
+
+.result-square.lost.good {
+  border-color: var(--mark-good);
+}
+
+.result-square.lost.evil {
+  border-color: var(--mark-evil);
+}
+
+.game-detail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.segmented.compact {
+  padding: 2px;
+  gap: 2px;
+}
+
+.segmented.compact button {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+.rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rank-list.few {
+  opacity: 0.75;
+}
+
+.rank-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 22px 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 4px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.rank-row:active {
+  background: var(--surface-2);
+}
+
+.rank-number {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rank-line,
+.bar-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.rank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-value,
+.bar-value {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-value strong {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.bar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bar-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bar-list li.demon-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.fact-label,
+.fact-detail {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.fact-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.fact-character {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mini-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.mini-tile-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.mini-tile-value {
+  font-weight: 600;
+}
+
+.dealt-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.dealt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}

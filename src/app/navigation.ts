@@ -43,6 +43,8 @@ interface NavigationState {
   reset: (screen: Screen) => void;
   /** Go back one screen (same as the Android back gesture). */
   back: () => void;
+  /** Takes a deleted game's screens out of the stack, leaving whatever led to them. */
+  forgetGame: (gameId: string) => void;
 }
 
 const STORAGE_KEY = 'botc.navigation';
@@ -69,6 +71,11 @@ export const useNavigation = create<NavigationState>(() => ({
     const { stack, locked } = useNavigation.getState();
     if (stack.length > 1 && !locked) history.back();
   },
+  forgetGame: (gameId) =>
+    setStack((s) => {
+      const kept = s.filter((screen) => !('gameId' in screen && screen.gameId === gameId));
+      return kept.length > 0 ? kept : [HOME];
+    }),
 }));
 
 export function useCurrentScreen(): Screen {

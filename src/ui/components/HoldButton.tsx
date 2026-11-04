@@ -34,11 +34,18 @@ export function HoldButton({ label, onComplete, duration = 1200, className }: Pr
     }, duration);
   };
 
+  // Touchscreens keep a finger "on" the button wherever it slides, so check: sliding off cancels.
+  const move = (e: PointerEvent<HTMLButtonElement>) => {
+    const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
+    if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) stop();
+  };
+
   return (
     <button
       type="button"
       className={`hold-button${className ? ` ${className}` : ''}`}
       onPointerDown={start}
+      onPointerMove={move}
       onPointerUp={stop}
       onPointerLeave={stop}
       onPointerCancel={stop}

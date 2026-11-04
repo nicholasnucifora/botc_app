@@ -602,6 +602,16 @@ button:active {
   position: relative;
 }
 
+/* Holding down to delete something for good. */
+.hold-button.danger {
+  color: var(--evil);
+  border-color: var(--evil);
+}
+
+.hold-button.danger .hold-fill {
+  background: var(--evil);
+}
+
 .seat.selected .seat-token {
   outline: 4px solid var(--accent);
   outline-offset: 2px;
@@ -1271,6 +1281,21 @@ button.timer-clock {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
+}
+
+/* A past game with its Delete button below it (which asks several times before deleting). */
+.past-game-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-left: 16px;
+}
+
+.past-game-delete {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
 }
 
 .token-strip {

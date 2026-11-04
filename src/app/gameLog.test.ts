@@ -3,6 +3,7 @@ import { replay } from '../engine/reducer';
 import {
   appendAction,
   canUndo,
+  finishedGame,
   formatDuration,
   gameDuration,
   newGame,
@@ -65,5 +66,28 @@ describe('game log', () => {
     expect(formatDuration(gameDuration(game, Date.parse('2026-10-06T00:00:00.000Z'))!)).toBe(
       '1h 05m',
     );
+  });
+
+  it('sums up finished games, leaving out unfinished and damaged ones', () => {
+    const started = appendAction(
+      newGame('g1', 'trouble-brewing', T),
+      [{ type: 'NightStarted', night: 1 }],
+      '2026-10-05T10:05:00.000Z',
+    );
+    expect(finishedGame(started)).toBeNull();
+    const ended = appendAction(
+      started,
+      [{ type: 'GameEnded', winner: 'good', reason: 'test' }],
+      '2026-10-05T11:10:00.000Z',
+    );
+    expect(finishedGame(ended)).toMatchObject({
+      id: 'g1',
+      scriptId: 'trouble-brewing',
+      winner: 'good',
+      endedAt: Date.parse('2026-10-05T11:10:00.000Z'),
+      duration: 65 * 60_000,
+    });
+    // Without its first event the log can't be replayed.
+    expect(finishedGame({ ...ended, events: ended.events.slice(1) })).toBeNull();
   });
 });

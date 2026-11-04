@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useFriends } from '../../app/friends';
-import { formatDuration, gameDuration } from '../../app/gameLog';
+import { finishedGame, formatDuration } from '../../app/gameLog';
 import { useNavigation } from '../../app/navigation';
 import { listGames } from '../../app/persistence/db';
 import { findCharacter } from '../../data/characters';
-import { SCRIPT_LISTINGS } from '../../data/scripts';
+import { SCRIPT_LISTINGS, scriptName } from '../../data/scripts';
 import {
   ENDING_LABELS,
   gameNights,
   gameStats,
-  playedGame,
   type PlayedGame,
   type PlayerStats,
   type Stats,
@@ -116,20 +115,8 @@ function usePlayedGames(): PlayedGame[] | null {
       if (cancelled) return;
       setGames(
         list.flatMap(({ game }) => {
-          const ended = game?.events.findLast((e) => e.event.type === 'GameEnded');
-          if (!game || !ended) return [];
-          try {
-            const endedAt = Date.parse(ended.at);
-            const played = playedGame({
-              id: game.id,
-              events: game.events.map((e) => e.event),
-              endedAt,
-              duration: gameDuration(game, endedAt),
-            });
-            return played ? [played] : [];
-          } catch {
-            return []; // A damaged save: leave it out.
-          }
+          const played = game && finishedGame(game);
+          return played ? [played] : [];
         }),
       );
     });
@@ -789,8 +776,4 @@ function dateLabel(ms: number): string {
     month: 'short',
     ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
   });
-}
-
-function scriptName(id: string): string {
-  return SCRIPT_LISTINGS.find((l) => l.id === id)?.name ?? id;
 }

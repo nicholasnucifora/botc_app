@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
+import { finishedGame } from '../../../app/gameLog';
 import { useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
 import { deleteGame } from '../../../app/persistence/db';
 import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import { gameRecap, type RecapEntry } from '../../../engine/history/recap';
+import type { PlayedGame } from '../../../engine/history/stats';
 import type { Phase } from '../../../engine/model/state';
 import { CharacterToken } from '../../components/CharacterToken';
+import { DeleteGameSheet } from '../../components/DeleteGameSheet';
 import { GrimoireView } from '../../components/GrimoireView';
 
 /**
@@ -21,9 +24,9 @@ export function RecapScreen({ gameId }: { gameId: string }) {
   const [missing, setMissing] = useState(false);
   const [index, setIndex] = useState(0);
   const [list, setList] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [deleting, setDeleting] = useState<PlayedGame | null>(null);
   const close = useGameStore((s) => s.close);
-  const reset = useNavigation((s) => s.reset);
+  const forgetGame = useNavigation((s) => s.forgetGame);
 
   useEffect(() => {
     if (game) return;
@@ -96,30 +99,21 @@ export function RecapScreen({ gameId }: { gameId: string }) {
             </button>
           </div>
         ))}
-        {deleting ? (
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span>Delete this game for good? Its review goes too.</span>
-            <div className="row">
-              <button className="grow" onClick={() => setDeleting(false)}>
-                Keep
-              </button>
-              <button
-                className="grow danger-text"
-                onClick={() => {
-                  void deleteGame(gameId).then(() => {
-                    close();
-                    reset({ name: 'home' });
-                  });
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button className="danger-text" onClick={() => setDeleting(true)}>
-            Delete this game
-          </button>
+        <button className="danger-text" onClick={() => setDeleting(finishedGame(game))}>
+          Delete this game
+        </button>
+        {deleting && (
+          <DeleteGameSheet
+            game={deleting}
+            onClose={() => setDeleting(null)}
+            onDelete={() => {
+              setDeleting(null);
+              void deleteGame(gameId).then(() => {
+                close();
+                forgetGame(gameId);
+              });
+            }}
+          />
         )}
       </main>
     );

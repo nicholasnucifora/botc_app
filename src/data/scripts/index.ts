@@ -70,6 +70,11 @@ export function getScript(id: string): Script {
   return script;
 }
 
+/** A script's name, or its id if the app doesn't know it. */
+export function scriptName(id: string): string {
+  return SCRIPT_LISTINGS.find((l) => l.id === id)?.name ?? id;
+}
+
 export const SCRIPT_LISTINGS: readonly ScriptListing[] = [
   { id: TROUBLE_BREWING.id, name: TROUBLE_BREWING.name, status: 'ready', script: TROUBLE_BREWING },
   { id: BAD_MOON_RISING.id, name: BAD_MOON_RISING.name, status: 'ready', script: BAD_MOON_RISING },

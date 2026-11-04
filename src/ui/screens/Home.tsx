@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useFriends } from '../../app/friends';
-import { formatDuration, gameDuration } from '../../app/gameLog';
+import { finishedGame, formatDuration, gameDuration } from '../../app/gameLog';
 import { useGameStore } from '../../app/gameStore';
 import { usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
@@ -10,9 +10,11 @@ import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
 import { seatEventsFor, type RememberedSeating } from '../../engine/setup/randomDeal';
+import type { PlayedGame } from '../../engine/history/stats';
 import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
 import { CharacterToken } from '../components/CharacterToken';
+import { DeleteGameSheet } from '../components/DeleteGameSheet';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 
 export function Home() {
@@ -107,7 +109,7 @@ export function Home() {
         </ul>
       </section>
 
-      <PastGames games={games} />
+      <PastGames games={games} onDelete={remove} />
 
       <div className="row">
         <button className="grow" onClick={() => navigate({ name: 'settings' })}>
@@ -250,12 +252,20 @@ interface PastGame {
 
 /**
  * Finished games, tucked away: tap to see the days played, tap a day to see its games (latest
- * first), tap a game to review it.
+ * first), tap a game to review it. Each can be deleted, which takes some doing (see
+ * DeleteGameSheet).
  */
-function PastGames({ games }: { games: Saved[] }) {
+function PastGames({
+  games,
+  onDelete,
+}: {
+  games: Saved[];
+  onDelete: (id: string) => Promise<void>;
+}) {
   const navigate = useNavigation((s) => s.navigate);
   const [open, setOpen] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<PlayedGame | null>(null);
   const days = pastGamesByDay(games);
   if (days.length === 0) return null;
   const total = days.reduce((n, d) => n + d.games.length, 0);
@@ -289,36 +299,53 @@ function PastGames({ games }: { games: Saved[] }) {
             </button>
             {openDay === day.key &&
               [...day.games].reverse().map((g) => (
-                <button
-                  key={g.saved.listing.id}
-                  className="list-button past-game"
-                  style={{ marginLeft: 16, width: 'calc(100% - 16px)' }}
-                  onClick={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
-                >
-                  <span className="row" style={{ width: '100%' }}>
-                    <strong className="grow">
-                      Game {g.number}
-                      {g.saved.listing.game &&
-                        gameDuration(g.saved.listing.game, Date.now()) !== null && (
-                          <span className="muted" style={{ fontWeight: 400 }}>
-                            {' '}
-                            · {formatDuration(gameDuration(g.saved.listing.game, Date.now())!)}
-                          </span>
-                        )}
-                    </strong>
-                    <span
-                      className={
-                        g.saved.state!.result!.winner === 'good' ? 'good-text' : 'evil-text'
-                      }
-                    >
-                      {g.saved.state!.result!.winner === 'good' ? 'Good' : 'Evil'} won ›
+                <div key={g.saved.listing.id} className="past-game-row">
+                  <button
+                    className="list-button past-game"
+                    onClick={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
+                  >
+                    <span className="row" style={{ width: '100%' }}>
+                      <strong className="grow">
+                        Game {g.number}
+                        {g.saved.listing.game &&
+                          gameDuration(g.saved.listing.game, Date.now()) !== null && (
+                            <span className="muted" style={{ fontWeight: 400 }}>
+                              {' '}
+                              · {formatDuration(gameDuration(g.saved.listing.game, Date.now())!)}
+                            </span>
+                          )}
+                      </strong>
+                      <span
+                        className={
+                          g.saved.state!.result!.winner === 'good' ? 'good-text' : 'evil-text'
+                        }
+                      >
+                        {g.saved.state!.result!.winner === 'good' ? 'Good' : 'Evil'} won ›
+                      </span>
                     </span>
-                  </span>
-                  <TokenStrip state={g.saved.state!} />
-                </button>
+                    <TokenStrip state={g.saved.state!} />
+                  </button>
+                  <button
+                    className="danger-text past-game-delete"
+                    aria-label={`Delete game ${g.number}`}
+                    onClick={() => setDeleting(finishedGame(g.saved.listing.game!))}
+                  >
+                    Delete
+                  </button>
+                </div>
               ))}
           </div>
         ))}
+      {deleting && (
+        <DeleteGameSheet
+          game={deleting}
+          onClose={() => setDeleting(null)}
+          onDelete={() => {
+            setDeleting(null);
+            void onDelete(deleting.id);
+          }}
+        />
+      )}
     </section>
   );
 }

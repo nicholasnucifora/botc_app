@@ -1,3 +1,4 @@
+import { playedGame, type PlayedGame } from '../engine/history/stats';
 import type { GameEvent } from '../engine/model/events';
 import { SAVE_FORMAT_VERSION, type SavedGame } from './persistence/saveFormat';
 
@@ -49,6 +50,23 @@ export function gameDuration(game: SavedGame, now: number): number | null {
   if (!start) return null;
   const end = game.events.find((e) => e.event.type === 'GameEnded')?.at;
   return Math.max(0, (end ? Date.parse(end) : now) - Date.parse(start));
+}
+
+/** A finished game, summed up. Null if it isn't over, or the save is damaged. */
+export function finishedGame(game: SavedGame): PlayedGame | null {
+  const ended = game.events.findLast((e) => e.event.type === 'GameEnded');
+  if (!ended) return null;
+  try {
+    const endedAt = Date.parse(ended.at);
+    return playedGame({
+      id: game.id,
+      events: game.events.map((e) => e.event),
+      endedAt,
+      duration: gameDuration(game, endedAt),
+    });
+  } catch {
+    return null;
+  }
 }
 
 /** "47m", "1h 05m". */

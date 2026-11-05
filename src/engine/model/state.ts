@@ -129,6 +129,37 @@ export interface JugglerGuesses {
   guesses: Array<{ playerId: PlayerId; characterId: CharacterId }>;
   /** How many were right when they were made. */
   correct: number;
+  /**
+   * They really are the Juggler, on their first day as one. False is a fake-out (someone bluffing
+   * it, or a Juggler whose first day has passed): nothing comes of it.
+   */
+  real: boolean;
+}
+
+/** A nomination made today, recorded as it happened. */
+export interface Nomination {
+  id: string;
+  day: number;
+  nominatorId: PlayerId;
+  nomineeId: PlayerId;
+  /** Everyone whose hand went up (as many as the Storyteller tapped). */
+  voterIds: PlayerId[];
+  /** Votes needed to put someone on the block, as of the latest vote. */
+  votesNeeded: number;
+  /** The nominator was a Minion at the time (the Town Crier learns this). */
+  byMinion: boolean;
+  /** Voters who were a Demon when they voted, dead ones too (the Flowergirl learns this). */
+  demonVoterIds: PlayerId[];
+  /** Voters who were dead when they voted: that used up their one ghost vote. */
+  ghostVoterIds: PlayerId[];
+}
+
+/** What the Savant was told on a visit. */
+export interface SavantVisit {
+  day: number;
+  savantId: PlayerId;
+  /** `truth` is null in games saved before it was recorded. */
+  statements: Array<{ text: string; truth: boolean | null }>;
 }
 
 export interface GameResult {
@@ -176,7 +207,10 @@ export interface GameState {
   goodTwinId: PlayerId | null;
   /** Per day: did a Demon vote, did a Minion nominate. */
   dayFlags: Record<number, DayFlags>;
+  /** Nominations recorded so far, oldest first (only on scripts that track them). */
+  nominations: Nomination[];
   jugglerGuesses: JugglerGuesses[];
+  savantVisits: SavantVisit[];
   /** What each dead Moonchild chose (they die tonight if good). */
   moonchildChoices: Array<{ day: number; moonchildId: PlayerId; chosenId: PlayerId }>;
   /** The Mastermind's extra day: the Demon was executed on `day`, so `day + 1` decides. */

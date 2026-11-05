@@ -1,18 +1,19 @@
 import { getScript } from '../../../data/scripts';
 import type { GameState, PlayerState } from '../../../engine/model/state';
 import type { CharacterId, PlayerId } from '../../../engine/model/types';
-import { abilityUsed } from '../../../engine/selectors/status';
+import { canJuggleToday } from '../../../engine/selectors/juggler';
+import { abilityUsed, hasAbility } from '../../../engine/selectors/status';
 
-/** Living players with this ability (believed, or gained by the Philosopher). */
+/**
+ * Players with this ability right now (believed, or gained by the Philosopher): alive, or dead
+ * but keeping it (the Bone Collector).
+ */
 export function holders(state: GameState, characterId: CharacterId): PlayerState[] {
   return state.seating
     .map((id) => state.players[id]!)
-    .filter((p) => p.alive && (p.gainedAbility ?? p.believedCharacterId) === characterId);
-}
-
-/** The Juggler can guess on their first day only. */
-export function jugglerCanGuess(state: GameState, juggler: PlayerState, day: number): boolean {
-  return !state.jugglerGuesses.some((g) => g.jugglerId === juggler.id && g.day < day);
+    .filter(
+      (p) => hasAbility(state, p.id) && (p.gainedAbility ?? p.believedCharacterId) === characterId,
+    );
 }
 
 /** Day abilities used by visiting or talking to the Storyteller (S&V). */
@@ -36,7 +37,7 @@ export function realUsers(state: GameState, kind: DayTool, day: number): PlayerS
     kind === 'artist'
       ? !abilityUsed(state, p.id, 'artist')
       : kind === 'juggler'
-        ? jugglerCanGuess(state, p, day)
+        ? canJuggleToday(state, p, day)
         : true,
   );
 }
@@ -44,4 +45,13 @@ export function realUsers(state: GameState, kind: DayTool, day: number): PlayerS
 /** They really have the ability (or think they do): otherwise it's a bluff, just for show. */
 export function isRealUser(state: GameState, kind: DayTool, playerId: PlayerId): boolean {
   return holders(state, kind).some((p) => p.id === playerId);
+}
+
+/**
+ * Nominations are recorded on scripts where it matters who nominated and voted. It goes by the
+ * script, not who's in play, so the button being there gives nothing away.
+ */
+export function tracksNominations(state: GameState): boolean {
+  const ids = getScript(state.scriptId).characterIds;
+  return ids.includes('flowergirl') || ids.includes('towncrier');
 }

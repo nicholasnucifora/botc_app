@@ -75,14 +75,14 @@ Anyone whose character changes at night is told straight away: "YOU ARE" and the
 - **Dreamer** (each night): chooses a player (not themself, not a Traveller). Shown 1 good and 1 evil character, one of which is correct. Based on the character's **type**: a Townsfolk/Outsider is shown with any Minion/Demon token, and vice versa. A Philosopher who gained an ability still shows as the **Philosopher**. Under the Vortox, neither token is correct.
 - **Snake Charmer** (each night) ⚠: chooses an alive player. If it's the Demon (and the Snake Charmer's ability works): they swap characters and alignments (1.1), and the new Snake Charmer is poisoned for the rest of the game. Choosing themself or a non-Demon does nothing.
 - **Mathematician** (each night) ★: how many players' abilities worked abnormally since dawn because of another character's ability. Doesn't count their own; counts poisoned or drunk players only when their ability actually went wrong. The app lists likely cases (info given that differs from the truth, actions that failed); you decide.
-- **Flowergirl** (night*): whether a Demon voted today. You set it during the day ("A Demon voted"). Exile votes don't count.
-- **Town Crier** (night*): whether a Minion nominated today. You set it during the day. Calling for an exile doesn't count.
+- **Flowergirl** (night*) ⚠: whether a Demon voted today, on any nomination, whether or not anyone was executed. Any Demon counts, dead ones too. It goes by who the Demon was when they voted: if the Demon changes players after voting but before the Flowergirl wakes, she still detects the original Demon (the page says so). Exile votes don't count. Worked out from the votes recorded on the Day screen; can also be marked by hand.
+- **Town Crier** (night*) ⚠: whether a Minion nominated today. Calling for an exile doesn't count. Goes by their character when they nominated, whatever their alignment, so a good Minion counts and an evil Townsfolk doesn't (app reading: the page doesn't cover it). Worked out from the nominations recorded on the Day screen; can also be marked by hand.
 - **Oracle** (night*): how many dead players are evil (any evil, including evil Travellers and turned players).
-- **Savant** (day): may visit you privately each day; you tell them 2 things, 1 true and 1 false. Drunk or poisoned: maybe 2 true or 2 false. "Give information similar to what Townsfolk abilities would provide"; avoid naming the Demon outright.
+- **Savant** (day) ⚠: may visit you privately each day; you tell them 2 things, 1 true and 1 false. Drunk or poisoned: maybe 2 true or 2 false. The Vortox: 2 false, even if drunk or poisoned (the Vortox page's Savant example). Sober & healthy from the Barista: 1 of each, even with the Vortox. "Give information similar to what Townsfolk abilities would provide"; avoid naming the Demon outright. See §6 for how the app suggests statements.
 - **Seamstress** (once, at night): may choose 2 players (not themself; alive, dead or Travellers): whether they're the same alignment. Optional each night; used up once used.
 - **Philosopher** (once, at night) ⚠: may choose a good character: gains that ability (acts at that character's time from now on, the same night if that comes later; a first-night-only ability gained later is used straight away). If that character is in play, its holder is drunk while the Philosopher's ability works. The Philosopher still registers as the Philosopher. The app offers the script's good characters (the icons on the sheet). Choosing while drunk or poisoned: they gain nothing but still wake as it (app choice: the page doesn't say; flagged for playtesting).
 - **Artist** (once, by day): asks you any yes/no question privately; you answer Yes, No or I don't know.
-- **Juggler** (first day, then that night) ⚠: guesses up to 5 player/character pairs publicly; that night learns how many were correct. Correct as of when guessed. If they guessed while drunk/poisoned but are sober at night, the info is true.
+- **Juggler** (first day, then that night) ⚠: guesses up to 5 player/character pairs publicly; that night learns how many were correct. The same player or character can come up more than once (the page has someone guess the same player as 2 characters, and another player as one of those same characters). Correct as of when guessed. If they guessed while drunk/poisoned but are sober at night, the info is true. "1st day" is their first day as the Juggler: a Juggler who didn't guess on it can't guess later, and someone who becomes the Juggler guesses the day after. Dead before that night: they learn nothing. Someone bluffing can go through the motions (the page suggests the Storyteller pretends to move tokens to help): the app records it as a fake-out, nothing comes of it, and it looks the same on screen.
 - **Sage** (night*): if killed by a **Demon attack**, wakes and is shown 2 players, one of which is the Demon that killed them. Execution or a Pit-Hag death doesn't trigger it.
 
 ### Outsiders
@@ -134,15 +134,42 @@ All: each night* choose a player: they die. Choosing a dead player does nothing;
 - **Night steps added automatically**: "New character" (with "You are good/evil") after any step that changed someone's character; "Chosen by the Cerenovus" after the Cerenovus; "Chosen by the Barista" after the Barista; the Demon's Barber step after a Barber death.
 - **Pit-Hag makes a Demon**: at the Pit-Hag step you pick who else dies (one at a time, or nobody), and at each Demon's step you decide whether its kill happens.
 - **Mathematician** ★: the app lists likely cases (impaired players who acted since dawn, Vortox info, survived attacks) and suggests that count; you decide.
-- **Day screen**: Flowergirl/Town Crier toggles, Savant statement generator, Artist, Juggler guesses, Witch curse, Klutz choice, Deviant at exile, Butcher's second execution, Vortox dusk win.
+- **Nominations**: recorded as they happen on the Day screen, on any script with a Flowergirl or Town Crier (whoever's in play, so the button gives nothing away). Tap who nominated, who they nominated, then each hand that goes up. It's all public, so it works with the grimoire hidden. It works out what the Flowergirl and Town Crier learn, greys out what isn't allowed, keeps count of ghost votes and who's on the block, and sets off the Witch's curse. The living nominate once a day, the Butcher again after the first execution; anyone but a Traveller can be nominated once a day; a dead player has one vote left in the game. How many votes are needed goes by who's alive at the vote. The night step says what was recorded, and warns if it can't be sure (no votes on a nomination, nothing recorded at all). Recording is optional: the Flowergirl and Town Crier's answers can be marked by hand instead.
+- **Day screen, always in reach**: Savant visit, Artist question and Juggler guesses, whatever's in play and with the grimoire hidden or not. With it hidden, they ask who's using them first, on a circle of names, so the screen gives nothing away.
+- **Juggler guesses**: every guess saves as it's tapped. Public, so only names and the guessed tokens are shown, never whether a guess is right or who's really the Juggler. The real count comes up at night.
+- **Also on the Day screen**: Artist, Witch curse, Klutz choice, Deviant at exile, Butcher's second execution, Vortox dusk win.
 - **Madness** (Cerenovus, Mutant): reminders only. To execute a mad player, use Execution (it counts as the day's execution).
 
-Scenario tests: `src/engine/characters/snv/snv.test.ts` (every ⚠ above) and `src/engine/day/savant.test.ts`.
+Scenario tests: `src/engine/characters/snv/snv.test.ts` (every ⚠ above), `src/engine/day/savant.test.ts` and `src/engine/day/nominations.test.ts`.
 
 ---
 
-## 6. Sources
+## 6. The Savant's statements
 
+What's out there: the [Savant Generator](https://savant.thegrim.gg/) shows 2 random prompts with blanks ("The longest contiguous chain of good/evil players is [Number]"), each with a button for another, and lists like GrayPockets' and Vati's collect more. All of them leave you to fill in the blanks and check the grimoire yourself, and nothing stops a bad one. The app knows the grimoire, so it can do that part: every statement comes filled in, already checked as true or false, as of the moment it's shown.
+
+How the tool works: 2 statements are ready as soon as it opens, and another comes at a tap. "All the ideas" lists everything by topic, or about one player, so the false one can be aimed at the story evil is telling. Any statement can be reworded, or written from scratch, and "In the room" has starting points only the Storyteller can judge (who's wearing what). What was told stays on show on later days, and isn't suggested again. They can be read out, or the phone handed over to show them with no marks and in random order.
+
+Which statements, and why:
+
+- **How strong**: gentle on days 1 and 2, medium on days 3 and 4, strong from day 5 (you can always switch): "give them reasons to talk to others" early, narrowing worlds in the middle, "give them the good stuff" late (u/No_Song_4022).
+- **Topics**, following the community's lists: characters (especially quiet ones, like "One of X/Y/Z is the Mutant", "Exactly X of Sage, Snake Charmer and Mutant are in play", and groups like "roles that learn numbers"), seating (longest line of Townsfolk, Minions together, who the Demon sits next to), good and evil ("Exactly 1 of X/Y/Z is evil", "more evil among X/Y/Z than A/B/C"), last night, yesterday's votes (from the recorded nominations), and the story so far.
+- **Left out on purpose** (`savant.test.ts` checks these):
+  - Anything about the Outsider count: on S&V it gives away the Demon's type, and can rule out the Vortox (u/No_Song_4022, Vati).
+  - Naming the Demon outright (wiki), including "X is evil" about the Demon. "One of X/Y/Z is the Demon" is allowed, as a strong one.
+  - What another character "would get", like "A Chef would get 1": confusing with the Vortox around (u/No_Song_4022).
+  - Demon bluffs: evil can bluff anything (u/No_Song_4022).
+  - What another character in play already learns: a Demon voting if the Flowergirl's in play, a Minion nominating if the Town Crier is, dead evil players if the Oracle is (u/No_Song_4022).
+  - How many evil players are alive: anyone can work that out at the start of the game. Replaced with statements about the dead, from day 2.
+  - Their own character.
+- **Reading the grimoire**: seating is everyone in the circle, the dead and Travellers too. Alignment and character are as they are now. "Started as" goes by the first character recorded. The Demon's neighbours go by the living Demon.
+- **Wrong numbers** are next to the right one, and always possible (the longest line of N Townsfolk can't be shorter than they could sit).
+
+---
+
+## 7. Sources
+
+- Savant statements: [How to Storytell Savant Better](https://www.reddit.com/r/BloodOnTheClocktower/comments/1tawvz6/how_to_storytell_savant_better/) by u/No_Song_4022 on Reddit; [Savant Best Practices](https://docs.google.com/document/d/1ZD-3KlEvUAm5i3ISwsDdSCkUF27a7HFD-U5y-bICgK0) by vaticidalprophet; [Savant Information](https://www.graypockets.com/Savant_Information) in the GrayPockets Almanac; the [Savant Generator](https://savant.thegrim.gg/) from TheGrim Discord; all found through [Bakery by the Clocktower](https://sites.google.com/view/bakerybytheclocktower/best-practices/savant-best-practices). The app's wording is its own.
 - Official character pages on the wiki, "How to Run" and "Examples" sections: Vortox, Fang Gu, Snake Charmer, Pit-Hag, Evil Twin, No Dashii, Vigormortis, Philosopher, Barber, Sweetheart, Klutz, Mutant, Cerenovus, Witch, Mathematician, Dreamer, Clockmaker, Seamstress, Oracle, Sage, Savant, Juggler, Flowergirl, Town Crier, Artist, Barista, Harlot, Bone Collector: `https://wiki.bloodontheclocktower.com/<Name>`.
 - Storyteller Advice (balancing, false info): <https://wiki.bloodontheclocktower.com/Storyteller_Advice>
 - Ability text, reminders and night order: The Pandemonium Institute's `roles.json` and `nightsheet.json` (see the Trouble Brewing spec).

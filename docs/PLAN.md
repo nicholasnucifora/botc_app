@@ -19,7 +19,7 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 | False info the rules require            | The Vortox (and the Savant's false half): the true answer is greyed out and false answers suggested.                                                                           |
 | Night deaths                            | The app resolves them (Monk, Soldier, poison, starpass) and **you confirm**. It asks you for Mayor bounces and which Minion becomes the Imp.                                   |
 | Washerwoman/Librarian/Investigator info | Chosen at their night-1 step (like every other info role, the Drunk included), checked by the app, with "Suggest true info" for a sober one.                                   |
-| Day tracking (v1)                       | Executions, deaths, Slayer shot, Virgin trigger, exiles, win alerts. **No** nominations, votes or ghost votes. S&V adds quick toggles ("A Demon voted", "A Minion nominated"). |
+| Day tracking (v1)                       | Executions, deaths, Slayer shot, Virgin trigger, exiles, win alerts. **No** nominations, votes or ghost votes on scripts that don't need them. S&V records them as they happen, for the Flowergirl and Town Crier. |
 | Users                                   | Any number of hosts, each with their own games, players and stats behind a password, on any device (§2f). (Changed 2026-11-05: was one phone and no server.)                   |
 | Artwork                                 | Official character icons from The Pandemonium Institute's toolmaker resources, with the "Community Created Content" logo shown on the About screen.                            |
 | Fabled & Loric                          | All 14 Fabled and 11 Loric can be added at setup or mid-game (see §2d).                                                                                                        |
@@ -76,7 +76,12 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
   - **Everyone can see who has bags ready**: the bags screen lists each number of players with the picture and name of whoever has a bag ready for it, and how many, never what's in them. It spreads the work out (no need for another 7-player bag if there are plenty and nobody's made an 8), and shows if the only bag for a size belongs to someone who rarely storytells. Tap a number to prepare a bag for it. A bag in a game doesn't count, since it isn't ready for another one.
   - Taking someone off the players list deletes their bags (it says so first), since nobody could reach them any more.
   - Bags from before they had owners go to whoever's name was typed as Storyteller, and that person joins the players list (not playing) if they weren't on it.
-- **Sects & Violets helpers**: toggles for what the Flowergirl and Town Crier learn; a **Savant statement generator** (true and false statements worked out from the grimoire, "More ideas" for new ones); the Artist's answer; the Juggler's guesses (checked when made); the Witch's cursed nominator; the Klutz's choice; the Vortox's "no execution, evil wins" at dusk.
+- **Sects & Violets helpers** (details in the rules doc, §5 and §6):
+  - **Nominations as they happen**: tap who nominated, who they nominated, and each hand that goes up, with the grimoire hidden or not (it's all public). That works out what the Flowergirl and Town Crier learn, ghost votes, who's on the block, and sets off the Witch's curse. Optional: those answers can be marked by hand.
+  - **Savant visit**: 2 statements ready at once, checked against the grimoire, stronger as the game goes on. Another at a tap, everything by topic or about one player, or write your own. Read them out, or hand the phone over to show them.
+  - **Juggler guesses**: tap a player, then the character. Safe in front of everyone: nothing says who's right or who's really the Juggler, and someone faking it looks the same.
+  - The Savant, Artist and Juggler buttons are always on the Day screen on a script that has them, hidden grimoire or not, whoever's in play.
+  - The Artist's answer; the Klutz's choice; the Vortox's "no execution, evil wins" at dusk.
 
 ### 2d. Fabled and Loric
 
@@ -115,7 +120,7 @@ When the night ends, a countdown starts by itself: discussion, then (optionally)
 - Discussion: 2 min + 30 s per living player, +2 min on day 1, between 3 and 12 min.
 - Nominations: 1 min + 20 s per living player, between 2 and 6 min (or off).
 
-**Not in v1** (but planned for): game history and day-by-day timeline (the data is recorded from day one, so this is just a screen later), nominations and votes, Fabled, other scripts, the custom script builder.
+**Not in v1** (but planned for): game history and day-by-day timeline (the data is recorded from day one, so this is just a screen later), Fabled, other scripts, the custom script builder.
 
 ---
 
@@ -276,7 +281,7 @@ BOTC_App/
 | **4. Hardening**             | Phone end-to-end tests, offline checks, polish from your playtest feedback                                                          |                                  |
 | **5. Sects & Violets** ✅    | All 25 characters + the 5 S&V Travellers: alignment changes, ability lifetimes, madness, Vortox, multiple Demons                    | Run an S&V game                  |
 | **6. Bad Moon Rising** ✅    | All 25 characters + the 5 BMR Travellers: protection from death, Zombuul, Pukka, Shabaloth, Po, Lunatic, Goon, Exorcist, Mastermind | Run a BMR game                   |
-| Later                        | Nominations & votes, custom script builder                                                                                          |                                  |
+| Later                        | Nominations & votes beyond S&V, custom script builder                                                                                          |                                  |
 
 ---
 

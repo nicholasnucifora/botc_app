@@ -80,6 +80,10 @@ function describe(
     // The grimoire shows who's who (and the red herring and bluffs): no text needed.
     return [entry({ title: 'The grimoire', lines: [], playerIds: [] }, { kind: 'setup' })];
   }
+  // The day's nominations and visits, told once the day is over and they're all in.
+  const dayOver = before.phase.kind === 'day' && (started || find('GameEnded'));
+  const summed = dayOver ? daySummary(before, who, name).map((e) => entry(e)) : [];
+  if (started) return summed;
 
   const step = find('NightStepCompleted');
   if (step) {
@@ -90,7 +94,7 @@ function describe(
 
   const ended = find('GameEnded');
   const endLine = ended && `${ended.winner === 'good' ? 'Good' : 'Evil'} wins: ${ended.reason}`;
-  const result: RecapEntry[] = [];
+  const result: RecapEntry[] = [...summed];
   const push = (title: string, line: string, playerIds: PlayerId[], characterId?: string) =>
     result.push(
       entry({ title, lines: [line, ...changes], playerIds, ...(characterId && { characterId }) }),
@@ -197,6 +201,15 @@ function describe(
   for (const exile of all('Exiled')) {
     push('Exile', `${who(exile.playerId)} was exiled.`, [exile.playerId]);
   }
+  for (const answered of all('ArtistAnswered')) {
+    const said = { yes: 'yes', no: 'no', unknown: '"I don’t know"' }[answered.answer];
+    push(
+      'Artist',
+      `${who(answered.artistId)} asked a question: the answer was ${said}.`,
+      [answered.artistId],
+      'artist',
+    );
+  }
   for (const revived of all('PlayerRevived')) {
     push('Correction', `${name(revived.playerId)} was marked alive again.`, [revived.playerId]);
   }
@@ -214,6 +227,55 @@ function describe(
   }
   if (endLine) result.push(entry({ title: 'Game over', lines: [endLine], playerIds: [] }));
   return result;
+}
+
+/** What was said and done during a day that only adds up once it's over. */
+function daySummary(
+  state: GameState,
+  who: (id: PlayerId) => string,
+  name: (id: PlayerId) => string,
+): Array<Omit<RecapEntry, 'state' | 'phase'>> {
+  if (state.phase.kind !== 'day') return [];
+  const day = state.phase.day;
+  const entries: Array<Omit<RecapEntry, 'state' | 'phase'>> = [];
+  const nominations = state.nominations.filter((n) => n.day === day);
+  if (nominations.length > 0) {
+    entries.push({
+      title: 'Nominations',
+      lines: nominations.map((n) => {
+        const votes = n.voterIds.length;
+        return `${who(n.nominatorId)} nominated ${who(n.nomineeId)}: ${votes} ${votes === 1 ? 'vote' : 'votes'}.`;
+      }),
+      playerIds: nominations.flatMap((n) => [n.nominatorId, n.nomineeId]),
+    });
+  }
+  for (const visit of state.savantVisits.filter((v) => v.day === day)) {
+    entries.push({
+      title: 'Savant',
+      characterId: 'savant',
+      lines: [
+        `${who(visit.savantId)} was told:`,
+        ...visit.statements.map((s) => `${s.truth === null ? '•' : s.truth ? '✓' : '✗'} ${s.text}`),
+      ],
+      playerIds: [visit.savantId],
+    });
+  }
+  for (const guesses of state.jugglerGuesses.filter((g) => g.day === day && g.guesses.length > 0)) {
+    entries.push({
+      title: 'Juggler',
+      characterId: 'juggler',
+      lines: [
+        `${who(guesses.jugglerId)} guessed ${guesses.guesses
+          .map((g) => `${name(g.playerId)} as the ${getCharacter(g.characterId).name}`)
+          .join(', ')}.`,
+        guesses.real
+          ? `${guesses.correct} of ${guesses.guesses.length} correct.`
+          : 'A fake-out: they weren’t really juggling.',
+      ],
+      playerIds: [guesses.jugglerId, ...guesses.guesses.map((g) => g.playerId)],
+    });
+  }
+  return entries;
 }
 
 /**

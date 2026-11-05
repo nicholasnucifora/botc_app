@@ -234,8 +234,35 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     jugglerId: id,
     guesses: z.array(z.object({ playerId: id, characterId: id })).max(5),
   }),
-  /** The Savant's visit: the two things they were told (for the game's history). */
-  z.object({ type: z.literal('SavantTold'), savantId: id, statements: z.array(z.string()) }),
+  /**
+   * A player nominated another for execution, as it happened (Flowergirl, Town Crier). Calling
+   * for a Traveller's exile isn't a nomination, so it's never recorded here.
+   */
+  z.object({
+    type: z.literal('NominationMade'),
+    nominationId: id,
+    nominatorId: id,
+    nomineeId: id,
+  }),
+  /** A hand went up on a nomination (or the Storyteller took it back: `voted` false). */
+  z.object({
+    type: z.literal('VoteRecorded'),
+    nominationId: id,
+    voterId: id,
+    voted: z.boolean(),
+  }),
+  /** A nomination recorded by mistake. */
+  z.object({ type: z.literal('NominationRemoved'), nominationId: id }),
+  /**
+   * The Savant's visit: the two things they were told, and which were true (`truths` is missing
+   * from games saved before it was recorded).
+   */
+  z.object({
+    type: z.literal('SavantTold'),
+    savantId: id,
+    statements: z.array(z.string()),
+    truths: z.array(z.boolean()).optional(),
+  }),
   /** The Artist's question was answered (for the game's history). */
   z.object({
     type: z.literal('ArtistAnswered'),

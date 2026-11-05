@@ -5,13 +5,15 @@ import { inform, numberSuggestions } from '../../night/answers';
 import { hasAbility } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
-/** The Juggler's guesses from the day before this night, if they made any. */
+/** The Juggler's real guesses from the day before this night, if they made any. */
 export function jugglerGuessesFor(
   state: GameState,
   jugglerId: PlayerId,
   day: number,
 ): JugglerGuesses | undefined {
-  return state.jugglerGuesses.find((g) => g.jugglerId === jugglerId && g.day === day);
+  return state.jugglerGuesses.find(
+    (g) => g.jugglerId === jugglerId && g.day === day && g.real && g.guesses.length > 0,
+  );
 }
 
 /**

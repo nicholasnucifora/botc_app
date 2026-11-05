@@ -1,8 +1,10 @@
 import { findCharacter } from '../data/characters';
+import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
-import type { DeathCause, GameState, PlayerState } from './model/state';
+import type { DayFlags, DeathCause, GameState, Nomination, PlayerState } from './model/state';
 import { startingAlignment, type PlayerId } from './model/types';
-import { alignmentOf } from './selectors/players';
+import { canJuggleToday } from './selectors/juggler';
+import { alignmentOf, appearsAlive, characterOf } from './selectors/players';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
 export class InvalidEventError extends Error {
@@ -46,7 +48,9 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       result: null,
       goodTwinId: null,
       dayFlags: {},
+      nominations: [],
       jugglerGuesses: [],
+      savantVisits: [],
       moonchildChoices: [],
       mastermind: null,
       resurrections: [],
@@ -395,30 +399,96 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       return { ...state, goodTwinId: event.playerId };
     case 'DayFlagSet': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      return withDayFlags(state, state.phase.day, { [event.flag]: event.value });
+    }
+    case 'NominationMade': {
+      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      if (state.nominations.some((n) => n.id === event.nominationId)) {
+        throw new InvalidEventError(event, 'nomination exists');
+      }
+      requirePlayer(state, event, event.nominatorId);
+      requirePlayer(state, event, event.nomineeId);
       const day = state.phase.day;
-      const flags = state.dayFlags[day] ?? {
-        demonVoted: false,
-        minionNominated: false,
-        gossipTrue: false,
+      const byMinion = characterOf(state.players[event.nominatorId]!)?.team === 'minion';
+      const nomination: Nomination = {
+        id: event.nominationId,
+        day,
+        nominatorId: event.nominatorId,
+        nomineeId: event.nomineeId,
+        voterIds: [],
+        votesNeeded: votesToPutOnBlock(state),
+        byMinion,
+        demonVoterIds: [],
+        ghostVoterIds: [],
       };
-      return {
+      return withDayFlags(
+        { ...state, nominations: [...state.nominations, nomination] },
+        day,
+        byMinion ? { minionNominated: true } : {},
+      );
+    }
+    case 'VoteRecorded': {
+      const nomination = requireNomination(state, event, event.nominationId);
+      requirePlayer(state, event, event.voterId);
+      const voter = state.players[event.voterId]!;
+      const without = (ids: readonly PlayerId[]) => ids.filter((id) => id !== voter.id);
+      const isDemon = characterOf(voter)?.team === 'demon';
+      const next: Nomination = event.voted
+        ? {
+            ...nomination,
+            // As of the vote: a cursed nominator has died since nominating, say.
+            votesNeeded: votesToPutOnBlock(state),
+            voterIds: [...without(nomination.voterIds), voter.id],
+            demonVoterIds: [...without(nomination.demonVoterIds), ...(isDemon ? [voter.id] : [])],
+            ghostVoterIds: [
+              ...without(nomination.ghostVoterIds),
+              ...(appearsAlive(voter) ? [] : [voter.id]),
+            ],
+          }
+        : {
+            ...nomination,
+            voterIds: without(nomination.voterIds),
+            demonVoterIds: without(nomination.demonVoterIds),
+            ghostVoterIds: without(nomination.ghostVoterIds),
+          };
+      const after = {
         ...state,
-        dayFlags: { ...state.dayFlags, [day]: { ...flags, [event.flag]: event.value } },
+        nominations: state.nominations.map((n) => (n.id === next.id ? next : n)),
       };
+      // Only a Demon's vote changes this: anything the Storyteller marked by hand stays.
+      if (event.voted) return isDemon ? withDayFlags(after, next.day, { demonVoted: true }) : after;
+      return nomination.demonVoterIds.includes(voter.id)
+        ? withDayFlags(after, next.day, { demonVoted: demonVotedOn(after, next.day) })
+        : after;
+    }
+    case 'NominationRemoved': {
+      const removed = requireNomination(state, event, event.nominationId);
+      const after = {
+        ...state,
+        nominations: state.nominations.filter((n) => n.id !== removed.id),
+      };
+      return withDayFlags(after, removed.day, {
+        ...(removed.byMinion && {
+          minionNominated: after.nominations.some((n) => n.day === removed.day && n.byMinion),
+        }),
+        ...(removed.demonVoterIds.length > 0 && { demonVoted: demonVotedOn(after, removed.day) }),
+      });
     }
     case 'PhilosopherChose':
       return updatePlayer(state, event, (p) => ({ ...p, gainedAbility: event.characterId }));
     case 'JugglerGuessed': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
       requirePlayer(state, event, event.jugglerId);
+      const day = state.phase.day;
       const correct = event.guesses.filter(
         (g) => state.players[g.playerId]?.characterId === g.characterId,
       ).length;
       const record = {
-        day: state.phase.day,
+        day,
         jugglerId: event.jugglerId,
         guesses: event.guesses.map((g) => ({ ...g })),
         correct,
+        real: canJuggleToday(state, state.players[event.jugglerId]!, day),
       };
       return {
         ...state,
@@ -430,9 +500,26 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         ],
       };
     }
-    case 'SavantTold':
+    case 'SavantTold': {
       requirePlayer(state, event, event.savantId);
-      return state;
+      if (state.phase.kind !== 'day') return state;
+      const day = state.phase.day;
+      return {
+        ...state,
+        // One visit a day: told again means the last one was a slip.
+        savantVisits: [
+          ...state.savantVisits.filter((v) => !(v.day === day && v.savantId === event.savantId)),
+          {
+            day,
+            savantId: event.savantId,
+            statements: event.statements.map((text, i) => ({
+              text,
+              truth: event.truths?.[i] ?? null,
+            })),
+          },
+        ],
+      };
+    }
     case 'ArtistAnswered':
       requirePlayer(state, event, event.artistId);
       return state;
@@ -464,6 +551,26 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     default:
       return assertNever(event);
   }
+}
+
+/** Changes a day's notes. Recording anything at all means that day has been kept track of. */
+function withDayFlags(state: GameState, day: number, flags: Partial<DayFlags>): GameState {
+  const current = state.dayFlags[day] ?? {
+    demonVoted: false,
+    minionNominated: false,
+    gossipTrue: false,
+  };
+  return { ...state, dayFlags: { ...state.dayFlags, [day]: { ...current, ...flags } } };
+}
+
+function demonVotedOn(state: GameState, day: number): boolean {
+  return state.nominations.some((n) => n.day === day && n.demonVoterIds.length > 0);
+}
+
+function requireNomination(state: GameState, event: GameEvent, id: string): Nomination {
+  const nomination = state.nominations.find((n) => n.id === id);
+  if (!nomination) throw new InvalidEventError(event, `no nomination ${id}`);
+  return nomination;
 }
 
 /** The Demon in play (a player's, else the bag's), for the Lunatic to believe they are. */

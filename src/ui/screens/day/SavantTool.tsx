@@ -1,0 +1,465 @@
+import { useMemo, useRef, useState } from 'react';
+import {
+  nextSavantIdea,
+  SAVANT_ROOM_IDEAS,
+  SAVANT_TIPS,
+  SAVANT_TOPICS,
+  savantDayTip,
+  savantIdeas,
+  savantRule,
+  savantStrengthFor,
+  seededRandom,
+  type SavantIdea,
+  type SavantRule,
+  type SavantStrength,
+  type SavantTopic,
+} from '../../../engine/day/savant';
+import type { PlayerState } from '../../../engine/model/state';
+import type { PlayerId } from '../../../engine/model/types';
+import { impairment } from '../../../engine/selectors/status';
+import { characterSummary } from '../../../engine/selectors/players';
+import { useGame } from '../../useGame';
+import { PlayerMode } from '../night/PlayerMode';
+import { isRealUser } from './dayAbilities';
+
+/** One of the two things to tell them. */
+interface Slot {
+  truth: boolean;
+  text: string;
+  /** What kind of statement it is, so the other one isn't the same kind. Null if hand-written. */
+  key: string | null;
+  /** Written or changed by hand: the app can't check it. */
+  own: boolean;
+  /** Where its random ideas have got to. */
+  seed: number;
+}
+
+const STRENGTHS: ReadonlyArray<{ id: SavantStrength; label: string }> = [
+  { id: 'gentle', label: 'Gentle' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'strong', label: 'Strong' },
+];
+
+const startingTruths = (rule: SavantRule): [boolean, boolean] =>
+  rule === 'both-false' ? [false, false] : [true, false];
+
+const mark = (truth: boolean | null) => (truth === null ? '•' : truth ? '✓' : '✗');
+
+/**
+ * The Savant's visit. Two statements are ready straight away, 1 true and 1 false, checked against
+ * the grimoire. Don't like one? Get another, pick from everything the app can say, or write your
+ * own. Then read them out, or hand the phone over to show them.
+ */
+export function SavantSheet({
+  savant,
+  onClose,
+  onSomeoneElse,
+  onShow,
+}: {
+  savant: PlayerState;
+  onClose: () => void;
+  onSomeoneElse: () => void;
+  /** Hand the phone over, showing them these. */
+  onShow: (statements: string[]) => void;
+}) {
+  const { state, dispatch } = useGame();
+  const day = state.phase.kind === 'day' ? state.phase.day : 0;
+  const real = isRealUser(state, 'savant', savant.id);
+  const rule = real ? savantRule(state, savant.id) : 'one-of-each';
+  const visits = state.savantVisits.filter((v) => v.savantId === savant.id);
+  const today = visits.find((v) => v.day === day);
+  const told = visits.flatMap((v) => v.statements.map((s) => s.text));
+  const [strength, setStrength] = useState<SavantStrength>(savantStrengthFor(day));
+  const deal = (slot: Slot, others: ReadonlyArray<Slot>, level = strength): Slot => {
+    const { idea, seed } = nextSavantIdea(
+      state,
+      savant.id,
+      {
+        truth: slot.truth,
+        strength: level,
+        notKeys: [slot.key, ...others.map((o) => o.key)],
+        notTexts: [...told, slot.text, ...others.map((o) => o.text)],
+      },
+      slot.seed,
+    );
+    return { ...slot, seed, text: idea?.text ?? '', key: idea?.key ?? null, own: false };
+  };
+  const [slots, setSlots] = useState<[Slot, Slot]>(() => {
+    const [a, b] = startingTruths(rule);
+    const blank = (truth: boolean): Slot => ({
+      truth,
+      text: '',
+      key: null,
+      own: false,
+      seed: Math.floor(Math.random() * 100000),
+    });
+    const first = deal(blank(a), []);
+    return [first, deal(blank(b), [first])];
+  });
+  /** Which statement is on top: changes each visit, so reading top to bottom gives nothing away. */
+  const [order] = useState<[0 | 1, 0 | 1]>(() => (Math.random() < 0.5 ? [0, 1] : [1, 0]));
+  const [editing, setEditing] = useState<0 | 1 | null>(null);
+  const [browsing, setBrowsing] = useState(false);
+  const [tips, setTips] = useState(false);
+  const [placeNext, setPlaceNext] = useState<0 | 1>(0);
+  const top = useRef<HTMLDivElement>(null);
+
+  const change = (index: 0 | 1, slot: Slot) =>
+    setSlots(index === 0 ? [slot, slots[1]] : [slots[0], slot]);
+  const other = (index: 0 | 1) => slots[index === 0 ? 1 : 0];
+  const changeStrength = (next: SavantStrength) => {
+    setStrength(next);
+    setEditing(null);
+    const first = deal(slots[0], [], next);
+    setSlots([first, deal(slots[1], [first], next)]);
+  };
+  /** Puts a statement in its place: true with true, false with false. */
+  const place = (text: string, truth: boolean, key: string | null, own: boolean) => {
+    let index: 0 | 1;
+    if (rule === 'one-of-each') index = truth ? 0 : 1;
+    else {
+      index = placeNext;
+      setPlaceNext(placeNext === 0 ? 1 : 0);
+    }
+    change(index, { ...slots[index], truth, text, key, own });
+    setEditing(own ? index : null);
+    // Back up to the two statements and the buttons.
+    top.current?.closest('.sheet')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const statements = slots.map((s) => s.text.trim());
+  const ready = statements.every((s) => s.length > 0);
+  const record = () => {
+    if (real) {
+      dispatch({
+        type: 'SavantTold',
+        savantId: savant.id,
+        statements,
+        truths: slots.map((s) => s.truth),
+      });
+    }
+  };
+
+  return (
+    <div ref={top} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="row">
+        <strong className="grow">{savant.name} visits (Savant)</strong>
+        <button className="icon-button" onClick={onClose} aria-label="Close">
+          ✕
+        </button>
+      </div>
+      {real ? (
+        <p className={`notice ${rule === 'one-of-each' ? 'info' : 'warning'}`}>
+          {rule === 'both-false'
+            ? 'The Vortox is in play: tell them 2 false things.'
+            : rule === 'any'
+              ? `${(impairment(state, savant.id) ?? "they're impaired").replace("they're", "They're")}: any 2 statements, true or false. Tap ✓ or ✗ to switch.`
+              : 'Tell them 2 things: 1 true and 1 false.'}
+        </p>
+      ) : (
+        <p className="notice warning">
+          Bluff: {savant.name} is really the {characterSummary(savant)}, not the Savant. This is
+          just so you look busy: nothing is recorded.
+        </p>
+      )}
+      {today && real && (
+        <p className="notice warning">
+          They already visited today, and only get 1 visit a day. Telling them again replaces it.
+        </p>
+      )}
+
+      {order.map((index) => {
+        const slot = slots[index];
+        return (
+          <section key={index} className={`savant-slot ${slot.truth ? 'is-true' : 'is-false'}`}>
+            <div className="savant-slot-head">
+              {rule === 'any' ? (
+                <button
+                  className="chip"
+                  aria-label={`Marked ${slot.truth ? 'true' : 'false'}: tap to switch`}
+                  onClick={() =>
+                    change(index, deal({ ...slot, truth: !slot.truth }, [other(index)]))
+                  }
+                >
+                  {slot.truth ? '✓ True' : '✗ False'}
+                </button>
+              ) : (
+                <span className="savant-mark">{slot.truth ? '✓ True' : '✗ False'}</span>
+              )}
+              <span className="grow" />
+              <button
+                className="icon-button"
+                aria-label="Write it yourself"
+                aria-pressed={editing === index}
+                onClick={() => setEditing(editing === index ? null : index)}
+              >
+                ✎
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Another idea"
+                onClick={() => {
+                  setEditing(null);
+                  change(index, deal(slot, [other(index)]));
+                }}
+              >
+                ↻
+              </button>
+            </div>
+            {editing === index ? (
+              <textarea
+                className="savant-edit"
+                rows={3}
+                value={slot.text}
+                placeholder={`Write something ${slot.truth ? 'true' : 'false'}`}
+                aria-label="Statement"
+                autoFocus
+                onChange={(e) =>
+                  change(index, { ...slot, text: e.target.value, key: null, own: true })
+                }
+              />
+            ) : (
+              <p className="savant-text">{slot.text || 'No more ideas here: write your own.'}</p>
+            )}
+            {slot.own && (
+              <span className="action-hint">
+                Your wording: make sure it’s {slot.truth ? 'true' : 'false'}.
+              </span>
+            )}
+          </section>
+        );
+      })}
+
+      <div className="row">
+        <button
+          className="grow"
+          disabled={!ready}
+          style={{ opacity: ready ? 1 : 0.5 }}
+          onClick={() => {
+            record();
+            onClose();
+          }}
+        >
+          I told them
+        </button>
+        <button
+          className="grow primary"
+          disabled={!ready}
+          style={{ opacity: ready ? 1 : 0.5 }}
+          onClick={() => {
+            record();
+            onShow(Math.random() < 0.5 ? statements : [...statements].reverse());
+          }}
+        >
+          Show {savant.name}
+        </button>
+      </div>
+
+      <div className="segmented three" role="group" aria-label="How strong">
+        {STRENGTHS.map((s) => (
+          <button key={s.id} aria-pressed={strength === s.id} onClick={() => changeStrength(s.id)}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <span className="muted" style={{ fontSize: '0.85rem' }}>
+        {savantDayTip(day)}
+      </span>
+
+      <div className="row">
+        <button className="grow" aria-expanded={browsing} onClick={() => setBrowsing((v) => !v)}>
+          {browsing ? 'Hide ideas' : 'All the ideas'}
+        </button>
+        <button className="grow" aria-expanded={tips} onClick={() => setTips((v) => !v)}>
+          {tips ? 'Hide tips' : 'What makes a good one?'}
+        </button>
+      </div>
+      {tips && (
+        <ul className="savant-tips">
+          {SAVANT_TIPS.map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
+      )}
+      {browsing && (
+        <IdeaBrowser
+          savant={savant}
+          rule={rule}
+          told={told}
+          current={statements}
+          onPick={(idea) => place(idea.text, idea.truth, idea.key, false)}
+          onPickRoom={(text, truth) => place(text, truth, null, true)}
+        />
+      )}
+
+      <button className="link-button" style={{ alignSelf: 'flex-start' }} onClick={onSomeoneElse}>
+        Someone else (a bluff)?
+      </button>
+
+      {visits.length > 0 && (
+        <div className="savant-told-list">
+          <div className="section-title" style={{ margin: 0 }}>
+            Told so far
+          </div>
+          {visits.map((v) => (
+            <div key={v.day}>
+              <strong>Day {v.day}</strong>
+              {v.statements.map((s) => (
+                <div key={s.text} className="savant-told-line">
+                  {mark(s.truth)} {s.text}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Everything the app can say today, one topic at a time, and what it can say about one player.
+ * Tapping a statement puts it in the true or false place above.
+ */
+function IdeaBrowser({
+  savant,
+  rule,
+  told,
+  current,
+  onPick,
+  onPickRoom,
+}: {
+  savant: PlayerState;
+  rule: SavantRule;
+  told: readonly string[];
+  current: readonly string[];
+  onPick: (idea: SavantIdea) => void;
+  onPickRoom: (text: string, truth: boolean) => void;
+}) {
+  const { state } = useGame();
+  const [topic, setTopic] = useState<SavantTopic | 'room'>('characters');
+  const [about, setAbout] = useState<PlayerId | null>(null);
+  const [round, setRound] = useState(1);
+  const ideas = useMemo(() => {
+    // Two goes at it, so a topic shows more than one set of names.
+    const seen = new Map<string, SavantIdea>();
+    for (let i = 0; i < 2; i++) {
+      for (const idea of savantIdeas(state, savant.id, {
+        random: seededRandom(round * 104729 + i),
+        ...(about && { focus: about }),
+      })) {
+        seen.set(idea.text, idea);
+      }
+    }
+    return [...seen.values()];
+  }, [state, savant.id, round, about]);
+  const allowed = ideas.filter(
+    (i) => !told.includes(i.text) && (rule !== 'both-false' || !i.truth),
+  );
+  const list = allowed
+    .filter((i) => i.topic === topic)
+    .sort((a, b) => Number(b.truth) - Number(a.truth));
+  const people = state.seating
+    .map((id) => state.players[id]!)
+    .filter((p) => p.id !== savant.id && p.characterId);
+
+  return (
+    <div className="savant-browser">
+      <div className="chip-row">
+        {SAVANT_TOPICS.map((t) => (
+          <button
+            key={t.id}
+            className={`chip${topic === t.id ? ' selected' : ''}`}
+            aria-pressed={topic === t.id}
+            onClick={() => setTopic(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+        <button
+          className={`chip${topic === 'room' ? ' selected' : ''}`}
+          aria-pressed={topic === 'room'}
+          onClick={() => setTopic('room')}
+        >
+          In the room
+        </button>
+      </div>
+      {topic === 'room' ? (
+        <>
+          <span className="muted" style={{ fontSize: '0.85rem' }}>
+            Only you can judge these: change the words to fit your table, and say if it’s true.
+          </span>
+          <div className="list">
+            {SAVANT_ROOM_IDEAS.map((text) => (
+              <div key={text} className="savant-room-idea">
+                <span className="grow">{text}</span>
+                {rule !== 'both-false' && (
+                  <button className="chip" onClick={() => onPickRoom(text, true)}>
+                    ✓ True
+                  </button>
+                )}
+                <button className="chip" onClick={() => onPickRoom(text, false)}>
+                  ✗ False
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <label className="savant-about">
+            <span className="muted">About</span>
+            <select
+              value={about ?? ''}
+              onChange={(e) => setAbout(e.target.value === '' ? null : e.target.value)}
+            >
+              <option value="">Anyone</option>
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({characterSummary(p)})
+                </option>
+              ))}
+            </select>
+          </label>
+          {list.length === 0 && (
+            <p className="muted" style={{ margin: 0 }}>
+              Nothing here today{about ? ' about them' : ''}.
+            </p>
+          )}
+          <div className="list">
+            {list.map((idea) => (
+              <button
+                key={idea.text}
+                className={`list-button savant-idea ${idea.truth ? 'is-true' : 'is-false'}${current.includes(idea.text) ? ' selected' : ''}`}
+                aria-pressed={current.includes(idea.text)}
+                onClick={() => onPick(idea)}
+              >
+                <span className="savant-idea-mark">{mark(idea.truth)}</span>
+                <span className="grow">{idea.text}</span>
+              </button>
+            ))}
+          </div>
+          <button onClick={() => setRound((r) => r + 1)}>Different names and numbers</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** What the Savant reads for themself. No marks, and in no particular order. */
+export function SavantCard({
+  statements,
+  onDone,
+}: {
+  statements: readonly string[];
+  onDone: () => void;
+}) {
+  return (
+    <PlayerMode message="One of these is true, and one is false." onStorytellerUnlock={onDone}>
+      {statements.map((text) => (
+        <p key={text} className="savant-shown">
+          {text}
+        </p>
+      ))}
+    </PlayerMode>
+  );
+}

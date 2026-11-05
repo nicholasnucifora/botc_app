@@ -1,14 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
+import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { dayActors } from '../../../engine/day/actions';
-import type { DeathCause, GameState } from '../../../engine/model/state';
+import {
+  canBeNominated,
+  canNominate,
+  canVote,
+  ghostVoteUsed,
+  theBlock,
+} from '../../../engine/day/nominations';
+import type { DeathCause, GameState, PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 import { votesToPutOnBlock } from '../../../engine/day/votes';
 import { duskWin } from '../../../engine/resolution/wins';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
+import { appearsAlive, isTraveller } from '../../../engine/selectors/players';
+import { hasAbility, witchCurse } from '../../../engine/selectors/status';
 import { GameClock } from '../../components/GameClock';
-import { GrimoireView } from '../../components/GrimoireView';
+import { GrimoireView, type SeatExtras } from '../../components/GrimoireView';
 import { Sheet } from '../../components/Sheet';
 import { useGame } from '../../useGame';
 import { StorytellerCharactersPicker } from '../game/StorytellerCharactersPicker';
@@ -16,13 +26,26 @@ import { WinCard } from '../game/WinCard';
 import { DayNotesCard } from './DayNotesCard';
 import { DaySeatSheet } from './DaySeatSheet';
 import { DayTimerPanel } from './DayTimerPanel';
+import {
+  NominationBanner,
+  NominationList,
+  NominationsBar,
+  type Nominating,
+} from './NominationsCard';
 import { ProposalView } from './ProposalView';
+import { SavantCard, SavantSheet } from './SavantTool';
 import { SpeechTimerPanel } from './SpeechTimerPanel';
 import { TownSquare } from './TownSquare';
 import { TravellerJoinSheet } from './TravellerJoinSheet';
 import { pickPrompt, preview, type ActionStart } from './dayActions';
-import { dayToolsOnScript, realUsers, DAY_TOOLS, type DayTool } from './dayAbilities';
-import { ArtistSheet, DayFlagsCard, JugglerSheet, SavantSheet } from './SnvDayTools';
+import {
+  dayToolsOnScript,
+  realUsers,
+  tracksNominations,
+  DAY_TOOLS,
+  type DayTool,
+} from './dayAbilities';
+import { ArtistSheet, DayFlagsCard, JugglerSheet } from './SnvDayTools';
 
 /** A Townsfolk's day ability being used (shown in a pop-up). */
 type Tool = { kind: DayTool; playerId: PlayerId };
@@ -31,14 +54,14 @@ type Tool = { kind: DayTool; playerId: PlayerId };
  * The day: timers, things to watch, the grimoire, and recording what happens (executions,
  * deaths, the Slayer, the Virgin, Travellers). Tap a player for what could happen to them, or
  * an action button and then the player. Either way a pop-up shows the outcome to confirm.
- * Nominations and votes themselves aren't tracked.
+ * On scripts where it matters who nominated and voted (S&V), those are recorded too.
  *
  * The phone doubles as the table's timer, so the grimoire starts hidden: just names and who is
  * dead. Anything that could give away a character (tokens, notes, role buttons, win warnings)
  * only shows once the Storyteller reveals it, and hides again when the screen turns off.
  */
 export function DayScreen({ day }: { day: number }) {
-  const { state } = useGame();
+  const { state, dispatch } = useGame();
   const events = useGameStore((s) => s.game?.events);
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
@@ -50,11 +73,18 @@ export function DayScreen({ day }: { day: number }) {
   const [tool, setTool] = useState<Tool | null>(null);
   /** A day ability's button was pressed: now pick who is using (or bluffing) it. */
   const [toolPick, setToolPick] = useState<DayTool | null>(null);
+  /** Recording a nomination: it's all public, so hiding the grimoire doesn't interrupt it. */
+  const [nominating, setNominating] = useState<Nominating | null>(null);
+  /** The phone is with the Savant, showing them what they were told. */
+  const [savantCard, setSavantCard] = useState<string[] | null>(null);
+  const showCircle = () =>
+    grimoireRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const pickTool = (kind: DayTool) => {
     setTool(null);
     setSeat(null);
+    setNominating(null);
     setToolPick(kind);
-    grimoireRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showCircle();
   };
   const grimoireRef = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState(false);
@@ -74,6 +104,7 @@ export function DayScreen({ day }: { day: number }) {
         setAction(null);
         setTool(null);
         setToolPick(null);
+        setSavantCard(null);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -86,13 +117,76 @@ export function DayScreen({ day }: { day: number }) {
   const picking = action !== null && !action.playerId;
   const startAction = (start: ActionStart) => {
     setSeat(null);
+    setNominating(null);
     setAction(start);
-    grimoireRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showCircle();
   };
   const done = () => {
     setAction(null);
     setSeat(null);
   };
+
+  const tracking = tracksNominations(state);
+  // Undo can take away the nomination being voted on.
+  const voting =
+    nominating?.step === 'vote'
+      ? state.nominations.find((n) => n.id === nominating.nominationId)
+      : undefined;
+  const nominationStep = nominating?.step === 'vote' && !voting ? null : nominating;
+  const startNomination = () => {
+    setSeat(null);
+    setAction(null);
+    setToolPick(null);
+    setNominating({ step: 'nominator' });
+    showCircle();
+  };
+  const tapDuringNomination = (id: PlayerId) => {
+    if (nominationStep?.step === 'nominator') {
+      setNominating({ step: 'nominee', nominatorId: id });
+    } else if (nominationStep?.step === 'nominee') {
+      const nominationId = newId();
+      const cursed = witchCurse(state, nominationStep.nominatorId);
+      dispatch({
+        type: 'NominationMade',
+        nominationId,
+        nominatorId: nominationStep.nominatorId,
+        nomineeId: id,
+      });
+      setNominating({ step: 'vote', nominationId });
+      // The Witch's curse goes off as they nominate. The nomination carries on either way.
+      if (cursed) setAction({ kind: 'witch', playerId: nominationStep.nominatorId });
+    } else if (voting) {
+      dispatch({
+        type: 'VoteRecorded',
+        nominationId: voting.id,
+        voterId: id,
+        voted: !voting.voterIds.includes(id),
+      });
+    }
+  };
+  /** What a seat looks like right now, hidden or not: valid picks, who has voted. */
+  const seatLook = (p: PlayerState): SeatExtras => {
+    if (nominationStep?.step === 'nominator') return { disabled: !canNominate(state, p.id, day) };
+    if (nominationStep?.step === 'nominee') {
+      return {
+        disabled: !canBeNominated(state, p.id, day),
+        highlight: p.id === nominationStep.nominatorId,
+      };
+    }
+    const noVote = tracking && !appearsAlive(p) && !isTraveller(p) && ghostVoteUsed(state, p.id);
+    const badge = noVote ? { badge: <span className="seat-badge no-vote">NO VOTE</span> } : {};
+    if (voting) {
+      return {
+        ...badge,
+        disabled: !canVote(state, voting, p.id),
+        highlight: voting.voterIds.includes(p.id),
+      };
+    }
+    if (toolPick) return { ...badge, disabled: !hasAbility(state, p.id) };
+    if (picking) return { ...badge, disabled: Boolean(preview(state, action, p.id).blocked) };
+    return { ...badge, highlight: p.id === seat || p.id === action?.playerId };
+  };
+  const block = tracking ? theBlock(state, day) : null;
 
   return (
     // Room at the bottom so the floating Hide button never covers "End the day".
@@ -117,31 +211,9 @@ export function DayScreen({ day }: { day: number }) {
         dawnSeq={dawnSeq}
         alive={aliveCount(state, { travellers: true })}
       />
-      <p className="vote-line">
-        {aliveCount(state, { travellers: true })} alive:{' '}
-        <strong>{votesToPutOnBlock(state)} votes</strong> to put someone on the block. After that,
-        the same count ties (no execution) and more replaces them.
-      </p>
+      <VoteLine state={state} alive={aliveCount(state, { travellers: true })} block={block} />
       <SpeechTimerPanel />
-      {!revealed && (
-        <>
-          <section className="card hidden-grimoire">
-            <span className="grow">Grimoire hidden: safe to leave on the table as a timer.</span>
-            <button className="primary" onClick={() => setRevealed(true)}>
-              Show grimoire
-            </button>
-          </section>
-          <TownSquare
-            state={state}
-            onPlayerTap={(id) => {
-              setRevealed(true);
-              setSeat(id);
-            }}
-          />
-          <EndDay state={state} day={day} hidden onReveal={() => setRevealed(true)} />
-        </>
-      )}
-      {revealed && (
+      {revealed ? (
         <>
           <section className="card shown-grimoire">
             <span className="grow">Grimoire shown: roles are visible.</span>
@@ -151,57 +223,115 @@ export function DayScreen({ day }: { day: number }) {
           </section>
           <DayNotesCard state={state} />
           <DayFlagsCard state={state} day={day} />
-
-          <div ref={grimoireRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {toolPick && (
-              <div className="pick-banner">
-                <span className="grow">
-                  {DAY_TOOLS.find((t) => t.kind === toolPick)?.who} Tap them (bluffers too).
-                </span>
-                <button onClick={() => setToolPick(null)}>Cancel</button>
-              </div>
-            )}
-            {picking && (
-              <div className="pick-banner">
-                <span className="grow">{pickPrompt(state, action)} Tap them.</span>
-                <button onClick={() => setAction(null)}>Cancel</button>
-              </div>
-            )}
-            <GrimoireView
-              state={state}
-              bluffs={picking ? 'none' : 'toggle'}
-              onPlayerTap={(id) => {
-                if (toolPick) {
-                  setTool({ kind: toolPick, playerId: id });
-                  setToolPick(null);
-                } else if (picking) setAction({ ...action, playerId: id });
-                else setSeat(id);
-              }}
-              seat={(p) =>
-                toolPick
-                  ? { disabled: !p.alive }
-                  : picking
-                    ? { disabled: Boolean(preview(state, action, p.id).blocked) }
-                    : { highlight: p.id === seat || p.id === action?.playerId }
-              }
-            />
-            {!picking && (
-              <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
-                Tap a player to record what happened to them.
-              </p>
-            )}
+        </>
+      ) : (
+        <section className="card hidden-grimoire">
+          <span className="grow">Grimoire hidden: safe to leave on the table as a timer.</span>
+          <button className="primary" onClick={() => setRevealed(true)}>
+            Show grimoire
+          </button>
+        </section>
+      )}
+      <div ref={grimoireRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {nominationStep ? (
+          <NominationBanner
+            state={state}
+            day={day}
+            nominating={nominationStep}
+            onDone={() => setNominating(null)}
+            onRemove={(nominationId) => {
+              setNominating(null);
+              dispatch({ type: 'NominationRemoved', nominationId });
+            }}
+          />
+        ) : (
+          tracking && <NominationsBar state={state} day={day} onStart={startNomination} />
+        )}
+        {toolPick && (
+          <div className="pick-banner">
+            <span className="grow">
+              {DAY_TOOLS.find((t) => t.kind === toolPick)?.who} Tap them.
+            </span>
+            <button onClick={() => setToolPick(null)}>Cancel</button>
           </div>
+        )}
+        {picking && (
+          <div className="pick-banner">
+            <span className="grow">{pickPrompt(state, action)} Tap them.</span>
+            <button onClick={() => setAction(null)}>Cancel</button>
+          </div>
+        )}
+        {revealed ? (
+          <GrimoireView
+            state={state}
+            bluffs={picking || nominationStep ? 'none' : 'toggle'}
+            onPlayerTap={(id) => {
+              if (nominationStep) tapDuringNomination(id);
+              else if (toolPick) {
+                setTool({ kind: toolPick, playerId: id });
+                setToolPick(null);
+              } else if (picking) setAction({ ...action, playerId: id });
+              else setSeat(id);
+            }}
+            seat={seatLook}
+          />
+        ) : (
+          <TownSquare
+            state={state}
+            seat={seatLook}
+            onPlayerTap={(id) => {
+              if (nominationStep) tapDuringNomination(id);
+              else if (toolPick) {
+                setTool({ kind: toolPick, playerId: id });
+                setToolPick(null);
+              } else {
+                setRevealed(true);
+                setSeat(id);
+              }
+            }}
+          />
+        )}
+        {revealed && !picking && !nominationStep && !toolPick && (
+          <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
+            Tap a player to record what happened to them.
+          </p>
+        )}
+        {tracking && (
+          <NominationList
+            state={state}
+            day={day}
+            nominating={nominationStep}
+            onOpen={(n) => {
+              // Tapping the one that's open closes it.
+              setNominating(voting?.id === n.id ? null : { step: 'vote', nominationId: n.id });
+              setSeat(null);
+              setAction(null);
+              setToolPick(null);
+              if (voting?.id !== n.id) showCircle();
+            }}
+          />
+        )}
+      </div>
+      <DayTools
+        state={state}
+        day={day}
+        revealed={revealed}
+        onTool={setTool}
+        onPickTool={pickTool}
+      />
+      {revealed ? (
+        <>
           <DayActions
             state={state}
             day={day}
             onAction={startAction}
             onJoin={() => setJoining(true)}
             onFabled={() => setFabled(true)}
-            onTool={setTool}
-            onPickTool={pickTool}
           />
           <EndDay state={state} day={day} />
         </>
+      ) : (
+        <EndDay state={state} day={day} hidden onReveal={() => setRevealed(true)} />
       )}
 
       {action?.playerId && (
@@ -209,8 +339,13 @@ export function DayScreen({ day }: { day: number }) {
           <ProposalView
             start={action}
             playerId={action.playerId}
-            // Back to the player's options if they were tapped first, else to picking again.
-            onBack={() => (seat ? setAction(null) : setAction({ ...action, playerId: undefined }))}
+            // Back to the player's options if they were tapped first, or to the vote it came up
+            // in, else to picking again.
+            onBack={() =>
+              seat || nominationStep
+                ? setAction(null)
+                : setAction({ ...action, playerId: undefined })
+            }
             onDone={done}
           />
         </Sheet>
@@ -227,6 +362,10 @@ export function DayScreen({ day }: { day: number }) {
               savant={state.players[tool.playerId]!}
               onClose={() => setTool(null)}
               onSomeoneElse={() => pickTool('savant')}
+              onShow={(statements) => {
+                setTool(null);
+                setSavantCard(statements);
+              }}
             />
           )}
           {tool.kind === 'artist' && (
@@ -245,7 +384,7 @@ export function DayScreen({ day }: { day: number }) {
           )}
         </Sheet>
       )}
-      {revealed && (
+      {revealed && !savantCard && (
         // Always in reach while roles are on screen, however far down the grimoire you are.
         <button className="primary hide-grimoire-fab" onClick={hide}>
           Hide grimoire
@@ -253,7 +392,86 @@ export function DayScreen({ day }: { day: number }) {
       )}
       {joining && <TravellerJoinSheet onClose={() => setJoining(false)} />}
       {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
+      {savantCard && <SavantCard statements={savantCard} onDone={() => setSavantCard(null)} />}
     </main>
+  );
+}
+
+/** How many votes it takes, and who's on the block if the votes were recorded. */
+function VoteLine({
+  state,
+  alive,
+  block,
+}: {
+  state: GameState;
+  alive: number;
+  block: ReturnType<typeof theBlock>;
+}) {
+  if (block) {
+    const name = block.nomineeId ? state.players[block.nomineeId]?.name : null;
+    return (
+      <p className="vote-line">
+        {name ? (
+          <>
+            <strong>{name} is on the block</strong> with {block.votes} votes.{' '}
+            <strong>{block.votes + 1}</strong> replaces them, {block.votes} ties.
+          </>
+        ) : (
+          <>
+            <strong>Tied on {block.votes} votes:</strong> nobody is on the block.{' '}
+            <strong>{block.votes + 1}</strong> puts someone on it.
+          </>
+        )}
+      </p>
+    );
+  }
+  return (
+    <p className="vote-line">
+      {alive} alive: <strong>{votesToPutOnBlock(state)} votes</strong> to put someone on the block.
+      After that, the same count ties (no execution) and more replaces them.
+    </p>
+  );
+}
+
+/**
+ * Abilities used by talking to the Storyteller. Always here on a script that has them, hidden
+ * grimoire or not. With it hidden the buttons say nothing about who's who, and always ask who's
+ * using it: they show whether or not anyone really has the ability, for bluffs.
+ */
+function DayTools({
+  state,
+  day,
+  revealed,
+  onTool,
+  onPickTool,
+}: {
+  state: GameState;
+  day: number;
+  revealed: boolean;
+  onTool: (tool: Tool) => void;
+  onPickTool: (kind: DayTool) => void;
+}) {
+  const tools = dayToolsOnScript(state);
+  if (tools.length === 0) return null;
+  return (
+    <div className="day-tools">
+      {tools.map((t) => {
+        // One real user: straight to them. Otherwise (or for a bluff) pick who on the circle.
+        const real = revealed ? realUsers(state, t.kind, day) : [];
+        const only = real.length === 1 ? real[0]! : null;
+        return (
+          <button
+            key={t.kind}
+            onClick={() =>
+              only ? onTool({ kind: t.kind, playerId: only.id }) : onPickTool(t.kind)
+            }
+          >
+            {t.label}
+            {only ? ` (${only.name})` : ''}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -263,16 +481,12 @@ function DayActions({
   onAction,
   onJoin,
   onFabled,
-  onTool,
-  onPickTool,
 }: {
   state: GameState;
   day: number;
   onAction: (start: ActionStart) => void;
   onJoin: () => void;
   onFabled: () => void;
-  onTool: (tool: Tool) => void;
-  onPickTool: (kind: DayTool) => void;
 }) {
   const actors = dayActors(state);
   const today = deathsDuring(state, { kind: 'day', day });
@@ -335,22 +549,6 @@ function DayActions({
             Klutz chooses ({actors.klutz.name})
           </button>
         )}
-        {dayToolsOnScript(state).map((t) => {
-          // One real user: straight to them. Otherwise (or for a bluff) pick who on the circle.
-          const real = realUsers(state, t.kind, day);
-          const only = real.length === 1 ? real[0]! : null;
-          return (
-            <button
-              key={t.kind}
-              onClick={() =>
-                only ? onTool({ kind: t.kind, playerId: only.id }) : onPickTool(t.kind)
-              }
-            >
-              {t.label}
-              {only ? ` (${only.name})` : ''}
-            </button>
-          );
-        })}
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>
         <button onClick={() => onAction({ kind: 'leave' })}>Someone left</button>
         <button onClick={onJoin}>Traveller joins</button>

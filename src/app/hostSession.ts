@@ -24,3 +24,8 @@ export function setCurrentHostId(id: string | null): void {
 export function settingsKey(hostId: string | null): string {
   return hostId && hostId !== LOCAL_HOST ? `botc.settings.${hostId}` : 'botc.settings';
 }
+
+/** Where this device keeps who's storytelling for a host. */
+export function storytellerKey(hostId: string | null): string {
+  return `botc.storyteller.${hostId ?? LOCAL_HOST}`;
+}

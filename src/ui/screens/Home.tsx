@@ -5,10 +5,11 @@ import { finishedGame, formatDuration, gameDuration } from '../../app/gameLog';
 import { useGameStore } from '../../app/gameStore';
 import { currentHostId, LOCAL_HOST } from '../../app/hostSession';
 import { currentHost, leaveHost, reenterHost } from '../../app/hosts';
-import { usePreparedBags } from '../../app/preparedBags';
+import { bagsOf, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
 import { deleteGame, listGames, store, type GameListing } from '../../app/persistence/db';
+import { playingTonight, useStoryteller } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
@@ -19,13 +20,17 @@ import { replay } from '../../engine/reducer';
 import { CharacterToken } from '../components/CharacterToken';
 import { DeleteGameSheet } from '../components/DeleteGameSheet';
 import { Sheet } from '../components/Sheet';
+import { StorytellerSheet } from '../components/StorytellerChoices';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 
 export function Home() {
   const navigate = useNavigation((s) => s.navigate);
   const create = useGameStore((s) => s.create);
   const friends = useFriends((s) => s.friends);
-  const tonight = friends?.filter((f) => f.active).length ?? 0;
+  const storyteller = useStoryteller();
+  const tonight = playingTonight(friends ?? [], storyteller?.id).length;
+  /** A game about to start, once they've said who's storytelling. */
+  const [askingFor, setAskingFor] = useState<string | null>(null);
   const { games, remoteGames, loaded, remove } = useSavedGames();
   const { bags, load: loadBags, settle } = usePreparedBags();
   useEffect(() => {
@@ -36,16 +41,18 @@ export function Home() {
     if (loaded && bags !== null) settle(games.map((g) => ({ id: g.listing.id, state: g.state })));
   }, [loaded, games, bags, settle]);
   const bagsFor = (scriptId: string) =>
-    (bags ?? []).filter((b) => b.scriptId === scriptId && b.usedBy === null).length;
+    bagsOf(bags, storyteller?.id).filter((b) => b.scriptId === scriptId && b.usedBy === null)
+      .length;
 
   /**
    * A new game seats everyone playing tonight as they sat in the last game tonight (or at
    * random); next, the Storyteller picks the bag.
    */
-  const start = (scriptId: string) => {
-    const people = (friends ?? [])
-      .filter((f) => f.active)
-      .map((f) => ({ name: f.name, rosterId: f.id }));
+  const start = (scriptId: string, storytellerId: string | undefined) => {
+    const people = playingTonight(friends ?? [], storytellerId).map((f) => ({
+      name: f.name,
+      rosterId: f.id,
+    }));
     const gameId = create(scriptId, [
       ...seatEventsFor(people, newId, Math.random, lastSeating(games)),
       // An empty bag, so the Characters step asks for the right number from the start.
@@ -69,7 +76,13 @@ export function Home() {
             <li key={listing.id}>
               {listing.status === 'ready' ? (
                 <div className="script-card">
-                  <button className="list-button primary" onClick={() => start(listing.id)}>
+                  <button
+                    className="list-button primary"
+                    onClick={() => {
+                      if (storyteller) start(listing.id, storyteller.id);
+                      else if (friends !== null) setAskingFor(listing.id);
+                    }}
+                  >
                     <span>{listing.name}</span>
                     <span>
                       {tonight} seat{tonight === 1 ? '' : 's'} ›
@@ -115,6 +128,16 @@ export function Home() {
           About
         </button>
       </div>
+
+      {askingFor && (
+        <StorytellerSheet
+          onChosen={(id) => {
+            setAskingFor(null);
+            start(askingFor, id);
+          }}
+          onClose={() => setAskingFor(null)}
+        />
+      )}
     </main>
   );
 }
@@ -169,15 +192,16 @@ function HostHeader() {
   );
 }
 
-/** Who's playing tonight, with a link to the full Players page. */
+/** Who's storytelling and who's playing tonight, with a link to the full Players page. */
 function TonightSummary() {
   const navigate = useNavigation((s) => s.navigate);
   const { friends, load } = useFriends();
+  const storyteller = useStoryteller();
   useEffect(() => {
     if (friends === null) void load();
   }, [friends, load]);
   if (friends === null) return null;
-  const tonight = friends.filter((f) => f.active);
+  const tonight = playingTonight(friends, storyteller?.id);
 
   return (
     <section>
@@ -187,12 +211,23 @@ function TonightSummary() {
         onClick={() => navigate({ name: 'players' })}
         style={{ textAlign: 'left' }}
       >
-        <span className={tonight.length ? '' : 'muted'}>
-          {tonight.length
-            ? tonight.map((f) => f.name).join(', ')
-            : friends.length
-              ? 'Nobody yet. Choose who is playing.'
-              : 'Add the people you play with.'}
+        <span className="action-text">
+          <span className={tonight.length ? '' : 'muted'}>
+            {tonight.length
+              ? tonight.map((f) => f.name).join(', ')
+              : friends.length
+                ? 'Nobody yet. Choose who is playing.'
+                : 'Add the people you play with.'}
+          </span>
+          <span className="action-hint" style={{ marginTop: 4 }}>
+            {storyteller ? (
+              <>
+                Storyteller: <strong style={{ color: 'var(--text)' }}>{storyteller.name}</strong>
+              </>
+            ) : (
+              "Choose who's storytelling"
+            )}
+          </span>
         </span>
         <span aria-hidden="true">›</span>
       </button>

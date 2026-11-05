@@ -1,5 +1,5 @@
 import { usePlayerPhotos } from '../../app/friends';
-import { useSettings } from '../../app/settings';
+import { useStorytellerName } from '../../app/storyteller';
 import type { PlayerState } from '../../engine/model/state';
 import { appearsAlive } from '../../engine/selectors/players';
 import type { PlayerId } from '../../engine/model/types';
@@ -36,7 +36,7 @@ export function PlayerPicker({
   selected,
   onChange,
 }: Props) {
-  const storytellerName = useSettings((s) => s.storytellerName);
+  const storytellerName = useStorytellerName();
   const photos = usePlayerPhotos(players);
   const allowed = (id: PlayerId) => (id !== selfId || allowSelf) && canChoose(id);
   const toggle = (id: PlayerId) => {

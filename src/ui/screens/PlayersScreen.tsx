@@ -4,26 +4,29 @@ import { Avatar } from '../components/Avatar';
 import { PhotoFramer } from '../components/PhotoFramer';
 import { useNavigation } from '../../app/navigation';
 import type { Friend } from '../../app/persistence/db';
-import { useSettings } from '../../app/settings';
+import { bagsOf, usePreparedBags } from '../../app/preparedBags';
+import { useStoryteller } from '../../app/storyteller';
+import { StorytellerSheet } from '../components/StorytellerChoices';
 import { useLongPress } from '../hooks/useLongPress';
 
 /**
  * Everyone the Storyteller plays with, in two columns: playing tonight and not. Tap a name to
- * move it across; hold a name to rename or remove it.
+ * move it across; hold a name to rename or remove it. The Storyteller is one of them, in their
+ * own box at the top: they've no seat, so they're in neither column while they're storytelling.
  */
 export function PlayersScreen() {
   const back = useNavigation((s) => s.back);
   const { friends, load, add, setActive, error } = useFriends();
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<Friend | null>(null);
-  const storytellerName = useSettings((s) => s.storytellerName);
-  const setStorytellerName = useSettings((s) => s.setStorytellerName);
+  const [choosing, setChoosing] = useState(false);
+  const storyteller = useStoryteller();
 
   useEffect(() => {
     if (friends === null) void load();
   }, [friends, load]);
 
-  const list = friends ?? [];
+  const list = (friends ?? []).filter((f) => f.id !== storyteller?.id);
   const on = list.filter((f) => f.active);
   const off = list.filter((f) => !f.active);
 
@@ -43,19 +46,16 @@ export function PlayersScreen() {
         </button>
         <h1 className="grow">Players</h1>
       </header>
-      <label className="row" style={{ gap: 10 }}>
-        <span className="muted" style={{ whiteSpace: 'nowrap' }}>
+      <section>
+        <h2 className="section-title" style={{ margin: '0 0 6px' }}>
           Storyteller
-        </span>
-        <input
-          className="text-input grow"
-          value={storytellerName}
-          onChange={(e) => setStorytellerName(e.target.value)}
-          placeholder="Who's storytelling?"
-          autoCapitalize="words"
-          autoComplete="off"
+        </h2>
+        <StorytellerBox
+          storyteller={storyteller}
+          onTap={() => setChoosing(true)}
+          onHold={setEditing}
         />
-      </label>
+      </section>
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
         Tap a name to move it across. Hold a name to rename or remove it.
       </p>
@@ -101,8 +101,52 @@ export function PlayersScreen() {
         <button type="submit">Add</button>
       </form>
 
+      {choosing && (
+        <StorytellerSheet onChosen={() => setChoosing(false)} onClose={() => setChoosing(false)} />
+      )}
       {editing && <EditFriend friend={editing} onClose={() => setEditing(null)} />}
     </main>
+  );
+}
+
+/** Who's storytelling. Tap to choose someone else; hold to edit them, like any other name. */
+function StorytellerBox({
+  storyteller,
+  onTap,
+  onHold,
+}: {
+  storyteller: Friend | null;
+  onTap: () => void;
+  onHold: (friend: Friend) => void;
+}) {
+  const press = useLongPress(onTap, () => storyteller && onHold(storyteller));
+  return (
+    <button
+      className="friend-name storyteller-box"
+      {...press}
+      aria-label={
+        storyteller
+          ? `Storyteller: ${storyteller.name} (tap to change, hold to edit)`
+          : "Choose who's storytelling"
+      }
+    >
+      {storyteller ? (
+        <>
+          <Avatar
+            name={storyteller.name}
+            {...(storyteller.photo && { photo: storyteller.photo })}
+            size={28}
+          />
+          <span className="grow">{storyteller.name}</span>
+          <span className="muted">Change</span>
+        </>
+      ) : (
+        <>
+          <span className="grow">Choose who's storytelling</span>
+          <span aria-hidden="true">›</span>
+        </>
+      )}
+    </button>
   );
 }
 
@@ -151,6 +195,13 @@ function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }
   const remove = useFriends((s) => s.remove);
   const setPhoto = useFriends((s) => s.setPhoto);
   const photo = useFriends((s) => s.friends?.find((f) => f.id === friend.id)?.photo);
+  const allBags = usePreparedBags((s) => s.bags);
+  const loadBags = usePreparedBags((s) => s.load);
+  const removeBags = usePreparedBags((s) => s.removeAllBy);
+  const bagCount = bagsOf(allBags, friend.id).length;
+  useEffect(() => {
+    if (allBags === null) void loadBags();
+  }, [allBags, loadBags]);
   const [name, setName] = useState(friend.name);
   const [confirming, setConfirming] = useState(false);
   /** A photo just taken or picked, being framed. */
@@ -240,7 +291,11 @@ function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }
         </button>
         {confirming ? (
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span>Remove {friend.name} from your list? Past games keep their name.</span>
+            <span>
+              Remove {friend.name} from your list? Past games keep their name.
+              {bagCount > 0 &&
+                ` The ${bagCount === 1 ? 'bag' : `${bagCount} bags`} they prepared will be deleted too.`}
+            </span>
             <div className="row">
               <button type="button" className="grow" onClick={() => setConfirming(false)}>
                 Keep
@@ -250,6 +305,7 @@ function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }
                 className="grow danger-text"
                 onClick={() => {
                   remove(friend.id);
+                  removeBags(friend.id);
                   onClose();
                 }}
               >

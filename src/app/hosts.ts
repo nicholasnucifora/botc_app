@@ -1,6 +1,12 @@
 import Dexie from 'dexie';
 import type { HostInfo, SyncRequest, SyncResponse } from '../../server/protocol';
-import { currentHostId, LOCAL_HOST, setCurrentHostId, settingsKey } from './hostSession';
+import {
+  currentHostId,
+  LOCAL_HOST,
+  setCurrentHostId,
+  settingsKey,
+  storytellerKey,
+} from './hostSession';
 import { clearSavedNavigation } from './navigation';
 import { dbNameFor, LEGACY_DB_NAME, LocalStore } from './persistence/db';
 import { ApiError } from './sync';
@@ -181,14 +187,16 @@ async function moveLegacyDataInto(hostId: string): Promise<void> {
   const target = new LocalStore(dbNameFor(hostId));
   try {
     await target.copyFrom(legacy);
-    const saved = localStorage.getItem(settingsKey(LOCAL_HOST));
-    const settings = {
-      // "Nick" was the default before hosts: keep showing what was showing.
-      storytellerName: 'Nick',
-      ...(saved ? (JSON.parse(saved) as object) : {}),
-    };
+    // "Nick" was the default before hosts. Whoever it was stays the Storyteller on this phone.
+    const { storytellerName = 'Nick', ...settings } = JSON.parse(
+      localStorage.getItem(settingsKey(LOCAL_HOST)) ?? '{}',
+    ) as { storytellerName?: string };
     localStorage.setItem(settingsKey(hostId), JSON.stringify(settings));
     await target.saveSettings(settings);
+    const storyteller =
+      localStorage.getItem(storytellerKey(LOCAL_HOST)) ??
+      (await target.adoptStoryteller(storytellerName));
+    if (storyteller !== null) localStorage.setItem(storytellerKey(hostId), storyteller);
     localStorage.setItem(LEGACY_MOVED, hostId);
   } finally {
     legacy.close();

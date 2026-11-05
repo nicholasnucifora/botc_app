@@ -1,0 +1,80 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Friend, PreparedBag } from './persistence/db';
+import { bagsOf, usePreparedBags } from './preparedBags';
+import { playingTonight } from './storyteller';
+
+const friend = (id: string, active = true): Friend => ({
+  id,
+  name: id,
+  active,
+  addedAt: '2026-11-01T00:00:00.000Z',
+});
+
+const bag = (id: string, preparedBy: string | null): PreparedBag => ({
+  id,
+  scriptId: 'trouble-brewing',
+  playerCount: 7,
+  characterIds: ['imp'],
+  drunkBelieves: null,
+  createdAt: '2026-11-01T00:00:00.000Z',
+  usedBy: null,
+  preparedBy,
+});
+
+const CONTENTS = { playerCount: 7, characterIds: ['imp'], drunkBelieves: null };
+
+describe('who gets a seat', () => {
+  const friends = [friend('mia'), friend('josh'), friend('sam', false)];
+
+  it('the Storyteller gets no seat', () => {
+    expect(playingTonight(friends, 'josh').map((f) => f.id)).toEqual(['mia']);
+  });
+
+  it('with nobody storytelling, everyone playing tonight does', () => {
+    expect(playingTonight(friends, null).map((f) => f.id)).toEqual(['mia', 'josh']);
+    expect(playingTonight(friends, undefined).map((f) => f.id)).toEqual(['mia', 'josh']);
+  });
+});
+
+describe('whose prepared bags show', () => {
+  const bags = [bag('a', 'josh'), bag('b', 'nick'), bag('old', null)];
+
+  it('a Storyteller sees only the bags they made', () => {
+    expect(bagsOf(bags, 'josh').map((b) => b.id)).toEqual(['a']);
+    expect(bagsOf(bags, 'nick').map((b) => b.id)).toEqual(['b']);
+  });
+
+  it('nobody sees anything without saying who they are', () => {
+    expect(bagsOf(bags, null)).toEqual([]);
+    expect(bagsOf(bags, undefined)).toEqual([]);
+    expect(bagsOf(null, 'josh')).toEqual([]);
+  });
+
+  it('nobody sees a bag from before bags had owners', () => {
+    for (const storyteller of ['josh', 'nick', null, undefined]) {
+      expect(bagsOf(bags, storyteller).map((b) => b.id)).not.toContain('old');
+    }
+  });
+});
+
+describe('saving prepared bags', () => {
+  beforeEach(() => usePreparedBags.setState({ bags: [] }));
+
+  it('a new bag belongs to whoever prepared it', () => {
+    usePreparedBags.getState().save('trouble-brewing', CONTENTS, 'josh');
+    expect(usePreparedBags.getState().bags?.[0]?.preparedBy).toBe('josh');
+  });
+
+  it('changing a bag leaves it with whoever prepared it', () => {
+    usePreparedBags.setState({ bags: [bag('a', 'josh')] });
+    usePreparedBags.getState().save('trouble-brewing', CONTENTS, 'nick', 'a');
+    expect(usePreparedBags.getState().bags?.[0]?.preparedBy).toBe('josh');
+  });
+
+  it('taking someone off the list takes only their bags', () => {
+    usePreparedBags.setState({ bags: [bag('a', 'josh'), bag('b', 'nick'), bag('c', 'josh')] });
+    usePreparedBags.getState().removeAllBy('josh');
+    expect(usePreparedBags.getState().bags?.map((b) => b.id)).toEqual(['b']);
+  });
+});

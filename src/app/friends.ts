@@ -12,7 +12,8 @@ interface FriendsStore {
   friends: Friend[] | null;
   error: string | null;
   load: () => Promise<void>;
-  add: (name: string) => Friend;
+  /** Adds someone, playing tonight unless told otherwise. */
+  add: (name: string, active?: boolean) => Friend;
   rename: (id: string, name: string) => void;
   setActive: (id: string, active: boolean) => void;
   /** A new photo (a data URL), or null to remove it. */
@@ -40,8 +41,8 @@ export const useFriends = create<FriendsStore>((set, get) => {
         set({ friends: [], error: (err as Error).message });
       }
     },
-    add: (name) => {
-      const friend: Friend = { id: newId(), name, active: true, addedAt: new Date().toISOString() };
+    add: (name, active = true) => {
+      const friend: Friend = { id: newId(), name, active, addedAt: new Date().toISOString() };
       write(friend);
       return friend;
     },

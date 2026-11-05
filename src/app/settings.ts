@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { currentHostId, LOCAL_HOST, settingsKey } from './hostSession';
+import { currentHostId, settingsKey } from './hostSession';
 import { store } from './persistence/db';
 import { DEFAULT_TIMER_SETTINGS, type TimerSettings } from './timing';
 
@@ -15,12 +15,9 @@ export type HandoutPass = 'storyteller' | 'clockwise';
 
 interface SettingsStore {
   timer: TimerSettings;
-  /** Who's storytelling: shown where the Storyteller sits in the circle. */
-  storytellerName: string;
   revealStyle: RevealStyle;
   handoutPass: HandoutPass;
   setTimer: (timer: TimerSettings) => void;
-  setStorytellerName: (name: string) => void;
   setRevealStyle: (style: RevealStyle) => void;
   setHandoutPass: (pass: HandoutPass) => void;
   /** New settings from another device. */
@@ -29,23 +26,18 @@ interface SettingsStore {
 
 interface Saved {
   timer?: Partial<TimerSettings>;
-  storytellerName?: string;
   revealStyle?: RevealStyle;
   handoutPass?: HandoutPass;
 }
 
 const KEY = settingsKey(currentHostId());
-/** Before hosts, there was one Storyteller. A new host fills in their own name. */
-const DEFAULT_NAME = (currentHostId() ?? LOCAL_HOST) === LOCAL_HOST ? 'Nick' : '';
 
-type Values = Pick<SettingsStore, 'timer' | 'storytellerName' | 'revealStyle' | 'handoutPass'>;
+type Values = Pick<SettingsStore, 'timer' | 'revealStyle' | 'handoutPass'>;
 
 function fromSaved(saved: Saved | null): Values {
   // Merge over the defaults so settings added later get sensible values.
   return {
     timer: { ...DEFAULT_TIMER_SETTINGS, ...(saved?.timer ?? {}) },
-    storytellerName:
-      typeof saved?.storytellerName === 'string' ? saved.storytellerName : DEFAULT_NAME,
     revealStyle: saved?.revealStyle === 'instant' ? 'instant' : 'spin',
     handoutPass: saved?.handoutPass === 'clockwise' ? 'clockwise' : 'storyteller',
   };
@@ -68,8 +60,8 @@ function saveLocally(saved: Saved): void {
 }
 
 function persist(): void {
-  const { timer, storytellerName, revealStyle, handoutPass } = useSettings.getState();
-  const saved: Saved = { timer, storytellerName, revealStyle, handoutPass };
+  const { timer, revealStyle, handoutPass } = useSettings.getState();
+  const saved: Saved = { timer, revealStyle, handoutPass };
   saveLocally(saved);
   store.saveSettings(saved).catch(() => {
     // Saved on this device anyway; it just won't be backed up until the next change.
@@ -80,10 +72,6 @@ export const useSettings = create<SettingsStore>(() => ({
   ...load(),
   setTimer: (timer) => {
     useSettings.setState({ timer });
-    persist();
-  },
-  setStorytellerName: (storytellerName) => {
-    useSettings.setState({ storytellerName });
     persist();
   },
   setRevealStyle: (revealStyle) => {

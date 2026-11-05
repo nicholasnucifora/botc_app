@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { usePreparedBags } from '../../../app/preparedBags';
+import { bagsOf, usePreparedBags } from '../../../app/preparedBags';
+import { useStoryteller } from '../../../app/storyteller';
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
 import type { CharacterDef } from '../../../data/schema';
 import type { Bag } from '../../../engine/model/state';
+import { seatedPlayers } from '../../../engine/selectors/players';
 import { bagEvents, effectiveBag, randomBag } from '../../../engine/setup/bag';
 import {
   legalTeamCounts,
@@ -14,6 +16,7 @@ import {
 import { BagTokens } from '../../components/BagTokens';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { IssueList } from '../../components/IssueList';
+import { StorytellerSheet } from '../../components/StorytellerChoices';
 import { TeamCountsBar } from '../../components/TeamCountsBar';
 import {
   StorytellerCharactersPicker,
@@ -38,6 +41,10 @@ export function BagStep() {
   const prepared = usePreparedBags((s) => s.bags);
   const loadPrepared = usePreparedBags((s) => s.load);
   const markUsed = usePreparedBags((s) => s.use);
+  const storyteller = useStoryteller();
+  /** They've said they're the Storyteller, so their bags can show (asked each time). */
+  const [showPrepared, setShowPrepared] = useState(false);
+  const [choosingStoryteller, setChoosingStoryteller] = useState(false);
   useEffect(() => {
     if (prepared === null) void loadPrepared();
   }, [prepared, loadPrepared]);
@@ -100,8 +107,8 @@ export function BagStep() {
       : [];
   const expected = legal.find((c) => sameCounts(c, actual)) ?? legal[0] ?? null;
 
-  // Bags prepared ahead of time for this many players (not ones another game is using).
-  const preparedHere = (prepared ?? []).filter(
+  // This Storyteller's bags for this many players (not ones another game is using).
+  const preparedHere = bagsOf(prepared, storyteller?.id).filter(
     (b) =>
       b.scriptId === state.scriptId &&
       b.playerCount === counted &&
@@ -128,24 +135,60 @@ export function BagStep() {
 
   return (
     <>
-      {preparedHere.length > 0 && (
+      {storyteller && seatedPlayers(state).some((p) => p.rosterId === storyteller.id) && (
+        <p className="notice warning">
+          {storyteller.name} is the Storyteller but has a seat in this game. Tap their seat on the
+          Grimoire step to replace or remove them.
+        </p>
+      )}
+      {storyteller && preparedHere.length > 0 && (
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <strong>Your prepared bags for {counted} players</strong>
-          {preparedHere.map((b) => (
-            <button
-              key={b.id}
-              className={`list-button prepared-bag${b.usedBy === state.id ? ' selected' : ''}`}
-              aria-pressed={b.usedBy === state.id}
-              onClick={() => choosePrepared(b.id)}
-            >
-              <BagTokens characterIds={b.characterIds} />
-              <span className="muted" style={{ fontSize: '0.85rem' }}>
-                {b.usedBy === state.id ? '✓ Using this one' : 'Tap to use'} · made{' '}
-                {new Date(b.createdAt).toLocaleDateString()}
+          <strong>
+            {storyteller.name} has {preparedHere.length} prepared{' '}
+            {preparedHere.length === 1 ? 'bag' : 'bags'} for {counted} players
+          </strong>
+          {showPrepared ? (
+            preparedHere.map((b) => (
+              <button
+                key={b.id}
+                className={`list-button prepared-bag${b.usedBy === state.id ? ' selected' : ''}`}
+                aria-pressed={b.usedBy === state.id}
+                onClick={() => choosePrepared(b.id)}
+              >
+                <BagTokens characterIds={b.characterIds} />
+                <span className="muted" style={{ fontSize: '0.85rem' }}>
+                  {b.usedBy === state.id ? '✓ Using this one' : 'Tap to use'} · made{' '}
+                  {new Date(b.createdAt).toLocaleDateString()}
+                </span>
+              </button>
+            ))
+          ) : (
+            <>
+              <span className="muted" style={{ fontSize: '0.9rem' }}>
+                {preparedHere.some((b) => b.usedBy === state.id) && 'This game is using one. '}
+                Are you {storyteller.name}? If not, don't open{' '}
+                {preparedHere.length === 1 ? 'it' : 'them'}: you'd see what's inside.
               </span>
-            </button>
-          ))}
+              <div className="row">
+                <button className="grow" onClick={() => setShowPrepared(true)}>
+                  Yes, I'm {storyteller.name}
+                </button>
+                <button className="grow" onClick={() => setChoosingStoryteller(true)}>
+                  Someone else
+                </button>
+              </div>
+            </>
+          )}
         </section>
+      )}
+      {choosingStoryteller && (
+        <StorytellerSheet
+          onChosen={() => {
+            setChoosingStoryteller(false);
+            setShowPrepared(true);
+          }}
+          onClose={() => setChoosingStoryteller(false)}
+        />
       )}
       <div className="row">
         <p className="grow" style={{ margin: 0 }}>

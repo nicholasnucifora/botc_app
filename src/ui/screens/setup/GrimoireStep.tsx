@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { useHandout } from '../../../app/handout';
 import { useNavigation } from '../../../app/navigation';
-import { useSettings } from '../../../app/settings';
+import { useStorytellerName } from '../../../app/storyteller';
 import type { GameEvent } from '../../../engine/model/events';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
@@ -55,7 +55,7 @@ function HandedOutGrimoire({ onNext }: { onNext: () => void }) {
 
 function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   const { state, issues, dispatch } = useSetup();
-  const storytellerName = useSettings((s) => s.storytellerName);
+  const storytellerName = useStorytellerName();
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [stage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
   const [mode, setMode] = useState<DragMode>('roles');
@@ -128,8 +128,8 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
         <p style={{ margin: 0 }}>
           <strong>First, seat everyone.</strong>{' '}
           <span className="muted">
-            Drag names to where people really sit, and {storytellerName.trim() || 'your name'} to
-            where you sit.
+            Drag names to where people really sit, and {storytellerName || 'your name'} to where you
+            sit.
           </span>
         </p>
       ) : (

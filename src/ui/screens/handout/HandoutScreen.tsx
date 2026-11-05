@@ -3,6 +3,7 @@ import { useGameStore } from '../../../app/gameStore';
 import { handoutFor, useHandout, type HandoutState } from '../../../app/handout';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
+import { useStorytellerName } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import { handOutDraw, handOutTraveller, travellerTokensLeft } from '../../../engine/setup/handout';
@@ -61,7 +62,7 @@ function Handout({ gameId }: { gameId: string }) {
   const stored = useHandout((s) => s.progress);
   const save = useHandout((s) => s.set);
   const { replace, setLocked } = useNavigation();
-  const storytellerName = useSettings((s) => s.storytellerName).trim() || 'the Storyteller';
+  const storytellerName = useStorytellerName() || 'the Storyteller';
   const revealStyle = useSettings((s) => s.revealStyle);
   const setRevealStyle = useSettings((s) => s.setRevealStyle);
   const handoutPass = useSettings((s) => s.handoutPass);

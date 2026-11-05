@@ -1,27 +1,36 @@
 import { useEffect, useState } from 'react';
 import { useFriends } from '../../app/friends';
 import { useNavigation } from '../../app/navigation';
-import type { PreparedBag } from '../../app/persistence/db';
-import { usePreparedBags } from '../../app/preparedBags';
+import type { Friend, PreparedBag } from '../../app/persistence/db';
+import { bagsOf, usePreparedBags } from '../../app/preparedBags';
+import { playingTonight, useStoryteller } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { CharacterDef } from '../../data/schema';
 import { getScript } from '../../data/scripts';
 import { randomBag } from '../../engine/setup/bag';
 import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts } from '../../engine/setup/counts';
 import { bagCounts, preparedBagProblem } from '../../engine/setup/preparedBags';
+import { Avatar } from '../components/Avatar';
 import { BagTokens } from '../components/BagTokens';
 import { CharacterGrid } from '../components/CharacterGrid';
+import { StorytellerChoices } from '../components/StorytellerChoices';
 import { TeamCountsBar } from '../components/TeamCountsBar';
 
 /**
  * Bags prepared ahead of time for a script, in the Storyteller's free time. Starting a game with
  * that many players offers them at the Characters step; once that game is over, the bag is gone.
+ *
+ * Each Storyteller sees only their own, since seeing anyone else's would spoil a game they might
+ * play in. So nothing shows until they've said who they are, every time this screen opens.
  */
 export function BagsScreen({ scriptId }: { scriptId: string }) {
   const back = useNavigation((s) => s.back);
   const script = getScript(scriptId);
   const { bags, load } = usePreparedBags();
-  const tonight = useFriends((s) => s.friends?.filter((f) => f.active).length ?? 0);
+  const friends = useFriends((s) => s.friends);
+  const storyteller = useStoryteller();
+  /** Asking them to confirm who they are, asking who they are instead, or they've said. */
+  const [gate, setGate] = useState<'confirm' | 'who' | 'open'>('confirm');
   /** The bag being made or changed (null: the list). */
   const [editing, setEditing] = useState<PreparedBag | 'new' | null>(null);
 
@@ -29,13 +38,58 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
     if (bags === null) void load();
   }, [bags, load]);
 
-  const mine = (bags ?? []).filter((b) => b.scriptId === scriptId);
+  if (gate !== 'open' || !storyteller) {
+    return (
+      <main className="screen">
+        <header className="screen-header">
+          <button className="back-button" onClick={back} aria-label="Back">
+            ‹
+          </button>
+          <h1 className="grow">{script.name} bags</h1>
+        </header>
+        {friends === null ? (
+          <p className="muted">Loading…</p>
+        ) : storyteller && gate === 'confirm' ? (
+          <section className="card bags-gate">
+            <Avatar
+              name={storyteller.name}
+              {...(storyteller.photo && { photo: storyteller.photo })}
+              size={72}
+            />
+            <h2>Are you {storyteller.name}?</h2>
+            <p className="muted" style={{ margin: 0 }}>
+              You're about to see the bags {storyteller.name} prepared. If that's not you, say so
+              now, so you don't get spoiled.
+            </p>
+            <button className="primary" onClick={() => setGate('open')}>
+              Yes, I'm {storyteller.name}
+            </button>
+            <button onClick={() => setGate('who')}>No, I'm someone else</button>
+          </section>
+        ) : (
+          <>
+            <div>
+              <h2>Who are you?</h2>
+              <p className="muted" style={{ margin: 0 }}>
+                Each Storyteller only sees the bags they prepared.
+              </p>
+            </div>
+            <StorytellerChoices onChosen={() => setGate('open')} />
+          </>
+        )}
+      </main>
+    );
+  }
+
+  const mine = bagsOf(bags, storyteller.id).filter((b) => b.scriptId === scriptId);
   const counts = [...new Set(mine.map((b) => b.playerCount))].sort((a, b) => a - b);
+  const tonight = playingTonight(friends ?? [], storyteller.id).length;
 
   if (editing) {
     return (
       <BagEditor
         scriptId={scriptId}
+        storyteller={storyteller}
         bag={editing === 'new' ? null : editing}
         defaultCount={tonight >= MIN_PLAYERS && tonight <= MAX_PLAYERS ? tonight : 7}
         onDone={() => setEditing(null)}
@@ -51,9 +105,16 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
         </button>
         <h1 className="grow">{script.name} bags</h1>
       </header>
+      <div className="row">
+        <strong className="grow">{storyteller.name}'s bags</strong>
+        <button className="chip" onClick={() => setGate('who')}>
+          Not you?
+        </button>
+      </div>
       <p className="muted" style={{ margin: 0 }}>
-        Prepare bags whenever you have time. When you start a game with that many players, pick one
-        at the Characters step. Once that game is over, the bag is used up.
+        Prepare bags whenever you have time: other Storytellers can't see them. When you start a
+        game with that many players, pick one at the Characters step. Once that game is over, the
+        bag is used up.
       </p>
       <button className="primary" onClick={() => setEditing('new')}>
         Prepare a new bag
@@ -88,11 +149,13 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
 /** Making or changing a prepared bag: how many players, then tap the characters. */
 function BagEditor({
   scriptId,
+  storyteller,
   bag,
   defaultCount,
   onDone,
 }: {
   scriptId: string;
+  storyteller: Friend;
   bag: PreparedBag | null;
   defaultCount: number;
   onDone: () => void;
@@ -149,7 +212,12 @@ function BagEditor({
         <button className="back-button" onClick={onDone} aria-label="Back">
           ‹
         </button>
-        <h1 className="grow">{bag ? 'Change bag' : 'New bag'}</h1>
+        <div className="grow">
+          <h1>{bag ? 'Change bag' : 'New bag'}</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {storyteller.name}'s bag
+          </p>
+        </div>
       </header>
       <div className="row" style={{ justifyContent: 'center', gap: 16 }}>
         <button
@@ -220,7 +288,7 @@ function BagEditor({
           disabled={problem !== null}
           style={{ opacity: problem ? 0.5 : 1 }}
           onClick={() => {
-            save(scriptId, contents, bag?.id);
+            save(scriptId, contents, storyteller.id, bag?.id);
             onDone();
           }}
         >

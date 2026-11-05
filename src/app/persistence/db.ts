@@ -31,6 +31,11 @@ export const friendSchema = z.object({
 });
 export type Friend = z.infer<typeof friendSchema>;
 
+/** Whether two names are the same person's, however they were typed. */
+export function sameName(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 /**
  * A bag of characters prepared ahead of time for a script and a number of players (see
  * engine/setup/preparedBags.ts).
@@ -44,6 +49,11 @@ export const preparedBagSchema = z.object({
   createdAt: z.string(),
   /** The game it was used in, if any (it's gone once that game is over). */
   usedBy: z.string().min(1).nullable(),
+  /**
+   * The Storyteller who prepared it (their id on the friends list): nobody else gets to see it.
+   * Null for a bag from before bags had owners, which stays hidden until it's given one.
+   */
+  preparedBy: z.string().min(1).nullable().catch(null),
 });
 export type PreparedBag = z.infer<typeof preparedBagSchema>;
 
@@ -248,6 +258,26 @@ export class LocalStore {
       await this.queue('settings', 'settings', new Date().toISOString(), false);
     });
     this.onLocalChange?.(true);
+  }
+
+  /**
+   * Before the Storyteller was someone on the friends list, one person typed their name in, and
+   * every prepared bag was theirs. They go on the list (not playing) unless they're on it
+   * already, and those bags become theirs. Returns their id, or null if no name was given.
+   */
+  async adoptStoryteller(name: string): Promise<string | null> {
+    const trimmed = name.trim();
+    if (!trimmed) return null;
+    const friends = await this.listFriends();
+    let friend = friends.find((f) => sameName(f.name, trimmed));
+    if (!friend) {
+      friend = { id: newId(), name: trimmed, active: false, addedAt: new Date().toISOString() };
+      await this.putFriend(friend);
+    }
+    for (const bag of await this.listPreparedBags()) {
+      if (bag.preparedBy === null) await this.putPreparedBag({ ...bag, preparedBy: friend.id });
+    }
+    return friend.id;
   }
 
   async counts(): Promise<{ games: number; friends: number; bags: number }> {

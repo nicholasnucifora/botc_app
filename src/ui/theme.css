@@ -1621,6 +1621,38 @@ button.timer-clock {
   text-align: left;
 }
 
+/* Who's storytelling, in its own box on the Players page. */
+.storyteller-box {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
+/* Choosing who's storytelling: everyone on the list, in two columns. */
+.storyteller-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.friend-name.selected {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* "Are you Josh?", before any prepared bag shows. */
+.bags-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  text-align: center;
+}
+
+.bags-gate .avatar {
+  align-self: center;
+}
+
 /* A script on the home screen: start a game, and below it the characters and prepared bags. */
 .script-card {
   display: flex;

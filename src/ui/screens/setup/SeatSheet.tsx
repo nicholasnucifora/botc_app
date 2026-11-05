@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useFriends } from '../../../app/friends';
 import { newId } from '../../../app/ids';
+import { useStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../../engine/model/events';
 import type { GameState, PlayerState } from '../../../engine/model/state';
@@ -172,7 +173,7 @@ function roleEvents(from: PlayerState, toId: string): GameEvent[] {
   return events;
 }
 
-/** Friends not already in the game, plus a way to add someone new. */
+/** Friends not already in the game (or running it), plus a way to add someone new. */
 function WhoSitsHere({
   state,
   onPick,
@@ -183,9 +184,10 @@ function WhoSitsHere({
   const friends = useFriends((s) => s.friends) ?? [];
   const addFriend = useFriends((s) => s.add);
   const setActive = useFriends((s) => s.setActive);
+  const storyteller = useStoryteller();
   const [name, setName] = useState('');
   const seatedRosterIds = new Set(seatedPlayers(state).map((p) => p.rosterId));
-  const available = friends.filter((f) => !seatedRosterIds.has(f.id));
+  const available = friends.filter((f) => !seatedRosterIds.has(f.id) && f.id !== storyteller?.id);
 
   const addNew = (e: FormEvent) => {
     e.preventDefault();

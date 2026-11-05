@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSettings } from '../../app/settings';
+import { useStorytellerName } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { GameState, PlayerState } from '../../engine/model/state';
 import type { PlayerId } from '../../engine/model/types';
@@ -42,7 +42,7 @@ export function GrimoireView({
   legend?: ReadonlyArray<LegendItem>;
 }) {
   const players = seatedPlayers(state);
-  const storytellerName = useSettings((s) => s.storytellerName);
+  const storytellerName = useStorytellerName();
   const [showBluffs, setShowBluffs] = useState(bluffs === 'show');
   /** A Fabled or Loric tapped for its ability. */
   const [info, setInfo] = useState<string | null>(null);

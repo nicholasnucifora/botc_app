@@ -1,5 +1,5 @@
 import { usePlayerPhotos } from '../../../app/friends';
-import { useSettings } from '../../../app/settings';
+import { useStorytellerName } from '../../../app/storyteller';
 import type { GameState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 import { appearsAlive, seatedPlayers } from '../../../engine/selectors/players';
@@ -16,7 +16,7 @@ export function TownSquare({
   state: GameState;
   onPlayerTap: (playerId: PlayerId) => void;
 }) {
-  const storytellerName = useSettings((s) => s.storytellerName);
+  const storytellerName = useStorytellerName();
   const players = seatedPlayers(state);
   const photos = usePlayerPhotos(players);
   return (

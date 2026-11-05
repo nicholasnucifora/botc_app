@@ -11,6 +11,17 @@ import {
 } from './persistence/db';
 
 /**
+ * The bags a Storyteller gets to see: only their own, since seeing anyone else's would spoil a
+ * game they might play in. Anything showing or counting bags goes through this.
+ */
+export function bagsOf(
+  bags: readonly PreparedBag[] | null,
+  storytellerId: string | null | undefined,
+): PreparedBag[] {
+  return storytellerId ? (bags ?? []).filter((b) => b.preparedBy === storytellerId) : [];
+}
+
+/**
  * Bags prepared ahead of time, kept on the device. Using one in a game marks it; once that
  * game is over it's removed (see `settle`).
  */
@@ -19,9 +30,11 @@ interface PreparedBagsStore {
   bags: PreparedBag[] | null;
   error: string | null;
   load: () => Promise<void>;
-  /** Saves a new bag, or changes an existing one (by id). */
-  save: (scriptId: string, contents: PreparedBagContents, id?: string) => void;
+  /** Saves a new bag for this Storyteller, or changes an existing one (by id), which stays theirs. */
+  save: (scriptId: string, contents: PreparedBagContents, preparedBy: string, id?: string) => void;
   remove: (id: string) => void;
+  /** Someone's come off the friends list: nobody could reach their bags any more. */
+  removeAllBy: (storytellerId: string) => void;
   /** This bag is going into this game. */
   use: (id: string, gameId: string) => void;
   /**
@@ -55,7 +68,7 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
         fail(err);
       }
     },
-    save: (scriptId, contents, id) => {
+    save: (scriptId, contents, preparedBy, id) => {
       const existing = id ? get().bags?.find((b) => b.id === id) : undefined;
       write({
         id: existing?.id ?? newId(),
@@ -65,9 +78,13 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
         drunkBelieves: contents.drunkBelieves,
         createdAt: existing?.createdAt ?? new Date().toISOString(),
         usedBy: null,
+        preparedBy: existing?.preparedBy ?? preparedBy,
       });
     },
     remove: drop,
+    removeAllBy: (storytellerId) => {
+      for (const bag of bagsOf(get().bags, storytellerId)) drop(bag.id);
+    },
     use: (id, gameId) => {
       // Only one prepared bag per game: any other one it was using is free again.
       for (const bag of get().bags ?? []) {

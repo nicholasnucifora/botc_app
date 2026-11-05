@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useFriends } from '../../../app/friends';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
-import { useSettings } from '../../../app/settings';
+import { useStoryteller } from '../../../app/storyteller';
 import { TRAVELLERS, getCharacter } from '../../../data/characters';
 import type { Alignment, CharacterId } from '../../../engine/model/types';
 import { evilTeam } from '../../../engine/night/plan';
@@ -23,7 +23,7 @@ const TB_TRAVELLERS = ['scapegoat', 'gunslinger', 'beggar', 'bureaucrat', 'thief
 export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useGame();
   const { friends, load } = useFriends();
-  const storytellerName = useSettings((s) => s.storytellerName);
+  const storyteller = useStoryteller();
   const setLocked = useNavigation((s) => s.setLocked);
   const [name, setName] = useState('');
   const [rosterId, setRosterId] = useState<string | null>(null);
@@ -46,7 +46,9 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
 
   const players = seatedPlayers(state);
   const seatedRoster = new Set(players.map((p) => p.rosterId));
-  const available = (friends ?? []).filter((f) => !seatedRoster.has(f.id));
+  const available = (friends ?? []).filter(
+    (f) => !seatedRoster.has(f.id) && f.id !== storyteller?.id,
+  );
   const inPlay = new Set(players.map((p) => p.characterId));
   const travellers = TRAVELLERS.filter((t) => !inPlay.has(t.id)).sort(
     (a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name),
@@ -67,7 +69,7 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
   }
 
   const between = (k: number) => {
-    const st = storytellerName.trim() || 'the Storyteller';
+    const st = storyteller?.name ?? 'the Storyteller';
     const before = k === 0 ? st : players[k - 1]?.name;
     const after = k === players.length ? st : players[k]?.name;
     return `${before} and ${after}`;

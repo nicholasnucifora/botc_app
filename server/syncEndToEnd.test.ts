@@ -61,7 +61,7 @@ const friend = (id: string, name = id): Friend => ({
   addedAt: '2026-11-01T00:00:00.000Z',
 });
 
-const bag = (id: string): PreparedBag => ({
+const bag = (id: string, preparedBy: string | null = 'f1'): PreparedBag => ({
   id,
   scriptId: 'trouble-brewing',
   playerCount: 7,
@@ -69,6 +69,7 @@ const bag = (id: string): PreparedBag => ({
   drunkBelieves: null,
   createdAt: '2026-11-01T00:00:00.000Z',
   usedBy: null,
+  preparedBy,
 });
 
 const game = (id: string, at = '2026-11-01T10:00:00.000Z') => newGame(id, 'trouble-brewing', at);
@@ -115,6 +116,14 @@ describe('backing up and sharing between devices', () => {
     expect(await friendNames(laptop)).toEqual(['Mia']);
     expect((await laptop.store.listPreparedBags()).map((b) => b.id)).toEqual(['b1']);
     expect(laptop.applied).toBe(1);
+  });
+
+  it('a prepared bag keeps who made it on other devices', async () => {
+    const phone = device('phone');
+    const laptop = device('laptop');
+    await phone.store.putPreparedBag(bag('josh-bag', 'josh'));
+    await syncAll(phone, laptop);
+    expect((await laptop.store.listPreparedBags())[0]?.preparedBy).toBe('josh');
   });
 
   it('a game from another device is marked, until this device plays on', async () => {
@@ -334,5 +343,83 @@ describe('moving games into a host', () => {
     expect(phone.status).toMatchObject({ state: 'idle', pending: 0 });
     expect(await gameIds(phone)).toEqual(['g1']);
     legacy.close();
+  });
+
+  it('the typed-in Storyteller joins the list, not playing, and gets the older bags', async () => {
+    const phone = device('phone');
+    await phone.store.putFriend(friend('mia', 'Mia'));
+    await phone.store.putPreparedBag(bag('old', null));
+    await phone.store.putPreparedBag(bag('josh-bag', 'josh'));
+
+    const id = await phone.store.adoptStoryteller(' Nick ');
+
+    const nick = (await phone.store.listFriends()).find((f) => f.id === id);
+    expect(nick).toMatchObject({ name: 'Nick', active: false });
+    const bags = await phone.store.listPreparedBags();
+    expect(bags.find((b) => b.id === 'old')?.preparedBy).toBe(id);
+    expect(bags.find((b) => b.id === 'josh-bag')?.preparedBy).toBe('josh');
+
+    // It's all backed up, so other devices see the same.
+    const laptop = device('laptop');
+    await syncAll(phone, laptop);
+    expect(await friendNames(laptop)).toEqual(['Mia', 'Nick']);
+    expect((await laptop.store.listPreparedBags()).find((b) => b.id === 'old')?.preparedBy).toBe(
+      id,
+    );
+  });
+
+  it('the typed-in Storyteller is matched to the list, however they typed it', async () => {
+    const phone = device('phone');
+    await phone.store.putFriend(friend('n1', 'Nick'));
+    expect(await phone.store.adoptStoryteller('nick')).toBe('n1');
+    expect(await friendNames(phone)).toEqual(['Nick']);
+    expect((await phone.store.listFriends())[0]?.active).toBe(true);
+  });
+
+  it('no typed-in Storyteller: nothing changes, and older bags stay hidden', async () => {
+    const phone = device('phone');
+    await phone.store.putPreparedBag(bag('old', null));
+    expect(await phone.store.adoptStoryteller('  ')).toBeNull();
+    expect(await friendNames(phone)).toEqual([]);
+    expect((await phone.store.listPreparedBags())[0]?.preparedBy).toBeNull();
+  });
+});
+
+describe('prepared bags from before they had owners', () => {
+  it('a bag saved without one, or with a garbled one, belongs to nobody', async () => {
+    const phone = device('phone');
+    await syncAll(phone);
+    // Left out of the saved row, as it was for bags made back then.
+    const old = { ...bag('old'), preparedBy: undefined };
+    const send = async (id: string, row: unknown) => {
+      await handleApi(
+        new Request(`https://example.test/api/hosts/${hostId}/sync`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}` },
+          body: JSON.stringify({
+            device: 'other',
+            since: 0,
+            changes: [
+              {
+                kind: 'bag',
+                id,
+                updatedAt: '2026-11-02T00:00:00.000Z',
+                deleted: false,
+                data: JSON.stringify(row),
+              },
+            ],
+          }),
+        }),
+        server,
+      );
+    };
+    await send('old', old);
+    await send('garbled', { ...old, id: 'garbled', preparedBy: 42 });
+    await phone.syncer.run();
+    const bags = await phone.store.listPreparedBags();
+    expect(bags.map((b) => [b.id, b.preparedBy]).sort()).toEqual([
+      ['garbled', null],
+      ['old', null],
+    ]);
   });
 });

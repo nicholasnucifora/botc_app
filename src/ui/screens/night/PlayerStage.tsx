@@ -284,6 +284,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         }
       >
         <CharacterGrid
+          tight
           choices={behaviour.character.choices(ctx).map((id) => ({
             character: getCharacter(id),
             selected: character === id,

@@ -42,6 +42,7 @@ export const zombuul: CharacterModule = {
       text: ctx.player.registersDead
         ? `${ctx.label(ctx.player.id)} is the Zombuul, "dead" but alive: if they die again, it's for real.`
         : `${ctx.label(ctx.player.id)} is the Zombuul: the first time they die, they live but register as dead (announce them as dead). It only kills on nights after a day when nobody died.`,
+      when: 'nominations',
     });
     return notices;
   },

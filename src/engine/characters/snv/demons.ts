@@ -108,6 +108,7 @@ export const vortox: CharacterModule = {
       notices.push({
         tone: 'warning',
         text: 'The Vortox: if nobody is executed today, evil wins at dusk (exiles don’t count).',
+        when: 'nominations',
       });
     }
     return notices;

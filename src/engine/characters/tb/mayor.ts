@@ -7,6 +7,7 @@ import type { CharacterModule } from '../types';
  */
 export const mayor: CharacterModule = {
   id: 'mayor',
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     const alive = aliveCount(ctx.state, { travellers: true });
     if (alive > 4 || ctx.executionToday) return [];

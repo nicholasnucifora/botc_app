@@ -8,6 +8,7 @@ import type { CharacterModule } from '../types';
  */
 export const virgin: CharacterModule = {
   id: 'virgin',
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     if (ctx.executionToday || abilityUsed(ctx.state, ctx.player.id, 'virgin')) return [];
     const who = ctx.label(ctx.player.id);

@@ -2,6 +2,7 @@ import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import { alignmentOf } from '../../selectors/players';
 import { hasAbility } from '../../selectors/status';
+import type { DayStage } from '../../day/notices';
 import type { CharacterModule } from '../types';
 
 /**
@@ -50,8 +51,9 @@ export const apprentice: CharacterModule = {
 };
 
 /** Day-only Travellers about seats, nominations and votes: a reminder, you run them. */
-const rule = (id: string, text: string): CharacterModule => ({
+const rule = (id: string, text: string, when?: DayStage): CharacterModule => ({
   id,
+  ...(when && { dayNoticesWhen: when }),
   dayNotices: (ctx) => [
     { tone: 'info', text: `${ctx.label(ctx.player.id)} is the ${getCharacter(id).name}: ${text}` },
   ],
@@ -64,12 +66,15 @@ export const matron = rule(
 export const judge = rule(
   'judge',
   'once per game, after someone else nominates, they may force that execution to pass or fail (record a forced execution with Execution).',
+  'nominations',
 );
 export const bishop = rule(
   'bishop',
   'only you (the Storyteller) can nominate, and at least 1 opposing player must be nominated each day.',
+  'nominations',
 );
 export const voudon = rule(
   'voudon',
   "only they and the dead can vote (no vote tokens needed), and a 50% majority isn't required.",
+  'nominations',
 );

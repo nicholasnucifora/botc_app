@@ -24,6 +24,8 @@ export interface DayTimer extends Countdown {
   /** Sequence number of the dawn that started this day; a different dawn means a fresh day. */
   dawnSeq: number;
   stage: TimerStage;
+  /** Where the discussion had got to when nominations started, for going back to it. */
+  discussion?: { left: number; paused: boolean; warned: boolean; alarmed: boolean };
 }
 
 /** A timed nomination: the accuser speaks, then the nominee defends. */
@@ -43,7 +45,7 @@ export function countdown(durationMs: number, now: number): Countdown {
 }
 
 export function startStage(
-  base: Pick<DayTimer, 'gameId' | 'dawnSeq'>,
+  base: Pick<DayTimer, 'gameId' | 'dawnSeq' | 'discussion'>,
   stage: TimerStage,
   durationMs: number,
   now: number,
@@ -54,6 +56,43 @@ export function startStage(
     stage,
     ...countdown(durationMs, now),
     ...(stage === 'over' && { endsAt: null }),
+    ...(base.discussion && { discussion: base.discussion }),
+  };
+}
+
+/**
+ * On to nominations: their countdown starts, or the timer finishes if they don't have one (null).
+ * Remembers where the discussion had got to, in case that was too early.
+ */
+export function toNominations(timer: DayTimer, durationMs: number | null, now: number): DayTimer {
+  return startStage(
+    {
+      ...timer,
+      discussion: {
+        left: remaining(timer, now),
+        paused: timer.pausedRemaining !== null,
+        warned: timer.warned,
+        alarmed: timer.alarmed,
+      },
+    },
+    durationMs === null ? 'over' : 'nominations',
+    durationMs ?? 0,
+    now,
+  );
+}
+
+/** Back to the discussion, where it had got to (or from the top if that isn't known). */
+export function backToDiscussion(timer: DayTimer, fullMs: number, now: number): DayTimer {
+  const { gameId, dawnSeq, discussion } = timer;
+  if (!discussion) return startStage({ gameId, dawnSeq }, 'discussion', fullMs, now);
+  return {
+    gameId,
+    dawnSeq,
+    stage: 'discussion',
+    endsAt: discussion.paused ? null : now + discussion.left,
+    pausedRemaining: discussion.paused ? discussion.left : null,
+    warned: discussion.warned,
+    alarmed: discussion.alarmed,
   };
 }
 

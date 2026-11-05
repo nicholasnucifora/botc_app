@@ -205,6 +205,11 @@ export interface GameState {
   result: GameResult | null;
   /** Evil Twin: the good player who is the other Twin. */
   goodTwinId: PlayerId | null;
+  /**
+   * The day comes in two parts: first everyone talks, then nominations. True once the day has
+   * moved on to nominations. Back to false each dusk.
+   */
+  nominationsOpen: boolean;
   /** Per day: did a Demon vote, did a Minion nominate. */
   dayFlags: Record<number, DayFlags>;
   /** Nominations recorded so far, oldest first (only on scripts that track them). */

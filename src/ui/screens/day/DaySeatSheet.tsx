@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { newId } from '../../../app/ids';
 import { getCharacter } from '../../../data/characters';
 import { dayActors } from '../../../engine/day/actions';
 import type { PlayerId } from '../../../engine/model/types';
 import { characterOf, characterSummary, playerLabel } from '../../../engine/selectors/players';
-import { impairment, remindersOn } from '../../../engine/selectors/status';
+import { abilityUsed, impairment, remindersOn } from '../../../engine/selectors/status';
 import { CharacterToken } from '../../components/CharacterToken';
 import { useGame } from '../../useGame';
+import { holders } from './dayAbilities';
 import { outcomeHint, preview, type ActionStart } from './dayActions';
 
 /**
@@ -32,8 +34,12 @@ export function DaySeatSheet({
   const why = impairment(state, player.id);
   const reminders = remindersOn(state, player.id);
 
+  // Nominating, voting and executing wait for nominations (madness can be executed any time).
+  const open = state.nominationsOpen;
   const candidates: Array<{ label: string; start: ActionStart }> = [
-    { label: 'Executed', start: { kind: 'execute' } },
+    ...(open || actors.mad.some((p) => p.id === player.id)
+      ? [{ label: 'Executed', start: { kind: 'execute' } as ActionStart }]
+      : []),
     { label: 'Exiled', start: { kind: 'exile' } },
     ...(actors.slayer && actors.slayer.id !== player.id
       ? [
@@ -43,7 +49,7 @@ export function DaySeatSheet({
           },
         ]
       : []),
-    ...(actors.virgin
+    ...(open && actors.virgin
       ? [
           {
             label: `Nominated the Virgin (${actors.virgin.name})`,
@@ -51,7 +57,7 @@ export function DaySeatSheet({
           },
         ]
       : []),
-    ...(actors.gunslinger
+    ...(open && actors.gunslinger
       ? [
           {
             label: `Shot by the Gunslinger (${actors.gunslinger.name})`,
@@ -59,7 +65,7 @@ export function DaySeatSheet({
           },
         ]
       : []),
-    ...(actors.cursed.some((p) => p.id === player.id)
+    ...(open && actors.cursed.some((p) => p.id === player.id)
       ? [{ label: 'Nominated (cursed by the Witch)', start: { kind: 'witch' } as ActionStart }]
       : []),
     ...(actors.klutz
@@ -86,6 +92,21 @@ export function DaySeatSheet({
     const proposal = preview(state, c.start, player.id);
     return proposal.blocked ? [] : [{ ...c, hint: outcomeHint(state, proposal) }];
   });
+  const hasQuestion =
+    holders(state, 'artist').some((p) => p.id === player.id) &&
+    !abilityUsed(state, player.id, 'artist');
+  const questionAsked = () => {
+    dispatch({
+      type: 'ReminderAdded',
+      reminderId: newId(),
+      playerId: player.id,
+      label: 'No Ability',
+      sourceCharacterId: 'artist',
+      sourcePlayerId: null,
+      expires: 'never',
+    });
+    onClose();
+  };
 
   return (
     <>
@@ -117,8 +138,16 @@ export function DaySeatSheet({
         </p>
       )}
 
-      {actions.length > 0 && <div className="section-title">What happened?</div>}
+      {(actions.length > 0 || hasQuestion) && <div className="section-title">What happened?</div>}
       <div className="list">
+        {hasQuestion && (
+          <button className="list-button" onClick={questionAsked}>
+            <span className="action-text">
+              Asked their question (Artist)
+              <span className="action-hint">It's used up</span>
+            </span>
+          </button>
+        )}
         {actions.map((a) => (
           <button
             key={a.label}

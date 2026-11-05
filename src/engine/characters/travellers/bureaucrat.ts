@@ -18,6 +18,7 @@ export const bureaucrat: CharacterModule = {
       };
     },
   },
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     const target = ctx.state.seating.find((id) =>
       remindersOn(ctx.state, id).some(

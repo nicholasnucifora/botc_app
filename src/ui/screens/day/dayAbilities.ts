@@ -1,8 +1,7 @@
 import { getScript } from '../../../data/scripts';
 import type { GameState, PlayerState } from '../../../engine/model/state';
 import type { CharacterId, PlayerId } from '../../../engine/model/types';
-import { canJuggleToday } from '../../../engine/selectors/juggler';
-import { abilityUsed, hasAbility } from '../../../engine/selectors/status';
+import { hasAbility } from '../../../engine/selectors/status';
 
 /**
  * Players with this ability right now (believed, or gained by the Philosopher): alive, or dead
@@ -16,12 +15,11 @@ export function holders(state: GameState, characterId: CharacterId): PlayerState
     );
 }
 
-/** Day abilities used by visiting or talking to the Storyteller (S&V). */
-export type DayTool = 'savant' | 'artist' | 'juggler';
+/** Day abilities with their own tool on the Day screen (S&V). */
+export type DayTool = 'savant' | 'juggler';
 
 export const DAY_TOOLS: ReadonlyArray<{ kind: DayTool; label: string; who: string }> = [
   { kind: 'savant', label: 'Savant visit', who: 'Who is visiting as the Savant?' },
-  { kind: 'artist', label: 'Artist question', who: 'Who is asking as the Artist?' },
   { kind: 'juggler', label: 'Juggler guesses', who: 'Who is guessing as the Juggler?' },
 ];
 
@@ -29,17 +27,6 @@ export const DAY_TOOLS: ReadonlyArray<{ kind: DayTool; label: string; who: strin
 export function dayToolsOnScript(state: GameState) {
   const ids = getScript(state.scriptId).characterIds;
   return DAY_TOOLS.filter((t) => ids.includes(t.kind));
-}
-
-/** Players who really have this day ability and can still use it today. */
-export function realUsers(state: GameState, kind: DayTool, day: number): PlayerState[] {
-  return holders(state, kind).filter((p) =>
-    kind === 'artist'
-      ? !abilityUsed(state, p.id, 'artist')
-      : kind === 'juggler'
-        ? canJuggleToday(state, p, day)
-        : true,
-  );
 }
 
 /** They really have the ability (or think they do): otherwise it's a bluff, just for show. */

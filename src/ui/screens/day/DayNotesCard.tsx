@@ -4,7 +4,7 @@ import { dayNotices } from '../../../engine/day/notices';
 import type { GameState } from '../../../engine/model/state';
 import { CharacterToken } from '../../components/CharacterToken';
 
-/** Things to keep an eye on during nominations, votes and executions. */
+/** Things to keep an eye on in this part of the day: while everyone talks, or in nominations. */
 export function DayNotesCard({ state }: { state: GameState }) {
   const notes = dayNotices(state);
   const [open, setOpen] = useState(true);
@@ -18,7 +18,9 @@ export function DayNotesCard({ state }: { state: GameState }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
-        <strong className="grow">Things to watch today ({notes.length})</strong>
+        <strong className="grow">
+          Things to watch{state.nominationsOpen ? ' in nominations' : ''} ({notes.length})
+        </strong>
         <span className="muted" aria-hidden="true">
           {open ? '▲' : '▼'}
         </span>

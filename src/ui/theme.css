@@ -88,6 +88,24 @@ button:active {
   gap: 12px;
 }
 
+.day-subtitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+/* Which part of the day it is, under "Day 1". */
+.day-stage {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 .back-button {
   min-width: 48px;
   padding: 8px 12px;
@@ -538,8 +556,7 @@ button:active {
   gap: 16px;
   padding: calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 20px)
     calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 20px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -560,12 +577,32 @@ button:active {
 
 .player-body {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* "safe": if it doesn't fit, it scrolls from the top instead of the top being cut off. */
+  justify-content: safe center;
   gap: 16px;
   text-align: center;
+}
+
+.player-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 8px;
+}
+
+.player-footer button {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-footer button.primary {
+  flex: 1.7;
 }
 
 .big-number {
@@ -702,6 +739,38 @@ button:active {
   pointer-events: none;
   display: flex;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+}
+
+.character-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Small enough to see a whole script at once, for choosing in front of people. */
+.character-picker.tight {
+  width: 100%;
+  gap: 8px;
+}
+
+.character-picker.tight .section-title {
+  margin-bottom: 3px;
+  font-size: 0.68rem;
+  text-align: left;
+}
+
+.character-picker.tight .character-grid {
+  /* Wide enough for "Mathematician" on one line. */
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 4px;
+}
+
+.character-picker.tight .character-tile {
+  padding: 4px 0;
+  gap: 2px;
+  font-size: 0.66rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .character-grid {
@@ -1184,6 +1253,10 @@ button.timer-clock {
   flex-direction: column;
   gap: 10px;
   box-shadow: 0 -8px 24px rgb(0 0 0 / 40%);
+}
+
+.sheet.tall {
+  max-height: 100dvh;
 }
 
 .sheet-handle {
@@ -2255,6 +2328,39 @@ button.timer-clock {
   color: var(--text);
   font: inherit;
   resize: vertical;
+}
+
+.recommended-pill {
+  display: block;
+  width: fit-content;
+  margin: 2px auto 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.segmented button:not([aria-pressed='true']) .recommended-pill {
+  color: var(--accent);
+}
+
+/* Always in reach, however long the statements are. */
+.savant-actions {
+  position: sticky;
+  /* Down over the pop-up's own bottom padding, so nothing shows underneath. */
+  bottom: calc(-16px - env(safe-area-inset-bottom));
+  z-index: 1;
+  padding: 8px 0 calc(16px + env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+.savant-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
 }
 
 .savant-tips {

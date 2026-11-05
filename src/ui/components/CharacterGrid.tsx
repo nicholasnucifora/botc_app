@@ -27,27 +27,36 @@ const HEADINGS: Partial<Record<Team, string>> = {
 /**
  * Characters as a compact grid of tokens with names, grouped by type, so the whole script fits
  * on a phone screen. "Show abilities" switches to a list with each ability's text.
+ *
+ * `tight` is for a choice made by a player or in front of the table: everyone has a character
+ * sheet, so it's just the tokens, small enough to see them all at once.
  */
 export function CharacterGrid({
   choices,
   onPick,
+  tight = false,
 }: {
   choices: readonly CharacterChoice[];
   onPick: (character: CharacterDef) => void;
+  tight?: boolean;
 }) {
   const [showAbilities, setShowAbilities] = useState(false);
   const teams = [...new Set(choices.map((c) => c.character.team))];
+  // A whole script needs a little more squeezing to fit.
+  const tokenSize = !tight ? 52 : choices.length > 20 ? 38 : 44;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <button
-        className="chip"
-        style={{ alignSelf: 'flex-end' }}
-        aria-pressed={showAbilities}
-        onClick={() => setShowAbilities((v) => !v)}
-      >
-        {showAbilities ? 'Hide abilities' : 'Show abilities'}
-      </button>
+    <div className={`character-picker${tight ? ' tight' : ''}`}>
+      {!tight && (
+        <button
+          className="chip"
+          style={{ alignSelf: 'flex-end' }}
+          aria-pressed={showAbilities}
+          onClick={() => setShowAbilities((v) => !v)}
+        >
+          {showAbilities ? 'Hide abilities' : 'Show abilities'}
+        </button>
+      )}
       {teams.map((team) => (
         <section key={team}>
           <h3 className="section-title">{HEADINGS[team] ?? team}</h3>
@@ -77,7 +86,7 @@ export function CharacterGrid({
                     disabled={c.disabled}
                     onClick={() => onPick(c.character)}
                   >
-                    <CharacterToken character={c.character} size={52} />
+                    <CharacterToken character={c.character} size={tokenSize} />
                     <span>{c.character.name}</span>
                     {c.note && <span className="tile-note">{c.note}</span>}
                   </button>

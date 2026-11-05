@@ -314,6 +314,16 @@ describe('Philosopher', () => {
     expect(planIds(after)).toContain('dreamer-philosopher');
     expect(ctxFor(after, 'jo').sober).toBe(false);
   });
+
+  it('nobody wakes for an ability with nothing to do at night', () => {
+    for (const id of ['savant', 'artist', 'mutant']) {
+      const state = atNight(1, { 5: 'vortox' });
+      const { outcome } = chooses(state, 'philosopher', 'jo', [], {}, id);
+      const after = apply(state, ...outcome.events);
+      expect(after.players.jo!.gainedAbility).toBe(id);
+      expect(planIds(after).some((step) => step.startsWith(id))).toBe(false);
+    }
+  });
 });
 
 describe('Juggler', () => {

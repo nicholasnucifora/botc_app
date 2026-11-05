@@ -66,16 +66,29 @@ export function savantStrengthFor(day: number): SavantStrength {
   return day <= 2 ? 'gentle' : day <= 4 ? 'medium' : 'strong';
 }
 
-/** What this day's statements should be doing. */
-export function savantDayTip(day: number): string {
-  if (day <= 2) {
-    return 'Early on, give them a reason to talk to people: quiet characters, neighbours, small groups.';
-  }
-  if (day <= 4) {
-    return 'By now, start narrowing things down, ideally pushing against the story evil is telling.';
-  }
-  return 'Late on, they’ve earned the good stuff: strong information is fine now.';
-}
+/** How much a statement gives away. Any of them can be picked on any day. */
+export const SAVANT_STRENGTHS: ReadonlyArray<{
+  id: SavantStrength;
+  label: string;
+  meaning: string;
+}> = [
+  {
+    id: 'gentle',
+    label: 'Gentle',
+    meaning:
+      'Gives them a reason to go and talk to people. Won’t solve much. Best on days 1 and 2.',
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    meaning: 'Narrows things down, so they have to work out who to trust. Best on days 3 and 4.',
+  },
+  {
+    id: 'strong',
+    label: 'Strong',
+    meaning: 'Can crack the game open: who’s evil, or how close the Demon is. Best from day 5.',
+  },
+];
 
 /** What makes a good statement, from the people who run the Savant most. */
 export const SAVANT_TIPS: readonly string[] = [

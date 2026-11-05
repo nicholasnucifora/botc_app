@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { timeUpAlert, warningAlert } from '../../../app/alerts';
 import {
+  backToDiscussion,
   extend,
   pause,
   remaining,
   resume,
   startStage,
+  toNominations,
   useDayTimer,
   type DayTimer,
 } from '../../../app/dayTimer';
@@ -19,16 +21,21 @@ interface Props {
   /** Sequence number of the dawn that began this day (a re-done dawn starts a fresh timer). */
   dawnSeq: number;
   alive: number;
+  /** The day has moved on to nominations. */
+  nominationsOpen: boolean;
+  /** Move the day on to nominations. */
+  onProceed: () => void;
 }
 
 const MIN = 60_000;
 
 /**
- * The day's countdown. Starts by itself when the night ends: discussion, then nominations.
+ * The day's countdown. Starts by itself when the night ends: discussion, then nominations. It
+ * follows the day: moving on to nominations, going back, or undoing either moves it too.
  * Beeps and vibrates a minute before and when time's up. The Storyteller can add time, pause,
  * or move on early.
  */
-export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
+export function DayTimerPanel({ gameId, day, dawnSeq, alive, nominationsOpen, onProceed }: Props) {
   const settings = useSettings((s) => s.timer);
   const stored = useDayTimer((s) => s.timer);
   const save = useDayTimer((s) => s.set);
@@ -37,18 +44,29 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
   const [minus, setMinus] = useState(false);
   const current = stored && stored.gameId === gameId && stored.dawnSeq === dawnSeq ? stored : null;
 
-  // A new day: start the discussion timer straight away.
+  const nominations = nominationsMs(settings, alive);
+
+  // A new day: start the discussion timer straight away. If the day has already moved on (back
+  // from another game, say), start where it's got to.
   useEffect(() => {
-    if (!current)
-      save(
-        startStage(
-          { gameId, dawnSeq },
-          'discussion',
-          discussionMs(settings, alive, day),
-          Date.now(),
-        ),
-      );
-  }, [current, gameId, dawnSeq, settings, alive, day, save]);
+    if (current) return;
+    const at = Date.now();
+    const discussion = discussionMs(settings, alive, day);
+    const fresh = startStage({ gameId, dawnSeq }, 'discussion', discussion, at);
+    save(nominationsOpen ? toNominations(fresh, nominations, at) : fresh);
+  }, [current, gameId, dawnSeq, nominationsOpen, nominations, settings, alive, day, save]);
+
+  const wasOpen = useRef(nominationsOpen);
+  useEffect(() => {
+    if (wasOpen.current === nominationsOpen) return;
+    wasOpen.current = nominationsOpen;
+    if (!current) return;
+    if (nominationsOpen) {
+      if (current.stage === 'discussion') save(toNominations(current, nominations, Date.now()));
+    } else if (current.stage !== 'discussion') {
+      save(backToDiscussion(current, discussionMs(settings, alive, day), Date.now()));
+    }
+  }, [nominationsOpen, current, nominations, settings, alive, day, save]);
 
   const running = !!current && current.stage !== 'over' && current.pausedRemaining === null;
   useWakeLock(running);
@@ -78,14 +96,9 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
     setNow(Date.now());
     save(next);
   };
-  const nominations = nominationsMs(settings, alive);
   const next = () => {
-    const at = Date.now();
-    if (current.stage === 'discussion' && nominations !== null) {
-      update(startStage(current, 'nominations', nominations, at));
-    } else {
-      update(startStage(current, 'over', 0, at));
-    }
+    if (current.stage === 'discussion') onProceed();
+    else update(startStage(current, 'over', 0, Date.now()));
   };
 
   if (current.stage === 'over') {
@@ -106,7 +119,7 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
     );
   }
 
-  const label = current.stage === 'discussion' ? 'Discussion' : 'Nominations';
+  const label = current.stage === 'discussion' ? 'Discussion timer' : 'Nominations timer';
   const over = left <= 0;
   const paused = current.pausedRemaining !== null;
 
@@ -114,7 +127,7 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
     <section className={`card timer-card${over ? ' over' : ''}`} aria-live="polite">
       <div className="row">
         <span className="grow muted">
-          Day {day} · {label}
+          {label}
           {paused && ' · paused'}
         </span>
         <button
@@ -152,7 +165,7 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive }: Props) {
           style={{ flex: 1.6, whiteSpace: 'nowrap', padding: '0 8px' }}
           onClick={next}
         >
-          {current.stage === 'discussion' && nominations !== null ? 'Nominations' : 'End timer'}
+          {current.stage === 'discussion' ? 'Nominations' : 'End timer'}
         </button>
       </div>
     </section>

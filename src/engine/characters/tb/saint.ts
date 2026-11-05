@@ -3,6 +3,7 @@ import type { CharacterModule } from '../types';
 /** "If you die by execution, your team loses." */
 export const saint: CharacterModule = {
   id: 'saint',
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     if (ctx.executionToday) return [];
     const who = ctx.label(ctx.player.id);

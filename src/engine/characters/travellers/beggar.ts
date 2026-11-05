@@ -6,6 +6,7 @@ import type { CharacterModule } from '../types';
  */
 export const beggar: CharacterModule = {
   id: 'beggar',
+  dayNoticesWhen: 'nominations',
   dayNotices: (ctx) => [
     {
       tone: 'info',

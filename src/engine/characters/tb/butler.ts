@@ -18,6 +18,7 @@ export const butler: CharacterModule = {
       };
     },
   },
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     const master = ctx.state.seating.find((id) =>
       remindersOn(ctx.state, id).some(

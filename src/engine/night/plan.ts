@@ -92,6 +92,9 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     const module = characterModule(wakesAs);
     const ctx = { state, night, player };
     if (module.wakes ? !module.wakes(ctx) : !hasAbility(state, player.id)) continue;
+    // A Philosopher who gained an ability with nothing to do at night (the Savant, the Artist)
+    // has no reason to wake.
+    if (player.gainedAbility && !module.night && !module.firstNight) continue;
     const actorIds = module.actors?.(ctx) ?? [player.id];
     const step: NightStep = { id: wakesAs, kind: 'character', characterId: wakesAs, actorIds };
     if (player.gainedAbility) {

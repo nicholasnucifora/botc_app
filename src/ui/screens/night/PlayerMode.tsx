@@ -36,8 +36,9 @@ export function PlayerMode({
     >
       {title && <div className="player-title">{title}</div>}
       {message && <div className="player-message">{message}</div>}
+      {/* Only this part scrolls, so the buttons are always on screen. */}
       <div className="player-body">{children}</div>
-      {footer}
+      {footer && <div className="player-footer">{footer}</div>}
       {onStorytellerUnlock && <HoldButton label={holdLabel} onComplete={onStorytellerUnlock} />}
     </div>
   );

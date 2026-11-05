@@ -31,8 +31,8 @@ import {
 } from '../selectors/status';
 
 /**
- * Things that happen by day that the app records (rules §3, §4.3). Nominations and votes
- * aren't tracked: only their results.
+ * Things that happen by day that the app records (rules §3, §4.3). These are the results:
+ * nominations and votes themselves are only recorded where it matters (see day/nominations.ts).
  */
 export type DayAction =
   | { kind: 'execute'; playerId: PlayerId }
@@ -61,6 +61,11 @@ export interface DayActors {
   travellers: PlayerState[];
   /** Living players the Witch cursed (with the curse still working). */
   cursed: PlayerState[];
+  /**
+   * Who could be executed for breaking madness (the Cerenovus, the Mutant). That can happen any
+   * time, not just once nominations have started.
+   */
+  mad: PlayerState[];
   /** A dead Klutz (or someone who thinks they are) who hasn't chosen yet. */
   klutz: PlayerState | null;
   /** A dead Moonchild who hasn't chosen yet. */
@@ -79,6 +84,11 @@ export function dayActors(state: GameState): DayActors {
     gunslinger: alive.find((p) => p.characterId === 'gunslinger') ?? null,
     travellers: alive.filter(isTraveller),
     cursed: alive.filter((p) => witchCurse(state, p.id)),
+    mad: alive.filter(
+      (p) =>
+        remindersOn(state, p.id).some((r) => r.label === 'Mad') ||
+        (p.characterId === 'mutant' && abilityWorks(state, p.id)),
+    ),
     klutz:
       seatedPlayers(state).find(
         (p) => !p.alive && p.believedCharacterId === 'klutz' && !abilityUsed(state, p.id, 'klutz'),

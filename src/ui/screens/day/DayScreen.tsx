@@ -16,7 +16,7 @@ import { votesToPutOnBlock } from '../../../engine/day/votes';
 import { duskWin } from '../../../engine/resolution/wins';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
 import { appearsAlive, isTraveller } from '../../../engine/selectors/players';
-import { hasAbility, witchCurse } from '../../../engine/selectors/status';
+import { witchCurse } from '../../../engine/selectors/status';
 import { GameClock } from '../../components/GameClock';
 import { GrimoireView, type SeatExtras } from '../../components/GrimoireView';
 import { Sheet } from '../../components/Sheet';
@@ -38,14 +38,8 @@ import { SpeechTimerPanel } from './SpeechTimerPanel';
 import { TownSquare } from './TownSquare';
 import { TravellerJoinSheet } from './TravellerJoinSheet';
 import { pickPrompt, preview, type ActionStart } from './dayActions';
-import {
-  dayToolsOnScript,
-  realUsers,
-  tracksNominations,
-  DAY_TOOLS,
-  type DayTool,
-} from './dayAbilities';
-import { ArtistSheet, DayFlagsCard, JugglerSheet } from './SnvDayTools';
+import { dayToolsOnScript, tracksNominations, DAY_TOOLS, type DayTool } from './dayAbilities';
+import { DayFlagsCard, JugglerSheet } from './SnvDayTools';
 
 /** A Townsfolk's day ability being used (shown in a pop-up). */
 type Tool = { kind: DayTool; playerId: PlayerId };
@@ -55,6 +49,10 @@ type Tool = { kind: DayTool; playerId: PlayerId };
  * deaths, the Slayer, the Virgin, Travellers). Tap a player for what could happen to them, or
  * an action button and then the player. Either way a pop-up shows the outcome to confirm.
  * On scripts where it matters who nominated and voted (S&V), those are recorded too.
+ *
+ * It comes in two parts. First everyone talks; then "Proceed to nominations" brings up what only
+ * matters from then on (the votes needed, recording nominations, executions, the Virgin and the
+ * Witch, ending the day). The Storyteller can go back if that was too early.
  *
  * The phone doubles as the table's timer, so the grimoire starts hidden: just names and who is
  * dead. Anything that could give away a character (tokens, notes, role buttons, win warnings)
@@ -87,6 +85,17 @@ export function DayScreen({ day }: { day: number }) {
     showCircle();
   };
   const grimoireRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLElement>(null);
+  const open = state.nominationsOpen;
+  const changeStage = (event: 'NominationsOpened' | 'NominationsClosed') => {
+    setSeat(null);
+    setAction(null);
+    setToolPick(null);
+    setNominating(null);
+    dispatch({ type: event });
+    // What's on screen has just changed: start from the top of it.
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const [revealed, setRevealed] = useState(false);
   const hide = () => {
     setRevealed(false);
@@ -132,7 +141,8 @@ export function DayScreen({ day }: { day: number }) {
     nominating?.step === 'vote'
       ? state.nominations.find((n) => n.id === nominating.nominationId)
       : undefined;
-  const nominationStep = nominating?.step === 'vote' && !voting ? null : nominating;
+  // Or take the day back from nominations altogether.
+  const nominationStep = !open || (nominating?.step === 'vote' && !voting) ? null : nominating;
   const startNomination = () => {
     setSeat(null);
     setAction(null);
@@ -173,7 +183,8 @@ export function DayScreen({ day }: { day: number }) {
         highlight: p.id === nominationStep.nominatorId,
       };
     }
-    const noVote = tracking && !appearsAlive(p) && !isTraveller(p) && ghostVoteUsed(state, p.id);
+    const noVote =
+      tracking && open && !appearsAlive(p) && !isTraveller(p) && ghostVoteUsed(state, p.id);
     const badge = noVote ? { badge: <span className="seat-badge no-vote">NO VOTE</span> } : {};
     if (voting) {
       return {
@@ -182,7 +193,8 @@ export function DayScreen({ day }: { day: number }) {
         highlight: voting.voterIds.includes(p.id),
       };
     }
-    if (toolPick) return { ...badge, disabled: !hasAbility(state, p.id) };
+    // Anyone can claim to be using one, and greying anyone out here could give someone away.
+    if (toolPick) return badge;
     if (picking) return { ...badge, disabled: Boolean(preview(state, action, p.id).blocked) };
     return { ...badge, highlight: p.id === seat || p.id === action?.playerId };
   };
@@ -190,14 +202,17 @@ export function DayScreen({ day }: { day: number }) {
 
   return (
     // Room at the bottom so the floating Hide button never covers "End the day".
-    <main className="screen" style={revealed ? { paddingBottom: 88 } : undefined}>
+    <main ref={topRef} className="screen" style={revealed ? { paddingBottom: 88 } : undefined}>
       <header className="screen-header">
         <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
           ‹
         </button>
         <div className="grow">
           <h1>Day {day}</h1>
-          <GameClock />
+          <div className="day-subtitle">
+            <span className="day-stage">{open ? 'Nominations' : 'Discussion'}</span>
+            <GameClock />
+          </div>
         </div>
 
         <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
@@ -210,9 +225,15 @@ export function DayScreen({ day }: { day: number }) {
         day={day}
         dawnSeq={dawnSeq}
         alive={aliveCount(state, { travellers: true })}
+        nominationsOpen={open}
+        onProceed={() => changeStage('NominationsOpened')}
       />
-      <VoteLine state={state} alive={aliveCount(state, { travellers: true })} block={block} />
-      <SpeechTimerPanel />
+      {open && (
+        <>
+          <VoteLine state={state} alive={aliveCount(state, { travellers: true })} block={block} />
+          <SpeechTimerPanel />
+        </>
+      )}
       {revealed ? (
         <>
           <section className="card shown-grimoire">
@@ -245,7 +266,7 @@ export function DayScreen({ day }: { day: number }) {
             }}
           />
         ) : (
-          tracking && <NominationsBar state={state} day={day} onStart={startNomination} />
+          tracking && open && <NominationsBar state={state} day={day} onStart={startNomination} />
         )}
         {toolPick && (
           <div className="pick-banner">
@@ -264,7 +285,7 @@ export function DayScreen({ day }: { day: number }) {
         {revealed ? (
           <GrimoireView
             state={state}
-            bluffs={picking || nominationStep ? 'none' : 'toggle'}
+            bluffs={picking || nominationStep || toolPick ? 'none' : 'toggle'}
             onPlayerTap={(id) => {
               if (nominationStep) tapDuringNomination(id);
               else if (toolPick) {
@@ -296,7 +317,7 @@ export function DayScreen({ day }: { day: number }) {
             Tap a player to record what happened to them.
           </p>
         )}
-        {tracking && (
+        {tracking && open && (
           <NominationList
             state={state}
             day={day}
@@ -312,26 +333,25 @@ export function DayScreen({ day }: { day: number }) {
           />
         )}
       </div>
-      <DayTools
-        state={state}
-        day={day}
-        revealed={revealed}
-        onTool={setTool}
-        onPickTool={pickTool}
-      />
-      {revealed ? (
+      <DayTools state={state} onPickTool={pickTool} />
+      {revealed && (
+        <DayActions
+          state={state}
+          day={day}
+          onAction={startAction}
+          onJoin={() => setJoining(true)}
+          onFabled={() => setFabled(true)}
+        />
+      )}
+      {open ? (
         <>
-          <DayActions
-            state={state}
-            day={day}
-            onAction={startAction}
-            onJoin={() => setJoining(true)}
-            onFabled={() => setFabled(true)}
-          />
-          <EndDay state={state} day={day} />
+          <EndDay state={state} day={day} hidden={!revealed} onReveal={() => setRevealed(true)} />
+          <button onClick={() => changeStage('NominationsClosed')}>‹ Back to the day</button>
         </>
       ) : (
-        <EndDay state={state} day={day} hidden onReveal={() => setRevealed(true)} />
+        <button className="primary" onClick={() => changeStage('NominationsOpened')}>
+          Proceed to nominations
+        </button>
       )}
 
       {action?.playerId && (
@@ -356,31 +376,19 @@ export function DayScreen({ day }: { day: number }) {
         </Sheet>
       )}
       {tool && state.players[tool.playerId] && (
-        <Sheet label="Day ability" onClose={() => setTool(null)}>
+        <Sheet label="Day ability" tall onClose={() => setTool(null)}>
           {tool.kind === 'savant' && (
             <SavantSheet
               savant={state.players[tool.playerId]!}
               onClose={() => setTool(null)}
-              onSomeoneElse={() => pickTool('savant')}
               onShow={(statements) => {
                 setTool(null);
                 setSavantCard(statements);
               }}
             />
           )}
-          {tool.kind === 'artist' && (
-            <ArtistSheet
-              artist={state.players[tool.playerId]!}
-              onClose={() => setTool(null)}
-              onSomeoneElse={() => pickTool('artist')}
-            />
-          )}
           {tool.kind === 'juggler' && (
-            <JugglerSheet
-              juggler={state.players[tool.playerId]!}
-              onClose={() => setTool(null)}
-              onSomeoneElse={() => pickTool('juggler')}
-            />
+            <JugglerSheet juggler={state.players[tool.playerId]!} onClose={() => setTool(null)} />
           )}
         </Sheet>
       )}
@@ -434,43 +442,26 @@ function VoteLine({
 }
 
 /**
- * Abilities used by talking to the Storyteller. Always here on a script that has them, hidden
- * grimoire or not. With it hidden the buttons say nothing about who's who, and always ask who's
- * using it: they show whether or not anyone really has the ability, for bluffs.
+ * Abilities with their own tool. Always here on a script that has them, in both parts of the day,
+ * whoever's in play and whether or not the grimoire is showing. They always ask who's using it,
+ * so anyone can be bluffing, and the buttons say nothing about who's who.
  */
 function DayTools({
   state,
-  day,
-  revealed,
-  onTool,
   onPickTool,
 }: {
   state: GameState;
-  day: number;
-  revealed: boolean;
-  onTool: (tool: Tool) => void;
   onPickTool: (kind: DayTool) => void;
 }) {
   const tools = dayToolsOnScript(state);
   if (tools.length === 0) return null;
   return (
     <div className="day-tools">
-      {tools.map((t) => {
-        // One real user: straight to them. Otherwise (or for a bluff) pick who on the circle.
-        const real = revealed ? realUsers(state, t.kind, day) : [];
-        const only = real.length === 1 ? real[0]! : null;
-        return (
-          <button
-            key={t.kind}
-            onClick={() =>
-              only ? onTool({ kind: t.kind, playerId: only.id }) : onPickTool(t.kind)
-            }
-          >
-            {t.label}
-            {only ? ` (${only.name})` : ''}
-          </button>
-        );
-      })}
+      {tools.map((t) => (
+        <button key={t.kind} onClick={() => onPickTool(t.kind)}>
+          {t.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -489,6 +480,7 @@ function DayActions({
   onFabled: () => void;
 }) {
   const actors = dayActors(state);
+  const open = state.nominationsOpen;
   const today = deathsDuring(state, { kind: 'day', day });
   const name = (id: PlayerId) => state.players[id]?.name ?? '?';
   const summary = [
@@ -511,24 +503,27 @@ function DayActions({
         </span>
       )}
       <div className="action-grid">
-        <button
-          onClick={() => onAction({ kind: 'execute' })}
-          disabled={actors.execution !== undefined}
-          style={{ opacity: actors.execution ? 0.5 : 1 }}
-        >
-          {actors.execution ? 'Executed today' : 'Execution'}
-        </button>
+        {/* Breaking madness can get someone executed before nominations start. */}
+        {(open || actors.mad.length > 0) && (
+          <button
+            onClick={() => onAction({ kind: 'execute' })}
+            disabled={actors.execution !== undefined}
+            style={{ opacity: actors.execution ? 0.5 : 1 }}
+          >
+            {actors.execution ? 'Executed today' : 'Execution'}
+          </button>
+        )}
         {actors.slayer && (
           <button onClick={() => onAction({ kind: 'slayer', actorId: actors.slayer!.id })}>
             Slayer shot ({actors.slayer.name})
           </button>
         )}
-        {actors.virgin && (
+        {open && actors.virgin && (
           <button onClick={() => onAction({ kind: 'virgin', actorId: actors.virgin!.id })}>
             Virgin nominated ({actors.virgin.name})
           </button>
         )}
-        {actors.gunslinger && (
+        {open && actors.gunslinger && (
           <button onClick={() => onAction({ kind: 'gunslinger', actorId: actors.gunslinger!.id })}>
             Gunslinger shot
           </button>
@@ -536,7 +531,7 @@ function DayActions({
         {actors.travellers.length > 0 && (
           <button onClick={() => onAction({ kind: 'exile' })}>Exile</button>
         )}
-        {actors.cursed.length > 0 && (
+        {open && actors.cursed.length > 0 && (
           <button onClick={() => onAction({ kind: 'witch' })}>Cursed player nominated</button>
         )}
         {actors.moonchild && (
@@ -578,13 +573,13 @@ const CAUSE: Record<DeathCause, string> = {
 function EndDay({
   state,
   day,
-  hidden = false,
+  hidden,
   onReveal,
 }: {
   state: GameState;
   day: number;
-  hidden?: boolean;
-  onReveal?: () => void;
+  hidden: boolean;
+  onReveal: () => void;
 }) {
   const { dispatch } = useGame();
   const win = duskWin(state, day);
@@ -592,7 +587,7 @@ function EndDay({
     return (
       <button
         className="primary"
-        onClick={() => (win ? onReveal?.() : dispatch({ type: 'NightStarted', night: day + 1 }))}
+        onClick={() => (win ? onReveal() : dispatch({ type: 'NightStarted', night: day + 1 }))}
       >
         End the day
       </button>

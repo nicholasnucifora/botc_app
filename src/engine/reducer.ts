@@ -47,6 +47,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       characterChanges: [],
       result: null,
       goodTwinId: null,
+      nominationsOpen: false,
       dayFlags: {},
       nominations: [],
       jugglerGuesses: [],
@@ -221,6 +222,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       return {
         ...state,
         phase: { kind: 'night', night: event.night },
+        nominationsOpen: false,
         reminders: state.reminders.filter(
           (r) => r.expires !== 'dusk' && (r.untilNight === undefined || r.untilNight > event.night),
         ),
@@ -262,6 +264,11 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     }
     case 'ReminderRemoved':
       return { ...state, reminders: state.reminders.filter((r) => r.id !== event.reminderId) };
+
+    case 'NominationsOpened':
+    case 'NominationsClosed':
+      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      return { ...state, nominationsOpen: event.type === 'NominationsOpened' };
 
     case 'Executed': {
       // By day, or at night for madness (Mutant), which isn't the next day's execution.

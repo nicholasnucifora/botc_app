@@ -1,5 +1,5 @@
 import type { CharacterDef } from '../../data/schema';
-import type { DayContext, DayNotice } from '../day/notices';
+import type { DayContext, DayNotice, DayStage } from '../day/notices';
 import type { NightBehaviour, WakeContext } from '../night/behaviour';
 import type { GameState } from '../model/state';
 import type { Alignment, CharacterId, PlayerId } from '../model/types';
@@ -53,6 +53,8 @@ export interface CharacterModule {
   actors?(ctx: WakeContext): PlayerId[];
   /** Things to watch during the day (nominations, votes, executions). */
   dayNotices?(ctx: DayContext): Array<Omit<DayNotice, 'characterId'>>;
+  /** The part of the day those notes matter in. Left out: the whole day. */
+  dayNoticesWhen?: DayStage;
   /** Day notes from a Storyteller character (Fabled, Loric), which no player holds. */
   tableNotices?(state: GameState): Array<Omit<DayNotice, 'characterId'>>;
 }

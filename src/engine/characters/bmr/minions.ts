@@ -129,6 +129,7 @@ export const assassin: CharacterModule = {
  */
 export const mastermind: CharacterModule = {
   id: 'mastermind',
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     const { state } = ctx;
     if (state.mastermind && state.phase.kind === 'day') {

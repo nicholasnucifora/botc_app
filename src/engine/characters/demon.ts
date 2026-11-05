@@ -103,9 +103,9 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
 }
 
 /**
- * By day: how the Demon could die today in this game (only the ways that exist), and what
- * would happen: another Demon lives on, the Scarlet Woman takes over, the Twins stop good
- * winning, or good wins.
+ * By day: how the Demon could die in this part of the day in this game (only the ways that exist:
+ * while everyone's talking, that's only the Slayer), and what would happen: another Demon lives
+ * on, the Scarlet Woman takes over, the Twins stop good winning, or good wins.
  */
 export function demonDayNotices(ctx: DayContext): Array<Omit<DayNotice, 'characterId'>> {
   const { state } = ctx;
@@ -114,9 +114,11 @@ export function demonDayNotices(ctx: DayContext): Array<Omit<DayNotice, 'charact
   const slayer = alive.find(
     (p) => p.characterId === 'slayer' && works(p.id) && !abilityUsed(state, p.id, 'slayer'),
   );
-  const gunslinger = alive.find((p) => p.characterId === 'gunslinger' && works(p.id));
+  const gunslinger = state.nominationsOpen
+    ? alive.find((p) => p.characterId === 'gunslinger' && works(p.id))
+    : undefined;
   const ways = [
-    !ctx.executionToday && 'executed',
+    state.nominationsOpen && !ctx.executionToday && 'executed',
     slayer && `shot by the Slayer (${slayer.name})`,
     gunslinger && `shot by the Gunslinger (${gunslinger.name})`,
   ].filter((w): w is string => Boolean(w));
@@ -142,6 +144,14 @@ export function demonDayNotices(ctx: DayContext): Array<Omit<DayNotice, 'charact
     then = `good wins (the Scarlet Woman is drunk or poisoned, so she can't take over)`;
   } else {
     then = 'good wins';
+  }
+  // The Mastermind keeps the game going for a day, but only after an execution.
+  const mastermind = alive.some((p) => p.characterId === 'mastermind' && works(p.id));
+  if (mastermind && ways.includes('executed') && then.startsWith('good wins')) {
+    then =
+      ways.length === 1
+        ? 'the game goes on for 1 more day (the Mastermind)'
+        : `${then}, but after an execution the game goes on for 1 more day (the Mastermind)`;
   }
   return [
     {

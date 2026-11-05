@@ -33,6 +33,7 @@ export const witch: CharacterModule = {
       };
     },
   },
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     const cursed = alivePlayers(ctx.state).filter((p) => witchCurse(ctx.state, p.id));
     return cursed.map((p) => ({
@@ -260,6 +261,7 @@ export const eviltwin: CharacterModule = {
       };
     },
   },
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
     if (!twin) return [];

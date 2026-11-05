@@ -156,6 +156,10 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ReminderRemoved'), reminderId: id }),
 
   // --- Deaths and days ---------------------------------------------------------------------
+  /** The talking part of the day is over: on to nominations. */
+  z.object({ type: z.literal('NominationsOpened') }),
+  /** Back to the talking part of the day. Anything already recorded stays. */
+  z.object({ type: z.literal('NominationsClosed') }),
   /**
    * A player is executed (by vote, or straight away by the Virgin). At most one a day. Executing
    * a dead player still counts as the day's execution, but nobody dies.

@@ -1,47 +1,25 @@
 import { useState } from 'react';
-import { newId } from '../../../app/ids';
 import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import type { GameState, PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
-import { characterOf, characterSummary, seatedPlayers } from '../../../engine/selectors/players';
-import { abilityStatus, impairment, vortoxWorks } from '../../../engine/selectors/status';
+import { characterOf, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
 import { useGame } from '../../useGame';
-import { holders, isRealUser } from './dayAbilities';
+import { holders } from './dayAbilities';
 import { TownSquare } from './TownSquare';
-
-/** Switches to someone else, e.g. an evil player claiming to be the Artist. */
-function SomeoneElse({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button className="link-button" style={{ alignSelf: 'flex-start' }} onClick={onClick}>
-      {label}
-    </button>
-  );
-}
-
-/** Why a Townsfolk's info today isn't simply true (the Vortox, drunk, poisoned), or null. */
-function infoWarning(state: GameState, player: PlayerState): string | null {
-  const status = abilityStatus(state, player.id);
-  if (status.soberAndHealthy) return null;
-  // "Even if they are drunk or poisoned, it must be false."
-  if (characterOf(player)?.team === 'townsfolk' && vortoxWorks(state)) {
-    return 'The Vortox is in play: what you tell them must be false.';
-  }
-  const why = impairment(state, player.id);
-  return why ? `${why.replace("they're", "They're")}: any answer is your call.` : null;
-}
 
 /**
  * What the Flowergirl and Town Crier learn tonight, and who to watch for. Recording nominations
  * fills these in; they can be changed by hand too. Only shown when one of them is in play, so
- * only with the grimoire showing.
+ * only with the grimoire showing, and only once nominations have started. The Gossip can speak
+ * up at any time.
  */
 export function DayFlagsCard({ state, day }: { state: GameState; day: number }) {
   const { dispatch } = useGame();
-  const flowergirl = holders(state, 'flowergirl').length > 0;
-  const towncrier = holders(state, 'towncrier').length > 0;
+  const flowergirl = state.nominationsOpen && holders(state, 'flowergirl').length > 0;
+  const towncrier = state.nominationsOpen && holders(state, 'towncrier').length > 0;
   const gossip = holders(state, 'gossip').length > 0;
   if (!flowergirl && !towncrier && !gossip) return null;
   const flags = state.dayFlags[day] ?? {
@@ -94,81 +72,13 @@ export function DayFlagsCard({ state, day }: { state: GameState; day: number }) 
   );
 }
 
-/** The Artist's one yes/no question: record the answer (it uses up their ability). */
-export function ArtistSheet({
-  artist,
-  onClose,
-  onSomeoneElse,
-}: {
-  artist: PlayerState;
-  onClose: () => void;
-  onSomeoneElse: () => void;
-}) {
-  const { state, dispatch } = useGame();
-  const warning = infoWarning(state, artist);
-  const real = isRealUser(state, 'artist', artist.id);
-  const answer = (value: 'yes' | 'no' | 'unknown') => {
-    if (!real) return onClose();
-    dispatch(
-      { type: 'ArtistAnswered', artistId: artist.id, answer: value },
-      {
-        type: 'ReminderAdded',
-        reminderId: newId(),
-        playerId: artist.id,
-        label: 'No Ability',
-        sourceCharacterId: 'artist',
-        sourcePlayerId: null,
-        expires: 'never',
-      },
-    );
-    onClose();
-  };
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <strong>{artist.name} asks a question (Artist)</strong>
-      <SomeoneElse onClick={onSomeoneElse} label="Someone else (a bluff)?" />
-      {!real && (
-        <p className="notice warning">
-          Bluff: {artist.name} is really the {characterSummary(artist)}, not the Artist. This is
-          just so you look busy: nothing is recorded.
-        </p>
-      )}
-      {real && (
-        <p className={`notice ${warning ? 'warning' : 'info'}`}>
-          {warning ?? 'Answer truthfully: Yes, No, or "I don’t know" if it can’t be answered.'}
-        </p>
-      )}
-      <div className="row">
-        <button className="grow" onClick={() => answer('yes')}>
-          Yes
-        </button>
-        <button className="grow" onClick={() => answer('no')}>
-          No
-        </button>
-        <button className="grow" onClick={() => answer('unknown')}>
-          I don't know
-        </button>
-      </div>
-      <button onClick={onClose}>Not now</button>
-    </div>
-  );
-}
-
 /**
  * The Juggler's public guesses (up to 5): tap a player, then the character they guessed. It
  * happens in front of everyone, so this shows names and guesses only, nothing about who's really
  * who. It looks the same for a real Juggler and for someone faking it, and every guess saves as
  * it's tapped. Only the real Juggler wakes tonight.
  */
-export function JugglerSheet({
-  juggler,
-  onClose,
-  onSomeoneElse,
-}: {
-  juggler: PlayerState;
-  onClose: () => void;
-  onSomeoneElse: () => void;
-}) {
+export function JugglerSheet({ juggler, onClose }: { juggler: PlayerState; onClose: () => void }) {
   const { state, dispatch } = useGame();
   const day = state.phase.kind === 'day' ? state.phase.day : 0;
   const guesses =
@@ -189,6 +99,7 @@ export function JugglerSheet({
           <button onClick={() => setWho(null)}>Back</button>
         </div>
         <CharacterGrid
+          tight
           choices={getScript(state.scriptId).characterIds.map((id) => ({
             character: getCharacter(id),
             selected: already.some((g) => g.characterId === id),
@@ -212,7 +123,6 @@ export function JugglerSheet({
           Done
         </button>
       </div>
-      <SomeoneElse onClick={onSomeoneElse} label="Someone else?" />
       <span className="muted" style={{ fontSize: '0.9rem' }}>
         {guesses.length} of 5. Tap a player, then the character guessed.
       </span>

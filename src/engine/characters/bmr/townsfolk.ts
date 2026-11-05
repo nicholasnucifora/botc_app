@@ -113,6 +113,7 @@ export const sailor: CharacterModule = {
       };
     },
   },
+  dayNoticesWhen: 'nominations',
   dayNotices: (ctx) =>
     ctx.sober
       ? [
@@ -452,6 +453,7 @@ export const minstrel: CharacterModule = {
           {
             tone: 'info',
             text: `${ctx.label(ctx.player.id)} is the Minstrel: if a Minion is executed and dies, everyone else is drunk until dusk tomorrow.`,
+            when: 'nominations' as const,
           },
         ]
       : [];
@@ -461,6 +463,7 @@ export const minstrel: CharacterModule = {
 /** "If both your alive neighbors are good, they can't die." */
 export const tealady: CharacterModule = {
   id: 'tealady',
+  dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     const protectedNow = alivePlayers(ctx.state).filter(
       (p) => teaLadyFor(ctx.state, p.id)?.id === ctx.player.id,
@@ -479,6 +482,7 @@ export const tealady: CharacterModule = {
 /** "Executed good players might not die." ★ Asked when a good player is executed. */
 export const pacifist: CharacterModule = {
   id: 'pacifist',
+  dayNoticesWhen: 'nominations',
   dayNotices: (ctx) =>
     ctx.sober
       ? [
@@ -493,6 +497,7 @@ export const pacifist: CharacterModule = {
 /** "The 1st time you die, you don't." */
 export const fool: CharacterModule = {
   id: 'fool',
+  dayNoticesWhen: 'nominations',
   dayNotices: (ctx) =>
     ctx.sober && !abilityUsed(ctx.state, ctx.player.id, 'fool')
       ? [

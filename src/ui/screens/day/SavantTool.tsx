@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   nextSavantIdea,
   SAVANT_ROOM_IDEAS,
+  SAVANT_STRENGTHS,
   SAVANT_TIPS,
   SAVANT_TOPICS,
-  savantDayTip,
   savantIdeas,
   savantRule,
   savantStrengthFor,
@@ -34,12 +34,6 @@ interface Slot {
   seed: number;
 }
 
-const STRENGTHS: ReadonlyArray<{ id: SavantStrength; label: string }> = [
-  { id: 'gentle', label: 'Gentle' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'strong', label: 'Strong' },
-];
-
 const startingTruths = (rule: SavantRule): [boolean, boolean] =>
   rule === 'both-false' ? [false, false] : [true, false];
 
@@ -47,18 +41,17 @@ const mark = (truth: boolean | null) => (truth === null ? '•' : truth ? '✓' 
 
 /**
  * The Savant's visit. Two statements are ready straight away, 1 true and 1 false, checked against
- * the grimoire. Don't like one? Get another, pick from everything the app can say, or write your
- * own. Then read them out, or hand the phone over to show them.
+ * the grimoire. Don't like one? Get another, or write your own; everything the app can say and
+ * the tips are one step further in, out of the way. Then read them out, or hand the phone over to
+ * show them: either way is fine, so neither button stands out.
  */
 export function SavantSheet({
   savant,
   onClose,
-  onSomeoneElse,
   onShow,
 }: {
   savant: PlayerState;
   onClose: () => void;
-  onSomeoneElse: () => void;
   /** Hand the phone over, showing them these. */
   onShow: (statements: string[]) => void;
 }) {
@@ -69,7 +62,8 @@ export function SavantSheet({
   const visits = state.savantVisits.filter((v) => v.savantId === savant.id);
   const today = visits.find((v) => v.day === day);
   const told = visits.flatMap((v) => v.statements.map((s) => s.text));
-  const [strength, setStrength] = useState<SavantStrength>(savantStrengthFor(day));
+  const recommended = savantStrengthFor(day);
+  const [strength, setStrength] = useState<SavantStrength>(recommended);
   const deal = (slot: Slot, others: ReadonlyArray<Slot>, level = strength): Slot => {
     const { idea, seed } = nextSavantIdea(
       state,
@@ -99,19 +93,28 @@ export function SavantSheet({
   /** Which statement is on top: changes each visit, so reading top to bottom gives nothing away. */
   const [order] = useState<[0 | 1, 0 | 1]>(() => (Math.random() < 0.5 ? [0, 1] : [1, 0]));
   const [editing, setEditing] = useState<0 | 1 | null>(null);
-  const [browsing, setBrowsing] = useState(false);
-  const [tips, setTips] = useState(false);
+  const [view, setView] = useState<'main' | 'ideas' | 'tips'>('main');
   const [placeNext, setPlaceNext] = useState<0 | 1>(0);
   const top = useRef<HTMLDivElement>(null);
+  // Each view starts from the top of the pop-up.
+  useEffect(() => {
+    top.current?.closest('.sheet')?.scrollTo({ top: 0 });
+  }, [view]);
 
   const change = (index: 0 | 1, slot: Slot) =>
     setSlots(index === 0 ? [slot, slots[1]] : [slots[0], slot]);
   const other = (index: 0 | 1) => slots[index === 0 ? 1 : 0];
-  const changeStrength = (next: SavantStrength) => {
-    setStrength(next);
+  /** Two new statements. Anything written by hand stays. */
+  const redeal = (level: SavantStrength) => {
     setEditing(null);
-    const first = deal(slots[0], [], next);
-    setSlots([first, deal(slots[1], [first], next)]);
+    const [a, b] = slots;
+    const first = a.own ? a : deal(a, b.own ? [b] : [], level);
+    setSlots([first, b.own ? b : deal(b, [first], level)]);
+  };
+  const changeStrength = (next: SavantStrength) => {
+    if (next === strength) return;
+    setStrength(next);
+    redeal(next);
   };
   /** Puts a statement in its place: true with true, false with false. */
   const place = (text: string, truth: boolean, key: string | null, own: boolean) => {
@@ -123,8 +126,7 @@ export function SavantSheet({
     }
     change(index, { ...slots[index], truth, text, key, own });
     setEditing(own ? index : null);
-    // Back up to the two statements and the buttons.
-    top.current?.closest('.sheet')?.scrollTo({ top: 0, behavior: 'smooth' });
+    setView('main');
   };
   const statements = slots.map((s) => s.text.trim());
   const ready = statements.every((s) => s.length > 0);
@@ -139,6 +141,37 @@ export function SavantSheet({
     }
   };
 
+  if (view !== 'main') {
+    return (
+      <div ref={top} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="row">
+          <button className="icon-button" onClick={() => setView('main')} aria-label="Back">
+            ‹
+          </button>
+          <strong className="grow">
+            {view === 'ideas' ? 'All the ideas: tap one to use it' : 'What makes a good one?'}
+          </strong>
+        </div>
+        {view === 'tips' ? (
+          <ul className="savant-tips">
+            {SAVANT_TIPS.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ul>
+        ) : (
+          <IdeaBrowser
+            savant={savant}
+            rule={rule}
+            told={told}
+            current={statements}
+            onPick={(idea) => place(idea.text, idea.truth, idea.key, false)}
+            onPickRoom={(text, truth) => place(text, truth, null, true)}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div ref={top} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="row">
@@ -147,18 +180,20 @@ export function SavantSheet({
           ✕
         </button>
       </div>
-      {real ? (
-        <p className={`notice ${rule === 'one-of-each' ? 'info' : 'warning'}`}>
+      {!real && (
+        <p className="notice warning">
+          Bluff: {savant.name}{' '}
+          {savant.alive
+            ? `is really the ${characterSummary(savant)}, not the Savant`
+            : 'is dead, so they have no ability to use'}
+          . This is just so you look busy: nothing is recorded.
+        </p>
+      )}
+      {real && rule !== 'one-of-each' && (
+        <p className="notice warning">
           {rule === 'both-false'
             ? 'The Vortox is in play: tell them 2 false things.'
-            : rule === 'any'
-              ? `${(impairment(state, savant.id) ?? "they're impaired").replace("they're", "They're")}: any 2 statements, true or false. Tap ✓ or ✗ to switch.`
-              : 'Tell them 2 things: 1 true and 1 false.'}
-        </p>
-      ) : (
-        <p className="notice warning">
-          Bluff: {savant.name} is really the {characterSummary(savant)}, not the Savant. This is
-          just so you look busy: nothing is recorded.
+            : `${(impairment(state, savant.id) ?? "they're impaired").replace("they're", "They're")}: any 2 statements, true or false. Tap ✓ or ✗ to switch.`}
         </p>
       )}
       {today && real && (
@@ -230,8 +265,28 @@ export function SavantSheet({
       })}
 
       <div className="row">
+        <span className="section-title grow" style={{ margin: 0 }}>
+          How strong?
+        </span>
+        <button className="chip" onClick={() => redeal(strength)}>
+          ↻ New statements
+        </button>
+      </div>
+      <div className="segmented three" role="group" aria-label="How strong">
+        {SAVANT_STRENGTHS.map((s) => (
+          <button key={s.id} aria-pressed={strength === s.id} onClick={() => changeStrength(s.id)}>
+            {s.label}
+            {s.id === recommended && <span className="recommended-pill">Recommended</span>}
+          </button>
+        ))}
+      </div>
+      <span className="muted" style={{ fontSize: '0.85rem' }}>
+        {SAVANT_STRENGTHS.find((s) => s.id === strength)?.meaning}
+      </span>
+
+      <div className="row savant-actions">
         <button
-          className="grow"
+          className="grow primary"
           disabled={!ready}
           style={{ opacity: ready ? 1 : 0.5 }}
           onClick={() => {
@@ -254,46 +309,14 @@ export function SavantSheet({
         </button>
       </div>
 
-      <div className="segmented three" role="group" aria-label="How strong">
-        {STRENGTHS.map((s) => (
-          <button key={s.id} aria-pressed={strength === s.id} onClick={() => changeStrength(s.id)}>
-            {s.label}
-          </button>
-        ))}
-      </div>
-      <span className="muted" style={{ fontSize: '0.85rem' }}>
-        {savantDayTip(day)}
-      </span>
-
-      <div className="row">
-        <button className="grow" aria-expanded={browsing} onClick={() => setBrowsing((v) => !v)}>
-          {browsing ? 'Hide ideas' : 'All the ideas'}
+      <div className="savant-more">
+        <button className="link-button" onClick={() => setView('ideas')}>
+          All the ideas
         </button>
-        <button className="grow" aria-expanded={tips} onClick={() => setTips((v) => !v)}>
-          {tips ? 'Hide tips' : 'What makes a good one?'}
+        <button className="link-button" onClick={() => setView('tips')}>
+          What makes a good one?
         </button>
       </div>
-      {tips && (
-        <ul className="savant-tips">
-          {SAVANT_TIPS.map((tip) => (
-            <li key={tip}>{tip}</li>
-          ))}
-        </ul>
-      )}
-      {browsing && (
-        <IdeaBrowser
-          savant={savant}
-          rule={rule}
-          told={told}
-          current={statements}
-          onPick={(idea) => place(idea.text, idea.truth, idea.key, false)}
-          onPickRoom={(text, truth) => place(text, truth, null, true)}
-        />
-      )}
-
-      <button className="link-button" style={{ alignSelf: 'flex-start' }} onClick={onSomeoneElse}>
-        Someone else (a bluff)?
-      </button>
 
       {visits.length > 0 && (
         <div className="savant-told-list">

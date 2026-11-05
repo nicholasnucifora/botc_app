@@ -23,28 +23,37 @@ export interface DayContext {
   executionToday: boolean;
 }
 
+/** The two parts of a day: everyone talks, then nominations. */
+export type DayStage = 'discussion' | 'nominations';
+
 export interface DayNotice {
   /** The character the note is about, for its icon. */
   characterId: CharacterId;
   tone: 'info' | 'warning';
   text: string;
+  /** Only matters in this part of the day, if different from the rest of the character's notes. */
+  when?: DayStage;
 }
 
 /**
- * Things to keep an eye on during the day (nominations, votes, executions): Virgin, Slayer,
- * Saint, Butler, vote-changing Travellers, what happens if the Demon dies. Notes about drunk or
- * poisoned players say what that changes.
+ * Things to keep an eye on in this part of the day: while everyone talks (the Slayer, a Savant's
+ * visit), or during nominations (Virgin, Witch, Saint, Butler, vote-changing Travellers). Notes
+ * about drunk or poisoned players say what that changes.
  */
 export function dayNotices(state: GameState): DayNotice[] {
   const alive = seatedPlayers(state).filter((p) => p.alive);
   const aliveNonTravellers = aliveCount(state, { travellers: false });
   const executionToday =
     state.phase.kind === 'day' && executionOn(state, state.phase.day) !== undefined;
+  const stage: DayStage = state.nominationsOpen ? 'nominations' : 'discussion';
   const notices: DayNotice[] = [];
 
   for (const player of alive) {
-    // The Lunatic only thinks they're the Demon: their notes are the Lunatic's.
-    const characterId = player.characterId === 'lunatic' ? 'lunatic' : player.believedCharacterId;
+    // A Philosopher acts as what they gained. The Lunatic only thinks they're the Demon: their
+    // notes are the Lunatic's.
+    const characterId =
+      player.gainedAbility ??
+      (player.characterId === 'lunatic' ? 'lunatic' : player.believedCharacterId);
     if (!characterId) continue;
     const why = impairment(state, player.id);
     const ctx: DayContext = {
@@ -57,8 +66,10 @@ export function dayNotices(state: GameState): DayNotice[] {
       aliveNonTravellers,
       executionToday,
     };
-    for (const notice of characterModule(characterId).dayNotices?.(ctx) ?? []) {
-      notices.push({ characterId, ...notice });
+    const module = characterModule(characterId);
+    for (const notice of module.dayNotices?.(ctx) ?? []) {
+      const when = notice.when ?? module.dayNoticesWhen;
+      if (!when || when === stage) notices.push({ characterId, ...notice });
     }
   }
   // Fabled and Loric that matter by day (no player holds them).

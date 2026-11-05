@@ -3,6 +3,7 @@ import type { CharacterModule } from '../types';
 /** "Each day, after the 1st vote has been tallied, you may choose a player that voted: they die." */
 export const gunslinger: CharacterModule = {
   id: 'gunslinger',
+  dayNoticesWhen: 'nominations',
   dayNotices: (ctx) => [
     {
       tone: 'info',

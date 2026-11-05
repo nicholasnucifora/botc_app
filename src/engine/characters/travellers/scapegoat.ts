@@ -3,6 +3,7 @@ import type { CharacterModule } from '../types';
 /** "If a player of your alignment is executed, you might be executed instead." */
 export const scapegoat: CharacterModule = {
   id: 'scapegoat',
+  dayNoticesWhen: 'nominations',
   dayNotices: (ctx) => [
     {
       tone: 'info',

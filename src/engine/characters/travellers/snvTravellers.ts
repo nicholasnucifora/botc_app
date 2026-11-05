@@ -179,6 +179,7 @@ export const bonecollector: CharacterModule = {
 /** "Each day, after the 1st execution, you may nominate again." */
 export const butcher: CharacterModule = {
   id: 'butcher',
+  dayNoticesWhen: 'nominations',
   dayNotices: (ctx) =>
     ctx.executionToday && ctx.sober
       ? [

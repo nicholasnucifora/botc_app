@@ -5,16 +5,22 @@ Phone-first PWA that runs Blood on the Clocktower games for the Storyteller. Pla
 ## Commands
 
 - `npm run dev`: dev server (`--host`, so a phone on the same Wi-Fi can open it)
+- `npm run dev:api`: the API and a local copy of the database, which `npm run dev` passes `/api` to
 - `npm run check`: typecheck + lint + tests. Run it before calling anything done.
 - `npm run sync-data`: re-download official character data, night order and icons from The Pandemonium Institute
 - `npm run build`: production build into `dist/`
+- `npm run reset-host-password -- "<host>" "<new password>"`: for a host who's forgotten theirs
 
 Hosting: Cloudflare Pages, connected to the private GitHub repo. Every push to `main` deploys to production, and every other branch gets a preview URL. GitHub Actions (`ci.yml`) runs the checks.
+
+Database: Cloudflare D1 (`wrangler.toml`), with separate databases for production and for preview URLs. Change it with a new file in `migrations/`, applied before deploying: `npx wrangler d1 migrations apply botc-storyteller --remote`, and `npx wrangler d1 migrations apply botc-storyteller-preview --remote --env preview`.
 
 ## Rules for working in this repo
 
 - **`src/engine/` is pure TypeScript.** No React, storage or browser APIs (ESLint enforces this). All game rules live here; UI code never decides rules.
 - **The event log is the source of truth.** State is always `replay(events)`. Never persist derived state. Once released, event shapes must stay backward compatible (add new event types or write a migration).
+- **A game never waits for the network.** Everything saves on the device first (`LocalStore` in `src/app/persistence/db.ts`) and backs up in the background. All writes go through `LocalStore`, so its outbox sees them. Each host's data stays separate, and switching host reloads the app. See PLAN §2f.
+- **Saved data can come from other devices, so treat it as untrusted.** Validate on the way out of storage, as `listFriends` and `readSavedGame` do.
 - **Never invent Storyteller decisions.** Anything marked ★ in the rules doc (registration, Mayor bounce, starpass choice, false info for drunk or poisoned players) is asked in the UI, never auto-decided. Sober, healthy players get the true info suggested.
 - **Night order comes from `src/data/official/nightsheet.json`**, never hand-written per script.
 - **`src/data/official/` and `public/characters/` are generated** by `npm run sync-data`. Don't hand-edit them.

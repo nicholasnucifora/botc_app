@@ -1,11 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
 import { finishedGame, formatDuration, gameDuration } from '../../app/gameLog';
 import { useGameStore } from '../../app/gameStore';
+import { currentHostId, LOCAL_HOST } from '../../app/hostSession';
+import { currentHost, leaveHost, reenterHost } from '../../app/hosts';
 import { usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
-import { deleteGame, listGames, type GameListing } from '../../app/persistence/db';
+import { deleteGame, listGames, store, type GameListing } from '../../app/persistence/db';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
@@ -15,6 +18,7 @@ import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
 import { CharacterToken } from '../components/CharacterToken';
 import { DeleteGameSheet } from '../components/DeleteGameSheet';
+import { Sheet } from '../components/Sheet';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 
 export function Home() {
@@ -22,7 +26,7 @@ export function Home() {
   const create = useGameStore((s) => s.create);
   const friends = useFriends((s) => s.friends);
   const tonight = friends?.filter((f) => f.active).length ?? 0;
-  const { games, loaded, remove } = useSavedGames();
+  const { games, remoteGames, loaded, remove } = useSavedGames();
   const { bags, load: loadBags, settle } = usePreparedBags();
   useEffect(() => {
     if (bags === null) void loadBags();
@@ -52,17 +56,9 @@ export function Home() {
 
   return (
     <main className="screen">
-      <header className="screen-header">
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
-        <div>
-          <h1>Storyteller</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            Blood on the Clocktower companion
-          </p>
-        </div>
-      </header>
+      <HostHeader />
 
-      <GamesInProgress games={games} onDelete={remove} />
+      <GamesInProgress games={games} remoteGames={remoteGames} onDelete={remove} />
 
       <TonightSummary />
 
@@ -123,6 +119,56 @@ export function Home() {
   );
 }
 
+/** Whose games these are, whether they're backed up, and switching to another host. */
+function HostHeader() {
+  const host = currentHost();
+  const onThisPhoneOnly = currentHostId() === LOCAL_HOST;
+  const state = useBackgroundSync((s) => s.state);
+  const pending = useBackgroundSync((s) => s.pending);
+  const lastSyncedAt = useBackgroundSync((s) => s.lastSyncedAt);
+
+  const status =
+    state === 'offline'
+      ? "Saved on this device. It'll back up once you're online."
+      : state === 'error'
+        ? "Couldn't back up just now. It's all saved on this device, and it'll keep trying."
+        : state === 'syncing' && lastSyncedAt === null
+          ? pending > 0
+            ? 'Backing up…'
+            : 'Checking for new games…'
+          : '✓ Backed up online';
+
+  return (
+    <>
+      <header className="screen-header">
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
+        <div className="grow">
+          <h1>Storyteller</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {host?.name ?? 'This phone only'}
+          </p>
+        </div>
+        <button className="chip" onClick={leaveHost}>
+          {onThisPhoneOnly ? 'Set up a host' : 'Switch'}
+        </button>
+      </header>
+      {onThisPhoneOnly ? (
+        <p className="notice warning">Your games are only on this phone and aren't backed up.</p>
+      ) : state === 'locked' || !host ? (
+        <div
+          className="notice warning"
+          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+        >
+          <span>This host's password has changed, so nothing's being backed up from here.</span>
+          <button onClick={reenterHost}>Enter the new password</button>
+        </div>
+      ) : (
+        <p className="muted host-status">{status}</p>
+      )}
+    </>
+  );
+}
+
 /** Who's playing tonight, with a link to the full Players page. */
 function TonightSummary() {
   const navigate = useNavigation((s) => s.navigate);
@@ -180,18 +226,21 @@ function lastSeating(games: readonly Saved[]): RememberedSeating | null {
 function useSavedGames() {
   const openGameId = useGameStore((s) => s.game?.id);
   const close = useGameStore((s) => s.close);
+  const revision = useBackgroundSync((s) => s.revision);
   const [games, setGames] = useState<Saved[] | null>(null);
+  const [remoteGames, setRemoteGames] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
-    void listGames().then((list) => {
+    void Promise.all([listGames(), store.remoteGameIds()]).then(([list, remote]) => {
       if (cancelled) return;
       setGames(list.map((listing) => ({ listing, state: replayed(listing) })));
+      setRemoteGames(remote);
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [revision]);
 
   const remove = async (id: string) => {
     await deleteGame(id);
@@ -199,18 +248,22 @@ function useSavedGames() {
     setGames((list) => list?.filter((g) => g.listing.id !== id) ?? null);
   };
 
-  return { games: games ?? [], loaded: games !== null, remove };
+  return { games: games ?? [], remoteGames, loaded: games !== null, remove };
 }
 
 function GamesInProgress({
   games,
+  remoteGames,
   onDelete,
 }: {
   games: Saved[];
+  remoteGames: ReadonlySet<string>;
   onDelete: (id: string) => Promise<void>;
 }) {
   const navigate = useNavigation((s) => s.navigate);
   const open = useGameStore((s) => s.open);
+  /** A game from another device, about to be opened here. */
+  const [takingOver, setTakingOver] = useState<string | null>(null);
   const current = games.filter((g) => !g.state?.result);
   if (current.length === 0) return null;
 
@@ -232,13 +285,40 @@ function GamesInProgress({
           <GameRow
             key={g.listing.id}
             saved={g}
+            elsewhere={remoteGames.has(g.listing.id)}
             action={
-              g.listing.game && <button onClick={() => void resume(g.listing.id)}>Continue</button>
+              g.listing.game && (
+                <button
+                  onClick={() =>
+                    remoteGames.has(g.listing.id)
+                      ? setTakingOver(g.listing.id)
+                      : void resume(g.listing.id)
+                  }
+                >
+                  Continue
+                </button>
+              )
             }
             onDelete={() => void onDelete(g.listing.id)}
           />
         ))}
       </ul>
+      {takingOver && (
+        <Sheet label="Open this game here?" onClose={() => setTakingOver(null)}>
+          <h2>Open this game here?</h2>
+          <p style={{ margin: 0 }}>
+            It's being run on another device. Opening it here shows every player's character, so
+            only do this if you're taking over as Storyteller.
+          </p>
+          <p className="muted" style={{ margin: 0 }}>
+            Don't carry on with both: only one device's moves would be kept.
+          </p>
+          <button className="primary" onClick={() => setTakingOver(null)}>
+            Not now
+          </button>
+          <button onClick={() => void resume(takingOver)}>Open it here</button>
+        </Sheet>
+      )}
     </section>
   );
 }
@@ -403,10 +483,13 @@ function TokenStrip({ state }: { state: GameState }) {
 
 function GameRow({
   saved,
+  elsewhere,
   action,
   onDelete,
 }: {
   saved: Saved;
+  /** Being run on another device. */
+  elsewhere: boolean;
   action: ReactNode;
   onDelete: () => void;
 }) {
@@ -419,6 +502,7 @@ function GameRow({
           <div style={{ fontWeight: 600 }}>{describe(saved)}</div>
           <div className="muted" style={{ fontSize: '0.85rem' }}>
             {phaseLabel(saved)} · {new Date(listing.updatedAt).toLocaleString()}
+            {elsewhere && ' · on another device'}
           </div>
         </div>
         {action}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
 import { finishedGame, formatDuration } from '../../app/gameLog';
 import { useNavigation } from '../../app/navigation';
@@ -109,6 +110,7 @@ type Period = 'all' | 'latest';
 /** Every finished game on this phone, summed up. Null while loading. */
 function usePlayedGames(): PlayedGame[] | null {
   const [games, setGames] = useState<PlayedGame[] | null>(null);
+  const revision = useBackgroundSync((s) => s.revision);
   useEffect(() => {
     let cancelled = false;
     void listGames().then((list) => {
@@ -123,7 +125,7 @@ function usePlayedGames(): PlayedGame[] | null {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [revision]);
   return games;
 }
 

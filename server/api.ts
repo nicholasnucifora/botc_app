@@ -1,0 +1,317 @@
+import {
+  DOC_KINDS,
+  MAX_DOC_CHARS,
+  MAX_DOCS_PER_SYNC,
+  PULL_PAGE_SIZE,
+  type DocKind,
+  type HostInfo,
+  type SyncDoc,
+  type SyncRequest,
+  type SyncResponse,
+} from './protocol';
+
+/**
+ * The site's API: who's hosting, and backing up each host's saved things. Passwords here keep
+ * out trolls and mistakes rather than anyone determined, as agreed for this app, but they're
+ * still scrambled because people reuse them.
+ */
+
+/** The part of Cloudflare D1 this uses. */
+export interface D1Like {
+  prepare(sql: string): D1StatementLike;
+  batch(statements: D1StatementLike[]): Promise<D1ResultLike[]>;
+}
+
+export interface D1StatementLike {
+  bind(...values: Array<string | number | null>): D1StatementLike;
+  first<T>(): Promise<T | null>;
+  all<T>(): Promise<{ results: T[] }>;
+  run(): Promise<unknown>;
+}
+
+export interface D1ResultLike {
+  results: unknown[];
+  meta: { changes: number };
+}
+
+interface HostRow extends HostInfo {
+  salt: string;
+  key: string;
+}
+
+interface DocRow {
+  kind: DocKind;
+  id: string;
+  updated_at: string;
+  deleted: number;
+  data: string | null;
+  seq: number;
+}
+
+class ApiError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function handleApi(request: Request, db: D1Like): Promise<Response> {
+  try {
+    const { method } = request;
+    const [resource, hostId, action, ...rest] = new URL(request.url).pathname
+      .split('/')
+      .filter(Boolean)
+      .slice(1);
+    if (resource === 'hosts' && rest.length === 0) {
+      if (!hostId && method === 'GET') return json({ hosts: await listHosts(db) });
+      if (!hostId && method === 'POST') return json(await createHost(db, request), 201);
+      if (hostId && !action && method === 'PATCH') {
+        return json(await updateHost(db, hostId, request));
+      }
+      if (hostId && action === 'unlock' && method === 'POST') {
+        return json(await unlockHost(db, hostId, request));
+      }
+      if (hostId && action === 'sync' && method === 'POST') {
+        return json(await syncHost(db, hostId, request));
+      }
+    }
+    throw new ApiError(404, 'Not found.');
+  } catch (err) {
+    if (err instanceof ApiError) return json({ error: err.message }, err.status);
+    console.error(err);
+    return json({ error: 'Something went wrong on the server.' }, 500);
+  }
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+async function readBody(request: Request): Promise<Record<string, unknown>> {
+  if (Number(request.headers.get('Content-Length') ?? 0) > 8_000_000) {
+    throw new ApiError(413, 'Too much to save in one go.');
+  }
+  const body: unknown = await request.json().catch(() => null);
+  if (typeof body !== 'object' || body === null) throw new ApiError(400, 'That made no sense.');
+  return body as Record<string, unknown>;
+}
+
+function text(value: unknown, label: string, maxLength: number): string {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!trimmed) throw new ApiError(400, `Please enter a ${label}.`);
+  if (trimmed.length > maxLength) throw new ApiError(400, `That ${label} is too long.`);
+  return trimmed;
+}
+
+function randomId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Capitals and stray spaces don't matter: phones capitalise the first letter by themselves. */
+export async function keyFor(password: string, salt: string): Promise<string> {
+  const bytes = new TextEncoder().encode(`${salt}:${password.trim().toLowerCase()}`);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function listHosts(db: D1Like): Promise<HostInfo[]> {
+  const { results } = await db
+    .prepare('SELECT id, name, hint FROM hosts ORDER BY name COLLATE NOCASE')
+    .all<HostInfo>();
+  return results;
+}
+
+async function getHost(db: D1Like, hostId: string): Promise<HostRow> {
+  const host = await db
+    .prepare('SELECT id, name, hint, salt, key FROM hosts WHERE id = ?')
+    .bind(hostId)
+    .first<HostRow>();
+  if (!host) throw new ApiError(404, "This host doesn't exist any more.");
+  return host;
+}
+
+/** The host, if the request proves it knows the password. */
+async function requireHost(db: D1Like, hostId: string, request: Request): Promise<HostRow> {
+  const host = await getHost(db, hostId);
+  if (request.headers.get('Authorization') !== `Bearer ${host.key}`) {
+    throw new ApiError(401, "This host's password has changed.");
+  }
+  return host;
+}
+
+function nameTaken(err: unknown, name: string): unknown {
+  return String(err).includes('UNIQUE')
+    ? new ApiError(409, `There's already a host called ${name}.`)
+    : err;
+}
+
+async function createHost(db: D1Like, request: Request) {
+  const body = await readBody(request);
+  const name = text(body.name, 'name', 60);
+  const hint = text(body.hint, 'reminder question', 200);
+  const password = text(body.password, 'password', 200);
+  const id = randomId();
+  const salt = randomId();
+  const key = await keyFor(password, salt);
+  await db
+    .prepare('INSERT INTO hosts (id, name, hint, salt, key, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, name, hint, salt, key, new Date().toISOString())
+    .run()
+    .catch((err: unknown) => {
+      throw nameTaken(err, name);
+    });
+  return { host: { id, name, hint } satisfies HostInfo, key };
+}
+
+async function unlockHost(db: D1Like, hostId: string, request: Request) {
+  const host = await getHost(db, hostId);
+  const password = text((await readBody(request)).password, 'password', 200);
+  const key = await keyFor(password, host.salt);
+  if (key !== host.key) throw new ApiError(401, "That's not the password.");
+  return { key };
+}
+
+/** A new name, reminder or password. A new password locks out every other device. */
+async function updateHost(db: D1Like, hostId: string, request: Request) {
+  const host = await requireHost(db, hostId, request);
+  const body = await readBody(request);
+  const name = body.name === undefined ? host.name : text(body.name, 'name', 60);
+  const hint = body.hint === undefined ? host.hint : text(body.hint, 'reminder question', 200);
+  const salt = body.password === undefined ? host.salt : randomId();
+  const key =
+    body.password === undefined
+      ? host.key
+      : await keyFor(text(body.password, 'password', 200), salt);
+  await db
+    .prepare('UPDATE hosts SET name = ?, hint = ?, salt = ?, key = ? WHERE id = ?')
+    .bind(name, hint, salt, key, hostId)
+    .run()
+    .catch((err: unknown) => {
+      throw nameTaken(err, name);
+    });
+  return { host: { id: hostId, name, hint } satisfies HostInfo, key };
+}
+
+function readDoc(value: unknown): SyncDoc {
+  const doc = (value ?? {}) as Partial<SyncDoc>;
+  const time = typeof doc.updatedAt === 'string' ? Date.parse(doc.updatedAt) : NaN;
+  const valid =
+    DOC_KINDS.includes(doc.kind as DocKind) &&
+    typeof doc.id === 'string' &&
+    doc.id.length > 0 &&
+    doc.id.length <= 100 &&
+    !Number.isNaN(time) &&
+    (doc.deleted === true || (doc.deleted === false && typeof doc.data === 'string'));
+  if (!valid) throw new ApiError(400, 'That made no sense.');
+  return {
+    kind: doc.kind as DocKind,
+    id: doc.id as string,
+    // The same format everywhere, because the latest is worked out by comparing these as text.
+    updatedAt: new Date(time).toISOString(),
+    deleted: doc.deleted as boolean,
+    data: doc.deleted ? null : (doc.data as string),
+  };
+}
+
+function readSyncRequest(body: Record<string, unknown>): SyncRequest {
+  const { device, since, changes } = body as Partial<SyncRequest>;
+  if (
+    typeof device !== 'string' ||
+    device.length === 0 ||
+    device.length > 100 ||
+    typeof since !== 'number' ||
+    !Number.isInteger(since) ||
+    since < 0 ||
+    !Array.isArray(changes)
+  ) {
+    throw new ApiError(400, 'That made no sense.');
+  }
+  if (changes.length > MAX_DOCS_PER_SYNC) throw new ApiError(413, 'Too much to save in one go.');
+  return { device, since, changes: changes.map(readDoc) };
+}
+
+const SAVE_DOC = `
+  INSERT INTO documents (host_id, kind, id, updated_at, deleted, data, device, seq)
+  VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM documents WHERE host_id = ?))
+  ON CONFLICT (host_id, kind, id) DO UPDATE SET
+    updated_at = excluded.updated_at,
+    deleted = excluded.deleted,
+    data = CASE WHEN excluded.deleted = 1 THEN documents.data ELSE excluded.data END,
+    device = excluded.device,
+    seq = excluded.seq
+  WHERE excluded.updated_at > documents.updated_at`;
+
+const DOC_COLUMNS = `kind, id, updated_at, deleted,
+  CASE WHEN deleted = 1 THEN NULL ELSE data END AS data, seq`;
+
+const toSyncDoc = (row: DocRow): SyncDoc => ({
+  kind: row.kind,
+  id: row.id,
+  updatedAt: row.updated_at,
+  deleted: row.deleted === 1,
+  data: row.data,
+});
+
+async function syncHost(db: D1Like, hostId: string, request: Request): Promise<SyncResponse> {
+  await requireHost(db, hostId, request);
+  const { device, since, changes } = readSyncRequest(await readBody(request));
+  const tooBig = changes.filter((doc) => (doc.data?.length ?? 0) > MAX_DOC_CHARS);
+  const saving = changes.filter((doc) => !tooBig.includes(doc));
+
+  // One transaction: saving what's sent, then reading the changes made by other devices.
+  const results = await db.batch([
+    ...saving.map((doc) =>
+      db
+        .prepare(SAVE_DOC)
+        .bind(
+          hostId,
+          doc.kind,
+          doc.id,
+          doc.updatedAt,
+          doc.deleted ? 1 : 0,
+          doc.data ?? '',
+          device,
+          hostId,
+        ),
+    ),
+    db
+      .prepare('SELECT COALESCE(MAX(seq), 0) AS latest FROM documents WHERE host_id = ?')
+      .bind(hostId),
+    db
+      .prepare(
+        `SELECT ${DOC_COLUMNS} FROM documents
+         WHERE host_id = ? AND seq > ? AND device <> ? ORDER BY seq LIMIT ?`,
+      )
+      .bind(hostId, since, device, PULL_PAGE_SIZE),
+  ]);
+  const latest = (results[saving.length]!.results[0] as { latest: number }).latest;
+  const rows = results[saving.length + 1]!.results as DocRow[];
+  const hasMore = rows.length === PULL_PAGE_SIZE;
+
+  // A change that lost to a later one: the device needs to hear what it lost to.
+  const lost = saving.filter((_, i) => results[i]!.meta.changes === 0);
+  const current = await Promise.all(
+    lost.map((doc) =>
+      db
+        .prepare(`SELECT ${DOC_COLUMNS} FROM documents WHERE host_id = ? AND kind = ? AND id = ?`)
+        .bind(hostId, doc.kind, doc.id)
+        .first<DocRow>(),
+    ),
+  );
+  const extra = current.filter(
+    (row): row is DocRow =>
+      row !== null && !rows.some((r) => r.kind === row.kind && r.id === row.id),
+  );
+
+  return {
+    cursor: hasMore ? rows[rows.length - 1]!.seq : latest,
+    hasMore,
+    changes: [...rows, ...extra].map(toSyncDoc),
+    rejected: tooBig.map(({ kind, id }) => ({ kind, id })),
+  };
+}

@@ -1,6 +1,9 @@
+import { useState, type FormEvent } from 'react';
 import { timeUpAlert, unlockAudio } from '../../app/alerts';
+import { currentHost, leaveHost, rememberHost, updateHost, type KnownHost } from '../../app/hosts';
 import { useNavigation } from '../../app/navigation';
 import { useSettings } from '../../app/settings';
+import { ApiError } from '../../app/sync';
 import { discussionMs, formatClock, nominationsMs, type TimerSettings } from '../../app/timing';
 
 export function SettingsScreen() {
@@ -22,6 +25,8 @@ export function SettingsScreen() {
         </button>
         <h1>Settings</h1>
       </header>
+
+      <HostSettings />
 
       <section className="card settings-group">
         <h2 style={{ fontSize: '1.1rem' }}>Day timer</h2>
@@ -109,6 +114,139 @@ export function SettingsScreen() {
         </button>
       </section>
     </main>
+  );
+}
+
+/** The host's name, reminder and password. */
+function HostSettings() {
+  const [host, setHost] = useState(currentHost);
+  const [editing, setEditing] = useState(false);
+
+  if (!host) {
+    return (
+      <section className="card settings-group">
+        <h2 style={{ fontSize: '1.1rem' }}>Host</h2>
+        <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+          Your games are only on this phone. Set up a host to back them up and use them on other
+          devices.
+        </p>
+        <button onClick={leaveHost}>Set up a host</button>
+      </section>
+    );
+  }
+  return (
+    <section className="card settings-group">
+      <h2 style={{ fontSize: '1.1rem' }}>Host</h2>
+      {editing ? (
+        <EditHost
+          host={host}
+          onDone={(updated) => {
+            if (updated) setHost(updated);
+            setEditing(false);
+          }}
+        />
+      ) : (
+        <>
+          <div>
+            <strong>{host.name}</strong>
+            <div className="muted" style={{ fontSize: '0.9rem' }}>
+              Reminder: {host.hint}
+            </div>
+          </div>
+          <button onClick={() => setEditing(true)}>Change name, password or reminder</button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function EditHost({
+  host,
+  onDone,
+}: {
+  host: KnownHost;
+  onDone: (updated: KnownHost | null) => void;
+}) {
+  const [name, setName] = useState(host.name);
+  const [hint, setHint] = useState(host.hint);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    updateHost(host.id, host.key, {
+      name,
+      hint,
+      ...(password.trim() && { password }),
+    }).then(
+      (updated) => {
+        rememberHost(updated.host, updated.key);
+        onDone({ ...updated.host, key: updated.key });
+      },
+      (err: unknown) => {
+        setBusy(false);
+        setProblem(
+          err instanceof ApiError
+            ? err.message
+            : "Can't reach the internet. Try again once you're online.",
+        );
+      },
+    );
+  };
+
+  return (
+    <form className="form-stack" onSubmit={submit}>
+      <label className="field">
+        <span>Name</span>
+        <input
+          className="text-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={60}
+          autoCapitalize="words"
+          autoComplete="off"
+        />
+      </label>
+      <label className="field">
+        <span>New password</span>
+        <input
+          className="text-input"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Leave empty to keep it"
+          maxLength={200}
+          autoCapitalize="off"
+          autoComplete="new-password"
+        />
+        <span className="field-note">
+          Every other device will have to enter the new one. Don't use a password you use for
+          anything else.
+        </span>
+      </label>
+      <label className="field">
+        <span>Reminder question</span>
+        <input
+          className="text-input"
+          value={hint}
+          onChange={(e) => setHint(e.target.value)}
+          maxLength={200}
+          autoComplete="off"
+        />
+      </label>
+      {problem && <p className="notice warning">{problem}</p>}
+      <div className="row">
+        <button type="button" className="grow" onClick={() => onDone(null)}>
+          Cancel
+        </button>
+        <button className="grow primary" disabled={busy || !name.trim() || !hint.trim()}>
+          Save
+        </button>
+      </div>
+    </form>
   );
 }
 

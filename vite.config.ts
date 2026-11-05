@@ -10,6 +10,8 @@ export default defineConfig({
   base,
   server: {
     port: Number(process.env.PORT) || 5173,
+    // The API runs separately in development: npm run dev:api.
+    proxy: { '/api': 'http://localhost:8788' },
   },
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
@@ -50,11 +52,12 @@ export default defineConfig({
       workbox: {
         // Precache everything, including character icons, so a game never needs signal.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json,woff2}'],
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
   test: {
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts', 'server/**/*.test.ts'],
     environment: 'node',
   },
 });

@@ -1,0 +1,197 @@
+import Dexie from 'dexie';
+import type { HostInfo, SyncRequest, SyncResponse } from '../../server/protocol';
+import { currentHostId, LOCAL_HOST, setCurrentHostId, settingsKey } from './hostSession';
+import { clearSavedNavigation } from './navigation';
+import { dbNameFor, LEGACY_DB_NAME, LocalStore } from './persistence/db';
+import { ApiError } from './sync';
+
+/**
+ * Who's hosting: the people or places running games, each with their own games, players and
+ * settings. A device remembers the hosts it's been let into, so the password is only asked for
+ * once on each device (and again if it's changed).
+ */
+export interface KnownHost extends HostInfo {
+  /** Proof this device knows the password (not the password itself). */
+  key: string;
+}
+
+const KNOWN_HOSTS = 'botc.knownHosts';
+const LEGACY_MOVED = 'botc.legacyMovedTo';
+
+function readKnown(): Record<string, KnownHost> {
+  try {
+    return (JSON.parse(localStorage.getItem(KNOWN_HOSTS) ?? '{}') ?? {}) as Record<
+      string,
+      KnownHost
+    >;
+  } catch {
+    return {};
+  }
+}
+
+export function knownHosts(): KnownHost[] {
+  return Object.values(readKnown()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function knownHost(id: string): KnownHost | undefined {
+  return readKnown()[id];
+}
+
+export function rememberHost(host: HostInfo, key: string): void {
+  localStorage.setItem(
+    KNOWN_HOSTS,
+    JSON.stringify({ ...readKnown(), [host.id]: { ...host, key } }),
+  );
+}
+
+function forgetHost(id: string): void {
+  const known = readKnown();
+  delete known[id];
+  localStorage.setItem(KNOWN_HOSTS, JSON.stringify(known));
+}
+
+/** The host this device is using. Null when choosing one, or on "this phone only". */
+export function currentHost(): KnownHost | null {
+  const id = currentHostId();
+  return id && id !== LOCAL_HOST ? (knownHost(id) ?? null) : null;
+}
+
+async function call<T>(
+  path: string,
+  { method = 'GET', body, key }: { method?: string; body?: unknown; key?: string } = {},
+): Promise<T> {
+  const res = await fetch(`${import.meta.env.BASE_URL}api/${path}`, {
+    method,
+    headers: {
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(key && { Authorization: `Bearer ${key}` }),
+    },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const reply = (await res.json().catch(() => null)) as { error?: string } | null;
+  if (!res.ok) throw new ApiError(res.status, reply?.error ?? 'Something went wrong.');
+  return reply as T;
+}
+
+export async function fetchHosts(): Promise<HostInfo[]> {
+  return (await call<{ hosts: HostInfo[] }>('hosts')).hosts;
+}
+
+export interface HostDetails {
+  name: string;
+  password: string;
+  hint: string;
+}
+
+export function createHost(details: HostDetails): Promise<{ host: HostInfo; key: string }> {
+  return call('hosts', { method: 'POST', body: details });
+}
+
+export async function unlockHost(id: string, password: string): Promise<string> {
+  const { key } = await call<{ key: string }>(`hosts/${id}/unlock`, {
+    method: 'POST',
+    body: { password },
+  });
+  return key;
+}
+
+/** Changes a host's name, reminder or password. A new password locks out its other devices. */
+export function updateHost(
+  id: string,
+  key: string,
+  details: Partial<HostDetails>,
+): Promise<{ host: HostInfo; key: string }> {
+  return call(`hosts/${id}`, { method: 'PATCH', body: details, key });
+}
+
+export function sendSync(id: string, key: string, request: SyncRequest): Promise<SyncResponse> {
+  return call(`hosts/${id}/sync`, { method: 'POST', body: request, key });
+}
+
+/**
+ * Opens a host (reloading the app, so nothing of the last one stays in memory). Moving this
+ * phone's older games in means anything that was open carries on where it was.
+ */
+export async function enterHost(
+  host: HostInfo,
+  key: string,
+  { moveLegacyData = false }: { moveLegacyData?: boolean } = {},
+): Promise<void> {
+  rememberHost(host, key);
+  if (moveLegacyData) await moveLegacyDataInto(host.id);
+  else clearSavedNavigation();
+  setCurrentHostId(host.id);
+  location.reload();
+}
+
+/** Back to "Who's hosting?". */
+export function leaveHost(): void {
+  setCurrentHostId(null);
+  clearSavedNavigation();
+  location.reload();
+}
+
+/** The password changed: back to "Who's hosting?" to enter the new one. */
+export function reenterHost(): void {
+  const id = currentHostId();
+  if (id) forgetHost(id);
+  leaveHost();
+}
+
+/** No connection to choose a host with: keep using what's on this phone for now. */
+export function useThisPhoneOnly(): void {
+  setCurrentHostId(LOCAL_HOST);
+  location.reload();
+}
+
+export interface LegacyData {
+  games: number;
+  friends: number;
+  bags: number;
+}
+
+/** What this phone saved before hosts existed, if it hasn't been moved into one yet. */
+export async function legacyData(): Promise<LegacyData | null> {
+  try {
+    if (localStorage.getItem(LEGACY_MOVED) || !(await Dexie.exists(LEGACY_DB_NAME))) return null;
+    const legacy = new LocalStore(LEGACY_DB_NAME);
+    const counts = await legacy.counts();
+    legacy.close();
+    return counts.games + counts.friends + counts.bags > 0 ? counts : null;
+  } catch {
+    return null;
+  }
+}
+
+export function legacyDataMoved(): boolean {
+  try {
+    return localStorage.getItem(LEGACY_MOVED) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Copies this phone's older games, players, bags and settings into a host, ready to back up.
+ * The originals stay where they were as a safety net: nothing is ever deleted here.
+ */
+async function moveLegacyDataInto(hostId: string): Promise<void> {
+  const legacy = new LocalStore(LEGACY_DB_NAME);
+  const target = new LocalStore(dbNameFor(hostId));
+  try {
+    await target.copyFrom(legacy);
+    const saved = localStorage.getItem(settingsKey(LOCAL_HOST));
+    const settings = {
+      // "Nick" was the default before hosts: keep showing what was showing.
+      storytellerName: 'Nick',
+      ...(saved ? (JSON.parse(saved) as object) : {}),
+    };
+    localStorage.setItem(settingsKey(hostId), JSON.stringify(settings));
+    await target.saveSettings(settings);
+    localStorage.setItem(LEGACY_MOVED, hostId);
+  } finally {
+    legacy.close();
+    target.close();
+  }
+}

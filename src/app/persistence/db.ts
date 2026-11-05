@@ -1,5 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { z } from 'zod';
+import type { DocKind, SyncDoc } from '../../../server/protocol';
+import { currentHostId, LOCAL_HOST } from '../hostSession';
+import { newId } from '../ids';
 import { readSavedGame, type SavedGame } from './saveFormat';
 
 /** Rows are stored as written and validated on the way out (see readSavedGame). */
@@ -16,8 +19,15 @@ export const friendSchema = z.object({
   /** Playing tonight. Active friends fill the seats of a new game. */
   active: z.boolean(),
   addedAt: z.string(),
-  /** Their photo, framed and shrunk (a JPEG data URL). Shown on the circle when roles aren't. */
-  photo: z.string().optional(),
+  /**
+   * Their photo, framed and shrunk (a JPEG data URL). Shown on the circle when roles aren't.
+   * Anything else is ignored: these can arrive from other devices now.
+   */
+  photo: z
+    .string()
+    .regex(/^data:image\//)
+    .optional()
+    .catch(undefined),
 });
 export type Friend = z.infer<typeof friendSchema>;
 
@@ -37,33 +47,56 @@ export const preparedBagSchema = z.object({
 });
 export type PreparedBag = z.infer<typeof preparedBagSchema>;
 
+/** Something changed on this device that the server hasn't got yet. */
+interface OutboxEntry {
+  /** See `docKey`. */
+  key: string;
+  kind: DocKind;
+  id: string;
+  updatedAt: string;
+  deleted: boolean;
+  /** The server turned it down (too big), so it isn't sent again. */
+  rejected?: boolean;
+}
+
+interface MetaRow {
+  key: string;
+  value: unknown;
+}
+
+const docKey = (kind: DocKind, id: string) => `${kind}:${id}`;
+
 class StorytellerDb extends Dexie {
   games!: EntityTable<GameRow, 'id'>;
   friends!: EntityTable<Friend, 'id'>;
   bags!: EntityTable<PreparedBag, 'id'>;
+  outbox!: EntityTable<OutboxEntry, 'key'>;
+  meta!: EntityTable<MetaRow, 'key'>;
+  /** Games whose latest version came from another device. */
+  remoteGames!: EntityTable<{ id: string }, 'id'>;
 
-  constructor() {
-    super('botc-storyteller');
+  constructor(name: string) {
+    super(name);
     // Never edit an existing version: add a new one, so installed apps upgrade in place.
     this.version(1).stores({ games: 'id, updatedAt' });
     this.version(2).stores({ games: 'id, updatedAt', friends: 'id' });
     this.version(3).stores({ games: 'id, updatedAt', friends: 'id', bags: 'id, scriptId' });
+    this.version(4).stores({
+      games: 'id, updatedAt',
+      friends: 'id',
+      bags: 'id, scriptId',
+      outbox: 'key, updatedAt',
+      meta: 'key',
+      remoteGames: 'id',
+    });
   }
 }
 
-const db = new StorytellerDb();
+/** Where everything was saved before hosts existed, and where "this phone only" still saves. */
+export const LEGACY_DB_NAME = 'botc-storyteller';
 
-export async function putGame(game: SavedGame): Promise<void> {
-  await db.games.put(game);
-}
-
-export async function getGame(id: string): Promise<SavedGame | undefined> {
-  const row = await db.games.get(id);
-  return row ? readSavedGame(row) : undefined;
-}
-
-export async function deleteGame(id: string): Promise<void> {
-  await db.games.delete(id);
+export function dbNameFor(hostId: string): string {
+  return hostId === LOCAL_HOST ? LEGACY_DB_NAME : `${LEGACY_DB_NAME}-${hostId}`;
 }
 
 export interface GameListing {
@@ -74,49 +107,338 @@ export interface GameListing {
   updatedAt: string;
 }
 
-/** All saved games, newest first. */
-export async function listGames(): Promise<GameListing[]> {
-  const rows = await db.games.orderBy('updatedAt').reverse().toArray();
-  return rows.map((row) => {
-    try {
-      return { id: row.id, updatedAt: row.updatedAt, game: readSavedGame(row) };
-    } catch (err) {
-      return { id: row.id, updatedAt: row.updatedAt, error: (err as Error).message };
+/** What a sync brought in from other devices. */
+export interface RemoteChanges {
+  /** The games that changed or went. */
+  games: Set<string>;
+  friends: boolean;
+  bags: boolean;
+  /** The settings, if they changed. */
+  settings: unknown;
+}
+
+export const noRemoteChanges = (): RemoteChanges => ({
+  games: new Set(),
+  friends: false,
+  bags: false,
+  settings: undefined,
+});
+
+/**
+ * One host's saved things on this device. Every change also goes in the outbox, in the same
+ * step, so it reaches the server whenever there's next a connection: games never wait for one.
+ */
+export class LocalStore {
+  private readonly db: StorytellerDb;
+  /** Told about changes made on this device. `soon`: not worth waiting to back up. */
+  onLocalChange: ((soon: boolean) => void) | null = null;
+
+  constructor(name: string) {
+    this.db = new StorytellerDb(name);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  private async queue(kind: DocKind, id: string, updatedAt: string, deleted: boolean) {
+    await this.db.outbox.put({ key: docKey(kind, id), kind, id, updatedAt, deleted });
+  }
+
+  async putGame(game: SavedGame): Promise<void> {
+    const { games, outbox, remoteGames } = this.db;
+    await this.db.transaction('rw', games, outbox, remoteGames, async () => {
+      await games.put(game);
+      await remoteGames.delete(game.id);
+      await this.queue('game', game.id, game.updatedAt, false);
+    });
+    // A game in play changes constantly, so it's backed up now and then, not on every tap.
+    this.onLocalChange?.(game.events[game.events.length - 1]?.event.type === 'GameEnded');
+  }
+
+  async getGame(id: string): Promise<SavedGame | undefined> {
+    const row = await this.db.games.get(id);
+    return row ? readSavedGame(row) : undefined;
+  }
+
+  async deleteGame(id: string): Promise<void> {
+    const { games, outbox, remoteGames } = this.db;
+    await this.db.transaction('rw', games, outbox, remoteGames, async () => {
+      await games.delete(id);
+      await remoteGames.delete(id);
+      await this.queue('game', id, new Date().toISOString(), true);
+    });
+    this.onLocalChange?.(true);
+  }
+
+  /** All saved games, newest first. */
+  async listGames(): Promise<GameListing[]> {
+    const rows = await this.db.games.orderBy('updatedAt').reverse().toArray();
+    return rows.map((row) => {
+      try {
+        return { id: row.id, updatedAt: row.updatedAt, game: readSavedGame(row) };
+      } catch (err) {
+        return { id: row.id, updatedAt: row.updatedAt, error: (err as Error).message };
+      }
+    });
+  }
+
+  /** The games whose latest version came from another device. */
+  async remoteGameIds(): Promise<Set<string>> {
+    return new Set((await this.db.remoteGames.toArray()).map((g) => g.id));
+  }
+
+  async listFriends(): Promise<Friend[]> {
+    const rows = await this.db.friends.toArray();
+    return rows.flatMap((row) => {
+      const parsed = friendSchema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    });
+  }
+
+  async putFriend(friend: Friend): Promise<void> {
+    const { friends, outbox } = this.db;
+    await this.db.transaction('rw', friends, outbox, async () => {
+      await friends.put(friend);
+      await this.queue('friend', friend.id, new Date().toISOString(), false);
+    });
+    this.onLocalChange?.(true);
+  }
+
+  async deleteFriend(id: string): Promise<void> {
+    const { friends, outbox } = this.db;
+    await this.db.transaction('rw', friends, outbox, async () => {
+      await friends.delete(id);
+      await this.queue('friend', id, new Date().toISOString(), true);
+    });
+    this.onLocalChange?.(true);
+  }
+
+  async listPreparedBags(): Promise<PreparedBag[]> {
+    const rows = await this.db.bags.toArray();
+    return rows.flatMap((row) => {
+      const parsed = preparedBagSchema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    });
+  }
+
+  async putPreparedBag(bag: PreparedBag): Promise<void> {
+    const { bags, outbox } = this.db;
+    await this.db.transaction('rw', bags, outbox, async () => {
+      await bags.put(bag);
+      await this.queue('bag', bag.id, new Date().toISOString(), false);
+    });
+    this.onLocalChange?.(true);
+  }
+
+  async deletePreparedBag(id: string): Promise<void> {
+    const { bags, outbox } = this.db;
+    await this.db.transaction('rw', bags, outbox, async () => {
+      await bags.delete(id);
+      await this.queue('bag', id, new Date().toISOString(), true);
+    });
+    this.onLocalChange?.(true);
+  }
+
+  /** The host's settings, to back up (the app itself reads them from localStorage). */
+  async saveSettings(settings: unknown): Promise<void> {
+    const { meta, outbox } = this.db;
+    await this.db.transaction('rw', meta, outbox, async () => {
+      await meta.put({ key: 'settings', value: settings });
+      await this.queue('settings', 'settings', new Date().toISOString(), false);
+    });
+    this.onLocalChange?.(true);
+  }
+
+  async counts(): Promise<{ games: number; friends: number; bags: number }> {
+    const [games, friends, bags] = await Promise.all([
+      this.db.games.count(),
+      this.db.friends.count(),
+      this.db.bags.count(),
+    ]);
+    return { games, friends, bags };
+  }
+
+  /** Copies everything from another store, ready to back up. The other store is left as it is. */
+  async copyFrom(other: LocalStore): Promise<void> {
+    const [gameRows, friendRows, bagRows] = await Promise.all([
+      other.db.games.toArray(),
+      other.db.friends.toArray(),
+      other.db.bags.toArray(),
+    ]);
+    const now = new Date().toISOString();
+    const entry = (kind: DocKind, id: string, updatedAt: string): OutboxEntry => ({
+      key: docKey(kind, id),
+      kind,
+      id,
+      updatedAt,
+      deleted: false,
+    });
+    const { games, friends, bags, outbox } = this.db;
+    await this.db.transaction('rw', games, friends, bags, outbox, async () => {
+      await games.bulkPut(gameRows);
+      await friends.bulkPut(friendRows);
+      await bags.bulkPut(bagRows);
+      await outbox.bulkPut([
+        ...gameRows.map((g) => entry('game', g.id, g.updatedAt)),
+        ...friendRows.map((f) => entry('friend', f.id, now)),
+        ...bagRows.map((b) => entry('bag', b.id, now)),
+      ]);
+    });
+  }
+
+  /**
+   * This device, as far as this host's data goes. It's kept with the data, so a device that's
+   * lost its data counts as a new one and gets everything back.
+   */
+  async deviceId(): Promise<string> {
+    const saved = await this.db.meta.get('device');
+    if (typeof saved?.value === 'string') return saved.value;
+    const id = newId();
+    await this.db.meta.put({ key: 'device', value: id });
+    return id;
+  }
+
+  /** How far through the server's changes this device has got. */
+  async cursor(): Promise<number> {
+    const saved = await this.db.meta.get('cursor');
+    return typeof saved?.value === 'number' ? saved.value : 0;
+  }
+
+  async pendingCount(): Promise<number> {
+    return this.db.outbox.filter((e) => !e.rejected).count();
+  }
+
+  /** The next changes to send, oldest first, up to these limits (but always at least one). */
+  async pending(maxDocs: number, maxChars: number): Promise<SyncDoc[]> {
+    const entries = await this.db.outbox
+      .orderBy('updatedAt')
+      .filter((e) => !e.rejected)
+      .limit(maxDocs)
+      .toArray();
+    const docs: SyncDoc[] = [];
+    let chars = 0;
+    for (const { key, kind, id, updatedAt, deleted } of entries) {
+      const data = deleted ? null : await this.readDoc(kind, id);
+      if (!deleted && data === null) {
+        // It went from under us (another device deleted it): nothing to send.
+        await this.db.outbox.delete(key);
+        continue;
+      }
+      chars += data?.length ?? 0;
+      if (docs.length > 0 && chars > maxChars) break;
+      docs.push({ kind, id, updatedAt, deleted, data });
     }
-  });
+    return docs;
+  }
+
+  private async readDoc(kind: DocKind, id: string): Promise<string | null> {
+    const { games, friends, bags, meta } = this.db;
+    const row =
+      kind === 'game'
+        ? await games.get(id)
+        : kind === 'friend'
+          ? await friends.get(id)
+          : kind === 'bag'
+            ? await bags.get(id)
+            : (await meta.get('settings'))?.value;
+    return row === undefined ? null : JSON.stringify(row);
+  }
+
+  /** The server has these now, unless they've changed again since they were sent. */
+  async markSent(
+    docs: readonly SyncDoc[],
+    rejected: ReadonlyArray<{ kind: DocKind; id: string }>,
+  ): Promise<void> {
+    const refused = new Set(rejected.map((r) => docKey(r.kind, r.id)));
+    await this.db.transaction('rw', this.db.outbox, async () => {
+      for (const doc of docs) {
+        const key = docKey(doc.kind, doc.id);
+        const entry = await this.db.outbox.get(key);
+        if (!entry || entry.updatedAt !== doc.updatedAt) continue;
+        if (refused.has(key)) await this.db.outbox.update(key, { rejected: true });
+        else await this.db.outbox.delete(key);
+      }
+    });
+  }
+
+  /**
+   * Takes in changes from other devices, without sending them back. A newer change here that's
+   * still waiting to go wins, as it will on the server.
+   */
+  async applyRemote(docs: readonly SyncDoc[], cursor: number): Promise<RemoteChanges> {
+    const changes = noRemoteChanges();
+    const { games, friends, bags, outbox, meta, remoteGames } = this.db;
+    await this.db.transaction('rw', [games, friends, bags, outbox, meta, remoteGames], async () => {
+      for (const doc of docs) {
+        const key = docKey(doc.kind, doc.id);
+        const mine = await outbox.get(key);
+        if (mine && !mine.rejected && mine.updatedAt >= doc.updatedAt) continue;
+        if (mine) await outbox.delete(key);
+        await this.writeRemote(doc, changes);
+      }
+      await meta.put({ key: 'cursor', value: cursor });
+    });
+    return changes;
+  }
+
+  private async writeRemote(doc: SyncDoc, changes: RemoteChanges): Promise<void> {
+    const { games, friends, bags, meta, remoteGames } = this.db;
+    const row = doc.deleted ? null : parseRow(doc);
+    if (!doc.deleted && row === null) return;
+    switch (doc.kind) {
+      case 'game':
+        changes.games.add(doc.id);
+        if (row === null) {
+          await games.delete(doc.id);
+          await remoteGames.delete(doc.id);
+        } else {
+          await games.put({ updatedAt: doc.updatedAt, ...row, id: doc.id });
+          await remoteGames.put({ id: doc.id });
+        }
+        return;
+      case 'friend':
+        changes.friends = true;
+        if (row === null) await friends.delete(doc.id);
+        else await friends.put({ ...(row as Friend), id: doc.id });
+        return;
+      case 'bag':
+        changes.bags = true;
+        if (row === null) await bags.delete(doc.id);
+        else await bags.put({ ...(row as PreparedBag), id: doc.id });
+        return;
+      case 'settings':
+        if (row !== null) {
+          changes.settings = row;
+          await meta.put({ key: 'settings', value: row });
+        }
+        return;
+    }
+  }
 }
 
-export async function listFriends(): Promise<Friend[]> {
-  const rows = await db.friends.toArray();
-  return rows.flatMap((row) => {
-    const parsed = friendSchema.safeParse(row);
-    return parsed.success ? [parsed.data] : [];
-  });
+function parseRow(doc: SyncDoc): Record<string, unknown> | null {
+  try {
+    const value: unknown = JSON.parse(doc.data ?? 'null');
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
-export async function putFriend(friend: Friend): Promise<void> {
-  await db.friends.put(friend);
-}
+/** The current host's things on this device. */
+export const store = new LocalStore(dbNameFor(currentHostId() ?? LOCAL_HOST));
 
-export async function deleteFriend(id: string): Promise<void> {
-  await db.friends.delete(id);
-}
-
-export async function listPreparedBags(): Promise<PreparedBag[]> {
-  const rows = await db.bags.toArray();
-  return rows.flatMap((row) => {
-    const parsed = preparedBagSchema.safeParse(row);
-    return parsed.success ? [parsed.data] : [];
-  });
-}
-
-export async function putPreparedBag(bag: PreparedBag): Promise<void> {
-  await db.bags.put(bag);
-}
-
-export async function deletePreparedBag(id: string): Promise<void> {
-  await db.bags.delete(id);
-}
+export const putGame = (game: SavedGame) => store.putGame(game);
+export const getGame = (id: string) => store.getGame(id);
+export const deleteGame = (id: string) => store.deleteGame(id);
+export const listGames = () => store.listGames();
+export const listFriends = () => store.listFriends();
+export const putFriend = (friend: Friend) => store.putFriend(friend);
+export const deleteFriend = (id: string) => store.deleteFriend(id);
+export const listPreparedBags = () => store.listPreparedBags();
+export const putPreparedBag = (bag: PreparedBag) => store.putPreparedBag(bag);
+export const deletePreparedBag = (id: string) => store.deletePreparedBag(id);
 
 /**
  * Asks the browser not to clear the app's storage when the phone is low on space. Without

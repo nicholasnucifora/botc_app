@@ -12,6 +12,7 @@ Requires Node 22+.
 ```bash
 npm install
 npm run dev      # open the printed Network URL on your phone (same Wi-Fi)
+npm run dev:api  # the API and a local database, for anything to do with hosts or backing up
 npm run check    # typecheck, lint, tests
 ```
 

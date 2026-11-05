@@ -1,0 +1,196 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { handleApi, type D1Like } from './api';
+import { PULL_PAGE_SIZE, type SyncDoc, type SyncRequest, type SyncResponse } from './protocol';
+import { sqliteD1 } from './testing/sqliteD1';
+
+let db: D1Like;
+beforeEach(() => {
+  db = sqliteD1();
+});
+
+const call = (method: string, path: string, body?: unknown, key?: string) =>
+  handleApi(
+    new Request(`https://example.test/api/${path}`, {
+      method,
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+      ...(key && { headers: { Authorization: `Bearer ${key}` } }),
+    }),
+    db,
+  );
+
+async function create(name = "Nick's house", password = 'Fluffy', hint = 'The dog?') {
+  const res = await call('POST', 'hosts', { name, password, hint });
+  expect(res.status).toBe(201);
+  return (await res.json()) as { host: { id: string; name: string }; key: string };
+}
+
+const doc = (id: string, updatedAt: string, data: string | null = `{"id":"${id}"}`): SyncDoc => ({
+  kind: 'friend',
+  id,
+  updatedAt,
+  deleted: data === null,
+  data,
+});
+
+async function sync(hostId: string, key: string, request: Partial<SyncRequest>) {
+  const res = await call(
+    'POST',
+    `hosts/${hostId}/sync`,
+    { device: 'phone', since: 0, changes: [], ...request },
+    key,
+  );
+  expect(res.status).toBe(200);
+  return (await res.json()) as SyncResponse;
+}
+
+describe('hosts', () => {
+  it('lists every host by name and reminder, never the password', async () => {
+    await create('Sam');
+    await create('alex');
+    const res = await call('GET', 'hosts');
+    const { hosts } = (await res.json()) as { hosts: Array<Record<string, unknown>> };
+    expect(hosts.map((h) => h.name)).toEqual(['alex', 'Sam']);
+    expect(Object.keys(hosts[0]!).sort()).toEqual(['hint', 'id', 'name']);
+  });
+
+  it('needs a name, a password and a reminder, and no two hosts can share a name', async () => {
+    expect((await call('POST', 'hosts', { name: 'Sam', password: 'x' })).status).toBe(400);
+    expect((await call('POST', 'hosts', { name: ' ', password: 'x', hint: 'y' })).status).toBe(400);
+    await create('Sam');
+    const clash = await call('POST', 'hosts', { name: 'sam', password: 'x', hint: 'y' });
+    expect(clash.status).toBe(409);
+  });
+
+  it('opens with the right password, ignoring capitals and stray spaces', async () => {
+    const { host, key } = await create();
+    const wrong = await call('POST', `hosts/${host.id}/unlock`, { password: 'Rex' });
+    expect(wrong.status).toBe(401);
+    const right = await call('POST', `hosts/${host.id}/unlock`, { password: ' fluffy ' });
+    expect(right.status).toBe(200);
+    expect(await right.json()).toEqual({ key });
+  });
+
+  it('a new password locks out devices using the old one', async () => {
+    const { host, key } = await create();
+    const res = await call('PATCH', `hosts/${host.id}`, { password: 'Rex', hint: 'New dog?' }, key);
+    const updated = (await res.json()) as { host: { hint: string }; key: string };
+    expect(updated.host.hint).toBe('New dog?');
+    expect(updated.key).not.toBe(key);
+    expect((await call('POST', `hosts/${host.id}/sync`, {}, key)).status).toBe(401);
+    await sync(host.id, updated.key, {});
+    expect((await call('POST', `hosts/${host.id}/unlock`, { password: 'fluffy' })).status).toBe(
+      401,
+    );
+  });
+
+  it('changing the name alone keeps the password', async () => {
+    const { host, key } = await create();
+    const res = await call('PATCH', `hosts/${host.id}`, { name: 'The Den' }, key);
+    expect(await res.json()).toMatchObject({ host: { name: 'The Den' }, key });
+  });
+});
+
+describe('syncing', () => {
+  it('refuses anyone without the password', async () => {
+    const { host } = await create();
+    const body = { device: 'phone', since: 0, changes: [] };
+    expect((await call('POST', `hosts/${host.id}/sync`, body)).status).toBe(401);
+    expect((await call('POST', `hosts/${host.id}/sync`, body, 'guess')).status).toBe(401);
+    expect((await call('POST', 'hosts/nobody/sync', body, 'guess')).status).toBe(404);
+  });
+
+  it("keeps hosts' things apart", async () => {
+    const a = await create('A');
+    const b = await create('B');
+    await sync(a.host.id, a.key, { changes: [doc('f1', '2026-11-01T00:00:00.000Z')] });
+    const res = await sync(b.host.id, b.key, { device: 'other' });
+    expect(res.changes).toEqual([]);
+    expect(res.cursor).toBe(0);
+  });
+
+  it('sends a change to other devices, not back to the one that made it', async () => {
+    const { host, key } = await create();
+    const change = doc('f1', '2026-11-01T00:00:00.000Z');
+    const mine = await sync(host.id, key, { changes: [change] });
+    expect(mine.changes).toEqual([]);
+    expect(mine.cursor).toBe(1);
+    const theirs = await sync(host.id, key, { device: 'laptop' });
+    expect(theirs.changes).toEqual([change]);
+    expect(theirs.cursor).toBe(1);
+    const again = await sync(host.id, key, { device: 'laptop', since: theirs.cursor });
+    expect(again.changes).toEqual([]);
+  });
+
+  it('the latest change wins, and the device that lost is told what it lost to', async () => {
+    const { host, key } = await create();
+    const later = doc('f1', '2026-11-01T12:00:00.000Z', '{"name":"later"}');
+    await sync(host.id, key, { device: 'laptop', changes: [later] });
+    const earlier = doc('f1', '2026-11-01T09:00:00.000Z', '{"name":"earlier"}');
+    const res = await sync(host.id, key, { since: 1, changes: [earlier] });
+    expect(res.changes).toEqual([later]);
+    const fresh = await sync(host.id, key, { device: 'tablet' });
+    expect(fresh.changes).toEqual([later]);
+  });
+
+  it('tells other devices about a deletion, and keeps the data in case it was a mistake', async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, { changes: [doc('f1', '2026-11-01T00:00:00.000Z')] });
+    const removed = doc('f1', '2026-11-02T00:00:00.000Z', null);
+    await sync(host.id, key, { changes: [removed] });
+    const res = await sync(host.id, key, { device: 'laptop' });
+    expect(res.changes).toEqual([removed]);
+    const row = await db.prepare('SELECT deleted, data FROM documents').first();
+    expect(row).toEqual({ deleted: 1, data: '{"id":"f1"}' });
+  });
+
+  it('a deletion can be overtaken by a later change', async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, { changes: [doc('f1', '2026-11-02T00:00:00.000Z', null)] });
+    const back = doc('f1', '2026-11-03T00:00:00.000Z', '{"back":true}');
+    await sync(host.id, key, { device: 'laptop', changes: [back] });
+    const res = await sync(host.id, key, { since: 1 });
+    expect(res.changes).toEqual([back]);
+  });
+
+  it('sends a long list a page at a time without skipping any', async () => {
+    const { host, key } = await create();
+    const total = PULL_PAGE_SIZE * 2 + 3;
+    for (let i = 0; i < total; i += 20) {
+      const changes = Array.from({ length: Math.min(20, total - i) }, (_, j) =>
+        doc(`f${i + j}`, '2026-11-01T00:00:00.000Z'),
+      );
+      await sync(host.id, key, { changes });
+    }
+    const seen: string[] = [];
+    let since = 0;
+    for (;;) {
+      const res = await sync(host.id, key, { device: 'laptop', since });
+      seen.push(...res.changes.map((c) => c.id));
+      since = res.cursor;
+      if (!res.hasMore) break;
+    }
+    expect(new Set(seen).size).toBe(total);
+    expect(seen).toHaveLength(total);
+  });
+
+  it('turns away nonsense and anything too big, without losing the rest', async () => {
+    const { host, key } = await create();
+    const url = `hosts/${host.id}/sync`;
+    const send = (changes: unknown) =>
+      call('POST', url, { device: 'phone', since: 0, changes }, key);
+    expect((await send([{ kind: 'pizza', id: 'x' }])).status).toBe(400);
+    const tooMany = Array.from({ length: 21 }, (_, i) => doc(`f${i}`, '2026-11-01T00:00:00.000Z'));
+    expect((await send(tooMany)).status).toBe(413);
+
+    const big = doc('big', '2026-11-01T00:00:00.000Z', 'x'.repeat(1_500_001));
+    const small = doc('small', '2026-11-01T00:00:00.000Z');
+    const res = await sync(host.id, key, { changes: [big, small] });
+    expect(res.rejected).toEqual([{ kind: 'friend', id: 'big' }]);
+    expect((await sync(host.id, key, { device: 'laptop' })).changes).toEqual([small]);
+  });
+
+  it("doesn't know other addresses", async () => {
+    expect((await call('GET', 'pizza')).status).toBe(404);
+    expect((await call('DELETE', 'hosts')).status).toBe(404);
+  });
+});

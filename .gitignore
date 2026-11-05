@@ -5,6 +5,7 @@ coverage/
 *.log
 *.local
 .vite/
+.wrangler/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json

@@ -20,7 +20,7 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 | Night deaths                            | The app resolves them (Monk, Soldier, poison, starpass) and **you confirm**. It asks you for Mayor bounces and which Minion becomes the Imp.                                   |
 | Washerwoman/Librarian/Investigator info | Chosen at their night-1 step (like every other info role, the Drunk included), checked by the app, with "Suggest true info" for a sober one.                                   |
 | Day tracking (v1)                       | Executions, deaths, Slayer shot, Virgin trigger, exiles, win alerts. **No** nominations, votes or ghost votes. S&V adds quick toggles ("A Demon voted", "A Minion nominated"). |
-| Users                                   | Just you, one phone. No accounts, no server.                                                                                                                                   |
+| Users                                   | Any number of hosts, each with their own games, players and stats behind a password, on any device (§2f). (Changed 2026-11-05: was one phone and no server.)                   |
 | Artwork                                 | Official character icons from The Pandemonium Institute's toolmaker resources, with the "Community Created Content" logo shown on the About screen.                            |
 | Fabled & Loric                          | All 14 Fabled and 11 Loric can be added at setup or mid-game (see §2d).                                                                                                        |
 | Who builds                              | I build and test. You test on your phone and direct.                                                                                                                           |
@@ -87,6 +87,18 @@ _Stats_ on the home screen adds up every finished game on the phone (deleted gam
 - **Fun facts** (win streaks, the Demon the most, the Demon's favourite target, longest and quickest games…), **how games were won**, and **how each Demon did**.
 
 It's all worked out from the games' event logs (`engine/history/stats.ts`): nothing extra is saved.
+
+### 2f. Hosts and online backup
+
+The first screen is **Who's hosting?**: a list of hosts (a person or a place). Tap one and enter its password; that device remembers it until the password changes. Anyone using the site can add a host, with a name, a password and a reminder question for a forgotten password. Names and reminders are public. Everything else needs the password, and anyone with it can see, run and delete that host's games.
+
+- **Games never wait for the network.** Everything a host saves goes on the device first, then backs up to Cloudflare D1 whenever there's a connection. Other devices using that host get the same things. A game in play goes up at most once a minute, and straight away when it ends or the app is left. The home screen says whether everything's backed up.
+- **The latest change wins**, for each game, player, bag and the settings. Deleting spreads to other devices. The server keeps the data of deleted things, so they can be brought back by hand.
+- **A game in progress on another device** says so on the home screen, and warns before opening it here, because that shows every player's character. Two devices playing the same game at once isn't merged: only one's moves are kept.
+- **Passwords are only lightly protected, as agreed**: scrambled (salted SHA-256), and capitals don't matter. They keep out trolls and mistakes, not anyone determined. If the reminder doesn't help, `npm run reset-host-password` sets a new one. A new password locks out every other device until they enter it.
+- **Games from before hosts existed** are copied into the first host created on that phone, or offered when opening an existing host. The originals stay on the phone, untouched.
+- **No connection and no host chosen yet:** hosts already used on this device still open, and "Use this phone for now" runs without a host. Setting up a host later brings those games along.
+- **The server** is `functions/api/` and `server/api.ts`. It stores each saved thing as JSON it doesn't look inside, so new kinds of data (custom scripts) need no server change. Preview URLs use a separate database.
 
 - Every one with a slot in the official night order gets a night step showing its official reminder (Angel, Buddhist, Toymaker, Storm Catcher, Tor, Duchess).
 - The ones that change what the app does are built in: **Toymaker** (Minion and Demon info even with fewer than 7 players, so bluffs are needed; a reminder at the Imp's step that the Demon may choose not to attack), **Tor** (no Minion or Demon info), **Sentinel** (1 more or 1 fewer Outsider is accepted), **Doomsayer** (a day note while 4+ are alive).

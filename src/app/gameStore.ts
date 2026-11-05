@@ -20,6 +20,8 @@ interface GameStore {
   create: (scriptId: string, initial?: GameEvent[]) => string;
   open: (id: string) => Promise<boolean>;
   close: () => void;
+  /** Reads the open game again: another device changed it. */
+  reload: () => Promise<void>;
   /** Records one Storyteller action, made of one or more events. Undo reverts it as a whole. */
   dispatch: (...events: GameEvent[]) => void;
   undo: () => void;
@@ -49,6 +51,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   close: () => set({ game: null, state: null, saveError: null }),
+
+  reload: async () => {
+    const id = get().game?.id;
+    if (!id) return;
+    const game = await getGame(id);
+    if (get().game?.id !== id) return;
+    if (game) set({ game, state: stateOf(game) });
+    else get().close();
+  },
 
   dispatch: (...events) => {
     const { game, state } = get();

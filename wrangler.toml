@@ -1,0 +1,18 @@
+# Cloudflare Pages: the site, its API (functions/) and its database.
+name = "botc-storyteller"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-10-04"
+
+# The real site, and local development (which uses its own copy on this computer).
+[[d1_databases]]
+binding = "DB"
+database_name = "botc-storyteller"
+database_id = "39b22018-16e8-45cb-9284-9f242c5845c8"
+migrations_dir = "migrations"
+
+# Every branch's preview URL uses a separate test database.
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "botc-storyteller-preview"
+database_id = "0315f8b2-4fd0-4105-bfbd-8e13221aa064"
+migrations_dir = "migrations"

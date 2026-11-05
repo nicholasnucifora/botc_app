@@ -1628,6 +1628,31 @@ button.timer-clock {
   gap: 6px;
 }
 
+/* --- Hosts ------------------------------------------------------------------------------ */
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-note {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Whether the games are backed up, under the header on the home screen. */
+.host-status {
+  margin: -12px 0 0;
+  font-size: 0.85rem;
+}
+
 /* --- Stats ------------------------------------------------------------------------------ */
 
 /*

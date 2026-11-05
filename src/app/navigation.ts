@@ -78,6 +78,15 @@ export const useNavigation = create<NavigationState>(() => ({
     }),
 }));
 
+/** Forgets where the app was, ready for another host's screens. */
+export function clearSavedNavigation(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage unavailable: nothing was saved.
+  }
+}
+
 export function useCurrentScreen(): Screen {
   return useNavigation((s) => s.stack[s.stack.length - 1]!);
 }

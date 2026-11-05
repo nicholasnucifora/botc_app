@@ -1,0 +1,338 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { appendAction, newGame } from '../src/app/gameLog';
+import { LocalStore, type Friend, type PreparedBag } from '../src/app/persistence/db';
+import { ApiError, Syncer, type SyncStatus } from '../src/app/sync';
+import { handleApi, type D1Like } from './api';
+import type { SyncRequest, SyncResponse } from './protocol';
+import { sqliteD1 } from './testing/sqliteD1';
+
+/** Devices and the real server code, talking through a pretend connection. */
+let server: D1Like;
+let hostId: string;
+let key: string;
+let run = 0;
+const devices: Device[] = [];
+
+interface Device {
+  store: LocalStore;
+  syncer: Syncer;
+  online: boolean;
+  key: string;
+  status: SyncStatus | null;
+  applied: number;
+}
+
+function device(name: string): Device {
+  const dbName = `${name}-${++run}`;
+  return attach(new LocalStore(dbName));
+}
+
+function attach(store: LocalStore): Device {
+  const d: Device = { store, online: true, key, status: null, applied: 0 } as Device;
+  d.syncer = new Syncer({
+    store,
+    send: async (request: SyncRequest) => {
+      if (!d.online) throw new TypeError('Failed to fetch');
+      const res = await handleApi(
+        new Request(`https://example.test/api/hosts/${hostId}/sync`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${d.key}` },
+          body: JSON.stringify(request),
+        }),
+        server,
+      );
+      if (!res.ok) throw new ApiError(res.status, 'refused');
+      return (await res.json()) as SyncResponse;
+    },
+    onApplied: () => d.applied++,
+    onStatus: (status) => {
+      d.status = status;
+    },
+  });
+  devices.push(d);
+  return d;
+}
+
+const friend = (id: string, name = id): Friend => ({
+  id,
+  name,
+  active: true,
+  addedAt: '2026-11-01T00:00:00.000Z',
+});
+
+const bag = (id: string): PreparedBag => ({
+  id,
+  scriptId: 'trouble-brewing',
+  playerCount: 7,
+  characterIds: ['imp'],
+  drunkBelieves: null,
+  createdAt: '2026-11-01T00:00:00.000Z',
+  usedBy: null,
+});
+
+const game = (id: string, at = '2026-11-01T10:00:00.000Z') => newGame(id, 'trouble-brewing', at);
+
+const friendNames = async (d: Device) => (await d.store.listFriends()).map((f) => f.name).sort();
+const gameIds = async (d: Device) => (await d.store.listGames()).map((g) => g.id).sort();
+const syncAll = async (...list: Device[]) => {
+  for (const d of list) await d.syncer.run();
+};
+
+beforeEach(async () => {
+  server = sqliteD1();
+  const res = await handleApi(
+    new Request('https://example.test/api/hosts', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Nick', password: 'fluffy', hint: 'The dog?' }),
+    }),
+    server,
+  );
+  const created = (await res.json()) as { host: { id: string }; key: string };
+  hostId = created.host.id;
+  key = created.key;
+});
+
+afterEach(() => {
+  for (const d of devices.splice(0)) {
+    d.syncer.stop();
+    d.store.close();
+  }
+});
+
+describe('backing up and sharing between devices', () => {
+  it('everything saved on one device reaches another', async () => {
+    const phone = device('phone');
+    const laptop = device('laptop');
+    await phone.store.putGame(game('g1'));
+    await phone.store.putFriend(friend('f1', 'Mia'));
+    await phone.store.putPreparedBag(bag('b1'));
+    await phone.store.saveSettings({ storytellerName: 'Nick' });
+    await syncAll(phone, laptop);
+
+    expect(phone.status).toMatchObject({ state: 'idle', pending: 0 });
+    expect(await gameIds(laptop)).toEqual(['g1']);
+    expect(await friendNames(laptop)).toEqual(['Mia']);
+    expect((await laptop.store.listPreparedBags()).map((b) => b.id)).toEqual(['b1']);
+    expect(laptop.applied).toBe(1);
+  });
+
+  it('a game from another device is marked, until this device plays on', async () => {
+    const phone = device('phone');
+    const laptop = device('laptop');
+    await phone.store.putGame(game('g1'));
+    await syncAll(phone, laptop);
+    expect(await laptop.store.remoteGameIds()).toEqual(new Set(['g1']));
+    expect(await phone.store.remoteGameIds()).toEqual(new Set());
+
+    const played = appendAction(
+      game('g1'),
+      [{ type: 'NightStarted', night: 1 }],
+      '2026-11-01T11:00:00.000Z',
+    );
+    await laptop.store.putGame(played);
+    expect(await laptop.store.remoteGameIds()).toEqual(new Set());
+    await syncAll(laptop, phone);
+    expect(await phone.store.remoteGameIds()).toEqual(new Set(['g1']));
+    expect((await phone.store.getGame('g1'))?.updatedAt).toBe('2026-11-01T11:00:00.000Z');
+  });
+
+  it('with no connection, nothing is lost: it all goes when the connection is back', async () => {
+    const dbName = `phone-${++run}`;
+    const phone = attach(new LocalStore(dbName));
+    const laptop = device('laptop');
+    phone.online = false;
+    await phone.store.putGame(game('g1'));
+    await phone.store.putFriend(friend('f1', 'Mia'));
+    await phone.syncer.run();
+    expect(phone.status).toMatchObject({ state: 'offline', pending: 2 });
+    phone.syncer.stop();
+    expect(await gameIds(phone)).toEqual(['g1']);
+
+    // The phone is switched off and on, and only then gets signal.
+    phone.store.close();
+    const restarted = attach(new LocalStore(dbName));
+    await restarted.syncer.run();
+    expect(restarted.status).toMatchObject({ state: 'idle', pending: 0 });
+    await laptop.syncer.run();
+    expect(await gameIds(laptop)).toEqual(['g1']);
+    expect(await friendNames(laptop)).toEqual(['Mia']);
+  });
+
+  it('deleting on one device deletes it on the others', async () => {
+    const phone = device('phone');
+    const laptop = device('laptop');
+    await phone.store.putGame(game('g1'));
+    await phone.store.putGame(game('g2'));
+    await syncAll(phone, laptop);
+    await laptop.store.deleteGame('g1');
+    await syncAll(laptop, phone);
+    expect(await gameIds(phone)).toEqual(['g2']);
+
+    // A new device never sees it.
+    const tablet = device('tablet');
+    await tablet.syncer.run();
+    expect(await gameIds(tablet)).toEqual(['g2']);
+  });
+
+  it('when two devices change the same thing, both end up with the latest', async () => {
+    const phone = device('phone');
+    const laptop = device('laptop');
+    await phone.store.putGame(game('g1'));
+    await syncAll(phone, laptop);
+
+    // Both offline, both play on: the phone's change is the later one.
+    await laptop.store.putGame(
+      appendAction(game('g1'), [{ type: 'NightStarted', night: 1 }], '2026-11-01T11:00:00.000Z'),
+    );
+    await phone.store.putGame(
+      appendAction(game('g1'), [{ type: 'NightStarted', night: 1 }], '2026-11-01T12:00:00.000Z'),
+    );
+    await syncAll(phone, laptop, phone);
+    for (const d of [phone, laptop]) {
+      expect((await d.store.getGame('g1'))?.updatedAt).toBe('2026-11-01T12:00:00.000Z');
+      expect(d.status).toMatchObject({ state: 'idle', pending: 0 });
+    }
+  });
+
+  it('a change made while a sync is under way is not lost', async () => {
+    const phone = device('phone');
+    const laptop = device('laptop');
+    await phone.store.putFriend(friend('f1', 'Mia'));
+
+    // Rename her just as the first version is on its way to the server.
+    const original = phone.store.pending.bind(phone.store);
+    let renamed = false;
+    phone.store.pending = async (...args) => {
+      const docs = await original(...args);
+      if (!renamed) {
+        renamed = true;
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        await phone.store.putFriend(friend('f1', 'Mia B'));
+      }
+      return docs;
+    };
+    await syncAll(phone, laptop);
+    expect(await friendNames(laptop)).toEqual(['Mia B']);
+  });
+
+  it('moves a lot in several trips', async () => {
+    const phone = device('phone');
+    const laptop = device('laptop');
+    for (let i = 0; i < 47; i++) await phone.store.putFriend(friend(`f${i}`));
+    for (let i = 0; i < 25; i++) await phone.store.putGame(game(`g${i}`));
+    await syncAll(phone, laptop);
+    expect(await friendNames(laptop)).toHaveLength(47);
+    expect(await gameIds(laptop)).toHaveLength(25);
+    // Told once, when it's all in, so nothing works from half of it.
+    expect(laptop.applied).toBe(1);
+  });
+
+  it('a device that lost its data gets it all back', async () => {
+    const phone = device('phone');
+    await phone.store.putGame(game('g1'));
+    await phone.syncer.run();
+    const replacement = device('phone-replacement');
+    await replacement.syncer.run();
+    expect(await gameIds(replacement)).toEqual(['g1']);
+  });
+
+  it('a changed password stops the sync, not the game', async () => {
+    const phone = device('phone');
+    await phone.store.putGame(game('g1'));
+    await phone.syncer.run();
+
+    const res = await handleApi(
+      new Request(`https://example.test/api/hosts/${hostId}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ password: 'rex' }),
+      }),
+      server,
+    );
+    const { key: newKey } = (await res.json()) as { key: string };
+
+    await phone.store.putFriend(friend('f1', 'Mia'));
+    await phone.syncer.run();
+    expect(phone.status).toMatchObject({ state: 'locked', pending: 1 });
+    expect(await friendNames(phone)).toEqual(['Mia']);
+
+    phone.key = newKey;
+    await phone.syncer.run();
+    expect(phone.status).toMatchObject({ state: 'idle', pending: 0 });
+  });
+
+  it('a garbled change from elsewhere does no harm', async () => {
+    const phone = device('phone');
+    await phone.store.putFriend(friend('f1', 'Mia'));
+    const applied = await phone.store.applyRemote(
+      [
+        {
+          kind: 'friend',
+          id: 'f1',
+          updatedAt: '2030-01-01T00:00:00.000Z',
+          deleted: false,
+          data: 'not json',
+        },
+        {
+          kind: 'friend',
+          id: 'f2',
+          updatedAt: '2030-01-01T00:00:00.000Z',
+          deleted: false,
+          data: '{"name":42}',
+        },
+        {
+          kind: 'friend',
+          id: 'f3',
+          updatedAt: '2030-01-01T00:00:00.000Z',
+          deleted: false,
+          data: JSON.stringify({ ...friend('f3', 'Sam'), photo: 'https://example.test/track.png' }),
+        },
+      ],
+      3,
+    );
+    expect(applied.friends).toBe(true);
+    const friends = await phone.store.listFriends();
+    // Mia's unreadable update is ignored; the bad row is hidden; the bad photo is dropped.
+    expect(friends.map((f) => f.name).sort()).toEqual(['Mia', 'Sam']);
+    expect(friends.find((f) => f.name === 'Sam')?.photo).toBeUndefined();
+  });
+});
+
+describe('moving games into a host', () => {
+  it('copies everything across and backs it up, leaving the original untouched', async () => {
+    const legacy = new LocalStore(`legacy-${++run}`);
+    await legacy.putGame(game('g1'));
+    await legacy.putGame(game('g2'));
+    await legacy.putFriend(friend('f1', 'Mia'));
+    await legacy.putPreparedBag(bag('b1'));
+
+    const phone = device('phone');
+    await phone.store.copyFrom(legacy);
+    expect(await gameIds(phone)).toEqual(['g1', 'g2']);
+    await phone.syncer.run();
+    expect(phone.status).toMatchObject({ state: 'idle', pending: 0 });
+
+    const laptop = device('laptop');
+    await laptop.syncer.run();
+    expect(await gameIds(laptop)).toEqual(['g1', 'g2']);
+    expect(await friendNames(laptop)).toEqual(['Mia']);
+    expect((await laptop.store.listPreparedBags()).map((b) => b.id)).toEqual(['b1']);
+
+    expect(await legacy.counts()).toEqual({ games: 2, friends: 1, bags: 1 });
+    legacy.close();
+  });
+
+  it('moving twice does no harm', async () => {
+    const legacy = new LocalStore(`legacy-${++run}`);
+    await legacy.putGame(game('g1'));
+    const phone = device('phone');
+    await phone.store.copyFrom(legacy);
+    await phone.syncer.run();
+    await phone.store.copyFrom(legacy);
+    await phone.syncer.run();
+    expect(phone.status).toMatchObject({ state: 'idle', pending: 0 });
+    expect(await gameIds(phone)).toEqual(['g1']);
+    legacy.close();
+  });
+});

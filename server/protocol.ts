@@ -1,0 +1,48 @@
+/** What the app and the server say to each other. Shared by both sides. */
+
+export type DocKind = 'game' | 'friend' | 'bag' | 'settings';
+export const DOC_KINDS: readonly DocKind[] = ['game', 'friend', 'bag', 'settings'];
+
+/** A person or place running games. Anyone using the site can see these. */
+export interface HostInfo {
+  id: string;
+  name: string;
+  /** A reminder question for a forgotten password. */
+  hint: string;
+}
+
+/** One saved thing, as JSON text that the server stores without looking inside. */
+export interface SyncDoc {
+  kind: DocKind;
+  id: string;
+  /** When it last changed (ISO time). The latest change wins. */
+  updatedAt: string;
+  deleted: boolean;
+  /** Null once it's deleted. */
+  data: string | null;
+}
+
+export interface SyncRequest {
+  /** Which device is asking: it isn't sent its own changes back. */
+  device: string;
+  /** The `cursor` from its last sync: it wants what's changed since. */
+  since: number;
+  /** What's changed on this device. */
+  changes: SyncDoc[];
+}
+
+export interface SyncResponse {
+  cursor: number;
+  /** There's more to fetch: sync again straight away. */
+  hasMore: boolean;
+  changes: SyncDoc[];
+  /** Too big to store. */
+  rejected: Array<{ kind: DocKind; id: string }>;
+}
+
+/** Cloudflare's free plan allows 50 database queries per request, and little CPU time. */
+export const MAX_DOCS_PER_SYNC = 20;
+export const MAX_CHARS_PER_SYNC = 1_000_000;
+/** Cloudflare's database limit is 2 MB a row; this leaves room for characters of several bytes. */
+export const MAX_DOC_CHARS = 1_500_000;
+export const PULL_PAGE_SIZE = 10;

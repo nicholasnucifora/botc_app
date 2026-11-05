@@ -1,8 +1,10 @@
+import { currentHostId } from '../app/hostSession';
 import { useCurrentScreen } from '../app/navigation';
 import { UpdateBanner } from './components/UpdateBanner';
 import { About } from './screens/About';
 import { BagsScreen } from './screens/BagsScreen';
 import { Home } from './screens/Home';
+import { HostPicker } from './screens/HostPicker';
 import { PlayersScreen } from './screens/PlayersScreen';
 import { ScriptOverview } from './screens/ScriptOverview';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -14,6 +16,15 @@ import { SetupScreen } from './screens/setup/SetupScreen';
 
 export function App() {
   const screen = useCurrentScreen();
+  // Which host is fixed until the app reloads: everything below belongs to that host.
+  if (currentHostId() === null) {
+    return (
+      <>
+        <UpdateBanner />
+        <HostPicker />
+      </>
+    );
+  }
   return (
     <>
       <UpdateBanner />

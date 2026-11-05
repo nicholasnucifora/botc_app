@@ -9,7 +9,7 @@ import {
   legacyData,
   legacyDataMoved,
   unlockHost,
-  useThisPhoneOnly,
+  stayOnThisPhone,
   type LegacyData,
 } from '../../app/hosts';
 import { ApiError } from '../../app/sync';
@@ -117,7 +117,7 @@ export function HostPicker() {
           </span>
           <button onClick={load}>Try again</button>
           {!legacyDataMoved() && (
-            <button onClick={useThisPhoneOnly}>
+            <button onClick={stayOnThisPhone}>
               {legacy
                 ? `Carry on with this phone's ${describeLegacy(legacy)} for now`
                 : 'Use this phone for now'}

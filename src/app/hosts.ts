@@ -140,7 +140,7 @@ export function reenterHost(): void {
 }
 
 /** No connection to choose a host with: keep using what's on this phone for now. */
-export function useThisPhoneOnly(): void {
+export function stayOnThisPhone(): void {
   setCurrentHostId(LOCAL_HOST);
   location.reload();
 }

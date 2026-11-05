@@ -145,7 +145,7 @@ function HostHeader() {
         <div className="grow">
           <h1>Storyteller</h1>
           <p className="muted" style={{ margin: 0 }}>
-            {host?.name ?? 'This phone only'}
+            {host?.name ?? (onThisPhoneOnly ? 'This phone only' : '')}
           </p>
         </div>
         <button className="chip" onClick={leaveHost}>

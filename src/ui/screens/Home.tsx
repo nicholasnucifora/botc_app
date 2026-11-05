@@ -10,6 +10,7 @@ import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
 import { deleteGame, listGames, store, type GameListing } from '../../app/persistence/db';
 import { playingTonight, useStoryteller } from '../../app/storyteller';
+import { backupMessage } from '../../app/sync';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
@@ -144,22 +145,10 @@ export function Home() {
 
 /** Whose games these are, whether they're backed up, and switching to another host. */
 function HostHeader() {
-  const host = currentHost();
-  const onThisPhoneOnly = currentHostId() === LOCAL_HOST;
-  const state = useBackgroundSync((s) => s.state);
-  const pending = useBackgroundSync((s) => s.pending);
-  const lastSyncedAt = useBackgroundSync((s) => s.lastSyncedAt);
-
-  const status =
-    state === 'offline'
-      ? "Saved on this device. It'll back up once you're online."
-      : state === 'error'
-        ? "Couldn't back up just now. It's all saved on this device, and it'll keep trying."
-        : state === 'syncing' && lastSyncedAt === null
-          ? pending > 0
-            ? 'Backing up…'
-            : 'Checking for new games…'
-          : '✓ Backed up online';
+  // Fixed until the app reloads, so switching host doesn't flash anything on its way out.
+  const [host] = useState(currentHost);
+  const [onThisPhoneOnly] = useState(() => currentHostId() === LOCAL_HOST);
+  const backup = useBackgroundSync();
 
   return (
     <>
@@ -177,7 +166,7 @@ function HostHeader() {
       </header>
       {onThisPhoneOnly ? (
         <p className="notice warning">Your games are only on this phone and aren't backed up.</p>
-      ) : state === 'locked' || !host ? (
+      ) : backup.state === 'locked' || !host ? (
         <div
           className="notice warning"
           style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
@@ -186,7 +175,7 @@ function HostHeader() {
           <button onClick={reenterHost}>Enter the new password</button>
         </div>
       ) : (
-        <p className="muted host-status">{status}</p>
+        <p className="muted host-status">{backupMessage(backup)}</p>
       )}
     </>
   );

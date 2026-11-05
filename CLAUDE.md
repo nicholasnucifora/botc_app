@@ -26,5 +26,5 @@ Database: Cloudflare D1 (`wrangler.toml`), with separate databases for productio
 - **`src/data/official/` and `public/characters/` are generated** by `npm run sync-data`. Don't hand-edit them.
 - **Rules changes need a source.** Update the rules doc with its source, then add a test. Every ⚠ in the doc should have a scenario test.
 - Player mode (phone handed to a player) must never expose grimoire info or Storyteller navigation. See PLAN §2a.
-- **A prepared bag is only for the Storyteller who made it**, because seeing one spoils a game. Show or count them only through `bagsOf`, and never show what's in one until the person has said who they are, every time. Who's storytelling stays on each device (`src/app/storyteller.ts`) and is never backed up.
+- **What's in a prepared bag is only for the Storyteller who made it**, because seeing it spoils a game. Show what's in one only through `bagsOf`, and only once the person has said who they are, every time. Anyone can see who has bags ready for how many players (`bagMakers`), never what's in them. Who's storytelling stays on each device (`src/app/storyteller.ts`) and is never backed up.
 - Never publish to an app store (the Community Created Content Policy forbids it). Keep the About screen attribution and CCC logo.

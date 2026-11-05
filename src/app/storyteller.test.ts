@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Friend, PreparedBag } from './persistence/db';
-import { bagsOf, usePreparedBags } from './preparedBags';
+import { bagMakers, bagsOf, usePreparedBags } from './preparedBags';
 import { playingTonight } from './storyteller';
 
 const friend = (id: string, active = true): Friend => ({
@@ -55,6 +55,41 @@ describe('whose prepared bags show', () => {
     for (const storyteller of ['josh', 'nick', null, undefined]) {
       expect(bagsOf(bags, storyteller).map((b) => b.id)).not.toContain('old');
     }
+  });
+});
+
+describe('who has bags ready', () => {
+  const tb = (id: string, playerCount: number, preparedBy: string | null): PreparedBag => ({
+    ...bag(id, preparedBy),
+    playerCount,
+  });
+  const asObject = (makers: ReadonlyMap<string, number> | undefined) =>
+    Object.fromEntries(makers ?? []);
+
+  it('says who has how many, for each number of players', () => {
+    const makers = bagMakers(
+      [tb('a', 7, 'josh'), tb('b', 7, 'josh'), tb('c', 7, 'nick'), tb('d', 9, 'mia')],
+      'trouble-brewing',
+    );
+    expect(asObject(makers.get(7))).toEqual({ josh: 2, nick: 1 });
+    expect(asObject(makers.get(9))).toEqual({ mia: 1 });
+    expect(makers.get(8)).toBeUndefined();
+  });
+
+  it('keeps each script separate', () => {
+    const other = { ...tb('a', 7, 'josh'), scriptId: 'bad-moon-rising' };
+    expect(bagMakers([other], 'trouble-brewing').size).toBe(0);
+    expect(asObject(bagMakers([other], 'bad-moon-rising').get(7))).toEqual({ josh: 1 });
+  });
+
+  it("doesn't count a bag that's in a game, or one that has no owner", () => {
+    const inGame = { ...tb('a', 7, 'josh'), usedBy: 'game-1' };
+    expect(bagMakers([inGame, tb('old', 7, null)], 'trouble-brewing').size).toBe(0);
+  });
+
+  it('says nothing about what is in a bag', () => {
+    const shown = JSON.stringify([...bagMakers([tb('a', 7, 'josh')], 'trouble-brewing')]);
+    expect(shown).not.toContain('imp');
   });
 });
 

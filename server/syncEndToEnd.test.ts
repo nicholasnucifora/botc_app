@@ -20,6 +20,8 @@ interface Device {
   online: boolean;
   key: string;
   status: SyncStatus | null;
+  /** Everything it's reported, in order. */
+  states: string[];
   applied: number;
 }
 
@@ -29,7 +31,8 @@ function device(name: string): Device {
 }
 
 function attach(store: LocalStore): Device {
-  const d: Device = { store, online: true, key, status: null, applied: 0 } as Device;
+  const states: string[] = [];
+  const d: Device = { store, online: true, key, status: null, states, applied: 0 } as Device;
   d.syncer = new Syncer({
     store,
     send: async (request: SyncRequest) => {
@@ -48,6 +51,7 @@ function attach(store: LocalStore): Device {
     onApplied: () => d.applied++,
     onStatus: (status) => {
       d.status = status;
+      d.states.push(status.state);
     },
   });
   devices.push(d);
@@ -154,6 +158,7 @@ describe('backing up and sharing between devices', () => {
     await phone.store.putGame(game('g1'));
     await phone.store.putFriend(friend('f1', 'Mia'));
     await phone.syncer.run();
+    await phone.syncer.run();
     expect(phone.status).toMatchObject({ state: 'offline', pending: 2 });
     phone.syncer.stop();
     expect(await gameIds(phone)).toEqual(['g1']);
@@ -166,6 +171,34 @@ describe('backing up and sharing between devices', () => {
     await laptop.syncer.run();
     expect(await gameIds(laptop)).toEqual(['g1']);
     expect(await friendNames(laptop)).toEqual(['Mia']);
+  });
+
+  it("a blip in the connection isn't mentioned", async () => {
+    const phone = device('phone');
+    await phone.syncer.run();
+    phone.online = false;
+    await phone.syncer.run();
+    expect(phone.status?.state).toBe('syncing');
+    phone.online = true;
+    await phone.syncer.run();
+    expect(phone.status?.state).toBe('idle');
+  });
+
+  it('a problem stays on show until it is solved', async () => {
+    const phone = device('phone');
+    phone.online = false;
+    await phone.syncer.run();
+    await phone.syncer.run();
+    expect(phone.status?.state).toBe('offline');
+
+    phone.states.length = 0;
+    await phone.syncer.run();
+    expect(phone.states).toEqual(['offline']);
+
+    phone.online = true;
+    phone.states.length = 0;
+    await phone.syncer.run();
+    expect(phone.states).toEqual(['idle']);
   });
 
   it('deleting on one device deletes it on the others', async () => {

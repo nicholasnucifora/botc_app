@@ -15,7 +15,7 @@ interface BackgroundSync extends SyncStatus {
 }
 
 export const useBackgroundSync = create<BackgroundSync>(() => ({
-  state: 'idle',
+  state: 'syncing',
   lastSyncedAt: null,
   pending: 0,
   revision: 0,

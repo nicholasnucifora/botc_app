@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useFriends } from '../../app/friends';
 import { useNavigation } from '../../app/navigation';
 import type { Friend, PreparedBag } from '../../app/persistence/db';
-import { bagsOf, usePreparedBags } from '../../app/preparedBags';
-import { playingTonight, useStoryteller } from '../../app/storyteller';
+import { bagMakers, bagsOf, usePreparedBags } from '../../app/preparedBags';
+import { useStoryteller } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { CharacterDef } from '../../data/schema';
 import { getScript } from '../../data/scripts';
@@ -20,8 +20,9 @@ import { TeamCountsBar } from '../components/TeamCountsBar';
  * Bags prepared ahead of time for a script, in the Storyteller's free time. Starting a game with
  * that many players offers them at the Characters step; once that game is over, the bag is gone.
  *
- * Each Storyteller sees only their own, since seeing anyone else's would spoil a game they might
- * play in. So nothing shows until they've said who they are, every time this screen opens.
+ * Each Storyteller sees what's only in their own, since seeing inside anyone else's would spoil a
+ * game they might play in. So nothing shows until they've said who they are, every time this
+ * screen opens. Everyone can see who has bags ready for how many players, to spread the work out.
  */
 export function BagsScreen({ scriptId }: { scriptId: string }) {
   const back = useNavigation((s) => s.back);
@@ -31,8 +32,8 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
   const storyteller = useStoryteller();
   /** Asking them to confirm who they are, asking who they are instead, or they've said. */
   const [gate, setGate] = useState<'confirm' | 'who' | 'open'>('confirm');
-  /** The bag being made or changed (null: the list). */
-  const [editing, setEditing] = useState<PreparedBag | 'new' | null>(null);
+  /** A bag being changed, or how many players a new one is for (null: the list). */
+  const [editing, setEditing] = useState<PreparedBag | number | null>(null);
 
   useEffect(() => {
     if (bags === null) void load();
@@ -58,8 +59,8 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             />
             <h2>Are you {storyteller.name}?</h2>
             <p className="muted" style={{ margin: 0 }}>
-              You're about to see the bags {storyteller.name} prepared. If that's not you, say so
-              now, so you don't get spoiled.
+              You're about to see inside the bags {storyteller.name} prepared. If that's not you,
+              say so now, so you don't get spoiled.
             </p>
             <button className="primary" onClick={() => setGate('open')}>
               Yes, I'm {storyteller.name}
@@ -71,7 +72,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             <div>
               <h2>Who are you?</h2>
               <p className="muted" style={{ margin: 0 }}>
-                Each Storyteller only sees the bags they prepared.
+                Each Storyteller only sees inside the bags they prepared.
               </p>
             </div>
             <StorytellerChoices onChosen={() => setGate('open')} />
@@ -82,16 +83,15 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
   }
 
   const mine = bagsOf(bags, storyteller.id).filter((b) => b.scriptId === scriptId);
-  const counts = [...new Set(mine.map((b) => b.playerCount))].sort((a, b) => a - b);
-  const tonight = playingTonight(friends ?? [], storyteller.id).length;
+  const makers = bagMakers(bags, scriptId);
 
-  if (editing) {
+  if (editing !== null) {
     return (
       <BagEditor
         scriptId={scriptId}
         storyteller={storyteller}
-        bag={editing === 'new' ? null : editing}
-        defaultCount={tonight >= MIN_PLAYERS && tonight <= MAX_PLAYERS ? tonight : 7}
+        bag={typeof editing === 'number' ? null : editing}
+        defaultCount={typeof editing === 'number' ? editing : editing.playerCount}
         onDone={() => setEditing(null)}
       />
     );
@@ -106,31 +106,43 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
         <h1 className="grow">{script.name} bags</h1>
       </header>
       <div className="row">
-        <strong className="grow">{storyteller.name}'s bags</strong>
+        <Avatar
+          name={storyteller.name}
+          {...(storyteller.photo && { photo: storyteller.photo })}
+          size={32}
+        />
+        <strong className="grow">You're {storyteller.name}</strong>
         <button className="chip" onClick={() => setGate('who')}>
           Not you?
         </button>
       </div>
-      <p className="muted" style={{ margin: 0 }}>
-        Prepare bags whenever you have time: other Storytellers can't see them. When you start a
-        game with that many players, pick one at the Characters step. Once that game is over, the
-        bag is used up.
-      </p>
-      <button className="primary" onClick={() => setEditing('new')}>
-        Prepare a new bag
-      </button>
-      {bags !== null && mine.length === 0 && (
-        <p className="card muted" style={{ margin: 0 }}>
-          No bags prepared for {script.name} yet.
-        </p>
-      )}
-      {counts.map((n) => (
-        <section key={n} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <section className="bag-sizes">
+        <div>
           <h2 className="section-title" style={{ margin: 0 }}>
-            {n} players
+            Bags ready, by number of players
+          </h2>
+          <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+            Everyone can see who has one, but never what's in it. Tap a number to prepare a bag.
+          </p>
+        </div>
+        {SIZES.map((size) => (
+          <BagSizeRow
+            key={size}
+            size={size}
+            makers={makers.get(size)}
+            friends={friends ?? []}
+            me={storyteller}
+            onPrepare={() => setEditing(size)}
+          />
+        ))}
+      </section>
+      {SIZES.filter((size) => mine.some((b) => b.playerCount === size)).map((size) => (
+        <section key={size} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <h2 className="section-title" style={{ margin: 0 }}>
+            Your bags for {size} players
           </h2>
           {mine
-            .filter((b) => b.playerCount === n)
+            .filter((b) => b.playerCount === size)
             .map((b) => (
               <button key={b.id} className="list-button prepared-bag" onClick={() => setEditing(b)}>
                 <BagTokens characterIds={b.characterIds} />
@@ -142,7 +154,60 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             ))}
         </section>
       ))}
+      <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+        When you start a game with that many players, pick your bag at the Characters step. Once
+        that game is over, the bag is used up.
+      </p>
     </main>
+  );
+}
+
+/** Every number of players a game can have. */
+const SIZES = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i);
+
+/** Who has bags ready for this many players, with their pictures. Tap to prepare one too. */
+function BagSizeRow({
+  size,
+  makers,
+  friends,
+  me,
+  onPrepare,
+}: {
+  size: number;
+  /** Each person's id and how many bags they have ready. */
+  makers: ReadonlyMap<string, number> | undefined;
+  /** In name order. */
+  friends: readonly Friend[];
+  me: Friend;
+  onPrepare: () => void;
+}) {
+  const people = friends
+    .filter((f) => makers?.has(f.id))
+    .sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id));
+  const nameOf = (f: Friend) => (f.id === me.id ? 'You' : f.name);
+  return (
+    <button
+      className="bag-size-row"
+      onClick={onPrepare}
+      aria-label={`Prepare a bag for ${size} players. Ready now: ${
+        people.map((f) => `${nameOf(f)} (${makers?.get(f.id)})`).join(', ') || 'nobody'
+      }.`}
+    >
+      <strong className="bag-size-number">{size}</strong>
+      <span className="bag-size-people">
+        {people.length === 0 && <span className="muted">Nobody yet</span>}
+        {people.map((f) => (
+          <span key={f.id} className="bag-person">
+            <Avatar name={f.name} {...(f.photo && { photo: f.photo })} size={26} />
+            {nameOf(f)}
+            {makers!.get(f.id)! > 1 && <span className="muted">×{makers!.get(f.id)}</span>}
+          </span>
+        ))}
+      </span>
+      <span className="bag-size-add" aria-hidden="true">
+        +
+      </span>
+    </button>
   );
 }
 

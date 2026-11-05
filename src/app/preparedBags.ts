@@ -11,14 +11,33 @@ import {
 } from './persistence/db';
 
 /**
- * The bags a Storyteller gets to see: only their own, since seeing anyone else's would spoil a
- * game they might play in. Anything showing or counting bags goes through this.
+ * The bags a Storyteller gets to see: only their own, since seeing what's in anyone else's would
+ * spoil a game they might play in. Anything showing what's in a bag goes through this.
  */
 export function bagsOf(
   bags: readonly PreparedBag[] | null,
   storytellerId: string | null | undefined,
 ): PreparedBag[] {
   return storytellerId ? (bags ?? []).filter((b) => b.preparedBy === storytellerId) : [];
+}
+
+/**
+ * Who has bags ready for a script: for each number of players, each person's id and how many
+ * they've made. It's so people can spread the work out, and it never says what's in them. A bag
+ * in a game isn't ready for another one.
+ */
+export function bagMakers(
+  bags: readonly PreparedBag[] | null,
+  scriptId: string,
+): Map<number, Map<string, number>> {
+  const sizes = new Map<number, Map<string, number>>();
+  for (const { scriptId: script, usedBy, preparedBy, playerCount } of bags ?? []) {
+    if (script !== scriptId || usedBy !== null || preparedBy === null) continue;
+    const makers = sizes.get(playerCount) ?? new Map<string, number>();
+    makers.set(preparedBy, (makers.get(preparedBy) ?? 0) + 1);
+    sizes.set(playerCount, makers);
+  }
+  return sizes;
 }
 
 /**

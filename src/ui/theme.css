@@ -1640,6 +1640,53 @@ button.timer-clock {
   font-weight: 600;
 }
 
+/* Who has bags ready for each number of players. */
+.bag-sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bag-size-row {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.bag-size-number {
+  flex: none;
+  width: 1.6em;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.bag-size-people {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.9rem;
+}
+
+.bag-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bag-size-add {
+  flex: none;
+  color: var(--accent);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
 /* "Are you Josh?", before any prepared bag shows. */
 .bags-gate {
   display: flex;

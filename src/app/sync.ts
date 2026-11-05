@@ -31,6 +31,22 @@ export class ApiError extends Error {
   }
 }
 
+/** How the backing up is going, in words. It only warns about things that aren't backed up. */
+export function backupMessage({ state, pending, lastSyncedAt }: SyncStatus): string {
+  if (state === 'offline' || state === 'error') {
+    if (pending === 0) return "Can't check for changes right now. Everything here is backed up.";
+    return state === 'offline'
+      ? "Saved on this device. It'll back up once you're online."
+      : "Couldn't back up just now. It's all saved on this device, and it'll keep trying.";
+  }
+  if (pending > 0) return 'Backing up…';
+  return state === 'syncing' && lastSyncedAt === null
+    ? 'Checking for new games…'
+    : '✓ Backed up online';
+}
+
+/** One failure could just be a blip: a phone takes a moment to reconnect when it wakes up. */
+const BLIP_RETRY_MS = 3_000;
 const FIRST_RETRY_MS = 30_000;
 const LONGEST_RETRY_MS = 5 * 60_000;
 
@@ -45,6 +61,7 @@ export class Syncer {
   private dueAt = Infinity;
   private failures = 0;
   private lastSyncedAt: number | null = null;
+  private reported: SyncState = 'idle';
 
   constructor(deps: {
     store: LocalStore;
@@ -85,7 +102,8 @@ export class Syncer {
     }
     this.running = true;
     const applied = noRemoteChanges();
-    await this.report('syncing');
+    // A problem stays on show until it's solved, not flickering back to "fine" with each try.
+    if (this.reported === 'idle' || this.reported === 'syncing') await this.report('syncing');
     try {
       const device = await this.store.deviceId();
       let more = true;
@@ -108,9 +126,14 @@ export class Syncer {
       if (status === 401) {
         await this.report('locked');
       } else {
-        await this.report(status === null ? 'offline' : 'error');
-        this.request(Math.min(FIRST_RETRY_MS * 2 ** this.failures, LONGEST_RETRY_MS));
         this.failures++;
+        // Once could be a blip, so try again soon, and only mention it if that fails too.
+        if (this.failures > 1) await this.report(status === null ? 'offline' : 'error');
+        this.request(
+          this.failures === 1
+            ? BLIP_RETRY_MS
+            : Math.min(FIRST_RETRY_MS * 2 ** (this.failures - 2), LONGEST_RETRY_MS),
+        );
       }
     }
     this.running = false;
@@ -124,6 +147,7 @@ export class Syncer {
   }
 
   private async report(state: SyncState): Promise<void> {
+    this.reported = state;
     const pending = await this.store.pendingCount().catch(() => 0);
     this.onStatus({ state, lastSyncedAt: this.lastSyncedAt, pending });
   }

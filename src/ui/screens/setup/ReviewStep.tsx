@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useNavigation, type SetupStep } from '../../../app/navigation';
+import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
 import type { SetupIssue, SetupSection } from '../../../engine/setup/issues';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { isTraveller, seatedPlayers } from '../../../engine/selectors/players';
@@ -14,8 +16,17 @@ const SECTIONS: ReadonlyArray<[SetupSection, SetupStep, string]> = [
 export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
   const { state, issues, dispatch } = useSetup();
   const replace = useNavigation((s) => s.replace);
+  const prepared = usePreparedBags((s) => s.bags);
+  const loadPrepared = usePreparedBags((s) => s.load);
+  const startedWith = usePreparedBags((s) => s.startedWith);
+  useEffect(() => {
+    if (prepared === null) void loadPrepared();
+  }, [prepared, loadPrepared]);
+  const fromBag = bagForGame(prepared, state) !== undefined;
   const startNight = () => {
     dispatch({ type: 'NightStarted', night: 1 });
+    // Only now is the prepared bag used up.
+    startedWith(state);
     replace({ name: 'game', gameId: state.id });
     window.scrollTo(0, 0);
   };
@@ -54,6 +65,7 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
             <strong>Setup looks good.</strong>
             <p className="muted" style={{ marginBottom: 0 }}>
               Starting the night locks in the setup. You can still undo it.
+              {fromBag && ' It also takes the prepared bag you picked off your saved bags.'}
             </p>
           </div>
           <button className="primary" onClick={startNight}>

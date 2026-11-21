@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { getCharacter } from '../data/characters';
-import { preparedBagStatus, type PreparedBagContents } from '../engine/setup/preparedBags';
+import {
+  preparedBagStatus,
+  sameCharacters,
+  type PreparedBagContents,
+} from '../engine/setup/preparedBags';
 import type { GameState } from '../engine/model/state';
 import { newId } from './ids';
 import {
@@ -41,8 +45,27 @@ export function bagMakers(
 }
 
 /**
- * Bags prepared ahead of time, kept on the device. Using one in a game marks it; once that
- * game is over it's removed (see `settle`).
+ * The prepared bag this game's characters came from, while they still are its characters (or
+ * the one already in use by it, for games set up before picking a bag stopped using it up).
+ */
+export function bagForGame(
+  bags: readonly PreparedBag[] | null,
+  state: GameState,
+): PreparedBag | undefined {
+  const inPlay = (state.bag?.characterIds ?? []).filter(
+    (id) => getCharacter(id).team !== 'traveller',
+  );
+  return (bags ?? []).find(
+    (b) =>
+      (b.id === state.preparedBagId || b.usedBy === state.id) &&
+      sameCharacters(b.characterIds, inPlay),
+  );
+}
+
+/**
+ * Bags prepared ahead of time, kept on the device. Picking one for a game doesn't use it up:
+ * starting that game does (`startedWith`), and it's removed once that game is over (see
+ * `settle`).
  */
 interface PreparedBagsStore {
   /** Null until loaded. Newest first. */
@@ -56,6 +79,8 @@ interface PreparedBagsStore {
   removeAllBy: (storytellerId: string) => void;
   /** This bag is going into this game. */
   use: (id: string, gameId: string) => void;
+  /** This game has started: the prepared bag it was set up from is used up. */
+  startedWith: (state: GameState) => void;
   /**
    * Tidies up after games: bags whose game is over are removed; bags whose game was deleted or
    * switched to other characters are free again.
@@ -113,6 +138,10 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
       }
       const bag = get().bags?.find((b) => b.id === id);
       if (bag) write({ ...bag, usedBy: gameId });
+    },
+    startedWith: (state) => {
+      const bag = bagForGame(get().bags, state);
+      if (bag && bag.usedBy !== state.id) get().use(bag.id, state.id);
     },
     settle: (games) => {
       for (const bag of get().bags ?? []) {

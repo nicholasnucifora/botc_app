@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { preparedBagSchema, type Friend, type PreparedBag } from './persistence/db';
-import { bagMakers, bagsOf, usePreparedBags } from './preparedBags';
+import type { GameEvent } from '../engine/model/events';
+import { buildGame, type SeatSpec } from '../engine/testing/builders';
+import { bagForGame, bagMakers, bagsOf, usePreparedBags } from './preparedBags';
 import { playingTonight } from './storyteller';
 
 const friend = (id: string, active = true): Friend => ({
@@ -132,5 +134,49 @@ describe('prepared bags saved before they had bluffs', () => {
       'saint',
       'mayor',
     ]);
+  });
+});
+
+describe('using a prepared bag', () => {
+  const SEVEN = ['imp', 'poisoner', 'chef', 'empath', 'monk', 'slayer', 'virgin'];
+  const seven = (id: string): PreparedBag => ({ ...bag(id, 'josh'), characterIds: SEVEN });
+  const seats: SeatSpec[] = SEVEN.map((c, i) => [`P${i}`, c]);
+  const picked = (bagId: string): GameEvent[] => [
+    { type: 'BagChosen', characterIds: SEVEN, drunkBelieves: null, pinned: [] },
+    { type: 'PreparedBagChosen', bagId },
+  ];
+  const usedBy = (id: string) => usePreparedBags.getState().bags?.find((b) => b.id === id)?.usedBy;
+  beforeEach(() => usePreparedBags.setState({ bags: [seven('a'), seven('b')] }));
+
+  it("picking one doesn't use it up: starting the game does", () => {
+    const state = buildGame(seats, picked('a'));
+    expect(usedBy('a')).toBeNull();
+    expect(bagForGame(usePreparedBags.getState().bags, state)?.id).toBe('a');
+    usePreparedBags.getState().startedWith(state);
+    expect(usedBy('a')).toBe('test');
+    expect(usedBy('b')).toBeNull();
+  });
+
+  it('changing the characters after picking it means it was not used after all', () => {
+    const state = buildGame(seats, [
+      ...picked('a'),
+      {
+        type: 'BagChosen',
+        characterIds: [...SEVEN.slice(0, 6), 'mayor'],
+        drunkBelieves: null,
+        pinned: [],
+      },
+    ]);
+    expect(state.preparedBagId).toBeNull();
+    usePreparedBags.getState().startedWith(state);
+    expect(usedBy('a')).toBeNull();
+  });
+
+  it('a game set up without one uses none', () => {
+    const state = buildGame(seats, [
+      { type: 'BagChosen', characterIds: SEVEN, drunkBelieves: null, pinned: [] },
+    ]);
+    usePreparedBags.getState().startedWith(state);
+    expect([usedBy('a'), usedBy('b')]).toEqual([null, null]);
   });
 });

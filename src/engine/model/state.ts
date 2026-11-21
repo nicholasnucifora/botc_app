@@ -187,6 +187,11 @@ export interface GameState {
   players: Record<PlayerId, PlayerState>;
   /** The characters in play, once chosen. Null for games set up before bags existed. */
   bag: Bag | null;
+  /**
+   * The prepared bag the characters came from, if they did. Changing the characters forgets it,
+   * and it's used up when the game starts.
+   */
+  preparedBagId: string | null;
   /** Characters were handed out on the phone: seats and characters are fixed. */
   handedOut: boolean;
   /**

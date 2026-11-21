@@ -122,6 +122,11 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     pinned: z.array(id).optional(),
   }),
   /**
+   * The characters came from one of the Storyteller's prepared bags. It's only used up when the
+   * game starts, so the Storyteller can still change their mind until then.
+   */
+  z.object({ type: z.literal('PreparedBagChosen'), bagId: id }),
+  /**
    * Everyone was handed their character on the phone, seat by seat, so seats and characters are
    * now fixed (changing the bag undoes this).
    */

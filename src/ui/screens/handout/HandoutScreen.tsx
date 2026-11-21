@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useGameStore } from '../../../app/gameStore';
 import { handoutFor, useHandout, type HandoutState } from '../../../app/handout';
+import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
 import { useStorytellerName } from '../../../app/storyteller';
@@ -281,6 +282,8 @@ function Handout({ gameId }: { gameId: string }) {
         onStart={() => {
           save(null);
           dispatch({ type: 'NightStarted', night: 1 });
+          // Only now is the prepared bag used up.
+          usePreparedBags.getState().startedWith(state);
           replace({ name: 'game', gameId });
           window.scrollTo(0, 0);
         }}
@@ -377,6 +380,12 @@ function Handout({ gameId }: { gameId: string }) {
  */
 function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () => void }) {
   const { state, issues } = useSetup();
+  const prepared = usePreparedBags((s) => s.bags);
+  const loadPrepared = usePreparedBags((s) => s.load);
+  useEffect(() => {
+    if (prepared === null) void loadPrepared();
+  }, [prepared, loadPrepared]);
+  const fromBag = bagForGame(prepared, state) !== undefined;
   const blocked = hasBlockingIssues(issues);
   // Prep issues are shown by the prep cards themselves.
   const others = issues.filter((i) => i.section !== 'prep');
@@ -395,6 +404,11 @@ function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () =
       <TravellerAlignments />
       <PrepStep />
       <IssueList issues={others} />
+      {fromBag && (
+        <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+          Starting takes the prepared bag you picked off your saved bags.
+        </p>
+      )}
       <button
         className="primary"
         onClick={onStart}

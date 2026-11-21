@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { bagsOf, usePreparedBags } from '../../../app/preparedBags';
+import { useEffect, useRef, useState } from 'react';
+import { bagForGame, bagsOf, usePreparedBags } from '../../../app/preparedBags';
 import { useStoryteller } from '../../../app/storyteller';
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
 import type { CharacterDef } from '../../../data/schema';
@@ -41,8 +41,8 @@ export function BagStep() {
   const [picking, setPicking] = useState(false);
   const prepared = usePreparedBags((s) => s.bags);
   const loadPrepared = usePreparedBags((s) => s.load);
-  const markUsed = usePreparedBags((s) => s.use);
   const storyteller = useStoryteller();
+  const travellersButton = useRef<HTMLButtonElement>(null);
   /** They've said they're the Storyteller, so their bags can show (asked each time). */
   const [showPrepared, setShowPrepared] = useState(false);
   const [choosingStoryteller, setChoosingStoryteller] = useState(false);
@@ -109,11 +109,33 @@ export function BagStep() {
   const expected = legal.find((c) => sameCounts(c, actual)) ?? legal[0] ?? null;
 
   // This Storyteller's bags for this many players (not ones another game is using).
-  const preparedHere = bagsOf(prepared, storyteller?.id).filter(
-    (b) =>
-      b.scriptId === state.scriptId &&
-      b.playerCount === counted &&
-      (b.usedBy === null || b.usedBy === state.id),
+  const mine = bagsOf(prepared, storyteller?.id).filter(
+    (b) => b.scriptId === state.scriptId && (b.usedBy === null || b.usedBy === state.id),
+  );
+  const preparedHere = mine.filter((b) => b.playerCount === counted);
+  const using = bagForGame(prepared, state);
+  // Bags for fewer players: someone playing a Traveller would bring them into reach.
+  const smaller = [
+    ...new Set(
+      mine
+        .map((b) => b.playerCount)
+        .filter((n) => n < counted && n >= Math.max(MIN_PLAYERS, counted - MAX_TRAVELLERS)),
+    ),
+  ].sort((a, b) => a - b);
+  const openTravellers = () => {
+    setShowTravellers(true);
+    requestAnimationFrame(() =>
+      travellersButton.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  };
+  const travellerHint = (
+    <span className="muted" style={{ fontSize: '0.9rem' }}>
+      Is anyone playing a Traveller? Choose them under{' '}
+      <button className="link-button" onClick={openTravellers}>
+        Travellers
+      </button>{' '}
+      first: bags are for everyone else, so you'll see the ones for fewer players.
+    </span>
   );
   const choosePrepared = (bagId: string) => {
     const chosenBag = preparedHere.find((b) => b.id === bagId);
@@ -135,8 +157,9 @@ export function BagStep() {
     if (bluffs.join() !== state.bluffs.join()) {
       events.push({ type: 'BluffsSet', characterIds: bluffs });
     }
+    // Remembered, but only used up when the game starts.
+    events.push({ type: 'PreparedBagChosen', bagId: chosenBag.id });
     dispatch(...events);
-    markUsed(chosenBag.id, state.id);
   };
 
   const scriptCharacters = script.characterIds.map(getCharacter);
@@ -161,25 +184,32 @@ export function BagStep() {
             {preparedHere.length === 1 ? 'bag' : 'bags'} for {counted} players
           </strong>
           {showPrepared ? (
-            preparedHere.map((b) => (
-              <button
-                key={b.id}
-                className={`list-button prepared-bag${b.usedBy === state.id ? ' selected' : ''}`}
-                aria-pressed={b.usedBy === state.id}
-                onClick={() => choosePrepared(b.id)}
-              >
-                <BagTokens characterIds={b.characterIds} />
-                <BagExtras storytellerCharacters={b.storytellerCharacters} bluffs={b.bluffs} />
-                <span className="muted" style={{ fontSize: '0.85rem' }}>
-                  {b.usedBy === state.id ? '✓ Using this one' : 'Tap to use'} · made{' '}
-                  {new Date(b.createdAt).toLocaleDateString()}
-                </span>
-              </button>
-            ))
+            <>
+              {preparedHere.map((b) => (
+                <button
+                  key={b.id}
+                  className={`list-button prepared-bag${using?.id === b.id ? ' selected' : ''}`}
+                  aria-pressed={using?.id === b.id}
+                  onClick={() => choosePrepared(b.id)}
+                >
+                  <BagTokens characterIds={b.characterIds} />
+                  <BagExtras storytellerCharacters={b.storytellerCharacters} bluffs={b.bluffs} />
+                  <span className="muted" style={{ fontSize: '0.85rem' }}>
+                    {using?.id === b.id ? '✓ Using this one' : 'Tap to use'} · made{' '}
+                    {new Date(b.createdAt).toLocaleDateString()}
+                  </span>
+                </button>
+              ))}
+              <span className="muted" style={{ fontSize: '0.9rem' }}>
+                {using
+                  ? 'It comes off your saved bags when you start the game, not before, so you can still change your mind.'
+                  : 'A bag comes off your saved bags when you start a game with it, not when you pick it.'}
+              </span>
+            </>
           ) : (
             <>
               <span className="muted" style={{ fontSize: '0.9rem' }}>
-                {preparedHere.some((b) => b.usedBy === state.id) && 'This game is using one. '}
+                {using && 'This game is using one. '}
                 Are you {storyteller.name}? If not, don't open{' '}
                 {preparedHere.length === 1 ? 'it' : 'them'}: you'd see what's inside.
               </span>
@@ -193,6 +223,15 @@ export function BagStep() {
               </div>
             </>
           )}
+          {travellersChosen.length === 0 && counted - 1 >= MIN_PLAYERS && travellerHint}
+        </section>
+      )}
+      {storyteller && preparedHere.length === 0 && smaller.length > 0 && (
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <strong>
+            {storyteller.name} has prepared bags for {listSizes(smaller)} players
+          </strong>
+          {travellerHint}
         </section>
       )}
       {choosingStoryteller && (
@@ -252,7 +291,7 @@ export function BagStep() {
         </section>
       )}
 
-      <button onClick={() => setShowTravellers((v) => !v)}>
+      <button ref={travellersButton} onClick={() => setShowTravellers((v) => !v)}>
         {showTravellers
           ? 'Hide Travellers'
           : `Travellers${travellersChosen.length ? ` (${travellersChosen.length} in)` : ''}`}
@@ -270,4 +309,14 @@ export function BagStep() {
       <IssueList issues={issues.filter((i) => i.section === 'bag')} />
     </>
   );
+}
+
+/** Travellers on top of the players: up to 5. */
+const MAX_TRAVELLERS = 5;
+
+/** "14", "13 and 14", "12, 13 and 14". */
+function listSizes(sizes: readonly number[]): string {
+  return sizes.length === 1
+    ? String(sizes[0])
+    : `${sizes.slice(0, -1).join(', ')} and ${sizes[sizes.length - 1]}`;
 }

@@ -35,6 +35,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       storytellerSlot: null,
       players: {},
       bag: null,
+      preparedBagId: null,
       handedOut: false,
       rerollsAllowed: {},
       redHerringId: null,
@@ -173,8 +174,10 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
     case 'BagChosen':
       return {
         ...state,
-        // A different bag means handing out again.
+        // A different bag means handing out again, and it isn't a prepared bag any more (unless
+        // that's what this is: PreparedBagChosen comes straight after).
         handedOut: false,
+        preparedBagId: null,
         bag: {
           characterIds: [...event.characterIds],
           drunkBelieves: event.drunkBelieves,
@@ -196,6 +199,8 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       if (event.rerolls === 0) delete rerollsAllowed[event.playerId];
       return { ...state, rerollsAllowed };
     }
+    case 'PreparedBagChosen':
+      return { ...state, preparedBagId: event.bagId };
     case 'CharactersHandedOut':
       if (state.phase.kind !== 'setup') throw new InvalidEventError(event, 'the game has started');
       return { ...state, handedOut: true };

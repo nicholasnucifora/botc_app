@@ -90,7 +90,10 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
     );
   }
 
-  const mine = bagsOf(bags, storyteller.id).filter((b) => b.scriptId === scriptId);
+  // A bag in a game that's started is gone from here (it's back if that game is deleted).
+  const mine = bagsOf(bags, storyteller.id).filter(
+    (b) => b.scriptId === scriptId && b.usedBy === null,
+  );
   const makers = bagMakers(bags, scriptId);
 
   if (editing !== null) {
@@ -157,15 +160,14 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
                 <BagExtras storytellerCharacters={b.storytellerCharacters} bluffs={b.bluffs} />
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
                   Made {new Date(b.createdAt).toLocaleDateString()}
-                  {b.usedBy && ' · in a game now'}
                 </span>
               </button>
             ))}
         </section>
       ))}
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-        When you start a game with that many players, pick your bag at the Characters step. Once
-        that game is over, the bag is used up.
+        When you start a game with that many players, pick your bag at the Characters step. It comes
+        off this list once that game starts.
       </p>
     </main>
   );

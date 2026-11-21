@@ -9,9 +9,15 @@ import type { CharacterDef } from '../../data/schema';
 import { getScript } from '../../data/scripts';
 import { randomBag } from '../../engine/setup/bag';
 import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts } from '../../engine/setup/counts';
-import { bagCounts, preparedBagProblem } from '../../engine/setup/preparedBags';
+import { EVIL_INFO_MIN_PLAYERS } from '../../engine/setup/counts';
+import {
+  bagCounts,
+  bagHasBluffs,
+  bluffChoices,
+  preparedBagProblem,
+} from '../../engine/setup/preparedBags';
 import { Avatar } from '../components/Avatar';
-import { BagTokens } from '../components/BagTokens';
+import { BagBluffs, BagTokens } from '../components/BagTokens';
 import { CharacterGrid } from '../components/CharacterGrid';
 import { StorytellerChoices } from '../components/StorytellerChoices';
 import { TeamCountsBar } from '../components/TeamCountsBar';
@@ -146,6 +152,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             .map((b) => (
               <button key={b.id} className="list-button prepared-bag" onClick={() => setEditing(b)}>
                 <BagTokens characterIds={b.characterIds} />
+                <BagBluffs characterIds={b.bluffs} />
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
                   Made {new Date(b.createdAt).toLocaleDateString()}
                   {b.usedBy && ' · in a game now'}
@@ -211,7 +218,10 @@ function BagSizeRow({
   );
 }
 
-/** Making or changing a prepared bag: how many players, then tap the characters. */
+/**
+ * Making or changing a prepared bag: how many players, then tap the characters, and the Demon's
+ * bluffs too if there'll be any.
+ */
 function BagEditor({
   scriptId,
   storyteller,
@@ -233,10 +243,19 @@ function BagEditor({
   /** The ones tapped in by hand: a random bag keeps them and fills the rest. */
   const [picks, setPicks] = useState<string[]>(bag?.characterIds ?? []);
   const [drunkBelieves, setDrunkBelieves] = useState<string | null>(bag?.drunkBelieves ?? null);
+  /** Optional: they can be chosen when the game starts instead. */
+  const [bluffs, setBluffs] = useState<string[]>(bag?.bluffs ?? []);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const contents = { playerCount, characterIds: ids, drunkBelieves };
+  const withBluffs = bagHasBluffs(playerCount);
+  const contents = {
+    playerCount,
+    characterIds: ids,
+    drunkBelieves,
+    // A character that went in the bag can't be a bluff any more.
+    bluffs: withBluffs ? bluffs.filter((id) => !ids.includes(id)) : [],
+  };
   const problem = preparedBagProblem(script, contents);
   const actual = bagCounts(ids);
   const legal = legalTeamCounts(playerCount, ids);
@@ -245,6 +264,10 @@ function BagEditor({
   const drunkOptions = scriptCharacters.filter(
     (c) => c.team === 'townsfolk' && !ids.includes(c.id),
   );
+  const toggleBluff = (c: CharacterDef) => {
+    if (contents.bluffs.includes(c.id)) setBluffs(contents.bluffs.filter((id) => id !== c.id));
+    else if (contents.bluffs.length < 3) setBluffs([...contents.bluffs, c.id]);
+  };
 
   const toggle = (c: CharacterDef) => {
     setMessage(null);
@@ -345,6 +368,34 @@ function BagEditor({
             onPick={(c) => setDrunkBelieves(c.id)}
           />
         </section>
+      )}
+      {withBluffs ? (
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div>
+            <strong>Demon bluffs ({contents.bluffs.length}/3)</strong>
+            <div className="muted" style={{ fontSize: '0.85rem' }}>
+              Optional: 3 good characters that aren't in the bag, for the Demon on night 1. Or leave
+              them, and choose them when the game starts.
+              {contents.bluffs.length >= 3 && ' Tap a chosen one to swap it.'}
+            </div>
+          </div>
+          <CharacterGrid
+            choices={bluffChoices(script, ids).map((id) => {
+              const selected = contents.bluffs.includes(id);
+              return {
+                character: getCharacter(id),
+                selected,
+                disabled: !selected && contents.bluffs.length >= 3,
+                ...(id === drunkBelieves && { note: 'Drunk thinks' }),
+              };
+            })}
+            onPick={toggleBluff}
+          />
+        </section>
+      ) : (
+        <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+          No Demon bluffs with fewer than {EVIL_INFO_MIN_PLAYERS} players.
+        </p>
       )}
       <div className="sticky-actions">
         {problem && ids.length > 0 && <p className="notice info">{problem}</p>}

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Friend, PreparedBag } from './persistence/db';
+import { preparedBagSchema, type Friend, type PreparedBag } from './persistence/db';
 import { bagMakers, bagsOf, usePreparedBags } from './preparedBags';
 import { playingTonight } from './storyteller';
 
@@ -17,12 +17,13 @@ const bag = (id: string, preparedBy: string | null): PreparedBag => ({
   playerCount: 7,
   characterIds: ['imp'],
   drunkBelieves: null,
+  bluffs: [],
   createdAt: '2026-11-01T00:00:00.000Z',
   usedBy: null,
   preparedBy,
 });
 
-const CONTENTS = { playerCount: 7, characterIds: ['imp'], drunkBelieves: null };
+const CONTENTS = { playerCount: 7, characterIds: ['imp'], drunkBelieves: null, bluffs: [] };
 
 describe('who gets a seat', () => {
   const friends = [friend('mia'), friend('josh'), friend('sam', false)];
@@ -111,5 +112,18 @@ describe('saving prepared bags', () => {
     usePreparedBags.setState({ bags: [bag('a', 'josh'), bag('b', 'nick'), bag('c', 'josh')] });
     usePreparedBags.getState().removeAllBy('josh');
     expect(usePreparedBags.getState().bags?.map((b) => b.id)).toEqual(['b']);
+  });
+});
+
+describe('prepared bags saved before they had bluffs', () => {
+  it('load with none, and anything odd in their place is ignored', () => {
+    const old: Record<string, unknown> = { ...bag('b1', 'josh') };
+    delete old.bluffs;
+    expect(preparedBagSchema.parse(old).bluffs).toEqual([]);
+    expect(preparedBagSchema.parse({ ...old, bluffs: 'saint' }).bluffs).toEqual([]);
+    expect(preparedBagSchema.parse({ ...old, bluffs: ['saint', 'mayor'] }).bluffs).toEqual([
+      'saint',
+      'mayor',
+    ]);
   });
 });

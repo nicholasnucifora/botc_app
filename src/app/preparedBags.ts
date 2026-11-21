@@ -95,6 +95,7 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
         playerCount: contents.playerCount,
         characterIds: [...contents.characterIds],
         drunkBelieves: contents.drunkBelieves,
+        bluffs: [...contents.bluffs],
         createdAt: existing?.createdAt ?? new Date().toISOString(),
         usedBy: null,
         preparedBy: existing?.preparedBy ?? preparedBy,

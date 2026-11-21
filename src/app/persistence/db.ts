@@ -46,6 +46,8 @@ export const preparedBagSchema = z.object({
   playerCount: z.number().int().min(1),
   characterIds: z.array(z.string().min(1)),
   drunkBelieves: z.string().min(1).nullable(),
+  /** The Demon's bluffs, if they were chosen too (bags from before this have none). */
+  bluffs: z.array(z.string().min(1)).max(3).default([]).catch([]),
   createdAt: z.string(),
   /** The game it was used in, if any (it's gone once that game is over). */
   usedBy: z.string().min(1).nullable(),

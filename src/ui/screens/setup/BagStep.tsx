@@ -6,6 +6,7 @@ import type { CharacterDef } from '../../../data/schema';
 import type { Bag } from '../../../engine/model/state';
 import { seatedPlayers } from '../../../engine/selectors/players';
 import { bagEvents, effectiveBag, randomBag } from '../../../engine/setup/bag';
+import { bluffsFromBag } from '../../../engine/setup/preparedBags';
 import {
   legalTeamCounts,
   MAX_PLAYERS,
@@ -13,7 +14,7 @@ import {
   sameCounts,
   type TeamCounts,
 } from '../../../engine/setup/counts';
-import { BagTokens } from '../../components/BagTokens';
+import { BagBluffs, BagTokens } from '../../components/BagTokens';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { IssueList } from '../../components/IssueList';
 import { StorytellerSheet } from '../../components/StorytellerChoices';
@@ -118,11 +119,18 @@ export function BagStep() {
     const chosenBag = preparedHere.find((b) => b.id === bagId);
     if (!chosenBag) return;
     setProblem(null);
-    update({
+    const next: Bag = {
       characterIds: [...chosenBag.characterIds, ...travellerIds],
       drunkBelieves: chosenBag.drunkBelieves,
       pinned: [...chosenBag.characterIds],
-    });
+    };
+    // Its bluffs come with it, so they're ready for night 1.
+    const bluffs = bluffsFromBag(chosenBag.bluffs, state.bluffs, next.characterIds);
+    const events = bagEvents(state, next);
+    if (bluffs.join() !== state.bluffs.join()) {
+      events.push({ type: 'BluffsSet', characterIds: bluffs });
+    }
+    dispatch(...events);
     markUsed(chosenBag.id, state.id);
   };
 
@@ -156,6 +164,7 @@ export function BagStep() {
                 onClick={() => choosePrepared(b.id)}
               >
                 <BagTokens characterIds={b.characterIds} />
+                <BagBluffs characterIds={b.bluffs} />
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
                   {b.usedBy === state.id ? '✓ Using this one' : 'Tap to use'} · made{' '}
                   {new Date(b.createdAt).toLocaleDateString()}

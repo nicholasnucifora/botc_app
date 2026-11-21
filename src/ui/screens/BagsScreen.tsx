@@ -82,7 +82,8 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
                 Each Storyteller only sees inside the bags they prepared.
               </p>
             </div>
-            <StorytellerChoices onChosen={() => setGate('open')} />
+            {/* Then "Are you …?" again: a mis-tap here would show someone else's bags. */}
+            <StorytellerChoices onChosen={() => setGate('confirm')} />
           </>
         )}
       </main>

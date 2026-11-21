@@ -199,7 +199,8 @@ export function BagStep() {
         <StorytellerSheet
           onChosen={() => {
             setChoosingStoryteller(false);
-            setShowPrepared(true);
+            // Asked "Are you …?" again with the new name: a mis-tap would show someone else's bags.
+            setShowPrepared(false);
           }}
           onClose={() => setChoosingStoryteller(false)}
         />

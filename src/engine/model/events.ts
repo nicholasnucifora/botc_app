@@ -101,6 +101,16 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('DrunkCharacterChosen'), playerId: id, believedCharacterId: id }),
   z.object({ type: z.literal('TravellerAlignmentSet'), playerId: id, alignment }),
   /**
+   * A house rule some groups play with, not in the official rules: when characters are handed
+   * out on the phone, this player may put theirs back and draw a different one, this many times
+   * (0 takes it away again).
+   */
+  z.object({
+    type: z.literal('RerollsAllowed'),
+    playerId: id,
+    rerolls: z.number().int().min(0).max(9),
+  }),
+  /**
    * The characters in play (the tokens in the bag, plus any Travellers), and the Townsfolk token
    * that went in the bag instead of the Drunk.
    */

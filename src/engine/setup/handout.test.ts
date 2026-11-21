@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import type { GameEvent } from '../model/events';
 import type { GameState } from '../model/state';
 import { apply, buildGame, type SeatSpec } from '../testing/builders';
-import { handOutDraw, handOutTraveller, travellerTokensLeft } from './handout';
+import {
+  canReroll,
+  handOutDraw,
+  handOutReroll,
+  handOutTraveller,
+  rerollsLeft,
+  shownCharacter,
+  travellerTokensLeft,
+} from './handout';
 
 const GAME: SeatSpec[] = [
   ['Zoe', 'imp'],
@@ -71,5 +80,76 @@ describe('handing out characters on the phone', () => {
       drunkBelieves: 'monk',
     });
     expect(rebagged.handedOut).toBe(false);
+  });
+});
+
+describe('re-rolls (a house rule, not in the official rules)', () => {
+  const allow = (playerId: string, rerolls: number): GameEvent => ({
+    type: 'RerollsAllowed',
+    playerId,
+    rerolls,
+  });
+  // Seat 3 (index 2) is Mia, the Chef. Still to come after her: Ben (the Drunk, shown the Monk),
+  // Sam (Saint), Tom (a Traveller) and Lee (Empath).
+  const MIA = 2;
+
+  it('is set for one player at a time, and 0 takes it away', () => {
+    const state = buildGame(GAME, [allow('mia', 1)]);
+    expect(state.rerollsAllowed).toEqual({ mia: 1 });
+    expect(apply(state, allow('mia', 0)).rerollsAllowed).toEqual({});
+  });
+
+  it('goes with the person, not their character', () => {
+    const state = apply(buildGame(GAME, [allow('mia', 1)]), {
+      type: 'CharactersSwapped',
+      playerIds: ['mia', 'zoe'],
+    });
+    expect(state.rerollsAllowed).toEqual({ mia: 1 });
+    // Taken out of the game (or replaced by someone else): it goes with them.
+    expect(apply(state, { type: 'PlayerRemoved', playerId: 'mia' }).rerollsAllowed).toEqual({});
+    expect(apply(state, { type: 'PlayerUnseated', playerId: 'mia' }).rerollsAllowed).toEqual({});
+  });
+
+  it('counts how many are left', () => {
+    const state = buildGame(GAME, [allow('mia', 2)]);
+    expect(rerollsLeft(state, 'mia', [])).toBe(2);
+    expect(rerollsLeft(state, 'mia', ['chef'])).toBe(1);
+    expect(rerollsLeft(state, 'mia', ['chef', 'saint'])).toBe(0);
+    expect(rerollsLeft(state, 'zoe', [])).toBe(0);
+  });
+
+  it('draws a different character from those still to hand out, never a Traveller', () => {
+    const start = buildGame(GAME, [allow('mia', 1)]);
+    const seen = new Set<string>();
+    for (let run = 0; run < 200; run++) {
+      const after = apply(start, ...handOutReroll(start, MIA, ['chef']));
+      seen.add(after.players.mia!.characterId!);
+      // The bag is the same: the Chef just went back in.
+      expect(characters(after)).toEqual(characters(start));
+    }
+    expect([...seen].sort()).toEqual(['drunk', 'empath', 'saint']);
+  });
+
+  it('never gives back one they put back, and goes by what they see (the Drunk sees the Monk)', () => {
+    const start = buildGame(GAME, [allow('mia', 2)]);
+    for (let run = 0; run < 100; run++) {
+      const once = apply(start, ...handOutReroll(start, MIA, ['chef', 'monk']));
+      const second = shownCharacter(once.players.mia!)!;
+      expect(['saint', 'empath']).toContain(second);
+      const twice = apply(once, ...handOutReroll(once, MIA, ['chef', 'monk', second]));
+      expect(['saint', 'empath'].filter((c) => c !== second)).toContain(
+        shownCharacter(twice.players.mia!),
+      );
+    }
+  });
+
+  it("has nothing to draw when everything left is a Traveller or one they've had", () => {
+    const start = buildGame(GAME, [allow('lee', 1), allow('sam', 1)]);
+    // Lee is last.
+    expect(canReroll(start, 6, ['empath'])).toBe(false);
+    expect(handOutReroll(start, 6, ['empath'])).toEqual([]);
+    // After Sam: Tom (a Traveller) and Lee (the Empath).
+    expect(canReroll(start, 4, ['saint'])).toBe(true);
+    expect(canReroll(start, 4, ['saint', 'empath'])).toBe(false);
   });
 });

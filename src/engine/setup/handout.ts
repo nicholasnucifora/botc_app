@@ -1,5 +1,6 @@
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
+import type { CharacterId, PlayerId } from '../model/types';
 import { isTraveller } from '../selectors/players';
 
 /**
@@ -35,6 +36,54 @@ export function handOutDraw(
   return holder.id === seatPlayer.id
     ? []
     : [{ type: 'CharactersSwapped', playerIds: [seatPlayer.id, holder.id] }];
+}
+
+/** The character a player sees when they're handed it: the Drunk sees their Townsfolk. */
+export function shownCharacter(player: PlayerState): CharacterId | null {
+  return player.believedCharacterId ?? player.characterId;
+}
+
+/**
+ * Re-rolls, a house rule some groups play with (not in the official rules): a player allowed one
+ * can put the character they were just handed back and draw again. They always get one they
+ * haven't had, from those still to be handed out (never a Traveller).
+ */
+function rerollPool(state: GameState, seatIndex: number, had: readonly CharacterId[]) {
+  return remaining(state, seatIndex + 1).filter((p) => {
+    const shown = shownCharacter(p);
+    return p.characterId && !isTraveller(p) && shown !== null && !had.includes(shown);
+  });
+}
+
+/** How many re-rolls this player has left, given the characters they've put back so far. */
+export function rerollsLeft(
+  state: GameState,
+  playerId: PlayerId,
+  putBack: readonly CharacterId[],
+): number {
+  return Math.max(0, (state.rerollsAllowed[playerId] ?? 0) - putBack.length);
+}
+
+/** Whether there's anything left to draw that they haven't had. */
+export function canReroll(state: GameState, seatIndex: number, had: readonly CharacterId[]) {
+  return rerollPool(state, seatIndex, had).length > 0;
+}
+
+/**
+ * The player in this seat puts their character back and draws another: one they haven't had
+ * (`had`: the one they're holding and any they put back before), from those still to hand out.
+ */
+export function handOutReroll(
+  state: GameState,
+  seatIndex: number,
+  had: readonly CharacterId[],
+  random: () => number = Math.random,
+): GameEvent[] {
+  const seatPlayer = state.players[state.seats[seatIndex] ?? ''];
+  const pool = rerollPool(state, seatIndex, had);
+  if (!seatPlayer || pool.length === 0) return [];
+  const holder = pool[Math.floor(random() * pool.length)]!;
+  return [{ type: 'CharactersSwapped', playerIds: [seatPlayer.id, holder.id] }];
 }
 
 /** How many Traveller tokens are still to be handed out from this seat onwards. */

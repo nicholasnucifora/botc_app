@@ -124,6 +124,7 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
             </button>
           )}
         </div>
+        {player && <RerollSetting player={player} />}
       </>
     );
   }
@@ -147,6 +148,51 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
       </div>
       <div className="overlay-body">{body}</div>
     </div>
+  );
+}
+
+/** More than this and they could just keep drawing until they get what they want. */
+const MAX_REROLLS = 3;
+
+/**
+ * Re-rolls, a house rule some groups play with (not in the official rules): when characters are
+ * handed out on the phone, this player can put theirs back and draw a different one. Off unless
+ * set, and set for one player at a time.
+ */
+function RerollSetting({ player }: { player: PlayerState }) {
+  const { state, dispatch } = useSetup();
+  const allowed = state.rerollsAllowed[player.id] ?? 0;
+  const set = (rerolls: number) =>
+    dispatch({ type: 'RerollsAllowed', playerId: player.id, rerolls });
+  if (allowed === 0) return <button onClick={() => set(1)}>Allow a re-roll</button>;
+  return (
+    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="row">
+        <strong className="grow">
+          {allowed === 1 ? '1 re-roll' : `${allowed} re-rolls`} for {player.name}
+        </strong>
+        <button
+          className="icon-button"
+          aria-label={allowed === 1 ? 'No re-roll' : 'One fewer re-roll'}
+          onClick={() => set(allowed - 1)}
+        >
+          −
+        </button>
+        <button
+          className="icon-button"
+          aria-label="One more re-roll"
+          disabled={allowed >= MAX_REROLLS}
+          style={{ opacity: allowed >= MAX_REROLLS ? 0.4 : 1 }}
+          onClick={() => set(allowed + 1)}
+        >
+          +
+        </button>
+      </div>
+      <span className="muted" style={{ fontSize: '0.85rem' }}>
+        When you hand out characters on the phone, they can put theirs back and draw a different
+        one. Not in the official rules.
+      </span>
+    </section>
   );
 }
 

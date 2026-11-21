@@ -110,13 +110,20 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
 
   const views: SeatView[] = seats.map((id, i) => {
     if (!id) return { key: `empty-${i}`, seatNumber: i + 1 };
-    // Seating people: names (and photos) only, no characters yet.
+    // Seating people: names (and photos) only, no characters yet. And who can re-roll when
+    // they're handed out (a house rule).
+    const rerolls = state.rerollsAllowed[id] ?? 0;
     return stage === 'seats'
       ? {
           key: id,
           name: state.players[id]!.name,
           seatNumber: i + 1,
           ...(photos[id] && { photo: photos[id] }),
+          ...(rerolls > 0 && {
+            badge: (
+              <span className="seat-badge reroll">RE-ROLL{rerolls > 1 ? ` ×${rerolls}` : ''}</span>
+            ),
+          }),
         }
       : grimoireSeat(state.players[id]!, i, state);
   });

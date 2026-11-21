@@ -6,7 +6,14 @@ import { useSettings } from '../../../app/settings';
 import { useStorytellerName } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
-import { handOutDraw, handOutTraveller, travellerTokensLeft } from '../../../engine/setup/handout';
+import {
+  canReroll,
+  handOutDraw,
+  handOutReroll,
+  handOutTraveller,
+  rerollsLeft,
+  travellerTokensLeft,
+} from '../../../engine/setup/handout';
 import { CharacterToken } from '../../components/CharacterToken';
 import { HoldButton } from '../../components/HoldButton';
 import { PlayerMode } from '../night/PlayerMode';
@@ -74,6 +81,8 @@ function Handout({ gameId }: { gameId: string }) {
   const seats = state.seats;
   const player = state.players[seats[seat] ?? ''];
   const set = (patch: Partial<HandoutState>) => save({ ...progress, ...patch });
+  /** What each player has put back by re-rolling (a house rule), this time round. */
+  const putBack = progress.putBack ?? {};
 
   // Every character on the script except the Drunk and the Lunatic (whom nobody is ever
   // shown), in or out of play, so the spinner gives nothing away.
@@ -193,16 +202,36 @@ function Handout({ gameId }: { gameId: string }) {
     const character = getCharacter(player.believedCharacterId);
     const instant = revealStyle === 'instant' || progress.again;
     const ready = instant || spun;
+    // Re-rolls (a house rule): put this one back and draw one they haven't had.
+    const mine = putBack[player.id] ?? [];
+    const had = [...mine, character.id];
+    const left = rerollsLeft(state, player.id, mine);
+    const rerollable = left > 0 && canReroll(state, seat, had);
+    const reroll = () => {
+      const events = handOutReroll(state, seat, had);
+      if (events.length === 0) return;
+      dispatch(...events);
+      setSpun(false);
+      // A new draw, so it spins again (even if this was being shown again).
+      set({ again: false, putBack: { ...putBack, [player.id]: had } });
+    };
     return (
       <PlayerMode
         title="You are"
         footer={
           ready && (
-            <button className="primary" style={{ minHeight: 56 }} onClick={hide}>
-              {passAlong && !progress.again && seat + 1 < seats.length
-                ? 'Hide it, then pass it on'
-                : 'Hide it'}
-            </button>
+            <>
+              <button className="primary" style={{ minHeight: 56 }} onClick={hide}>
+                {passAlong && !progress.again && seat + 1 < seats.length
+                  ? 'Hide it, then pass it on'
+                  : 'Hide it'}
+              </button>
+              {rerollable && (
+                <button style={{ minHeight: 56 }} onClick={reroll}>
+                  Re-roll ({left} left)
+                </button>
+              )}
+            </>
           )
         }
       >
@@ -212,11 +241,22 @@ function Handout({ gameId }: { gameId: string }) {
             <div className="player-name-big">{character.name}</div>
           </div>
         ) : (
-          <RoleSpinner choices={spinChoices} target={character} onDone={() => setSpun(true)} />
+          // A fresh wheel for each draw.
+          <RoleSpinner
+            key={mine.length}
+            choices={spinChoices}
+            target={character}
+            onDone={() => setSpun(true)}
+          />
         )}
         {ready && (
           <div className="player-message" style={{ fontSize: '1.05rem', maxWidth: 420 }}>
             {character.ability}
+          </div>
+        )}
+        {ready && left > 0 && !rerollable && (
+          <div className="muted" style={{ fontSize: '0.95rem' }}>
+            No re-roll: there's nothing left to draw that you haven't had.
           </div>
         )}
       </PlayerMode>
@@ -250,6 +290,11 @@ function Handout({ gameId }: { gameId: string }) {
 
   // The Storyteller's options for the next seat.
   const travellersLeft = travellerTokensLeft(state, seat);
+  const rerollers = seats.slice(seat).flatMap((id, i) => {
+    const p = id ? state.players[id] : undefined;
+    const n = p ? rerollsLeft(state, p.id, putBack[p.id] ?? []) : 0;
+    return p && n > 0 ? [`${p.name} (seat ${seat + i + 1}${n > 1 ? `, ${n} times` : ''})`] : [];
+  });
   return (
     <main className="screen">
       <header className="screen-header">
@@ -269,6 +314,11 @@ function Handout({ gameId }: { gameId: string }) {
             : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
           {player ? ` (${player.name} is in seat ${seat + 1} in the app for now.)` : ''}
         </span>
+        {rerollers.length > 0 && (
+          <span className="muted" style={{ fontSize: '0.9rem' }}>
+            Can re-roll: {rerollers.join(', ')}.
+          </span>
+        )}
       </section>
       <div className="section-title" style={{ margin: 0 }}>
         After each player

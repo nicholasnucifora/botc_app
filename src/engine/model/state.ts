@@ -189,6 +189,11 @@ export interface GameState {
   bag: Bag | null;
   /** Characters were handed out on the phone: seats and characters are fixed. */
   handedOut: boolean;
+  /**
+   * A house rule (not in the official rules): players who may put their character back and draw
+   * another when they're handed out on the phone, and how many times. Most games have none.
+   */
+  rerollsAllowed: Record<PlayerId, number>;
   redHerringId: PlayerId | null;
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */

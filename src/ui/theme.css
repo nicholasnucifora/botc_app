@@ -502,6 +502,11 @@ button:active {
   color: #2c0b07;
 }
 
+.seat-badge.reroll {
+  background: var(--accent);
+  color: #1a140c;
+}
+
 .seat-circle-center {
   position: absolute;
   inset: 30%;

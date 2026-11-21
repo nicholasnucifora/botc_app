@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { CharacterId, PlayerId } from '../engine/model/types';
 
 /**
  * Progress through handing out characters on the phone (see engine/setup/handout.ts). Saved so a
@@ -21,6 +22,11 @@ export interface HandoutState {
   stage: HandoutStage;
   /** Showing someone their character again (no new draw). */
   again: boolean;
+  /**
+   * The characters each player has put back by re-rolling (a house rule), this time round. Kept
+   * here so a reload can't give the re-rolls back; starting the hand-out again does.
+   */
+  putBack?: Record<PlayerId, CharacterId[]>;
 }
 
 const KEY = 'botc.handout';
@@ -51,9 +57,20 @@ function load(): HandoutState | null {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as HandoutState | null;
     if (!saved || typeof saved.gameId !== 'string') return null;
+    const checked = { ...saved, putBack: validPutBack(saved.putBack) ?? {} };
     // Reloaded while a character was on screen: never show it again to whoever has the phone.
-    return saved.stage === 'shown' ? { ...saved, stage: 'handback' } : saved;
+    return checked.stage === 'shown' ? { ...checked, stage: 'handback' } : checked;
   } catch {
     return null;
   }
+}
+
+/** Re-rolls used so far, if what was saved has the right shape. */
+function validPutBack(value: unknown): Record<PlayerId, CharacterId[]> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const entries = Object.entries(value as Record<string, unknown>);
+  const valid = entries.every(
+    ([, list]) => Array.isArray(list) && list.every((id) => typeof id === 'string'),
+  );
+  return valid ? (value as Record<PlayerId, CharacterId[]>) : null;
 }

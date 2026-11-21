@@ -36,6 +36,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       players: {},
       bag: null,
       handedOut: false,
+      rerollsAllowed: {},
       redHerringId: null,
       bluffs: [],
       storytellerCharacters: [],
@@ -189,6 +190,12 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       });
     case 'TravellerAlignmentSet':
       return updatePlayer(state, event, (p) => ({ ...p, travellerAlignment: event.alignment }));
+    case 'RerollsAllowed': {
+      requirePlayer(state, event, event.playerId);
+      const rerollsAllowed = { ...state.rerollsAllowed, [event.playerId]: event.rerolls };
+      if (event.rerolls === 0) delete rerollsAllowed[event.playerId];
+      return { ...state, rerollsAllowed };
+    }
     case 'CharactersHandedOut':
       if (state.phase.kind !== 'setup') throw new InvalidEventError(event, 'the game has started');
       return { ...state, handedOut: true };
@@ -625,6 +632,8 @@ function withoutPlayer(
 ): GameState {
   const players = { ...state.players };
   delete players[playerId];
+  const rerollsAllowed = { ...state.rerollsAllowed };
+  delete rerollsAllowed[playerId];
   const startingInfo = Object.fromEntries(
     Object.entries(state.startingInfo).map(([k, info]) => [
       k,
@@ -635,6 +644,7 @@ function withoutPlayer(
     {
       ...state,
       players,
+      rerollsAllowed,
       redHerringId: state.redHerringId === playerId ? null : state.redHerringId,
       startingInfo,
       reminders: state.reminders.filter((r) => r.playerId !== playerId),

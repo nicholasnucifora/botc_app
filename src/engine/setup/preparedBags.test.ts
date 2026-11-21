@@ -15,6 +15,7 @@ const contents = (changes: Partial<PreparedBagContents> = {}): PreparedBagConten
   playerCount: 7,
   characterIds: SEVEN,
   drunkBelieves: null,
+  storytellerCharacters: [],
   bluffs: [],
   ...changes,
 });
@@ -53,9 +54,12 @@ describe('prepared bags', () => {
 });
 
 describe("a prepared bag's Demon bluffs", () => {
-  it('only with 7 or more players, as the Demon only learns them then', () => {
-    expect(bagHasBluffs(6)).toBe(false);
-    expect(bagHasBluffs(7)).toBe(true);
+  it('only when the Demon will learn them: 7 or more players, or the Toymaker, and never with Tor', () => {
+    expect(bagHasBluffs(6, [])).toBe(false);
+    expect(bagHasBluffs(7, [])).toBe(true);
+    expect(bagHasBluffs(5, ['toymaker'])).toBe(true);
+    expect(bagHasBluffs(9, ['tor'])).toBe(false);
+    expect(bagHasBluffs(5, ['toymaker', 'tor'])).toBe(false);
   });
 
   it('are optional, and any number up to 3 can be saved', () => {
@@ -97,7 +101,7 @@ describe("a prepared bag's Demon bluffs", () => {
         TROUBLE_BREWING,
         contents({ playerCount: 6, characterIds: six, bluffs: ['mayor'] }),
       ),
-    ).toMatch(/no Demon bluffs with fewer than 7/);
+    ).toMatch(/No Demon bluffs with fewer than 7/);
   });
 
   it("go into the game with the bag, or leave the game's own if the bag has none", () => {
@@ -105,5 +109,50 @@ describe("a prepared bag's Demon bluffs", () => {
     expect(bluffsFromBag(['saint', 'mayor'], ['butler'], SEVEN)).toEqual(['saint', 'mayor']);
     // No bluffs in the bag: the game keeps its own, except any now in play.
     expect(bluffsFromBag([], ['butler', 'chef'], SEVEN)).toEqual(['butler']);
+  });
+});
+
+describe("a prepared bag's Fabled and Loric", () => {
+  const SIX = ['imp', 'poisoner', 'chef', 'empath', 'monk', 'saint'];
+
+  it('with the Toymaker, a small game can have bluffs', () => {
+    const small = { playerCount: 6, characterIds: SIX, bluffs: ['mayor'] };
+    expect(preparedBagProblem(TROUBLE_BREWING, contents(small))).toMatch(/unless the Toymaker/);
+    expect(
+      preparedBagProblem(
+        TROUBLE_BREWING,
+        contents({ ...small, storytellerCharacters: ['toymaker'] }),
+      ),
+    ).toBeNull();
+  });
+
+  it('with Tor, nobody gets bluffs', () => {
+    expect(
+      preparedBagProblem(
+        TROUBLE_BREWING,
+        contents({ storytellerCharacters: ['tor'], bluffs: ['mayor'] }),
+      ),
+    ).toMatch(/with Tor/);
+  });
+
+  it('count when checking the bag (the Sentinel allows an Outsider more or less)', () => {
+    const oneMoreOutsider = ['imp', 'poisoner', 'chef', 'empath', 'monk', 'slayer', 'saint'];
+    expect(
+      preparedBagProblem(TROUBLE_BREWING, contents({ characterIds: oneMoreOutsider })),
+    ).toMatch(/don't match/);
+    expect(
+      preparedBagProblem(
+        TROUBLE_BREWING,
+        contents({ characterIds: oneMoreOutsider, storytellerCharacters: ['sentinel'] }),
+      ),
+    ).toBeNull();
+  });
+
+  it('are only Fabled and Loric, each once', () => {
+    for (const bad of [['chef'], ['toymaker', 'toymaker']]) {
+      expect(preparedBagProblem(TROUBLE_BREWING, contents({ storytellerCharacters: bad }))).toMatch(
+        /each be in once/,
+      );
+    }
   });
 });

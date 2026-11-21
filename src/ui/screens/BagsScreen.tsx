@@ -9,18 +9,19 @@ import type { CharacterDef } from '../../data/schema';
 import { getScript } from '../../data/scripts';
 import { randomBag } from '../../engine/setup/bag';
 import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts } from '../../engine/setup/counts';
-import { EVIL_INFO_MIN_PLAYERS } from '../../engine/setup/counts';
 import {
   bagCounts,
   bagHasBluffs,
   bluffChoices,
+  noBluffsReason,
   preparedBagProblem,
 } from '../../engine/setup/preparedBags';
 import { Avatar } from '../components/Avatar';
-import { BagBluffs, BagTokens } from '../components/BagTokens';
+import { BagExtras, BagTokens } from '../components/BagTokens';
 import { CharacterGrid } from '../components/CharacterGrid';
 import { StorytellerChoices } from '../components/StorytellerChoices';
 import { TeamCountsBar } from '../components/TeamCountsBar';
+import { FabledLoricPicker, FabledLoricRow } from './game/StorytellerCharactersPicker';
 
 /**
  * Bags prepared ahead of time for a script, in the Storyteller's free time. Starting a game with
@@ -152,7 +153,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             .map((b) => (
               <button key={b.id} className="list-button prepared-bag" onClick={() => setEditing(b)}>
                 <BagTokens characterIds={b.characterIds} />
-                <BagBluffs characterIds={b.bluffs} />
+                <BagExtras storytellerCharacters={b.storytellerCharacters} bluffs={b.bluffs} />
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
                   Made {new Date(b.createdAt).toLocaleDateString()}
                   {b.usedBy && ' · in a game now'}
@@ -219,8 +220,8 @@ function BagSizeRow({
 }
 
 /**
- * Making or changing a prepared bag: how many players, then tap the characters, and the Demon's
- * bluffs too if there'll be any.
+ * Making or changing a prepared bag: how many players, then tap the characters, any Fabled and
+ * Loric, and the Demon's bluffs too if there'll be any (7 or more players, or the Toymaker).
  */
 function BagEditor({
   scriptId,
@@ -243,22 +244,25 @@ function BagEditor({
   /** The ones tapped in by hand: a random bag keeps them and fills the rest. */
   const [picks, setPicks] = useState<string[]>(bag?.characterIds ?? []);
   const [drunkBelieves, setDrunkBelieves] = useState<string | null>(bag?.drunkBelieves ?? null);
+  const [fabled, setFabled] = useState<string[]>(bag?.storytellerCharacters ?? []);
+  const [pickingFabled, setPickingFabled] = useState(false);
   /** Optional: they can be chosen when the game starts instead. */
   const [bluffs, setBluffs] = useState<string[]>(bag?.bluffs ?? []);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const withBluffs = bagHasBluffs(playerCount);
+  const withBluffs = bagHasBluffs(playerCount, fabled);
   const contents = {
     playerCount,
     characterIds: ids,
     drunkBelieves,
+    storytellerCharacters: fabled,
     // A character that went in the bag can't be a bluff any more.
     bluffs: withBluffs ? bluffs.filter((id) => !ids.includes(id)) : [],
   };
   const problem = preparedBagProblem(script, contents);
   const actual = bagCounts(ids);
-  const legal = legalTeamCounts(playerCount, ids);
+  const legal = legalTeamCounts(playerCount, ids, fabled);
   const expected = legal.find((c) => sameCounts(c, actual)) ?? legal[0] ?? null;
   const scriptCharacters = script.characterIds.map(getCharacter);
   const drunkOptions = scriptCharacters.filter(
@@ -280,7 +284,11 @@ function BagEditor({
     }
   };
   const randomise = () => {
-    const result = randomBag(script, playerCount, { keep: picks, drunkBelieves });
+    const result = randomBag(script, playerCount, {
+      keep: picks,
+      drunkBelieves,
+      storytellerCharacters: fabled,
+    });
     if ('problem' in result) {
       setMessage(result.problem);
       return;
@@ -369,6 +377,17 @@ function BagEditor({
           />
         </section>
       )}
+      <FabledLoricRow chosen={fabled} onEdit={() => setPickingFabled(true)} />
+      {pickingFabled && (
+        <FabledLoricPicker
+          chosen={fabled}
+          chosenNote="In the bag"
+          onToggle={(id) =>
+            setFabled(fabled.includes(id) ? fabled.filter((f) => f !== id) : [...fabled, id])
+          }
+          onClose={() => setPickingFabled(false)}
+        />
+      )}
       {withBluffs ? (
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div>
@@ -394,7 +413,7 @@ function BagEditor({
         </section>
       ) : (
         <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-          No Demon bluffs with fewer than {EVIL_INFO_MIN_PLAYERS} players.
+          {noBluffsReason(fabled)}
         </p>
       )}
       <div className="sticky-actions">

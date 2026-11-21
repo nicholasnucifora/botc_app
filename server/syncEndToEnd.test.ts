@@ -71,6 +71,7 @@ const bag = (id: string, preparedBy: string | null = 'f1'): PreparedBag => ({
   playerCount: 7,
   characterIds: ['imp'],
   drunkBelieves: null,
+  storytellerCharacters: [],
   bluffs: [],
   createdAt: '2026-11-01T00:00:00.000Z',
   usedBy: null,

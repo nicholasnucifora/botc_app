@@ -17,13 +17,20 @@ const bag = (id: string, preparedBy: string | null): PreparedBag => ({
   playerCount: 7,
   characterIds: ['imp'],
   drunkBelieves: null,
+  storytellerCharacters: [],
   bluffs: [],
   createdAt: '2026-11-01T00:00:00.000Z',
   usedBy: null,
   preparedBy,
 });
 
-const CONTENTS = { playerCount: 7, characterIds: ['imp'], drunkBelieves: null, bluffs: [] };
+const CONTENTS = {
+  playerCount: 7,
+  characterIds: ['imp'],
+  drunkBelieves: null,
+  storytellerCharacters: [],
+  bluffs: [],
+};
 
 describe('who gets a seat', () => {
   const friends = [friend('mia'), friend('josh'), friend('sam', false)];

@@ -9,13 +9,20 @@ export function hasStorytellerCharacter(state: GameState, id: CharacterId): bool
 }
 
 /**
- * Whether the Minions and Demon get their first-night info: with 7+ players (Travellers don't
- * count), or any number with the Toymaker. Never with Tor (players don't know their characters).
+ * Whether the Minions and Demon get their first-night info (and so the Demon's bluffs), for this
+ * many players (Travellers don't count) with these Fabled and Loric: with 7+ players, or any
+ * number with the Toymaker ("Evil players get normal starting info"). Never with Tor (players
+ * don't know their characters).
  */
+export function evilInfoWith(
+  playerCount: number,
+  storytellerCharacters: readonly CharacterId[],
+): boolean {
+  if (storytellerCharacters.includes('tor')) return false;
+  return playerCount >= EVIL_INFO_MIN_PLAYERS || storytellerCharacters.includes('toymaker');
+}
+
+/** Whether this game's Minions and Demon get their first-night info (see evilInfoWith). */
 export function startingEvilInfo(state: GameState): boolean {
-  if (hasStorytellerCharacter(state, 'tor')) return false;
-  return (
-    nonTravellers(state).length >= EVIL_INFO_MIN_PLAYERS ||
-    hasStorytellerCharacter(state, 'toymaker')
-  );
+  return evilInfoWith(nonTravellers(state).length, state.storytellerCharacters);
 }

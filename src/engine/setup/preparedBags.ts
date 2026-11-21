@@ -1,6 +1,7 @@
 import { findCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import type { CharacterId } from '../model/types';
+import { evilInfoWith } from '../selectors/storyteller';
 import {
   EVIL_INFO_MIN_PLAYERS,
   legalTeamCounts,
@@ -12,25 +13,36 @@ import {
 
 /**
  * A bag prepared ahead of time (in the Storyteller's free time) for a script and a number of
- * players: the characters, the Drunk's Townsfolk token if the Drunk is in, and the Demon's
- * bluffs if they were chosen too. Used when a game starts with that many players, and gone once
- * that game is over.
+ * players: the characters, the Drunk's Townsfolk token if the Drunk is in, any Fabled and Loric,
+ * and the Demon's bluffs if they were chosen too. Used when a game starts with that many
+ * players, and gone once that game is over.
  */
 export interface PreparedBagContents {
   playerCount: number;
   characterIds: CharacterId[];
   drunkBelieves: CharacterId | null;
-  /** Up to 3, or none to choose them when the game starts. Only with 7 or more players. */
+  /** Fabled and Loric for the game (the Toymaker, the Sentinel…). */
+  storytellerCharacters: CharacterId[];
+  /** Up to 3, or none to choose them when the game starts. Only if the Demon will get them. */
   bluffs: CharacterId[];
 }
 
 /**
- * Whether a game with this many players (Travellers not counted) has Demon bluffs: the Demon
- * only learns them with 7 or more. (Fabled like the Toymaker can change that, but they're
- * added to a game, not a bag.)
+ * Whether a game with this bag has Demon bluffs: the same rule as in a game (7 or more players,
+ * or the Toymaker; never with Tor).
  */
-export function bagHasBluffs(playerCount: number): boolean {
-  return playerCount >= EVIL_INFO_MIN_PLAYERS;
+export function bagHasBluffs(
+  playerCount: number,
+  storytellerCharacters: readonly CharacterId[],
+): boolean {
+  return evilInfoWith(playerCount, storytellerCharacters);
+}
+
+/** Why a bag has no bluffs, for saying so where they'd be chosen. */
+export function noBluffsReason(storytellerCharacters: readonly CharacterId[]): string {
+  return storytellerCharacters.includes('tor')
+    ? "No Demon bluffs: with Tor there's no Minion or Demon info."
+    : `No Demon bluffs with fewer than ${EVIL_INFO_MIN_PLAYERS} players, unless the Toymaker is in (add it under Fabled & Loric).`;
 }
 
 /** What the Demon could bluff with this bag: good characters on the script that aren't in it. */
@@ -54,7 +66,7 @@ export function bagCounts(characterIds: readonly CharacterId[]): TeamCounts {
 /** Why a prepared bag isn't ready to save yet, or null if it is. */
 export function preparedBagProblem(
   script: Script,
-  { playerCount, characterIds, drunkBelieves, bluffs }: PreparedBagContents,
+  { playerCount, characterIds, drunkBelieves, storytellerCharacters, bluffs }: PreparedBagContents,
 ): string | null {
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     return `Bags are for ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`;
@@ -62,7 +74,8 @@ export function preparedBagProblem(
   if (characterIds.length !== playerCount) {
     return `Choose ${playerCount} characters (${characterIds.length} so far).`;
   }
-  const legal = legalTeamCounts(playerCount, characterIds);
+  // Some Fabled change the counts (the Sentinel).
+  const legal = legalTeamCounts(playerCount, characterIds, storytellerCharacters);
   if (!legal.some((c) => sameCounts(c, bagCounts(characterIds)))) {
     return `The character types don't match ${playerCount} players.`;
   }
@@ -72,9 +85,18 @@ export function preparedBagProblem(
   if (characterIds.some((id) => !script.characterIds.includes(id))) {
     return "Some of these characters aren't on this script.";
   }
+  if (
+    new Set(storytellerCharacters).size !== storytellerCharacters.length ||
+    storytellerCharacters.some((id) => {
+      const team = findCharacter(id)?.team;
+      return team !== 'fabled' && team !== 'loric';
+    })
+  ) {
+    return 'Fabled and Loric must each be in once.';
+  }
   if (bluffs.length > 0) {
-    if (!bagHasBluffs(playerCount)) {
-      return `There are no Demon bluffs with fewer than ${EVIL_INFO_MIN_PLAYERS} players.`;
+    if (!bagHasBluffs(playerCount, storytellerCharacters)) {
+      return noBluffsReason(storytellerCharacters);
     }
     if (bluffs.length > 3 || new Set(bluffs).size !== bluffs.length) {
       return 'Choose up to 3 different bluffs.';

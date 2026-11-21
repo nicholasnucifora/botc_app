@@ -14,7 +14,7 @@ import {
   sameCounts,
   type TeamCounts,
 } from '../../../engine/setup/counts';
-import { BagBluffs, BagTokens } from '../../components/BagTokens';
+import { BagExtras, BagTokens } from '../../components/BagTokens';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { IssueList } from '../../components/IssueList';
 import { StorytellerSheet } from '../../components/StorytellerChoices';
@@ -124,9 +124,14 @@ export function BagStep() {
       drunkBelieves: chosenBag.drunkBelieves,
       pinned: [...chosenBag.characterIds],
     };
-    // Its bluffs come with it, so they're ready for night 1.
+    // Its Fabled & Loric and its bluffs come with it, so they're ready for night 1.
     const bluffs = bluffsFromBag(chosenBag.bluffs, state.bluffs, next.characterIds);
     const events = bagEvents(state, next);
+    for (const id of chosenBag.storytellerCharacters) {
+      if (!state.storytellerCharacters.includes(id)) {
+        events.push({ type: 'StorytellerCharacterAdded', characterId: id });
+      }
+    }
     if (bluffs.join() !== state.bluffs.join()) {
       events.push({ type: 'BluffsSet', characterIds: bluffs });
     }
@@ -164,7 +169,7 @@ export function BagStep() {
                 onClick={() => choosePrepared(b.id)}
               >
                 <BagTokens characterIds={b.characterIds} />
-                <BagBluffs characterIds={b.bluffs} />
+                <BagExtras storytellerCharacters={b.storytellerCharacters} bluffs={b.bluffs} />
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
                   {b.usedBy === state.id ? '✓ Using this one' : 'Tap to use'} · made{' '}
                   {new Date(b.createdAt).toLocaleDateString()}

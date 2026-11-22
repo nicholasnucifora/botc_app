@@ -1,4 +1,5 @@
 import type { CharacterModule } from '../types';
+import { note } from '../../day/note';
 
 /** "If you die by execution, your team loses." */
 export const saint: CharacterModule = {
@@ -6,14 +7,13 @@ export const saint: CharacterModule = {
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     if (ctx.executionToday) return [];
-    const who = ctx.label(ctx.player.id);
     return [
-      ctx.sober
-        ? { tone: 'warning', text: `${who} is the Saint: if they're executed, evil wins.` }
-        : {
+      ctx.impaired
+        ? {
             tone: 'info',
-            text: `${who} is the Saint, but ${ctx.impairment}: executing them today doesn't lose the game.`,
-          },
+            parts: note`${ctx.impaired}: executing them today doesn't lose the game.`,
+          }
+        : { tone: 'warning', parts: note`If ${ctx.subject} is executed, evil wins.` },
     ];
   },
 };

@@ -2,6 +2,7 @@ import type { GameEvent } from '../../model/events';
 import { isDemon } from '../../resolution/death';
 import { characterSummary } from '../../selectors/players';
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /**
  * "When you die, 1 player is drunk from now on." Asked straight away when the Sweetheart dies
@@ -20,7 +21,10 @@ export const mutant: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(ctx.player.id)} is the Mutant: if they say or hint they're an Outsider, you may execute them (any time; it counts as today's execution).`,
+            parts: note`If ${who(ctx.player)} says or hints they're an Outsider, you may execute them (any time; it counts as today's execution).`,
+            ...(!ctx.executionToday && {
+              act: { label: 'Execute', kind: 'execute' as const, playerId: ctx.player.id },
+            }),
           },
         ]
       : [],

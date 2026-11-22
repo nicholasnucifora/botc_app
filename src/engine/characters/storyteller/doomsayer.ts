@@ -1,5 +1,6 @@
 import { aliveCount } from '../../selectors/life';
 import type { CharacterModule } from '../types';
+import { note, role } from '../../day/note';
 
 /**
  * "If 4 or more players live, each living player may publicly choose (once per game) that a
@@ -12,7 +13,8 @@ export const doomsayer: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: 'Doomsayer: any living player may (once) call for a death. You choose a player of their alignment: record it with "Someone died".',
+            parts: note`${role('doomsayer')} Any living player may (once) call for a death: you choose a player of their alignment.`,
+            act: { label: 'Someone died', kind: 'death' as const },
           },
         ]
       : [],

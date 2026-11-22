@@ -11,6 +11,7 @@ import { alignmentOf, characterSummary, seatedPlayers } from '../../selectors/pl
 import { hasAbility, remindersOn, witchCurse } from '../../selectors/status';
 import type { SetupIssue } from '../../setup/issues';
 import type { CharacterModule } from '../types';
+import { note, role, who } from '../../day/note';
 
 /**
  * "Each night, choose a player: if they nominate tomorrow, they die. If just 3 players live,
@@ -38,7 +39,8 @@ export const witch: CharacterModule = {
     const cursed = alivePlayers(ctx.state).filter((p) => witchCurse(ctx.state, p.id));
     return cursed.map((p) => ({
       tone: 'warning' as const,
-      text: `${ctx.label(p.id)} is cursed by the Witch: if they nominate today, they die (use "Cursed player nominated").`,
+      parts: note`${who(p)} is cursed by ${who(ctx.player)}: if they nominate today, they die.`,
+      act: { label: 'They nominated', kind: 'witch' as const, playerId: p.id },
     }));
   },
 };
@@ -94,7 +96,10 @@ export const cerenovus: CharacterModule = {
     return [
       {
         tone: 'info',
-        text: `${ctx.label(mad.playerId)} must be mad they're the ${getCharacter(mad.characterId).name} today. If they break madness, you may execute them (your call; it counts as today's execution).`,
+        parts: note`${who(mad.playerId)} must be mad they're the ${role(mad.characterId)} today. If they break it, you may execute them (your call; it counts as today's execution).`,
+        ...(!ctx.executionToday && {
+          act: { label: 'Execute', kind: 'execute' as const, playerId: mad.playerId },
+        }),
       },
     ];
   },
@@ -265,11 +270,11 @@ export const eviltwin: CharacterModule = {
   dayNotices(ctx) {
     const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
     if (!twin) return [];
-    if (!ctx.sober) {
+    if (ctx.impaired) {
       return [
         {
           tone: 'info',
-          text: `${ctx.label(ctx.player.id)} is the Evil Twin, but ${ctx.impairment}: the Twins don't stop good winning, and executing the good Twin doesn't win.`,
+          parts: note`${ctx.impaired}: the Twins don't stop good winning, and executing the good Twin doesn't win.`,
         },
       ];
     }
@@ -277,7 +282,7 @@ export const eviltwin: CharacterModule = {
     return [
       {
         tone: 'warning',
-        text: `Twins: ${ctx.label(ctx.player.id)} (Evil Twin) and ${ctx.label(twin.id)}.${good ? ` If ${good.name} (the good Twin) is executed, evil wins.` : ''}${twin.alive ? " While both live, good can't win." : ''}`,
+        parts: note`${good ? note`If ${who(good)} (the good Twin) is executed, evil wins.` : []}${twin.alive ? note` While ${who(ctx.player)} and ${who(twin)} both live, good can't win.` : []}`,
       },
     ];
   },

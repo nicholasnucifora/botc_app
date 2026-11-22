@@ -2,8 +2,10 @@ import { characterModule } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { aliveCount, executionOn } from '../selectors/life';
-import { playerLabel, seatedPlayers } from '../selectors/players';
+import { seatedPlayers } from '../selectors/players';
 import { abilityStatus, impairment } from '../selectors/status';
+import type { DayAction } from './actions';
+import { role, who, type NotePart } from './note';
 
 /** Everything a character's day notes can look at. */
 export interface DayContext {
@@ -14,9 +16,16 @@ export interface DayContext {
   sober: boolean;
   /** Why it doesn't, e.g. "they're the Drunk" or "they're poisoned". Null when sober. */
   impairment: string | null;
-  /** "is" normally, "thinks they're" for the Drunk (who only believes they have this role). */
-  is: string;
-  label(playerId: PlayerId): string;
+  /**
+   * The player, to name in a note: "Ed", or "Ed (thinks they're the [Slayer])" for the Drunk, or
+   * "Ed (as the [Slayer])" for a Philosopher who gained it.
+   */
+  subject: NotePart[];
+  /**
+   * To start a note with, when their ability doesn't work: "Ed is poisoned", "Ed is drunk", or
+   * for the Drunk "Ed thinks they're the [Slayer]". Null when it works.
+   */
+  impaired: NotePart[] | null;
   /** Living players, not counting Travellers (for Scarlet Woman and win checks). */
   aliveNonTravellers: number;
   /** Someone has already been executed today (so there can't be another execution). */
@@ -27,12 +36,26 @@ export interface DayContext {
 export type DayStage = 'discussion' | 'nominations';
 
 export interface DayNotice {
-  /** The character the note is about, for its icon. */
+  /** The character the note is about. */
   characterId: CharacterId;
   tone: 'info' | 'warning';
-  text: string;
+  /** What to watch for: words, players and characters (see NotePart). */
+  parts: NotePart[];
   /** Only matters in this part of the day, if different from the rest of the character's notes. */
   when?: DayStage;
+  /** A day action it's about, to record right from the note (the Slayer's shot, the Virgin…). */
+  act?: NoteAct;
+}
+
+/** Recording one of the day's actions from a note, with whoever's doing it already chosen. */
+export interface NoteAct {
+  /** The button, e.g. "Slayer shot". */
+  label: string;
+  kind: DayAction['kind'];
+  /** The Slayer, Virgin or Gunslinger doing it. */
+  actorId?: PlayerId;
+  /** Who it happens to, when that's already known (the cursed player, the Tinker). */
+  playerId?: PlayerId;
 }
 
 /**
@@ -56,13 +79,24 @@ export function dayNotices(state: GameState): DayNotice[] {
       (player.characterId === 'lunatic' ? 'lunatic' : player.believedCharacterId);
     if (!characterId) continue;
     const why = impairment(state, player.id);
+    const theDrunk = abilityStatus(state, player.id).isTheDrunk;
+    const subject: NotePart[] = theDrunk
+      ? [who(player), " (thinks they're the ", role(characterId), ')']
+      : player.characterId === characterId || characterId === 'lunatic'
+        ? [who(player)]
+        : [who(player), ' (as the ', role(characterId), ')'];
     const ctx: DayContext = {
       state,
       player,
       sober: why === null,
       impairment: why,
-      is: abilityStatus(state, player.id).isTheDrunk ? "thinks they're" : 'is',
-      label: (id) => playerLabel(state, id),
+      subject,
+      impaired:
+        why === null
+          ? null
+          : theDrunk
+            ? [who(player), " thinks they're the ", role(characterId)]
+            : [...subject, why === "they're drunk" ? ' is drunk' : ' is poisoned'],
       aliveNonTravellers,
       executionToday,
     };

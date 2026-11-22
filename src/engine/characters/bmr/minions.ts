@@ -7,6 +7,7 @@ import { characterOf, seatedPlayers } from '../../selectors/players';
 import { abilityUsed, hasAbility } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { chosenLastNight } from './townsfolk';
+import { note, who } from '../../day/note';
 
 /** An Outsider died by day (any cause; night deaths don't count). */
 export function outsiderDiedToday(state: GameState, day: number): boolean {
@@ -137,7 +138,7 @@ export const mastermind: CharacterModule = {
         return [
           {
             tone: 'warning',
-            text: "The Mastermind's extra day: if someone is executed today, their team loses. If nobody is, good wins.",
+            parts: note`${who(ctx.player)}'s extra day: if someone is executed today, their team loses. If nobody is, good wins.`,
           },
         ];
       }
@@ -146,7 +147,7 @@ export const mastermind: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(ctx.player.id)} is the Mastermind: if the Demon is executed, the game goes on for one more day.`,
+            parts: note`If the Demon is executed, ${who(ctx.player)} keeps the game going 1 more day.`,
           },
         ]
       : [];

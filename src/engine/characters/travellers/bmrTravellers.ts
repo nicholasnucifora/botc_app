@@ -4,6 +4,7 @@ import { alignmentOf } from '../../selectors/players';
 import { hasAbility } from '../../selectors/status';
 import type { DayStage } from '../../day/notices';
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /**
  * "On your 1st night, you gain a Townsfolk ability (if good), or a Minion ability (if evil)."
@@ -54,9 +55,7 @@ export const apprentice: CharacterModule = {
 const rule = (id: string, text: string, when?: DayStage): CharacterModule => ({
   id,
   ...(when && { dayNoticesWhen: when }),
-  dayNotices: (ctx) => [
-    { tone: 'info', text: `${ctx.label(ctx.player.id)} is the ${getCharacter(id).name}: ${text}` },
-  ],
+  dayNotices: (ctx) => [{ tone: 'info', parts: note`${who(ctx.player)}: ${text}` }],
 });
 
 export const matron = rule(

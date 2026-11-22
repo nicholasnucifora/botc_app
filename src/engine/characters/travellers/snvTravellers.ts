@@ -8,6 +8,7 @@ import { applyEvent } from '../../reducer';
 import { characterSummary, seatedPlayers } from '../../selectors/players';
 import { abilityUsed, hasAbility } from '../../selectors/status';
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /**
  * "Each night, until dusk, 1) a player becomes sober, healthy & gets true info, or 2) their
@@ -185,7 +186,7 @@ export const butcher: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(ctx.player.id)} is the Butcher: they may nominate again, and a second execution today is allowed.`,
+            parts: note`${who(ctx.player)} may nominate again: a second execution today is allowed.`,
           },
         ]
       : [],

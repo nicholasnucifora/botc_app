@@ -1,6 +1,7 @@
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /** "Each night, choose a player (not yourself): their vote counts negatively tomorrow." */
 export const thief: CharacterModule = {
@@ -26,7 +27,12 @@ export const thief: CharacterModule = {
       ),
     );
     return target
-      ? [{ tone: 'info', text: `${ctx.label(target)}'s vote counts negatively today (Thief).` }]
+      ? [
+          {
+            tone: 'info',
+            parts: note`${who(target)}'s vote counts negatively today (${who(ctx.player)}).`,
+          },
+        ]
       : [];
   },
 };

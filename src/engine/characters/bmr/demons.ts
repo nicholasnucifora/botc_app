@@ -11,6 +11,7 @@ import { demonDayNotices, demonKill, type ChooseBehaviour } from '../demon';
 import type { CharacterModule } from '../types';
 import { nobodyDiedToday, poCharged } from './outsiders';
 import { resurrect } from './townsfolk';
+import { note, who } from '../../day/note';
 
 /**
  * Several attacks one after another; from the Goon on (if chosen), they fail. None if the Demon
@@ -39,9 +40,9 @@ export const zombuul: CharacterModule = {
     const notices = demonDayNotices(ctx);
     notices.push({
       tone: 'info',
-      text: ctx.player.registersDead
-        ? `${ctx.label(ctx.player.id)} is the Zombuul, "dead" but alive: if they die again, it's for real.`
-        : `${ctx.label(ctx.player.id)} is the Zombuul: the first time they die, they live but register as dead (announce them as dead). It only kills on nights after a day when nobody died.`,
+      parts: ctx.player.registersDead
+        ? note`${who(ctx.player)} is "dead" but alive: if they die again, it's for real.`
+        : note`The first time ${who(ctx.player)} dies, they live but register as dead (announce them as dead). It only kills after a day when nobody died.`,
       when: 'nominations',
     });
     return notices;

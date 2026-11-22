@@ -1,5 +1,6 @@
 import { aliveCount } from '../../selectors/life';
 import type { CharacterModule } from '../types';
+import { note } from '../../day/note';
 
 /**
  * "If only 3 players live & no execution occurs, your team wins. If you die at night, another
@@ -11,16 +12,12 @@ export const mayor: CharacterModule = {
   dayNotices(ctx) {
     const alive = aliveCount(ctx.state, { travellers: true });
     if (alive > 4 || ctx.executionToday) return [];
-    const who = ctx.label(ctx.player.id);
     return [
-      ctx.sober
-        ? {
-            tone: 'warning',
-            text: `${who} is the Mayor: if only 3 players are alive and nobody is executed today, good wins. ${alive} alive now (Travellers count).`,
-          }
+      ctx.impaired
+        ? { tone: 'info', parts: note`${ctx.impaired}: no Mayor win today.` }
         : {
-            tone: 'info',
-            text: `${who} ${ctx.is} the Mayor, but ${ctx.impairment}: no Mayor win today.`,
+            tone: 'warning',
+            parts: note`If 3 are alive and nobody is executed today, good wins at dusk (${ctx.subject}). ${alive} alive now, Travellers too.`,
           },
     ];
   },

@@ -1,6 +1,7 @@
 import { seatedPlayers } from '../../selectors/players';
 import { abilityUsed, abilityWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /**
  * "The 1st time you are nominated, if the nominator is a Townsfolk, they are executed
@@ -11,26 +12,25 @@ export const virgin: CharacterModule = {
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
     if (ctx.executionToday || abilityUsed(ctx.state, ctx.player.id, 'virgin')) return [];
-    const who = ctx.label(ctx.player.id);
-    if (!ctx.sober) {
+    const act = { label: 'Virgin nominated', kind: 'virgin' as const, actorId: ctx.player.id };
+    if (ctx.impaired) {
       return [
         {
           tone: 'warning',
-          text: `${who} ${ctx.is} the Virgin, but ${ctx.impairment}: nothing happens when they're nominated, and their ability is still used up.`,
+          parts: note`${ctx.impaired}: nothing happens when they're nominated, and it's still used up.`,
+          act,
         },
       ];
     }
     // Only the dead can't nominate, so only living players matter here.
     const alive = seatedPlayers(ctx.state).filter((p) => p.alive);
-    const extras = [
-      alive.some((p) => p.characterId === 'spy' && abilityWorks(ctx.state, p.id)) &&
-        'The Spy might count as a Townsfolk (your call).',
-      alive.some((p) => p.characterId === 'drunk') && "The Drunk doesn't count as a Townsfolk.",
-    ].filter(Boolean);
+    const spy = alive.find((p) => p.characterId === 'spy' && abilityWorks(ctx.state, p.id));
+    const drunk = alive.find((p) => p.characterId === 'drunk');
     return [
       {
         tone: 'info',
-        text: `${who} is the Virgin: the first time they're nominated, if the nominator is a Townsfolk, the nominator is executed immediately and the day ends. ${extras.join(' ')}`.trim(),
+        parts: note`The first time ${ctx.subject} is nominated, if it's by a Townsfolk, that player is executed and the day ends.${spy ? note` ${who(spy)} might count as a Townsfolk (your call).` : []}${drunk ? note` ${who(drunk)} doesn't count as one.` : []}`,
+        act,
       },
     ];
   },

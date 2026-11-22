@@ -8,6 +8,7 @@ import { alivePlayers } from '../selectors/life';
 import { characterOf, seatedPlayers } from '../selectors/players';
 import { abilityUsed, abilityWorks } from '../selectors/status';
 import { hasStorytellerCharacter } from '../selectors/storyteller';
+import { listOf, note, role, who, type NotePart } from '../day/note';
 
 export type ChooseBehaviour = Extract<NightBehaviour, { kind: 'choose' }>;
 
@@ -117,46 +118,38 @@ export function demonDayNotices(ctx: DayContext): Array<Omit<DayNotice, 'charact
   const gunslinger = state.nominationsOpen
     ? alive.find((p) => p.characterId === 'gunslinger' && works(p.id))
     : undefined;
-  const ways = [
-    state.nominationsOpen && !ctx.executionToday && 'executed',
-    slayer && `shot by the Slayer (${slayer.name})`,
-    gunslinger && `shot by the Gunslinger (${gunslinger.name})`,
-  ].filter((w): w is string => Boolean(w));
-  if (ways.length === 0) return [];
-  const how =
-    ways.length === 1 ? ways[0] : `${ways.slice(0, -1).join(', ')} or ${ways[ways.length - 1]}`;
+  const executable = state.nominationsOpen && !ctx.executionToday;
+  // Only if they could die today.
+  if (!executable && !slayer && !gunslinger) return [];
 
+  const demon = who(ctx.player);
   const otherDemons = alive.filter((p) => p.id !== ctx.player.id && isDemon(p));
   const heir = scarletWomanHeir(state, ctx.player.id);
   const scarletWoman = alive.find((p) => p.characterId === 'scarletwoman');
   const n = ctx.aliveNonTravellers;
   const pair = twins(state);
-  let then: string;
+  const mastermind = alive.find((p) => p.characterId === 'mastermind' && works(p.id));
+  let parts: NotePart[];
   if (otherDemons.length > 0) {
-    then = `the game goes on: ${otherDemons.map((p) => ctx.label(p.id)).join(' and ')} is also a Demon`;
+    parts = note`If ${demon} dies, the game continues: ${listOf(otherDemons)} is a Demon too.`;
   } else if (heir) {
-    then = `${ctx.label(heir.id)}, the Scarlet Woman, becomes the Demon and the game goes on (${n} alive, not counting Travellers)`;
+    parts = note`If ${demon} dies, the game continues and ${who(heir)} becomes the ${role(ctx.player.characterId!)}.`;
   } else if (twinsBlockGood(state) && pair) {
-    then = `the game goes on: good can't win while both Twins live (${ctx.label(pair.evilTwin.id)} and ${ctx.label(pair.twin.id)})`;
-  } else if (scarletWoman && n < SCARLET_WOMAN_MIN_ALIVE) {
-    then = `good wins (only ${n} alive, so the Scarlet Woman can't take over)`;
-  } else if (scarletWoman) {
-    then = `good wins (the Scarlet Woman is drunk or poisoned, so she can't take over)`;
+    parts = note`If ${demon} dies, the game continues: good can't win while ${who(pair.evilTwin)} and ${who(pair.twin)} both live.`;
   } else {
-    then = 'good wins';
+    const why =
+      scarletWoman && n < SCARLET_WOMAN_MIN_ALIVE
+        ? note`: only ${n} alive, so ${who(scarletWoman)} can't take over`
+        : scarletWoman
+          ? note`: ${who(scarletWoman)} is drunk or poisoned, so can't take over`
+          : [];
+    // The Mastermind keeps the game going for a day, but only after an execution.
+    parts =
+      mastermind && executable
+        ? slayer || gunslinger
+          ? note`If ${demon} dies, good wins${why}. If they're executed, ${who(mastermind)} keeps the game going 1 more day.`
+          : note`If ${demon} is executed, ${who(mastermind)} keeps the game going 1 more day.`
+        : note`If ${demon} dies, good wins${why}.`;
   }
-  // The Mastermind keeps the game going for a day, but only after an execution.
-  const mastermind = alive.some((p) => p.characterId === 'mastermind' && works(p.id));
-  if (mastermind && ways.includes('executed') && then.startsWith('good wins')) {
-    then =
-      ways.length === 1
-        ? 'the game goes on for 1 more day (the Mastermind)'
-        : `${then}, but after an execution the game goes on for 1 more day (the Mastermind)`;
-  }
-  return [
-    {
-      tone: 'info',
-      text: `${ctx.label(ctx.player.id)} is ${otherDemons.length > 0 ? 'a' : 'the'} Demon: if they're ${how} today, ${then}.`,
-    },
-  ];
+  return [{ tone: 'info', parts }];
 }

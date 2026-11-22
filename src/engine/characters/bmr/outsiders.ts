@@ -11,6 +11,7 @@ import { startingEvilInfo } from '../../selectors/storyteller';
 import type { SetupIssue } from '../../setup/issues';
 import { characterModule } from '../registry';
 import type { CharacterModule } from '../types';
+import { note, role, who } from '../../day/note';
 
 /** "You might die at any time." ★ You decide; protection applies. */
 export const tinker: CharacterModule = {
@@ -48,7 +49,8 @@ export const tinker: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(ctx.player.id)} is the Tinker: you may have them die at any time (use "Someone died").`,
+            parts: note`${who(ctx.player)} may die at any time (your call).`,
+            act: { label: 'They die', kind: 'death' as const, playerId: ctx.player.id },
           },
         ]
       : [],
@@ -125,7 +127,7 @@ export const goon: CharacterModule = {
   dayNotices: (ctx) => [
     {
       tone: 'info',
-      text: `${ctx.label(ctx.player.id)} is the Goon (now ${alignmentOf(ctx.player)}): the first player each night to choose them is drunk until dusk, and the Goon turns to their side.`,
+      parts: note`${who(ctx.player)} is ${alignmentOf(ctx.player) ?? 'on no side yet'} now: the first player each night to choose them is drunk until dusk, and they join that player's side.`,
     },
   ],
 };
@@ -178,7 +180,7 @@ export const lunatic: CharacterModule = {
   dayNotices: (ctx) => [
     {
       tone: 'info',
-      text: `${ctx.label(ctx.player.id)} is the Lunatic (thinks they're the ${ctx.player.believedCharacterId ? getCharacter(ctx.player.believedCharacterId).name : 'Demon'}): nothing they do as the Demon has any effect.`,
+      parts: note`${who(ctx.player)} thinks they're the ${ctx.player.believedCharacterId ? role(ctx.player.believedCharacterId) : 'Demon'}: nothing they do as the Demon has any effect.`,
     },
   ],
   wakes: ({ state, player, night }) => {

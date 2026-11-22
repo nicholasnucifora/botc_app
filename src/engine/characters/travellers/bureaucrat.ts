@@ -1,6 +1,7 @@
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /** "Each night, choose a player (not yourself): their vote counts as 3 votes tomorrow." */
 export const bureaucrat: CharacterModule = {
@@ -29,7 +30,7 @@ export const bureaucrat: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(target)}'s vote counts as 3 votes today (Bureaucrat).`,
+            parts: note`${who(target)}'s vote counts as 3 today (${who(ctx.player)}).`,
           },
         ]
       : [];

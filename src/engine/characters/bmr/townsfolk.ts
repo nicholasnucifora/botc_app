@@ -15,6 +15,7 @@ import { registersAs, registersAsTeam } from '../../selectors/registration';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { wokeTonight } from './woke';
+import { listOf, note, who } from '../../day/note';
 
 /** "Used up" for once-per-game abilities: no source player, so it lasts whatever happens. */
 function usedUp(newId: () => string, playerId: PlayerId, characterId: string): GameEvent {
@@ -119,7 +120,7 @@ export const sailor: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(ctx.player.id)} is the Sailor (sober): they can't die, even if executed.`,
+            parts: note`${who(ctx.player)} can't die, even if executed.`,
           },
         ]
       : [],
@@ -320,7 +321,7 @@ export const gossip: CharacterModule = {
   dayNotices: (ctx) => [
     {
       tone: 'info',
-      text: `${ctx.label(ctx.player.id)} ${ctx.is} the Gossip: if they make a public statement that's true, tap "The Gossip's statement was true". Someone dies tonight.`,
+      parts: note`If ${ctx.subject} makes a public statement that's true, tap "The Gossip's statement was true": someone dies tonight.`,
     },
   ],
 };
@@ -444,7 +445,7 @@ export const minstrel: CharacterModule = {
       return [
         {
           tone: 'warning',
-          text: 'The Minstrel: everyone else (not Travellers) is drunk until dusk.',
+          parts: note`Everyone but ${who(ctx.player)} (and Travellers) is drunk until dusk.`,
         },
       ];
     }
@@ -452,7 +453,7 @@ export const minstrel: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(ctx.player.id)} is the Minstrel: if a Minion is executed and dies, everyone else is drunk until dusk tomorrow.`,
+            parts: note`If a Minion is executed and dies, everyone but ${who(ctx.player)} is drunk until dusk tomorrow.`,
             when: 'nominations' as const,
           },
         ]
@@ -472,7 +473,7 @@ export const tealady: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `Tea Lady: ${protectedNow.map((p) => ctx.label(p.id)).join(' and ')} can't die (both her alive neighbours are good), even if executed.`,
+            parts: note`${listOf(protectedNow)} can't die, even if executed (${who(ctx.player)}'s good neighbours).`,
           },
         ]
       : [];
@@ -488,7 +489,7 @@ export const pacifist: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(ctx.player.id)} is the Pacifist: if a good player is executed, you decide whether they die.`,
+            parts: note`If a good player is executed, you decide whether they die (${who(ctx.player)}).`,
           },
         ]
       : [],
@@ -503,7 +504,7 @@ export const fool: CharacterModule = {
       ? [
           {
             tone: 'info',
-            text: `${ctx.label(ctx.player.id)} is the Fool: the first time they die (even by execution), they don't.`,
+            parts: note`The first time ${who(ctx.player)} dies (even by execution), they don't.`,
           },
         ]
       : [],

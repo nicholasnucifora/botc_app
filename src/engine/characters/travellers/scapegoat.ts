@@ -1,4 +1,5 @@
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /** "If a player of your alignment is executed, you might be executed instead." */
 export const scapegoat: CharacterModule = {
@@ -7,7 +8,7 @@ export const scapegoat: CharacterModule = {
   dayNotices: (ctx) => [
     {
       tone: 'info',
-      text: `${ctx.label(ctx.player.id)} is the Scapegoat (${ctx.player.travellerAlignment ?? 'alignment not set'}): if a player of their alignment is executed, they might be executed instead (your call).`,
+      parts: note`If ${ctx.player.travellerAlignment ? `a ${ctx.player.travellerAlignment}` : 'a same-side'} player is executed, ${who(ctx.player)} might be executed instead (your call).`,
     },
   ],
 };

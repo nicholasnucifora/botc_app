@@ -4,6 +4,7 @@ import { characterOf } from '../../selectors/players';
 import { remindersOn, vortoxWorks } from '../../selectors/status';
 import { demonDayNotices, demonKill } from '../demon';
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /**
  * "Each night*, choose a player: they die. The 1st Outsider this kills becomes an evil Fang Gu
@@ -107,7 +108,7 @@ export const vortox: CharacterModule = {
     if (vortoxWorks(ctx.state) && !ctx.executionToday) {
       notices.push({
         tone: 'warning',
-        text: 'The Vortox: if nobody is executed today, evil wins at dusk (exiles don’t count).',
+        parts: note`If nobody is executed today, evil wins at dusk (${who(ctx.player)}; exiles don’t count).`,
         when: 'nominations',
       });
     }

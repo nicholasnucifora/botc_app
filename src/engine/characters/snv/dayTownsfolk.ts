@@ -2,6 +2,7 @@ import { abilityStatus, abilityUsed, vortoxWorks } from '../../selectors/status'
 import { characterOf } from '../../selectors/players';
 import type { DayContext } from '../../day/notices';
 import type { CharacterModule } from '../types';
+import { note } from '../../day/note';
 
 /**
  * What they're told must be false: the Vortox, "Even if they are drunk or poisoned, it must be
@@ -24,12 +25,14 @@ export const savant: CharacterModule = {
   dayNoticesWhen: 'discussion',
   dayNotices: (ctx) => {
     const told = toldFalse(ctx)
-      ? '2 false statements: the Vortox is in play'
-      : `2 statements (1 true, 1 false${ctx.sober ? '' : `; ${ctx.impairment}, so any 2`})`;
+      ? '2 false statements (the Vortox is in play)'
+      : ctx.sober
+        ? '2 statements, 1 true and 1 false'
+        : `any 2 statements (${ctx.impairment})`;
     return [
       {
         tone: 'info',
-        text: `${ctx.label(ctx.player.id)} ${ctx.is} the Savant: they may visit you once today for ${told}. Use "Savant visit" for ideas.`,
+        parts: note`${ctx.subject} may visit you today for ${told}. "Savant visit" has ideas.`,
       },
     ];
   },
@@ -49,7 +52,7 @@ export const artist: CharacterModule = {
     return [
       {
         tone: 'info',
-        text: `${ctx.label(ctx.player.id)} ${ctx.is} the Artist: once per game they may privately ask you a yes/no question. ${answer} Once they have, tap them to mark it used.`,
+        parts: note`${ctx.subject} may ask you one yes/no question in private, once per game. ${answer} Once they have, tap them to mark it used.`,
       },
     ];
   },

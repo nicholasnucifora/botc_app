@@ -242,7 +242,16 @@ export function DayScreen({ day }: { day: number }) {
               Hide grimoire
             </button>
           </section>
-          <DayNotesCard state={state} />
+          <DayNotesCard
+            state={state}
+            onAct={({ kind, actorId, playerId }) =>
+              startAction({
+                kind,
+                ...(actorId !== undefined && { actorId }),
+                ...(playerId !== undefined && { playerId }),
+              })
+            }
+          />
           <DayFlagsCard state={state} day={day} />
         </>
       ) : (

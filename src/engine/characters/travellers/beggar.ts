@@ -1,4 +1,5 @@
 import type { CharacterModule } from '../types';
+import { note, who } from '../../day/note';
 
 /**
  * "You must use a vote token to vote. If a dead player gives you theirs, you learn their
@@ -10,7 +11,7 @@ export const beggar: CharacterModule = {
   dayNotices: (ctx) => [
     {
       tone: 'info',
-      text: `${ctx.label(ctx.player.id)} is the Beggar: they must be given a vote token to vote. If a dead player gives them theirs, they learn that player's alignment.`,
+      parts: note`${who(ctx.player)} needs a vote token to vote. If a dead player gives them theirs, they learn that player's alignment.`,
     },
   ],
 };

@@ -22,10 +22,13 @@ interface SettingsStore {
    * signed up yet. Undefined for a host that hasn't chosen since this was shared.
    */
   storyteller: string | null | undefined;
+  /** Storytellers who've said their phone stays awake in games, so aren't tipped off again. */
+  keepAwakeDone: string[];
   setTimer: (timer: TimerSettings) => void;
   setRevealStyle: (style: RevealStyle) => void;
   setHandoutPass: (pass: HandoutPass) => void;
   setStoryteller: (id: string | null) => void;
+  markKeepAwakeDone: (storytellerId: string) => void;
   /** New settings from another device. */
   applyRemote: (saved: unknown) => void;
 }
@@ -35,11 +38,15 @@ interface Saved {
   revealStyle?: RevealStyle;
   handoutPass?: HandoutPass;
   storyteller?: string | null;
+  keepAwakeDone?: string[];
 }
 
 const KEY = settingsKey(currentHostId());
 
-type Values = Pick<SettingsStore, 'timer' | 'revealStyle' | 'handoutPass' | 'storyteller'>;
+type Values = Pick<
+  SettingsStore,
+  'timer' | 'revealStyle' | 'handoutPass' | 'storyteller' | 'keepAwakeDone'
+>;
 
 function fromSaved(saved: Saved | null): Values {
   // Merge over the defaults so settings added later get sensible values.
@@ -52,6 +59,9 @@ function fromSaved(saved: Saved | null): Values {
       typeof saved?.storyteller === 'string' || saved?.storyteller === null
         ? saved.storyteller
         : undefined,
+    keepAwakeDone: Array.isArray(saved?.keepAwakeDone)
+      ? saved.keepAwakeDone.filter((id): id is string => typeof id === 'string')
+      : [],
   };
 }
 
@@ -72,12 +82,13 @@ function saveLocally(saved: Saved): void {
 }
 
 function persist(): void {
-  const { timer, revealStyle, handoutPass, storyteller } = useSettings.getState();
+  const { timer, revealStyle, handoutPass, storyteller, keepAwakeDone } = useSettings.getState();
   const saved: Saved = {
     timer,
     revealStyle,
     handoutPass,
     ...(storyteller !== undefined && { storyteller }),
+    keepAwakeDone,
   };
   saveLocally(saved);
   store.saveSettings(saved).catch(() => {
@@ -101,6 +112,12 @@ export const useSettings = create<SettingsStore>(() => ({
   },
   setStoryteller: (storyteller) => {
     useSettings.setState({ storyteller });
+    persist();
+  },
+  markKeepAwakeDone: (storytellerId) => {
+    const done = useSettings.getState().keepAwakeDone;
+    if (done.includes(storytellerId)) return;
+    useSettings.setState({ keepAwakeDone: [...done, storytellerId] });
     persist();
   },
   applyRemote: (saved) => {

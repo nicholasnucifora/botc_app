@@ -251,14 +251,12 @@ export function BagStep() {
                 Are you {storyteller.name}? If not, don't open{' '}
                 {preparedHere.length === 1 ? 'it' : 'them'}: you'd see what's inside.
               </span>
-              <div className="row">
-                <button className="grow" onClick={() => setShowPrepared(true)}>
-                  Yes, I'm {storyteller.name}
-                </button>
-                <button className="grow" onClick={() => setChoosingStoryteller(true)}>
-                  Someone else
-                </button>
-              </div>
+              <HoldButton
+                className="go"
+                label={`Yes, I'm ${storyteller.name}`}
+                onComplete={() => setShowPrepared(true)}
+              />
+              <button onClick={() => setChoosingStoryteller(true)}>No, I'm someone else</button>
             </>
           )}
           {travellersChosen.length === 0 && counted - 1 >= MIN_PLAYERS && travellerHint}

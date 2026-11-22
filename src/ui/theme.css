@@ -679,6 +679,43 @@ button:active {
   position: relative;
 }
 
+/* "Press and hold": only on a computer, where holding a button down isn't expected. */
+.hold-hint {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hold-hint {
+    display: block;
+    position: relative;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .hold-hint.too-short {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .hold-button:hover {
+    border-color: var(--accent);
+  }
+}
+
+/* Keeping a phone awake: which phone, then what to do. */
+.keep-awake {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A hold button for going ahead (not a way back), e.g. "Yes, I'm Nick". */
+.hold-button.go {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
 /* Holding down to delete something for good. */
 .hold-button.danger {
   color: var(--evil);

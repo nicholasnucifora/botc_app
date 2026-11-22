@@ -23,6 +23,7 @@ import { BagExtras, BagTokens } from '../components/BagTokens';
 import { BluffPicker } from '../components/BluffPicker';
 import { RedHerringPicker } from '../components/RedHerringPicker';
 import { CharacterGrid } from '../components/CharacterGrid';
+import { HoldButton } from '../components/HoldButton';
 import { StorytellerChoices } from '../components/StorytellerChoices';
 import { TeamCountsBar } from '../components/TeamCountsBar';
 import { FabledLoricPicker, FabledLoricRow } from './game/StorytellerCharactersPicker';
@@ -75,9 +76,11 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
               You're about to see inside the bags {storyteller.name} prepared. If that's not you,
               say so now, so you don't get spoiled.
             </p>
-            <button className="primary" onClick={() => setGate('open')}>
-              Yes, I'm {storyteller.name}
-            </button>
+            <HoldButton
+              className="go"
+              label={`Yes, I'm ${storyteller.name}`}
+              onComplete={() => setGate('open')}
+            />
             <button onClick={() => setGate('who')}>No, I'm someone else</button>
           </section>
         ) : (

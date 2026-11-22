@@ -23,3 +23,13 @@ describe("the next game's Storyteller, shared with the group", () => {
     expect(useSettings.getState().storyteller).toBeNull();
   });
 });
+
+describe('Storytellers who keep their phone awake', () => {
+  it('are remembered once each, and only names come from other devices', () => {
+    useSettings.getState().applyRemote({ keepAwakeDone: ['josh', 3, null] });
+    expect(useSettings.getState().keepAwakeDone).toEqual(['josh']);
+    useSettings.getState().markKeepAwakeDone('mia');
+    useSettings.getState().markKeepAwakeDone('mia');
+    expect(useSettings.getState().keepAwakeDone).toEqual(['josh', 'mia']);
+  });
+});

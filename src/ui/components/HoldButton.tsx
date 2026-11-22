@@ -12,21 +12,29 @@ interface Props {
 /**
  * Must be pressed and held to trigger, so a stray tap by a player can't get back to the
  * Storyteller's screens. Completion uses a timer (not animation frames) so it still fires if
- * the browser throttles drawing.
+ * the browser throttles drawing. On a computer, where holding a button isn't something people
+ * expect, it says "Press and hold", and a click that's too short says to keep holding.
  */
 export function HoldButton({ label, onComplete, duration = 1200, className }: Props) {
   const [holding, setHolding] = useState(false);
+  /** Let go too soon with a mouse: say to keep holding. */
+  const [tooShort, setTooShort] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   const stop = () => {
     window.clearTimeout(timer.current);
     setHolding(false);
   };
+  const release = (e: PointerEvent) => {
+    if (holding && e.pointerType === 'mouse') setTooShort(true);
+    stop();
+  };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const start = (e: PointerEvent) => {
     e.preventDefault();
+    setTooShort(false);
     setHolding(true);
     timer.current = window.setTimeout(() => {
       setHolding(false);
@@ -46,7 +54,7 @@ export function HoldButton({ label, onComplete, duration = 1200, className }: Pr
       className={`hold-button${className ? ` ${className}` : ''}`}
       onPointerDown={start}
       onPointerMove={move}
-      onPointerUp={stop}
+      onPointerUp={release}
       onPointerLeave={stop}
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
@@ -60,6 +68,9 @@ export function HoldButton({ label, onComplete, duration = 1200, className }: Pr
         }}
       />
       <span className="hold-label">{label}</span>
+      <span className={`hold-hint${tooShort ? ' too-short' : ''}`} aria-hidden="true">
+        {tooShort ? 'Keep holding it down' : 'Press and hold'}
+      </span>
     </button>
   );
 }

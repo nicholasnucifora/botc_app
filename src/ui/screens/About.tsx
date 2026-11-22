@@ -1,5 +1,6 @@
 import { useNavigation } from '../../app/navigation';
 import { OFFICIAL_META } from '../../data/characters';
+import { KeepAwakeTips } from '../components/KeepAwake';
 
 export function About() {
   const back = useNavigation((s) => s.back);
@@ -13,6 +14,16 @@ export function About() {
         </button>
         <h1>About</h1>
       </header>
+
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <h2 style={{ margin: 0 }}>Keep your phone awake</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          The app keeps the screen on at night and while the day's timer runs, but battery saving
+          can stop it. If the screen turns off, the timer can't sound its alarm and the grimoire
+          hides itself, so it's worth setting up before a game:
+        </p>
+        <KeepAwakeTips phone="other" />
+      </section>
 
       <section className="card">
         <p style={{ marginTop: 0 }}>

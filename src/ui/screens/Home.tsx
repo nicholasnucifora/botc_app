@@ -21,9 +21,12 @@ import { replay } from '../../engine/reducer';
 import { CharacterToken } from '../components/CharacterToken';
 import { DeleteGameSheet } from '../components/DeleteGameSheet';
 import { Sheet } from '../components/Sheet';
+import { KeepAwakeSheet } from '../components/KeepAwake';
 import { StorytellerSheet } from '../components/StorytellerChoices';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 import { PasswordForm } from './HostPicker';
+import { needsKeepAwakeTip, thisPhone } from '../../app/keepAwake';
+import { useSettings } from '../../app/settings';
 
 /** Looking at a host without its password: fixed until the app reloads. */
 const VIEWING = viewingOnly();
@@ -36,6 +39,10 @@ export function Home() {
   const tonight = playingTonight(friends ?? [], storyteller?.id).length;
   /** A game about to start, once they've said who's storytelling. */
   const [askingFor, setAskingFor] = useState<string | null>(null);
+  /** A game about to start, once they've seen the tip about keeping the phone awake. */
+  const [tip, setTip] = useState<{ scriptId: string; storytellerId: string } | null>(null);
+  const keepAwakeDone = useSettings((s) => s.keepAwakeDone);
+  const markKeepAwakeDone = useSettings((s) => s.markKeepAwakeDone);
   const { games, remoteGames, loaded, remove } = useSavedGames();
   const { bags, load: loadBags, settle } = usePreparedBags();
   useEffect(() => {
@@ -54,7 +61,7 @@ export function Home() {
    * A new game seats everyone playing tonight as they sat in the last game tonight (or at
    * random); next, the Storyteller picks the bag.
    */
-  const start = (scriptId: string, storytellerId: string | undefined) => {
+  const createGame = (scriptId: string, storytellerId: string) => {
     const people = playingTonight(friends ?? [], storytellerId).map((f) => ({
       name: f.name,
       rosterId: f.id,
@@ -69,6 +76,11 @@ export function Home() {
       { type: 'BagChosen', characterIds: [], drunkBelieves: null },
     ]);
     navigate({ name: 'setup', gameId, step: 'bag' });
+  };
+  /** Before a Storyteller's first game, a tip about keeping the phone awake (until they've done it). */
+  const start = (scriptId: string, storytellerId: string) => {
+    if (needsKeepAwakeTip(games, storytellerId, keepAwakeDone)) setTip({ scriptId, storytellerId });
+    else createGame(scriptId, storytellerId);
   };
 
   // Just looking: past games and stats, and nothing that changes anything.
@@ -155,6 +167,22 @@ export function Home() {
         </button>
       </div>
 
+      {tip && (
+        <KeepAwakeSheet
+          name={friends?.find((f) => f.id === tip.storytellerId)?.name ?? 'Storyteller'}
+          phone={thisPhone()}
+          onDone={(didIt) => {
+            if (didIt) markKeepAwakeDone(tip.storytellerId);
+            setTip(null);
+            createGame(tip.scriptId, tip.storytellerId);
+          }}
+          onMore={() => {
+            setTip(null);
+            navigate({ name: 'about' });
+          }}
+          onCancel={() => setTip(null)}
+        />
+      )}
       {askingFor && (
         <StorytellerSheet
           onChosen={(id) => {

@@ -1,7 +1,8 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
 import { Avatar } from '../components/Avatar';
 import { PhotoFramer } from '../components/PhotoFramer';
+import { PhotoSources } from '../components/PhotoSources';
 import { useNavigation } from '../../app/navigation';
 import type { Friend } from '../../app/persistence/db';
 import { bagsOf, usePreparedBags } from '../../app/preparedBags';
@@ -204,13 +205,8 @@ function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }
   }, [allBags, loadBags]);
   const [name, setName] = useState(friend.name);
   const [confirming, setConfirming] = useState(false);
-  /** A photo just taken or picked, being framed. */
+  /** A photo just taken, picked or pasted, being framed. */
   const [framing, setFraming] = useState<File | null>(null);
-  const pick = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) setFraming(file);
-    e.target.value = '';
-  };
 
   if (framing) {
     return (
@@ -258,15 +254,7 @@ function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }
         <div className="row" style={{ gap: 12 }}>
           <Avatar name={friend.name} {...(photo && { photo })} size={72} />
           <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {/* "capture" opens the front camera on a phone; the other opens the gallery. */}
-            <label className="button-like">
-              Take a photo
-              <input type="file" accept="image/*" capture="user" hidden onChange={pick} />
-            </label>
-            <label className="button-like">
-              Choose a photo
-              <input type="file" accept="image/*" hidden onChange={pick} />
-            </label>
+            <PhotoSources onPicked={setFraming} />
             {photo && (
               <button
                 type="button"

@@ -8,12 +8,17 @@ import {
   type SyncDoc,
   type SyncRequest,
   type SyncResponse,
+  type ViewRequest,
 } from './protocol';
 
 /**
  * The site's API: who's hosting, and backing up each host's saved things. Passwords here keep
  * out trolls and mistakes rather than anyone determined, as agreed for this app, but they're
  * still scrambled because people reuse them.
+ *
+ * Without the password, anyone can still look at a host's finished games and its players (for
+ * the stats), and nothing else: never a game still being played, which would show who's who,
+ * and never a prepared bag, which would spoil a game to come.
  */
 
 /** The part of Cloudflare D1 this uses. */
@@ -74,6 +79,9 @@ export async function handleApi(request: Request, db: D1Like): Promise<Response>
       }
       if (hostId && action === 'sync' && method === 'POST') {
         return json(await syncHost(db, hostId, request));
+      }
+      if (hostId && action === 'view' && method === 'POST') {
+        return json(await viewHost(db, hostId, request));
       }
     }
     throw new ApiError(404, 'Not found.');
@@ -313,5 +321,45 @@ async function syncHost(db: D1Like, hostId: string, request: Request): Promise<S
     hasMore,
     changes: [...rows, ...extra].map(toSyncDoc),
     rejected: tooBig.map(({ kind, id }) => ({ kind, id })),
+  };
+}
+
+/**
+ * What someone without the password may see: the players, and games once they're over (a game
+ * still being played would show who's who). Everything else they're told is gone, so a game they
+ * saw finish but that's since been reopened disappears for them too. No prepared bags, ever.
+ */
+const VIEWABLE = `deleted = 0 AND (kind = 'friend' OR instr(data, '"type":"GameEnded"') > 0)`;
+
+async function viewHost(db: D1Like, hostId: string, request: Request): Promise<SyncResponse> {
+  await getHost(db, hostId);
+  const { since } = (await readBody(request)) as Partial<ViewRequest>;
+  if (typeof since !== 'number' || !Number.isInteger(since) || since < 0) {
+    throw new ApiError(400, 'That made no sense.');
+  }
+  const [latest, page] = await db.batch([
+    db
+      .prepare('SELECT COALESCE(MAX(seq), 0) AS latest FROM documents WHERE host_id = ?')
+      .bind(hostId),
+    db
+      .prepare(
+        `SELECT kind, id, updated_at,
+           CASE WHEN ${VIEWABLE} THEN 0 ELSE 1 END AS deleted,
+           CASE WHEN ${VIEWABLE} THEN data ELSE NULL END AS data, seq
+         FROM documents
+         WHERE host_id = ? AND seq > ? AND kind IN ('game', 'friend')
+         ORDER BY seq LIMIT ?`,
+      )
+      .bind(hostId, since, PULL_PAGE_SIZE),
+  ]);
+  const rows = page!.results as DocRow[];
+  const hasMore = rows.length === PULL_PAGE_SIZE;
+  return {
+    cursor: hasMore
+      ? rows[rows.length - 1]!.seq
+      : (latest!.results[0] as { latest: number }).latest,
+    hasMore,
+    changes: rows.map(toSyncDoc),
+    rejected: [],
   };
 }

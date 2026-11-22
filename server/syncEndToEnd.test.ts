@@ -458,3 +458,89 @@ describe('prepared bags from before they had owners', () => {
     ]);
   });
 });
+
+describe('looking at a host without its password', () => {
+  /** A device that only looks: it fetches what anyone may see, and never sends anything. */
+  function viewer(name: string): Device {
+    const store = new LocalStore(`${name}-${++run}`);
+    const d = {
+      store,
+      online: true,
+      key: '',
+      status: null,
+      states: [],
+      applied: 0,
+    } as unknown as Device;
+    d.syncer = new Syncer({
+      store,
+      send: async (request: SyncRequest) => {
+        const res = await handleApi(
+          new Request(`https://example.test/api/hosts/${hostId}/view`, {
+            method: 'POST',
+            body: JSON.stringify({ since: request.since }),
+          }),
+          server,
+        );
+        if (!res.ok) throw new ApiError(res.status, 'refused');
+        return (await res.json()) as SyncResponse;
+      },
+      onApplied: () => d.applied++,
+      onStatus: (status) => {
+        d.status = status;
+      },
+    });
+    devices.push(d);
+    return d;
+  }
+  const finished = (id: string) =>
+    appendAction(
+      game(id),
+      [{ type: 'GameEnded', winner: 'good', reason: 'The Demon died.' }],
+      '2026-11-01T11:00:00.000Z',
+    );
+
+  it('sees finished games and the players, never a game being played or a prepared bag', async () => {
+    const phone = device('phone');
+    await phone.store.putGame(finished('done'));
+    await phone.store.putGame(game('playing'));
+    await phone.store.putFriend(friend('f1', 'Mia'));
+    await phone.store.putPreparedBag(bag('b1'));
+    await phone.store.saveSettings({ storytellerName: 'Nick' });
+    await syncAll(phone);
+
+    const guest = viewer('guest');
+    await syncAll(guest);
+    expect(await gameIds(guest)).toEqual(['done']);
+    expect(await friendNames(guest)).toEqual(['Mia']);
+    expect(await guest.store.listPreparedBags()).toEqual([]);
+    expect(guest.status).toMatchObject({ state: 'idle' });
+  });
+
+  it('a game that finishes later shows up; one that is deleted goes', async () => {
+    const phone = device('phone');
+    await phone.store.putGame(game('g1'));
+    await syncAll(phone);
+    const guest = viewer('guest');
+    await syncAll(guest);
+    expect(await gameIds(guest)).toEqual([]);
+
+    await phone.store.putGame(finished('g1'));
+    await syncAll(phone, guest);
+    expect(await gameIds(guest)).toEqual(['g1']);
+
+    await phone.store.deleteGame('g1');
+    await syncAll(phone, guest);
+    expect(await gameIds(guest)).toEqual([]);
+  });
+
+  it('nothing changed on a looking device ever reaches the server', async () => {
+    const guest = viewer('guest');
+    await guest.store.putFriend(friend('troll', 'Troll'));
+    await guest.store.putGame(finished('fake'));
+    await syncAll(guest);
+    const phone = device('phone');
+    await syncAll(phone);
+    expect(await friendNames(phone)).toEqual([]);
+    expect(await gameIds(phone)).toEqual([]);
+  });
+});

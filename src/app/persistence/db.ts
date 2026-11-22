@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { z } from 'zod';
 import type { DocKind, SyncDoc } from '../../../server/protocol';
-import { currentHostId, LOCAL_HOST } from '../hostSession';
+import { currentHostId, LOCAL_HOST, viewingOnly } from '../hostSession';
 import { newId } from '../ids';
 import { readSavedGame, type SavedGame } from './saveFormat';
 
@@ -109,8 +109,13 @@ class StorytellerDb extends Dexie {
 /** Where everything was saved before hosts existed, and where "this phone only" still saves. */
 export const LEGACY_DB_NAME = 'botc-storyteller';
 
-export function dbNameFor(hostId: string): string {
-  return hostId === LOCAL_HOST ? LEGACY_DB_NAME : `${LEGACY_DB_NAME}-${hostId}`;
+/**
+ * Where a host's things are kept on this device. Looking without the password keeps what's seen
+ * somewhere else, so it never mixes with the host's own data here.
+ */
+export function dbNameFor(hostId: string, viewing = false): string {
+  if (hostId === LOCAL_HOST) return LEGACY_DB_NAME;
+  return viewing ? `${LEGACY_DB_NAME}-view-${hostId}` : `${LEGACY_DB_NAME}-${hostId}`;
 }
 
 export interface GameListing {
@@ -461,7 +466,7 @@ function parseRow(doc: SyncDoc): Record<string, unknown> | null {
 }
 
 /** The current host's things on this device. */
-export const store = new LocalStore(dbNameFor(currentHostId() ?? LOCAL_HOST));
+export const store = new LocalStore(dbNameFor(currentHostId() ?? LOCAL_HOST, viewingOnly()));
 
 export const putGame = (game: SavedGame) => store.putGame(game);
 export const getGame = (id: string) => store.getGame(id);

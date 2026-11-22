@@ -10,6 +10,7 @@ import {
   legacyDataMoved,
   unlockHost,
   stayOnThisPhone,
+  viewHost,
   type LegacyData,
 } from '../../app/hosts';
 import { ApiError } from '../../app/sync';
@@ -56,7 +57,9 @@ export function HostPicker() {
   };
   const choose = (host: HostInfo) => {
     const known = knownHost(host.id);
-    if (known) open(host, known.key);
+    if (known?.key) open(host, known.key);
+    // Only looked before: straight back in to look (the password can be given from there).
+    else if (known?.viewOnly) viewHost(host);
     else setView({ name: 'unlock', host });
   };
   const toList = () => setView({ name: 'list' });
@@ -172,6 +175,10 @@ function problemWith(err: unknown): string {
     : "Can't reach the internet. Try again once you're online.";
 }
 
+/**
+ * Opening a host: with the password, as its Storyteller. Or without, just to look at its past
+ * games and stats.
+ */
 function UnlockView({
   host,
   onBack,
@@ -179,6 +186,29 @@ function UnlockView({
 }: {
   host: HostInfo;
   onBack: () => void;
+  onUnlocked: (key: string) => void;
+}) {
+  return (
+    <Page title={host.name} onBack={onBack}>
+      <PasswordForm host={host} onUnlocked={onUnlocked} />
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <strong>Not storytelling?</strong>
+        <span className="muted" style={{ fontSize: '0.9rem' }}>
+          Look at {host.name}'s past games and stats without the password. You can't change
+          anything, start a game or see prepared bags.
+        </span>
+        <button onClick={() => viewHost(host)}>Just look</button>
+      </section>
+    </Page>
+  );
+}
+
+/** The host's password, with its reminder. */
+export function PasswordForm({
+  host,
+  onUnlocked,
+}: {
+  host: HostInfo;
   onUnlocked: (key: string) => void;
 }) {
   const [password, setPassword] = useState('');
@@ -196,30 +226,28 @@ function UnlockView({
   };
 
   return (
-    <Page title={host.name} onBack={onBack}>
-      <form className="form-stack" onSubmit={submit}>
-        <label className="field">
-          <span>Password</span>
-          <input
-            className="text-input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoFocus
-            autoCapitalize="off"
-            autoComplete="off"
-            enterKeyHint="go"
-          />
-        </label>
-        <p className="notice info">
-          <strong>Reminder:</strong> {host.hint}
-        </p>
-        {problem && <p className="notice warning">{problem}</p>}
-        <button className="primary" disabled={busy || !password.trim()}>
-          Open
-        </button>
-      </form>
-    </Page>
+    <form className="form-stack" onSubmit={submit}>
+      <label className="field">
+        <span>Password</span>
+        <input
+          className="text-input"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoFocus
+          autoCapitalize="off"
+          autoComplete="off"
+          enterKeyHint="go"
+        />
+      </label>
+      <p className="notice info">
+        <strong>Reminder:</strong> {host.hint}
+      </p>
+      {problem && <p className="notice warning">{problem}</p>}
+      <button className="primary" disabled={busy || !password.trim()}>
+        Open
+      </button>
+    </form>
   );
 }
 

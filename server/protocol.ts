@@ -31,6 +31,14 @@ export interface SyncRequest {
   changes: SyncDoc[];
 }
 
+/**
+ * Looking at a host without its password: what's changed since `cursor`, but only what anyone
+ * may see (finished games and the players list). The answer is a SyncResponse.
+ */
+export interface ViewRequest {
+  since: number;
+}
+
 export interface SyncResponse {
   cursor: number;
   /** There's more to fetch: sync again straight away. */

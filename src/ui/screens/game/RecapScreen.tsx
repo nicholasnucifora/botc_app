@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { finishedGame } from '../../../app/gameLog';
 import { useGameStore } from '../../../app/gameStore';
+import { viewingOnly } from '../../../app/hostSession';
 import { useNavigation } from '../../../app/navigation';
 import { deleteGame } from '../../../app/persistence/db';
 import { getCharacter } from '../../../data/characters';
@@ -99,9 +100,12 @@ export function RecapScreen({ gameId }: { gameId: string }) {
             </button>
           </div>
         ))}
-        <button className="danger-text" onClick={() => setDeleting(finishedGame(game))}>
-          Delete this game
-        </button>
+        {/* Just looking (no password): nothing can be deleted. */}
+        {!viewingOnly() && (
+          <button className="danger-text" onClick={() => setDeleting(finishedGame(game))}>
+            Delete this game
+          </button>
+        )}
         {deleting && (
           <DeleteGameSheet
             game={deleting}

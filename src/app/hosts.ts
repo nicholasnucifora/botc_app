@@ -1,9 +1,10 @@
 import Dexie from 'dexie';
-import type { HostInfo, SyncRequest, SyncResponse } from '../../server/protocol';
+import type { HostInfo, SyncRequest, SyncResponse, ViewRequest } from '../../server/protocol';
 import {
   currentHostId,
   LOCAL_HOST,
   setCurrentHostId,
+  setViewingOnly,
   settingsKey,
   storytellerKey,
 } from './hostSession';
@@ -17,8 +18,10 @@ import { ApiError } from './sync';
  * once on each device (and again if it's changed).
  */
 export interface KnownHost extends HostInfo {
-  /** Proof this device knows the password (not the password itself). */
+  /** Proof this device knows the password (not the password itself). Empty when only looking. */
   key: string;
+  /** Only looking: this device doesn't know the password. */
+  viewOnly?: boolean;
 }
 
 const KNOWN_HOSTS = 'botc.knownHosts';
@@ -44,9 +47,10 @@ export function knownHost(id: string): KnownHost | undefined {
 }
 
 export function rememberHost(host: HostInfo, key: string): void {
+  const { id, name, hint } = host;
   localStorage.setItem(
     KNOWN_HOSTS,
-    JSON.stringify({ ...readKnown(), [host.id]: { ...host, key } }),
+    JSON.stringify({ ...readKnown(), [id]: { id, name, hint, key } }),
   );
 }
 
@@ -115,6 +119,12 @@ export function sendSync(id: string, key: string, request: SyncRequest): Promise
   return call(`hosts/${id}/sync`, { method: 'POST', body: request, key });
 }
 
+/** What anyone may see of a host without its password (finished games and the players). */
+export function fetchView(id: string, since: number): Promise<SyncResponse> {
+  const body: ViewRequest = { since };
+  return call(`hosts/${id}/view`, { method: 'POST', body });
+}
+
 /**
  * Opens a host (reloading the app, so nothing of the last one stays in memory). Moving this
  * phone's older games in means anything that was open carries on where it was.
@@ -127,12 +137,31 @@ export async function enterHost(
   rememberHost(host, key);
   if (moveLegacyData) await moveLegacyDataInto(host.id);
   else clearSavedNavigation();
+  setViewingOnly(false);
+  setCurrentHostId(host.id);
+  location.reload();
+}
+
+/**
+ * Opens a host without its password, just to look: its finished games and stats. Nothing can be
+ * changed, and it's remembered so next time it opens straight away.
+ */
+export function viewHost(host: HostInfo): void {
+  if (!knownHost(host.id)?.key) {
+    localStorage.setItem(
+      KNOWN_HOSTS,
+      JSON.stringify({ ...readKnown(), [host.id]: { ...host, key: '', viewOnly: true } }),
+    );
+  }
+  clearSavedNavigation();
+  setViewingOnly(true);
   setCurrentHostId(host.id);
   location.reload();
 }
 
 /** Back to "Who's hosting?". */
 export function leaveHost(): void {
+  setViewingOnly(false);
   setCurrentHostId(null);
   clearSavedNavigation();
   location.reload();

@@ -194,3 +194,106 @@ describe('syncing', () => {
     expect((await call('DELETE', 'hosts')).status).toBe(404);
   });
 });
+
+describe('looking without the password', () => {
+  const at = (n: number) => `2026-11-0${n}T00:00:00.000Z`;
+  const game = (id: string, n: number, finished: boolean): SyncDoc => ({
+    kind: 'game',
+    id,
+    updatedAt: at(n),
+    deleted: false,
+    data: JSON.stringify({
+      id,
+      events: [
+        { seq: 1, event: { type: 'GameCreated' } },
+        ...(finished ? [{ seq: 2, event: { type: 'GameEnded', winner: 'good' } }] : []),
+      ],
+    }),
+  });
+  const other = (kind: 'bag' | 'settings', id: string): SyncDoc => ({
+    kind,
+    id,
+    updatedAt: at(1),
+    deleted: false,
+    data: '{"secret":true}',
+  });
+
+  async function view(hostId: string, since = 0) {
+    const res = await call('POST', `hosts/${hostId}/view`, { since });
+    expect(res.status).toBe(200);
+    return (await res.json()) as SyncResponse;
+  }
+
+  it('shows the players and finished games, never a game being played or a prepared bag', async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, {
+      changes: [
+        doc('f1', at(1)),
+        game('done', 1, true),
+        game('playing', 1, false),
+        other('bag', 'b1'),
+        other('settings', 'settings'),
+      ],
+    });
+    const res = await view(host.id);
+    const seen = Object.fromEntries(res.changes.map((c) => [c.id, c]));
+    expect(Object.keys(seen).sort()).toEqual(['done', 'f1', 'playing']);
+    expect(seen.f1!.data).toBe('{"id":"f1"}');
+    expect(seen.done!.deleted).toBe(false);
+    expect(seen.done!.data).toContain('GameEnded');
+    // The game being played is only ever "gone", with nothing of it sent.
+    expect(seen.playing).toEqual({
+      kind: 'game',
+      id: 'playing',
+      updatedAt: at(1),
+      deleted: true,
+      data: null,
+    });
+    expect(JSON.stringify(res)).not.toContain('secret');
+  });
+
+  it('a game that was over but has been reopened goes again', async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, { changes: [game('g1', 1, true)] });
+    const first = await view(host.id);
+    expect(first.changes[0]!.deleted).toBe(false);
+    await sync(host.id, key, { changes: [game('g1', 2, false)] });
+    const next = await view(host.id, first.cursor);
+    expect(next.changes).toEqual([
+      { kind: 'game', id: 'g1', updatedAt: at(2), deleted: true, data: null },
+    ]);
+  });
+
+  it('a deleted game goes, without its data', async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, { changes: [game('g1', 1, true)] });
+    await sync(host.id, key, {
+      changes: [{ kind: 'game', id: 'g1', updatedAt: at(2), deleted: true, data: null }],
+    });
+    const res = await view(host.id);
+    expect(res.changes).toEqual([
+      { kind: 'game', id: 'g1', updatedAt: at(2), deleted: true, data: null },
+    ]);
+  });
+
+  it('pages through, and its cursor passes over things it never shows', async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, { changes: [other('bag', 'b1'), doc('f1', at(1))] });
+    const res = await view(host.id);
+    expect(res.changes.map((c) => c.id)).toEqual(['f1']);
+    expect(res.cursor).toBe(2);
+    expect((await view(host.id, res.cursor)).changes).toEqual([]);
+  });
+
+  it("can't change anything, and only knows hosts that exist", async () => {
+    const { host } = await create();
+    expect((await call('POST', `hosts/${host.id}/view`, { since: -1 })).status).toBe(400);
+    expect((await call('POST', 'hosts/nobody/view', { since: 0 })).status).toBe(404);
+    const sneaky = await call('POST', `hosts/${host.id}/view`, {
+      since: 0,
+      changes: [doc('f1', at(1))],
+    });
+    expect(((await sneaky.json()) as SyncResponse).changes).toEqual([]);
+    expect(await db.prepare('SELECT COUNT(*) AS n FROM documents').first()).toEqual({ n: 0 });
+  });
+});

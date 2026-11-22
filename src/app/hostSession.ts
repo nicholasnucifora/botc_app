@@ -7,6 +7,25 @@ const CURRENT_HOST = 'botc.currentHost';
 /** Not using a host: everything stays on this phone, as it did before hosts existed. */
 export const LOCAL_HOST = 'local';
 
+const VIEWING = 'botc.viewingOnly';
+
+/**
+ * Looking at the current host without its password: its finished games and stats, nothing else,
+ * and nothing can be changed. Kept apart from the host's own data on this device.
+ */
+export function viewingOnly(): boolean {
+  try {
+    return localStorage.getItem(VIEWING) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setViewingOnly(on: boolean): void {
+  if (on) localStorage.setItem(VIEWING, '1');
+  else localStorage.removeItem(VIEWING);
+}
+
 export function currentHostId(): string | null {
   try {
     return localStorage.getItem(CURRENT_HOST);

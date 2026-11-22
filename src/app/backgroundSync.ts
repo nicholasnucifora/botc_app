@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { useFriends } from './friends';
 import { useGameStore } from './gameStore';
-import { currentHostId, LOCAL_HOST } from './hostSession';
-import { knownHost, sendSync } from './hosts';
+import { currentHostId, LOCAL_HOST, viewingOnly } from './hostSession';
+import { fetchView, knownHost, sendSync } from './hosts';
 import { store } from './persistence/db';
 import { usePreparedBags } from './preparedBags';
 import { useSettings } from './settings';
@@ -32,11 +32,14 @@ export function startBackgroundSync(): void {
   const hostId = currentHostId();
   if (!hostId || hostId === LOCAL_HOST) return;
 
+  const viewing = viewingOnly();
   const syncer = new Syncer({
     store,
     send: async (request) => {
+      // Only looking: fetch what anyone may see, and never send anything.
+      if (viewing) return fetchView(hostId, request.since);
       const host = knownHost(hostId);
-      if (!host) throw new Error('This device has no password for this host.');
+      if (!host?.key) throw new Error('This device has no password for this host.');
       return sendSync(hostId, host.key, request);
     },
     onStatus: (status) => useBackgroundSync.setState(status),

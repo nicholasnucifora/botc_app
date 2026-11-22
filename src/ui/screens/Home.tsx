@@ -3,8 +3,8 @@ import { useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
 import { finishedGame, formatDuration, gameDuration } from '../../app/gameLog';
 import { useGameStore } from '../../app/gameStore';
-import { currentHostId, LOCAL_HOST } from '../../app/hostSession';
-import { currentHost, leaveHost, reenterHost } from '../../app/hosts';
+import { currentHostId, LOCAL_HOST, viewingOnly } from '../../app/hostSession';
+import { currentHost, enterHost, leaveHost, reenterHost } from '../../app/hosts';
 import { bagsOf, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
@@ -23,6 +23,10 @@ import { DeleteGameSheet } from '../components/DeleteGameSheet';
 import { Sheet } from '../components/Sheet';
 import { StorytellerSheet } from '../components/StorytellerChoices';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
+import { PasswordForm } from './HostPicker';
+
+/** Looking at a host without its password: fixed until the app reloads. */
+const VIEWING = viewingOnly();
 
 export function Home() {
   const navigate = useNavigation((s) => s.navigate);
@@ -39,6 +43,7 @@ export function Home() {
   }, [bags, loadBags]);
   // Prepared bags used in a game that's now over are used up (and freed if not used after all).
   useEffect(() => {
+    if (VIEWING) return;
     if (loaded && bags !== null) settle(games.map((g) => ({ id: g.listing.id, state: g.state })));
   }, [loaded, games, bags, settle]);
   const bagsFor = (scriptId: string) =>
@@ -61,6 +66,22 @@ export function Home() {
     ]);
     navigate({ name: 'setup', gameId, step: 'bag' });
   };
+
+  // Just looking: past games and stats, and nothing that changes anything.
+  if (VIEWING) {
+    return (
+      <main className="screen">
+        <HostHeader />
+        <PastGames games={games} />
+        {loaded && !games.some((g) => g.state?.result) && (
+          <p className="muted" style={{ margin: 0 }}>
+            No finished games to show yet.
+          </p>
+        )}
+        <button onClick={() => navigate({ name: 'about' })}>About</button>
+      </main>
+    );
+  }
 
   return (
     <main className="screen">
@@ -149,6 +170,46 @@ function HostHeader() {
   const [host] = useState(currentHost);
   const [onThisPhoneOnly] = useState(() => currentHostId() === LOCAL_HOST);
   const backup = useBackgroundSync();
+  const [unlocking, setUnlocking] = useState(false);
+
+  if (VIEWING && host) {
+    return (
+      <>
+        <header className="screen-header">
+          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
+          <div className="grow">
+            <h1>Storyteller</h1>
+            <p className="muted" style={{ margin: 0 }}>
+              {host.name}
+            </p>
+          </div>
+          <button className="chip" onClick={leaveHost}>
+            Switch
+          </button>
+        </header>
+        <section
+          className="notice info"
+          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+        >
+          <span>Just looking: past games and stats. Nothing here can be changed.</span>
+          <button onClick={() => setUnlocking(true)}>I'm storytelling: enter the password</button>
+        </section>
+        <p className="muted host-status">
+          {backup.state === 'offline' || backup.state === 'error'
+            ? "Can't check for new games right now."
+            : backup.state === 'syncing' && backup.lastSyncedAt === null
+              ? 'Checking for games…'
+              : '✓ Up to date'}
+        </p>
+        {unlocking && (
+          <Sheet label={host.name} onClose={() => setUnlocking(false)}>
+            <h2>{host.name}</h2>
+            <PasswordForm host={host} onUnlocked={(key) => void enterHost(host, key)} />
+          </Sheet>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -364,7 +425,8 @@ function PastGames({
   onDelete,
 }: {
   games: Saved[];
-  onDelete: (id: string) => Promise<void>;
+  /** Left out when just looking: then nothing can be deleted. */
+  onDelete?: (id: string) => Promise<void>;
 }) {
   const navigate = useNavigation((s) => s.navigate);
   const [open, setOpen] = useState(false);
@@ -429,18 +491,20 @@ function PastGames({
                     </span>
                     <TokenStrip state={g.saved.state!} />
                   </button>
-                  <button
-                    className="danger-text past-game-delete"
-                    aria-label={`Delete game ${g.number}`}
-                    onClick={() => setDeleting(finishedGame(g.saved.listing.game!))}
-                  >
-                    Delete
-                  </button>
+                  {onDelete && (
+                    <button
+                      className="danger-text past-game-delete"
+                      aria-label={`Delete game ${g.number}`}
+                      onClick={() => setDeleting(finishedGame(g.saved.listing.game!))}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               ))}
           </div>
         ))}
-      {deleting && (
+      {deleting && onDelete && (
         <DeleteGameSheet
           game={deleting}
           onClose={() => setDeleting(null)}

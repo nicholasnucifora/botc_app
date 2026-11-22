@@ -1,4 +1,4 @@
-import { currentHostId } from '../app/hostSession';
+import { currentHostId, viewingOnly } from '../app/hostSession';
 import { useCurrentScreen } from '../app/navigation';
 import { UpdateBanner } from './components/UpdateBanner';
 import { About } from './screens/About';
@@ -14,8 +14,19 @@ import { RecapScreen } from './screens/game/RecapScreen';
 import { HandoutScreen } from './screens/handout/HandoutScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
 
+/** All someone can open when just looking at a host: nothing that changes anything. */
+const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
+  'home',
+  'stats',
+  'recap',
+  'about',
+  'script',
+]);
+
 export function App() {
-  const screen = useCurrentScreen();
+  const current = useCurrentScreen();
+  const screen =
+    viewingOnly() && !VIEWABLE_SCREENS.has(current.name) ? { name: 'home' as const } : current;
   // Which host is fixed until the app reloads: everything below belongs to that host.
   if (currentHostId() === null) {
     return (

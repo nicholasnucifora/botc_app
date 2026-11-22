@@ -113,15 +113,20 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
     // Seating people: names (and photos) only, no characters yet. And who can re-roll when
     // they're handed out (a house rule).
     const rerolls = state.rerollsAllowed[id] ?? 0;
+    const side = state.drawSide[id];
+    const houseRules = [
+      side?.toUpperCase(),
+      rerolls > 0 && `RE-ROLL${rerolls > 1 ? ` ×${rerolls}` : ''}`,
+    ].filter(Boolean);
     return stage === 'seats'
       ? {
           key: id,
           name: state.players[id]!.name,
           seatNumber: i + 1,
           ...(photos[id] && { photo: photos[id] }),
-          ...(rerolls > 0 && {
+          ...(houseRules.length > 0 && {
             badge: (
-              <span className="seat-badge reroll">RE-ROLL{rerolls > 1 ? ` ×${rerolls}` : ''}</span>
+              <span className={`seat-badge ${side ?? 'reroll'}`}>{houseRules.join(' · ')}</span>
             ),
           }),
         }

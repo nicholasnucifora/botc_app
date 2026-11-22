@@ -38,6 +38,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       preparedBagId: null,
       handedOut: false,
       rerollsAllowed: {},
+      drawSide: {},
       redHerringId: null,
       bluffs: [],
       storytellerCharacters: [],
@@ -198,6 +199,13 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       const rerollsAllowed = { ...state.rerollsAllowed, [event.playerId]: event.rerolls };
       if (event.rerolls === 0) delete rerollsAllowed[event.playerId];
       return { ...state, rerollsAllowed };
+    }
+    case 'DrawSideSet': {
+      requirePlayer(state, event, event.playerId);
+      const drawSide = { ...state.drawSide };
+      if (event.alignment) drawSide[event.playerId] = event.alignment;
+      else delete drawSide[event.playerId];
+      return { ...state, drawSide };
     }
     case 'PreparedBagChosen':
       return { ...state, preparedBagId: event.bagId };
@@ -639,6 +647,8 @@ function withoutPlayer(
   delete players[playerId];
   const rerollsAllowed = { ...state.rerollsAllowed };
   delete rerollsAllowed[playerId];
+  const drawSide = { ...state.drawSide };
+  delete drawSide[playerId];
   const startingInfo = Object.fromEntries(
     Object.entries(state.startingInfo).map(([k, info]) => [
       k,
@@ -650,6 +660,7 @@ function withoutPlayer(
       ...state,
       players,
       rerollsAllowed,
+      drawSide,
       redHerringId: state.redHerringId === playerId ? null : state.redHerringId,
       startingInfo,
       reminders: state.reminders.filter((r) => r.playerId !== playerId),

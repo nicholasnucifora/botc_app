@@ -125,6 +125,7 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
           )}
         </div>
         {player && <RerollSetting player={player} />}
+        {player && <SideSetting player={player} />}
       </>
     );
   }
@@ -191,6 +192,48 @@ function RerollSetting({ player }: { player: PlayerState }) {
       <span className="muted" style={{ fontSize: '0.85rem' }}>
         When you hand out characters on the phone, they can put theirs back and draw a different
         one. Not in the official rules.
+      </span>
+    </section>
+  );
+}
+
+/**
+ * Another house rule (not in the official rules): when characters are handed out on the phone,
+ * this player draws a good (or evil) character, if there's one left. Off unless set.
+ */
+function SideSetting({ player }: { player: PlayerState }) {
+  const { state, dispatch } = useSetup();
+  const side = state.drawSide[player.id] ?? null;
+  const [open, setOpen] = useState(side !== null);
+  const set = (alignment: Alignment | null) =>
+    dispatch({ type: 'DrawSideSet', playerId: player.id, alignment });
+  if (!open) return <button onClick={() => setOpen(true)}>Make them good or evil</button>;
+  return (
+    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="row">
+        <strong className="grow">{player.name} draws</strong>
+        <button
+          className="link-button"
+          onClick={() => {
+            if (side) set(null);
+            setOpen(false);
+          }}
+        >
+          {side ? 'Turn off' : 'Cancel'}
+        </button>
+      </div>
+      <div className="segmented" role="group" aria-label={`${player.name} draws`}>
+        <button aria-pressed={side === 'good'} onClick={() => set('good')}>
+          Good
+        </button>
+        <button aria-pressed={side === 'evil'} onClick={() => set('evil')}>
+          Evil
+        </button>
+      </div>
+      <span className="muted" style={{ fontSize: '0.85rem' }}>
+        {side
+          ? `When you hand out characters on the phone, they draw ${side === 'evil' ? 'an evil' : 'a good'} character if there's one left. If not, they get whatever is. Not in the official rules.`
+          : "Choose a side. When you hand out characters on the phone, they'll draw a character from it if there's one left. Not in the official rules."}
       </span>
     </section>
   );

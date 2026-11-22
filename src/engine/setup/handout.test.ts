@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { getCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState } from '../model/state';
+import { startingAlignment, type Alignment } from '../model/types';
 import { apply, buildGame, type SeatSpec } from '../testing/builders';
 import {
   canReroll,
@@ -151,5 +153,58 @@ describe('re-rolls (a house rule, not in the official rules)', () => {
     // After Sam: Tom (a Traveller) and Lee (the Empath).
     expect(canReroll(start, 4, ['saint'])).toBe(true);
     expect(canReroll(start, 4, ['saint', 'empath'])).toBe(false);
+  });
+});
+
+describe('drawing a side (a house rule, not in the official rules)', () => {
+  const side = (playerId: string, alignment: Alignment | null): GameEvent => ({
+    type: 'DrawSideSet',
+    playerId,
+    alignment,
+  });
+  const sideOf = (state: GameState, id: string) =>
+    startingAlignment(getCharacter(state.players[id]!.characterId!).team);
+
+  it('is set for one player at a time, and taken away again', () => {
+    const state = buildGame(GAME, [side('zoe', 'good')]);
+    expect(state.drawSide).toEqual({ zoe: 'good' });
+    expect(apply(state, side('zoe', null)).drawSide).toEqual({});
+    expect(apply(state, { type: 'PlayerRemoved', playerId: 'zoe' }).drawSide).toEqual({});
+  });
+
+  it('someone set to good draws a good character while there is one (the Drunk counts)', () => {
+    const seen = new Set<string>();
+    for (let run = 0; run < 200; run++) {
+      const start = buildGame(GAME, [side('zoe', 'good')]);
+      const after = apply(start, ...handOutDraw(start, 0));
+      expect(sideOf(after, 'zoe')).toBe('good');
+      seen.add(after.players.zoe!.characterId!);
+    }
+    expect([...seen].sort()).toEqual(['chef', 'drunk', 'empath', 'saint']);
+  });
+
+  it('someone set to evil draws an evil one', () => {
+    for (let run = 0; run < 100; run++) {
+      const start = buildGame(GAME, [side('zoe', 'evil')]);
+      expect(sideOf(apply(start, ...handOutDraw(start, 0)), 'zoe')).toBe('evil');
+    }
+  });
+
+  it('if their side has all been handed out, they get whatever is left', () => {
+    // From seat 3 on, nothing evil is left (the Imp and the Poisoner are in seats 1 and 2).
+    const start = buildGame(GAME, [side('mia', 'evil')]);
+    const after = apply(start, ...handOutDraw(start, 2));
+    expect(sideOf(after, 'mia')).toBe('good');
+  });
+
+  it('a re-roll stays on their side too', () => {
+    for (let run = 0; run < 100; run++) {
+      const start = buildGame(GAME, [
+        side('zoe', 'good'),
+        { type: 'RerollsAllowed', playerId: 'zoe', rerolls: 1 },
+      ]);
+      const after = apply(start, ...handOutReroll(start, 0, ['imp']));
+      expect(sideOf(after, 'zoe')).toBe('good');
+    }
   });
 });

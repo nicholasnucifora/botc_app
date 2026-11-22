@@ -199,6 +199,11 @@ export interface GameState {
    * another when they're handed out on the phone, and how many times. Most games have none.
    */
   rerollsAllowed: Record<PlayerId, number>;
+  /**
+   * Another house rule: players who draw a good (or evil) character when they're handed out on
+   * the phone, if there's one left. Most games have none.
+   */
+  drawSide: Record<PlayerId, Alignment>;
   redHerringId: PlayerId | null;
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */

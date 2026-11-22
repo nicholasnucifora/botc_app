@@ -293,6 +293,11 @@ function Handout({ gameId }: { gameId: string }) {
 
   // The Storyteller's options for the next seat.
   const travellersLeft = travellerTokensLeft(state, seat);
+  const sided = seats.slice(seat).flatMap((id, i) => {
+    const p = id ? state.players[id] : undefined;
+    const side = p ? state.drawSide[p.id] : undefined;
+    return p && side ? [`${p.name} (seat ${seat + i + 1}, ${side})`] : [];
+  });
   const rerollers = seats.slice(seat).flatMap((id, i) => {
     const p = id ? state.players[id] : undefined;
     const n = p ? rerollsLeft(state, p.id, putBack[p.id] ?? []) : 0;
@@ -317,6 +322,11 @@ function Handout({ gameId }: { gameId: string }) {
             : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
           {player ? ` (${player.name} is in seat ${seat + 1} in the app for now.)` : ''}
         </span>
+        {sided.length > 0 && (
+          <span className="muted" style={{ fontSize: '0.9rem' }}>
+            Set to good or evil: {sided.join(', ')}.
+          </span>
+        )}
         {rerollers.length > 0 && (
           <span className="muted" style={{ fontSize: '0.9rem' }}>
             Can re-roll: {rerollers.join(', ')}.

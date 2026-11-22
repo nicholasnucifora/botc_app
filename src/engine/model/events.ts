@@ -111,6 +111,11 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     rerolls: z.number().int().min(0).max(9),
   }),
   /**
+   * Another house rule, not in the official rules: when characters are handed out on the phone,
+   * this player draws a good (or evil) character if there's one left. Null takes it away again.
+   */
+  z.object({ type: z.literal('DrawSideSet'), playerId: id, alignment: alignment.nullable() }),
+  /**
    * The characters in play (the tokens in the bag, plus any Travellers), and the Townsfolk token
    * that went in the bag instead of the Drunk.
    */

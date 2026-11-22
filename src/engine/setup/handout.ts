@@ -1,6 +1,7 @@
+import { findCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
-import type { CharacterId, PlayerId } from '../model/types';
+import { startingAlignment, type Alignment, type CharacterId, type PlayerId } from '../model/types';
 import { isTraveller } from '../selectors/players';
 
 /**
@@ -22,6 +23,23 @@ function remaining(state: GameState, seatIndex: number): PlayerState[] {
     .flatMap((id) => (id && state.players[id] ? [state.players[id]] : []));
 }
 
+/** Which side a token is on: Townsfolk and Outsiders good (the Drunk too), the rest evil. */
+function tokenSide(player: PlayerState): Alignment | null {
+  const team = player.characterId ? findCharacter(player.characterId)?.team : undefined;
+  return team ? startingAlignment(team) : null;
+}
+
+/**
+ * Another house rule (not in the official rules): someone set to be good (or evil) draws from
+ * that side's characters, if any are left. If none are, they get whatever is.
+ */
+function onTheirSide(state: GameState, playerId: PlayerId, pool: PlayerState[]): PlayerState[] {
+  const side = state.drawSide[playerId];
+  if (!side) return pool;
+  const theirs = pool.filter((p) => tokenSide(p) === side);
+  return theirs.length > 0 ? theirs : pool;
+}
+
 /** Gives the player in this seat a random character not yet handed out. */
 export function handOutDraw(
   state: GameState,
@@ -30,7 +48,11 @@ export function handOutDraw(
 ): GameEvent[] {
   const seatPlayer = state.players[state.seats[seatIndex] ?? ''];
   if (!seatPlayer) return [];
-  const pool = remaining(state, seatIndex).filter((p) => p.characterId && !isTraveller(p));
+  const pool = onTheirSide(
+    state,
+    seatPlayer.id,
+    remaining(state, seatIndex).filter((p) => p.characterId && !isTraveller(p)),
+  );
   if (pool.length === 0) return [];
   const holder = pool[Math.floor(random() * pool.length)]!;
   return holder.id === seatPlayer.id
@@ -46,13 +68,16 @@ export function shownCharacter(player: PlayerState): CharacterId | null {
 /**
  * Re-rolls, a house rule some groups play with (not in the official rules): a player allowed one
  * can put the character they were just handed back and draw again. They always get one they
- * haven't had, from those still to be handed out (never a Traveller).
+ * haven't had, from those still to be handed out (never a Traveller), and from their side if
+ * they've been set to one.
  */
 function rerollPool(state: GameState, seatIndex: number, had: readonly CharacterId[]) {
-  return remaining(state, seatIndex + 1).filter((p) => {
+  const pool = remaining(state, seatIndex + 1).filter((p) => {
     const shown = shownCharacter(p);
     return p.characterId && !isTraveller(p) && shown !== null && !had.includes(shown);
   });
+  const seatPlayer = state.players[state.seats[seatIndex] ?? ''];
+  return seatPlayer ? onTheirSide(state, seatPlayer.id, pool) : pool;
 }
 
 /** How many re-rolls this player has left, given the characters they've put back so far. */

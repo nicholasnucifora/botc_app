@@ -9,7 +9,7 @@ import { bagsOf, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
 import { deleteGame, listGames, store, type GameListing } from '../../app/persistence/db';
-import { playingTonight, useStoryteller } from '../../app/storyteller';
+import { playingTonight, storytellerEvents, useStoryteller } from '../../app/storyteller';
 import { backupMessage } from '../../app/sync';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
@@ -60,6 +60,10 @@ export function Home() {
       rosterId: f.id,
     }));
     const gameId = create(scriptId, [
+      ...storytellerEvents(
+        null,
+        friends?.find((f) => f.id === storytellerId),
+      ),
       ...seatEventsFor(people, newId, Math.random, lastSeating(games)),
       // An empty bag, so the Characters step asks for the right number from the start.
       { type: 'BagChosen', characterIds: [], drunkBelieves: null },

@@ -82,6 +82,26 @@ describe('game recap', () => {
     ]);
   });
 
+  it('says who ran the game and whose prepared bag it was, as they were then', () => {
+    const noted = logOf([
+      [
+        ...seatEvents(GAME),
+        { type: 'StorytellerSet', rosterId: 'f-nick', name: 'Nick' },
+        { type: 'PreparedBagChosen', bagId: 'b1', preparedBy: 'f-ed', preparedByName: 'Ed' },
+      ],
+      [{ type: 'StorytellerSet', rosterId: 'f-ed', name: 'Ed' }],
+      [{ type: 'NightStarted', night: 1 }],
+    ]);
+    expect(gameRecap(noted, TROUBLE_BREWING)[0]!.lines).toEqual([
+      'Storyteller: Ed.',
+      "The characters came from Ed's prepared bag.",
+    ]);
+  });
+
+  it('older games, which noted neither, say nothing about them', () => {
+    expect(recap[0]!.lines).toEqual([]);
+  });
+
   it('shows the grimoire as it was at each point', () => {
     const execution = recap.find((e) => e.title === 'Execution')!;
     expect(execution.state.players.mia!.alive).toBe(false);

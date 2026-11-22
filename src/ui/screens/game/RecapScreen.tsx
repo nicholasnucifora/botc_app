@@ -20,6 +20,10 @@ import { GrimoireView } from '../../components/GrimoireView';
  */
 export function RecapScreen({ gameId }: { gameId: string }) {
   const game = useGameStore((s) => (s.game?.id === gameId ? s.game : null));
+  // Who ran it, on every step (older games didn't note it, so just "Storyteller").
+  const storytellerName = useGameStore((s) =>
+    s.state?.id === gameId ? (s.state.storyteller?.name ?? '') : '',
+  );
   const open = useGameStore((s) => s.open);
   const back = useNavigation((s) => s.back);
   const [missing, setMissing] = useState(false);
@@ -137,6 +141,7 @@ export function RecapScreen({ gameId }: { gameId: string }) {
       <EntryCard entry={entry} />
       <GrimoireView
         state={entry.state}
+        storytellerName={storytellerName}
         bluffs={entry.title === 'The grimoire' ? 'show' : 'none'}
         seat={(p) => (entry.playerIds.includes(p.id) ? { ring: 'actor' } : {})}
       />

@@ -5,7 +5,7 @@ import { handoutFor, useHandout, type HandoutState } from '../../../app/handout'
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
-import { useStorytellerName } from '../../../app/storyteller';
+import { storytellerEvents, useStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import {
@@ -72,7 +72,8 @@ function Handout({ gameId }: { gameId: string }) {
   const stored = useHandout((s) => s.progress);
   const save = useHandout((s) => s.set);
   const { replace, setLocked } = useNavigation();
-  const storytellerName = useStorytellerName() || 'the Storyteller';
+  const storyteller = useStoryteller();
+  const storytellerName = storyteller?.name || 'the Storyteller';
   const revealStyle = useSettings((s) => s.revealStyle);
   const setRevealStyle = useSettings((s) => s.setRevealStyle);
   const handoutPass = useSettings((s) => s.handoutPass);
@@ -287,7 +288,7 @@ function Handout({ gameId }: { gameId: string }) {
         onBack={toGrimoire}
         onStart={() => {
           save(null);
-          dispatch({ type: 'NightStarted', night: 1 });
+          dispatch(...storytellerEvents(state, storyteller), { type: 'NightStarted', night: 1 });
           // Only now is the prepared bag used up.
           usePreparedBags.getState().startedWith(state);
           replace({ name: 'game', gameId });

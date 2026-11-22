@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useStorytellerName } from '../../app/storyteller';
+import { useGameStorytellerName } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { GameState, PlayerState } from '../../engine/model/state';
 import type { PlayerId } from '../../engine/model/types';
@@ -26,8 +26,11 @@ export function GrimoireView({
   seat,
   gaps,
   legend,
+  storytellerName,
 }: {
   state: GameState;
+  /** Whose name goes in the Storyteller's place (default: this game's Storyteller). */
+  storytellerName?: string;
   /**
    * "toggle" hides the bluffs behind a button (only needed if the Demon asks again); "none"
    * leaves them out (e.g. when just picking a player).
@@ -42,7 +45,7 @@ export function GrimoireView({
   legend?: ReadonlyArray<LegendItem>;
 }) {
   const players = seatedPlayers(state);
-  const storytellerName = useStorytellerName();
+  const gameStoryteller = useGameStorytellerName(state);
   const [showBluffs, setShowBluffs] = useState(bluffs === 'show');
   /** A Fabled or Loric tapped for its ability. */
   const [info, setInfo] = useState<string | null>(null);
@@ -52,7 +55,7 @@ export function GrimoireView({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
       <SeatCircle
         storytellerSlot={state.storytellerSlot}
-        storytellerName={storytellerName}
+        storytellerName={storytellerName ?? gameStoryteller}
         seats={players.map((p, i) => ({ ...grimoireSeat(p, i, state), ...seat?.(p) }))}
         {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
         {...(gaps && { gaps })}

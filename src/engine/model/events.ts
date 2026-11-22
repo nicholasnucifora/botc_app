@@ -130,7 +130,18 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * The characters came from one of the Storyteller's prepared bags. It's only used up when the
    * game starts, so the Storyteller can still change their mind until then.
    */
-  z.object({ type: z.literal('PreparedBagChosen'), bagId: id }),
+  z.object({
+    type: z.literal('PreparedBagChosen'),
+    bagId: id,
+    /** Who made the bag, noted here because the bag is deleted once the game is over. */
+    preparedBy: id.nullable().optional(),
+    preparedByName: z.string().optional(),
+  }),
+  /**
+   * Who's storytelling this game: noted when it's set up and again when it starts, so a game
+   * always shows who ran it, whoever is storytelling on the phone later.
+   */
+  z.object({ type: z.literal('StorytellerSet'), rosterId: id.nullable(), name: z.string() }),
   /**
    * Everyone was handed their character on the phone, seat by seat, so seats and characters are
    * now fixed (changing the bag undoes this).

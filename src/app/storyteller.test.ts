@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { preparedBagSchema, type Friend, type PreparedBag } from './persistence/db';
 import type { GameEvent } from '../engine/model/events';
 import { buildGame, type SeatSpec } from '../engine/testing/builders';
-import { bagForGame, bagMakers, bagsOf, usePreparedBags } from './preparedBags';
+import { bagForGame, bagMakers, bagsOf, othersBags, usePreparedBags } from './preparedBags';
 import { playingTonight } from './storyteller';
 
 const friend = (id: string, active = true): Friend => ({
@@ -67,6 +67,37 @@ describe('whose prepared bags show', () => {
     for (const storyteller of ['josh', 'nick', null, undefined]) {
       expect(bagsOf(bags, storyteller).map((b) => b.id)).not.toContain('old');
     }
+  });
+});
+
+describe("using someone else's bag", () => {
+  const at = (id: string, preparedBy: string | null, createdAt: string): PreparedBag => ({
+    ...bag(id, preparedBy),
+    createdAt,
+  });
+  const game = { scriptId: 'trouble-brewing', playerCount: 7, gameId: 'g1' };
+
+  it("lists other people's bags for this game by who made them, oldest first", () => {
+    const bags = [
+      at('j2', 'josh', '2026-11-03T00:00:00.000Z'),
+      at('j1', 'josh', '2026-11-01T00:00:00.000Z'),
+      at('n1', 'nick', '2026-11-02T00:00:00.000Z'),
+      at('mine', 'ed', '2026-11-01T00:00:00.000Z'),
+      at('old', null, '2026-10-01T00:00:00.000Z'),
+      { ...at('big', 'josh', '2026-11-01T00:00:00.000Z'), playerCount: 9 },
+      { ...at('busy', 'josh', '2026-11-01T00:00:00.000Z'), usedBy: 'another-game' },
+      { ...at('ours', 'nick', '2026-11-04T00:00:00.000Z'), usedBy: 'g1' },
+    ];
+    const others = othersBags(bags, 'ed', game).map((o) => [o.preparedBy, o.bags.map((b) => b.id)]);
+    expect(others).toEqual([
+      ['josh', ['j1', 'j2']],
+      ['nick', ['n1', 'ours']],
+    ]);
+  });
+
+  it('with nobody storytelling, everyone is someone else', () => {
+    const bags = [at('j1', 'josh', '2026-11-01T00:00:00.000Z')];
+    expect(othersBags(bags, null, game).map((o) => o.preparedBy)).toEqual(['josh']);
   });
 });
 

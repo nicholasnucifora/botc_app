@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
+import type { GameEvent } from '../engine/model/events';
+import type { GameState } from '../engine/model/state';
 import { useFriends } from './friends';
 import { currentHostId, LOCAL_HOST, settingsKey, storytellerKey } from './hostSession';
 import { store, type Friend } from './persistence/db';
@@ -52,6 +54,29 @@ export function useStoryteller(): Friend | null {
 
 export function useStorytellerName(): string {
   return useStoryteller()?.name ?? '';
+}
+
+/** Notes in a game who's storytelling it, if that's changed (or wasn't noted yet). */
+export function storytellerEvents(
+  state: GameState | null,
+  storyteller: Friend | null | undefined,
+): GameEvent[] {
+  if (!storyteller) return [];
+  const noted = state?.storyteller;
+  if (noted?.rosterId === storyteller.id && noted.name === storyteller.name) return [];
+  return [{ type: 'StorytellerSet', rosterId: storyteller.id, name: storyteller.name }];
+}
+
+/**
+ * The Storyteller's name in a game's circle: whoever ran it, as noted when it started. While it's
+ * being set up, whoever's storytelling on this phone. Older games didn't note it: a game still
+ * going shows whoever's storytelling now, and a finished one just says "Storyteller".
+ */
+export function useGameStorytellerName(state: GameState): string {
+  const current = useStorytellerName();
+  if (state.phase.kind === 'setup') return current;
+  if (state.storyteller) return state.storyteller.name;
+  return state.result ? '' : current;
 }
 
 /**

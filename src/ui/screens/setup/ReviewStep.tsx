@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigation, type SetupStep } from '../../../app/navigation';
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
+import { storytellerEvents, useStoryteller } from '../../../app/storyteller';
 import type { SetupIssue, SetupSection } from '../../../engine/setup/issues';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { isTraveller, seatedPlayers } from '../../../engine/selectors/players';
@@ -19,12 +20,13 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
   const prepared = usePreparedBags((s) => s.bags);
   const loadPrepared = usePreparedBags((s) => s.load);
   const startedWith = usePreparedBags((s) => s.startedWith);
+  const storyteller = useStoryteller();
   useEffect(() => {
     if (prepared === null) void loadPrepared();
   }, [prepared, loadPrepared]);
   const fromBag = bagForGame(prepared, state) !== undefined;
   const startNight = () => {
-    dispatch({ type: 'NightStarted', night: 1 });
+    dispatch(...storytellerEvents(state, storyteller), { type: 'NightStarted', night: 1 });
     // Only now is the prepared bag used up.
     startedWith(state);
     replace({ name: 'game', gameId: state.id });

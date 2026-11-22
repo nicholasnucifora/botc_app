@@ -16,7 +16,8 @@ import {
 
 /**
  * The bags a Storyteller gets to see: only their own, since seeing what's in anyone else's would
- * spoil a game they might play in. Anything showing what's in a bag goes through this.
+ * spoil a game they might play in. Anything showing what's in a bag goes through this. (Someone
+ * else's can still be used, without a look inside first: see `othersBags`.)
  */
 export function bagsOf(
   bags: readonly PreparedBag[] | null,
@@ -42,6 +43,30 @@ export function bagMakers(
     sizes.set(playerCount, makers);
   }
   return sizes;
+}
+
+/**
+ * Bags other people made for this script and number of players, by who made them, oldest first.
+ * Another Storyteller can use one without seeing inside first (they see it once it's in their
+ * game), so these never say what's in them.
+ */
+export function othersBags(
+  bags: readonly PreparedBag[] | null,
+  storytellerId: string | null | undefined,
+  { scriptId, playerCount, gameId }: { scriptId: string; playerCount: number; gameId: string },
+): Array<{ preparedBy: string; bags: PreparedBag[] }> {
+  const makers = new Map<string, PreparedBag[]>();
+  for (const bag of bags ?? []) {
+    const { preparedBy } = bag;
+    if (preparedBy === null || preparedBy === storytellerId) continue;
+    if (bag.scriptId !== scriptId || bag.playerCount !== playerCount) continue;
+    if (bag.usedBy !== null && bag.usedBy !== gameId) continue;
+    makers.set(preparedBy, [...(makers.get(preparedBy) ?? []), bag]);
+  }
+  return [...makers].map(([preparedBy, theirs]) => ({
+    preparedBy,
+    bags: theirs.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  }));
 }
 
 /**

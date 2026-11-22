@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { bagForGame, bagsOf, usePreparedBags } from '../../../app/preparedBags';
+import { useFriends } from '../../../app/friends';
+import type { PreparedBag } from '../../../app/persistence/db';
+import { bagForGame, bagsOf, othersBags, usePreparedBags } from '../../../app/preparedBags';
 import { useStoryteller } from '../../../app/storyteller';
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
 import type { CharacterDef } from '../../../data/schema';
@@ -14,9 +16,12 @@ import {
   sameCounts,
   type TeamCounts,
 } from '../../../engine/setup/counts';
+import { Avatar } from '../../components/Avatar';
 import { BagExtras, BagTokens } from '../../components/BagTokens';
 import { CharacterGrid } from '../../components/CharacterGrid';
+import { HoldButton } from '../../components/HoldButton';
 import { IssueList } from '../../components/IssueList';
+import { Sheet } from '../../components/Sheet';
 import { StorytellerSheet } from '../../components/StorytellerChoices';
 import { TeamCountsBar } from '../../components/TeamCountsBar';
 import {
@@ -48,6 +53,9 @@ export function BagStep() {
   /** They've said they're the Storyteller, so their bags can show (asked each time). */
   const [showPrepared, setShowPrepared] = useState(false);
   const [choosingStoryteller, setChoosingStoryteller] = useState(false);
+  const friends = useFriends((s) => s.friends);
+  /** Someone else's bag, waiting for a hold past the warning: whoever made it is playing. */
+  const [warning, setWarning] = useState<PreparedBag | null>(null);
   useEffect(() => {
     if (prepared === null) void loadPrepared();
   }, [prepared, loadPrepared]);
@@ -139,9 +147,9 @@ export function BagStep() {
       first: bags are for everyone else, so you'll see the ones for fewer players.
     </span>
   );
-  const choosePrepared = (bagId: string) => {
-    const chosenBag = preparedHere.find((b) => b.id === bagId);
-    if (!chosenBag) return;
+  const maker = (friendId: string | null) => friends?.find((f) => f.id === friendId);
+  /** A prepared bag goes into the game: its characters, and whatever else it holds. */
+  const takeBag = (chosenBag: PreparedBag) => {
     setProblem(null);
     const next: Bag = {
       characterIds: [...chosenBag.characterIds, ...travellerIds],
@@ -163,9 +171,29 @@ export function BagStep() {
     if (chosenBag.redHerring) {
       events.push({ type: 'RedHerringRoleSet', characterId: chosenBag.redHerring });
     }
-    // Remembered, but only used up when the game starts.
-    events.push({ type: 'PreparedBagChosen', bagId: chosenBag.id });
+    // Remembered, but only used up when the game starts. Who made it is noted for the review.
+    events.push({
+      type: 'PreparedBagChosen',
+      bagId: chosenBag.id,
+      preparedBy: chosenBag.preparedBy,
+      preparedByName: maker(chosenBag.preparedBy)?.name ?? 'Someone',
+    });
     dispatch(...events);
+  };
+
+  // Other people's bags for this many: usable without a look inside first.
+  const others = othersBags(prepared, storyteller?.id, {
+    scriptId: state.scriptId,
+    playerCount: counted,
+    gameId: state.id,
+  });
+  const playingTonight = (friendId: string | null) =>
+    seatedPlayers(state).some((p) => p.rosterId === friendId);
+  const takeTheirs = (theirs: readonly PreparedBag[]) => {
+    // The oldest first: they're all the same from the outside.
+    const oldest = theirs[0]!;
+    if (playingTonight(oldest.preparedBy)) setWarning(oldest);
+    else takeBag(oldest);
   };
 
   const scriptCharacters = script.characterIds.map(getCharacter);
@@ -196,7 +224,7 @@ export function BagStep() {
                   key={b.id}
                   className={`list-button prepared-bag${using?.id === b.id ? ' selected' : ''}`}
                   aria-pressed={using?.id === b.id}
-                  onClick={() => choosePrepared(b.id)}
+                  onClick={() => takeBag(b)}
                 >
                   <BagTokens characterIds={b.characterIds} />
                   <BagExtras
@@ -235,6 +263,55 @@ export function BagStep() {
           )}
           {travellersChosen.length === 0 && counted - 1 >= MIN_PLAYERS && travellerHint}
         </section>
+      )}
+      {others.length > 0 && (
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <strong>Bags other people made for {counted} players</strong>
+          <span className="muted" style={{ fontSize: '0.9rem' }}>
+            You can use one. You won't see what's in it until it's in this game.
+          </span>
+          {others.map(({ preparedBy, bags: theirs }) => {
+            const who = maker(preparedBy);
+            return (
+              <div key={preparedBy} className="row" style={{ gap: 10 }}>
+                <Avatar
+                  name={who?.name ?? '?'}
+                  {...(who?.photo && { photo: who.photo })}
+                  size={32}
+                />
+                <span className="grow">
+                  <strong>{who?.name ?? 'Someone'}</strong>{' '}
+                  <span className="muted">
+                    ({theirs.length} {theirs.length === 1 ? 'bag' : 'bags'})
+                  </span>
+                </span>
+                {using?.preparedBy === preparedBy ? (
+                  <span className="muted">✓ Using one</span>
+                ) : (
+                  <button className="chip" onClick={() => takeTheirs(theirs)}>
+                    Use one
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
+      {warning && (
+        <Sheet label="Use their bag?" onClose={() => setWarning(null)}>
+          <p className="notice warning" style={{ margin: 0 }}>
+            {maker(warning.preparedBy)?.name ?? 'Whoever made it'} made this bag and is playing in
+            this game, so they may recognise the characters.
+          </p>
+          <HoldButton
+            label="Hold to use it anyway"
+            onComplete={() => {
+              takeBag(warning);
+              setWarning(null);
+            }}
+          />
+          <button onClick={() => setWarning(null)}>Cancel</button>
+        </Sheet>
       )}
       {storyteller && preparedHere.length === 0 && smaller.length > 0 && (
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

@@ -167,6 +167,12 @@ export interface GameResult {
   reason: string;
 }
 
+/** Someone on the friends list (if they were), by the name they had then. */
+export interface PersonRef {
+  rosterId: string | null;
+  name: string;
+}
+
 /** Derived game state. Never persisted: always rebuilt from the event log. */
 export interface GameState {
   id: string;
@@ -192,6 +198,10 @@ export interface GameState {
    * and it's used up when the game starts.
    */
   preparedBagId: string | null;
+  /** Who made that prepared bag (older games didn't note it). */
+  preparedBagBy: PersonRef | null;
+  /** Who ran the game, as noted when it was set up and started. Null in older games. */
+  storyteller: PersonRef | null;
   /** Characters were handed out on the phone: seats and characters are fixed. */
   handedOut: boolean;
   /**

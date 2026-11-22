@@ -77,8 +77,12 @@ function describe(
 
   const started = find('NightStarted');
   if (started?.night === 1) {
-    // The grimoire shows who's who (and the red herring and bluffs): no text needed.
-    return [entry({ title: 'The grimoire', lines: [], playerIds: [] }, { kind: 'setup' })];
+    // The grimoire shows who's who (and the red herring and bluffs). Who ran it, and whose bag.
+    const lines = [
+      after.storyteller && `Storyteller: ${after.storyteller.name}.`,
+      after.preparedBagBy && `The characters came from ${after.preparedBagBy.name}'s prepared bag.`,
+    ].filter((line): line is string => Boolean(line));
+    return [entry({ title: 'The grimoire', lines, playerIds: [] }, { kind: 'setup' })];
   }
   // The day's nominations and visits, told once the day is over and they're all in.
   const dayOver = before.phase.kind === 'day' && (started || find('GameEnded'));

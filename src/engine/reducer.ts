@@ -54,6 +54,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       players: {},
       bag: null,
       preparedBagId: null,
+      preparedBagBy: null,
+      storyteller: null,
       handedOut: false,
       rerollsAllowed: {},
       drawSide: {},
@@ -199,6 +201,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         // that's what this is: PreparedBagChosen comes straight after).
         handedOut: false,
         preparedBagId: null,
+        preparedBagBy: null,
         bag: {
           characterIds: [...event.characterIds],
           drunkBelieves: event.drunkBelieves,
@@ -228,7 +231,16 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return { ...state, drawSide };
     }
     case 'PreparedBagChosen':
-      return { ...state, preparedBagId: event.bagId };
+      return {
+        ...state,
+        preparedBagId: event.bagId,
+        preparedBagBy:
+          event.preparedByName === undefined
+            ? null
+            : { rosterId: event.preparedBy ?? null, name: event.preparedByName },
+      };
+    case 'StorytellerSet':
+      return { ...state, storyteller: { rosterId: event.rosterId, name: event.name } };
     case 'CharactersHandedOut':
       if (state.phase.kind !== 'setup') throw new InvalidEventError(event, 'the game has started');
       return { ...state, handedOut: true };

@@ -1,5 +1,4 @@
 import { usePlayerPhotos } from '../../app/friends';
-import { useStorytellerName } from '../../app/storyteller';
 import type { PlayerState } from '../../engine/model/state';
 import { appearsAlive } from '../../engine/selectors/players';
 import type { PlayerId } from '../../engine/model/types';
@@ -19,6 +18,8 @@ interface Props {
   hint?: string;
   selected: readonly PlayerId[];
   onChange: (selected: PlayerId[]) => void;
+  /** Whose name goes in the Storyteller's place: this game's Storyteller. */
+  storytellerName: string;
 }
 
 /**
@@ -36,8 +37,8 @@ export function PlayerPicker({
   hint,
   selected,
   onChange,
+  storytellerName,
 }: Props) {
-  const storytellerName = useStorytellerName();
   const photos = usePlayerPhotos(players);
   const allowed = (id: PlayerId) => (id !== selfId || allowSelf) && canChoose(id);
   const toggle = (id: PlayerId) => {

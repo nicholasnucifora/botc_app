@@ -214,6 +214,12 @@ export interface GameState {
   completedSteps: CompletedStep[];
   /** Every death so far, oldest first. */
   deaths: Death[];
+  /**
+   * Who looked dead when tonight began. The players only hear what happened in the night at
+   * dawn (who died, anyone back to life), so until then this is who they think is dead. Empty
+   * by day.
+   */
+  deadAtDusk: PlayerId[];
   executions: Execution[];
   characterChanges: CharacterChange[];
   /** Set once the Storyteller confirms the game is over. */

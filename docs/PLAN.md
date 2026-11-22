@@ -58,7 +58,7 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 
 The phone is literally in a player's hands, so player mode is a **locked kiosk**:
 
-- **Nothing secret is reachable.** The player screen shows names, seats and dead/alive (public info only), plus their message and choices. No roles, no grimoire, no back/next buttons.
+- **Nothing secret is reachable.** The player screen shows names, seats and dead/alive (public info only), plus their message and choices. No roles, no grimoire, no back/next buttons. At night, dead/alive is as it was at dusk: who died tonight is only announced at dawn. If they pick someone who died (or came back) earlier tonight and their ability can't take them, the Storyteller is told, and they choose again.
 - **No accidental navigation.** No Storyteller controls exist on the screen. The Android back gesture is captured and does nothing. Pull-to-refresh, double-tap zoom, long-press menus and text selection are all disabled.
 - **The player confirms their choice.** "You chose Mia and Lee", with _Change_ or _Confirm_. Illegal picks are blocked (e.g. the Monk can't pick themself).
 - **Confirming locks the phone.** It shows "Hand the phone back to the Storyteller". Getting back to your screens takes a deliberate **press-and-hold (~1.5 s)**, so a stray tap does nothing.

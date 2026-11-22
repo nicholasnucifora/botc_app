@@ -102,6 +102,7 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 - **The Drunk wakes as their believed Townsfolk**, in that Townsfolk's slot.
 - Poisoned or drunk players **still wake** and are run exactly as normal. Their ability just doesn't work, and their info may be false ★.
 - "Night\*" means every night except the first.
+- **What the players know at night** ⚠: who died in the night is only declared at dawn (wiki, Professor: "At dawn, after declaring which players died"). So a player holding the phone at night sees the circle as it was at dusk: tonight's deaths (and anyone back to life) don't show until dawn, and their own picks go by that too. They do know about themself (the Ravenkeeper knows they died). The Spy sees the real Grimoire.
 
 ---
 
@@ -296,5 +297,6 @@ The app never ends the game silently: the confirm step of the action that causes
 - Official character data, night order and jinxes, published by The Pandemonium Institute for toolmakers: <https://github.com/ThePandemoniumInstitute/botc-release/tree/main/resources/data> (`roles.json`, `nightsheet.json`, `jinxes.json`). Character icons are under `resources/characters/tb/`. Use is subject to the [Community Created Content Policy](https://bloodontheclocktower.com/pages/community-created-content-policy).
 - Official wiki character pages (Summary, How to Run, Examples): Imp, Scarlet Woman, Fortune Teller, Drunk, Spy, Recluse, Chef, Empath, Mayor, Virgin, Slayer, Monk, Poisoner, Ravenkeeper, Undertaker, Librarian, Butler, at `https://wiki.bloodontheclocktower.com/<Name>`.
 - Official wiki Glossary (alive/dead, neighbour, Minion/Demon Info 7+, win conditions, exile, execution): <https://wiki.bloodontheclocktower.com/Glossary>
+- Official wiki Professor page ("How to Run"): deaths in the night are declared at dawn. <https://wiki.bloodontheclocktower.com/Professor>
 - Official wiki Travellers and Fabled pages.
 - Minion/Demon Info wording cross-checked against the community Town Square grimoire (bra1n/townsquare).

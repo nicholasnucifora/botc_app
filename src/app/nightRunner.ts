@@ -35,6 +35,11 @@ export interface RunnerState {
   declined: boolean;
   /** The Storyteller's answers to questions raised by the step (e.g. who dies instead of the Mayor). */
   decisions: Record<string, string>;
+  /**
+   * Players the chooser has been told about tonight: they chose someone who had died (or come
+   * back to life) earlier tonight, so had to choose again. Their phone shows them as they are.
+   */
+  toldAbout: PlayerId[];
 }
 
 const STORAGE_KEY = 'botc.nightRunner';
@@ -70,6 +75,7 @@ export function runnerFor(
       decisions: runner.decisions ?? {},
       picked: runner.picked ?? null,
       declined: runner.declined ?? false,
+      toldAbout: runner.toldAbout ?? [],
     };
   }
   return {
@@ -83,6 +89,7 @@ export function runnerFor(
     decisions: {},
     picked: null,
     declined: false,
+    toldAbout: [],
   };
 }
 

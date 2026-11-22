@@ -23,7 +23,8 @@ interface Props {
 
 /**
  * The player-facing seat picker. Shows only public information: names, seats and who is
- * dead. Never characters.
+ * dead. Never characters. Give it the players as the chooser knows them (`asSeenBy`): at
+ * night, nobody has heard yet who died tonight.
  */
 export function PlayerPicker({
   players,

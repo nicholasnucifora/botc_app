@@ -139,6 +139,7 @@ All: each night* choose a player: they die. Choosing a dead player does nothing;
 - **Juggler guesses**: every guess saves as it's tapped. Public, so only names and the guessed tokens are shown, never whether a guess is right or who's really the Juggler. The real count comes up at night.
 - **Artist**: no tool of their own. The note in Things to watch says how to answer (truthfully; false under the Vortox; your call if drunk or poisoned), and tapping them marks their question as used.
 - **Also on the Day screen**: Witch curse, Klutz choice, Deviant at exile, Butcher's second execution, Vortox dusk win.
+- **Choosing someone who died tonight**: the phone shows a player the circle as it was at dusk, since deaths are only declared at dawn. If an ability that needs a living player (Snake Charmer, Harlot) or a dead one (Bone Collector) picks someone who changed earlier tonight, they choose again (BMR rules 1.3a).
 - **Madness** (Cerenovus, Mutant): reminders only. To execute a mad player, use Execution (it counts as the day's execution). It's on offer before nominations start too, since breaking madness can happen any time.
 
 Scenario tests: `src/engine/characters/snv/snv.test.ts` (every ⚠ above), `src/engine/day/savant.test.ts` and `src/engine/day/nominations.test.ts`.

@@ -5,6 +5,7 @@ import type { GameEvent } from '../model/events';
 import type { GameState } from '../model/state';
 import type { Answers } from '../resolution/decisions';
 import { detectWin } from '../resolution/wins';
+import { asSeenBy, publiclyAlive } from '../selectors/life';
 import { apply, buildGame, until, type SeatSpec } from '../testing/builders';
 import type { NightBehaviour } from './behaviour';
 import { nightContext, stepNotices } from './brief';
@@ -247,5 +248,33 @@ describe('information on later nights', () => {
     expect(stepNotices(state, dawn, 2, newId)[0]!.text).toBe(
       "Announce: Em died tonight. (Don't say how.)",
     );
+  });
+});
+
+describe('what the players know at night ⚠', () => {
+  it("nobody knows who died tonight until dawn: the Fortune Teller's phone shows the Imp's kill alive", () => {
+    let state = afterAttack(night2(), 'em');
+    expect(state.players.em!.alive).toBe(false);
+    expect(publiclyAlive(state, state.players.em!)).toBe(true);
+    expect(asSeenBy(state, 'fay').players.em!.alive).toBe(true);
+    state = apply(state, { type: 'DawnReached', night: 2 });
+    expect(publiclyAlive(state, state.players.em!)).toBe(false);
+  });
+
+  it('the Imp choosing themself stays secret too', () => {
+    const state = afterAttack(night2(), 'zoe');
+    expect(state.players.zoe!.alive).toBe(false);
+    expect(asSeenBy(state, 'fay').players.zoe!.alive).toBe(true);
+  });
+
+  it('the Ravenkeeper knows they died; nobody else does yet', () => {
+    const state = afterAttack(night2(), 'rav');
+    expect(asSeenBy(state, 'rav').players.rav!.alive).toBe(false);
+    expect(asSeenBy(state, 'fay').players.rav!.alive).toBe(true);
+  });
+
+  it('a death by day is known at once, and still known that night', () => {
+    const state = night2(GAME, [{ type: 'Executed', playerId: 'em' }]);
+    expect(asSeenBy(state, 'fay').players.em!.alive).toBe(false);
   });
 });

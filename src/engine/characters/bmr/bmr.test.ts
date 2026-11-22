@@ -6,12 +6,12 @@ import type { GameState } from '../../model/state';
 import type { NightBehaviour } from '../../night/behaviour';
 import { chooseCount } from '../../night/behaviour';
 import { nightContext } from '../../night/brief';
-import { resolveChoice } from '../../night/choice';
+import { changedTonight, changedTonightNote, resolveChoice } from '../../night/choice';
 import { buildNightPlan } from '../../night/plan';
 import type { Answers } from '../../resolution/decisions';
 import { executePlayer, killPlayer } from '../../resolution/kill';
 import { detectWin, duskWin } from '../../resolution/wins';
-import { executionOn } from '../../selectors/life';
+import { asSeenBy, executionOn } from '../../selectors/life';
 import { alignmentOf } from '../../selectors/players';
 import { abilityWorks } from '../../selectors/status';
 import { legalTeamCounts } from '../../setup/counts';
@@ -439,5 +439,82 @@ describe('info and choices', () => {
     const state = atNight(2);
     expect(chooses(state, 'sailor', 'ben', ['ann']).decisions[0]?.id).toBe('drunk');
     expect(characterModule('sailor').night).toBeDefined();
+  });
+});
+
+describe('choosing at night without knowing what happened earlier tonight ⚠', () => {
+  it("the Chambermaid's phone shows the Demon's victim alive; choosing them means choosing again", () => {
+    const chambermaid = behaviour('chambermaid', 'choose');
+    const state = atNight(2, {}, [{ type: 'PlayerDied', playerId: 'ann', cause: 'demon' }]);
+    const ctx = ctxFor(state, 'cat');
+    const seen = asSeenBy(state, 'cat');
+    expect(seen.players.ann!.alive).toBe(true);
+    expect(chambermaid.canChoose!({ ...ctx, state: seen }, 'ann')).toBe(true);
+    expect(changedTonight(ctx, chambermaid, ['ann', 'ivy'])).toEqual(['ann']);
+    expect(changedTonightNote(ctx, ['ann'])).toBe(
+      "Ann died earlier tonight, so Cat can't choose them. Ask Cat to choose again: this tells them Ann is dead.",
+    );
+    // Asked to choose again, they know: Ann shows as dead and can't be chosen.
+    const told = asSeenBy(state, 'cat', ['ann']);
+    expect(told.players.ann!.alive).toBe(false);
+    expect(chambermaid.canChoose!({ ...ctx, state: told }, 'ann')).toBe(false);
+  });
+
+  it('deaths before tonight are known: they show as dead, and other choices stand', () => {
+    const state = game({}, [
+      ...until({ kind: 'day', day: 1 }),
+      { type: 'Executed', playerId: 'ann' },
+      { type: 'NightStarted', night: 2 },
+    ]);
+    expect(asSeenBy(state, 'cat').players.ann!.alive).toBe(false);
+    expect(
+      changedTonight(ctxFor(state, 'cat'), behaviour('chambermaid', 'choose'), ['ben', 'ivy']),
+    ).toEqual([]);
+  });
+
+  it("the Professor doesn't know who died tonight, or who came back to life", () => {
+    const professor = behaviour('professor', 'choose', 3);
+    // Night 2: the Shabaloth kills Ann and Ivy. Night 3: it brings Ann back, and Gus dies.
+    let state = atNight(2, { 3: 'professor', 5: 'shabaloth' });
+    const kill = chooses(state, 'shabaloth', 'eve', ['ann', 'ivy']).outcome;
+    state = complete(state, 'shabaloth', kill.events, {
+      kind: 'choice',
+      playerIds: ['ann', 'ivy'],
+    });
+    state = apply(state, { type: 'DawnReached', night: 2 }, { type: 'NightStarted', night: 3 });
+    const night3 = chooses(state, 'shabaloth', 'eve', ['ben', 'jo'], { regurgitate: 'ann' });
+    state = apply(state, ...night3.outcome.events, {
+      type: 'PlayerDied',
+      playerId: 'gus',
+      cause: 'demon',
+    });
+    expect(state.players.ann!.alive).toBe(true);
+    const ctx = ctxFor(state, 'cat');
+    const seen = { ...ctx, state: asSeenBy(state, 'cat') };
+    expect(professor.canChoose!(seen, 'ivy')).toBe(true);
+    expect(professor.canChoose!(seen, 'ann')).toBe(true); // still looks dead
+    expect(professor.canChoose!(seen, 'gus')).toBe(false); // still looks alive
+    expect(changedTonight(ctx, professor, ['ivy'])).toEqual([]);
+    expect(changedTonight(ctx, professor, ['ann'])).toEqual(['ann']);
+    expect(changedTonightNote(ctx, ['ann'])).toBe(
+      "Ann came back to life earlier tonight, so Cat can't choose them. Ask Cat to choose again: this tells them Ann is alive.",
+    );
+  });
+
+  it('the Zombuul that seemed to die looks dead to everyone: a dead player to choose, not a living one', () => {
+    const day = atDay(1, { 1: 'chambermaid', 3: 'professor' });
+    const state = apply(day, ...act(day, { kind: 'execute', playerId: 'eve' }).events, {
+      type: 'NightStarted',
+      night: 2,
+    });
+    const professor = behaviour('professor', 'choose');
+    const chambermaid = behaviour('chambermaid', 'choose');
+    expect(
+      professor.canChoose!({ ...ctxFor(state, 'cat'), state: asSeenBy(state, 'cat') }, 'eve'),
+    ).toBe(true);
+    expect(changedTonight(ctxFor(state, 'cat'), professor, ['eve'])).toEqual([]);
+    expect(
+      chambermaid.canChoose!({ ...ctxFor(state, 'ann'), state: asSeenBy(state, 'ann') }, 'eve'),
+    ).toBe(false);
   });
 });

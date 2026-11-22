@@ -1,5 +1,6 @@
 import type { Death, Execution, GameState, Phase, PlayerState } from '../model/state';
-import { isTraveller, seatedPlayers } from './players';
+import type { PlayerId } from '../model/types';
+import { appearsAlive, isTraveller, seatedPlayers } from './players';
 
 /** Living players in seat order. */
 export function alivePlayers(state: GameState): PlayerState[] {
@@ -24,6 +25,46 @@ export function samePhase(a: Phase, b: Phase): boolean {
 /** Deaths during a particular night or day, e.g. to announce at dawn. */
 export function deathsDuring(state: GameState, phase: Phase): Death[] {
   return state.deaths.filter((d) => samePhase(d.phase, phase));
+}
+
+/**
+ * Alive as far as the players know. By day, that's whoever appears alive. At night it's whoever
+ * appeared alive at dusk: who dies in the night, and anyone who comes back to life, is only
+ * announced at dawn.
+ */
+export function publiclyAlive(state: GameState, player: PlayerState): boolean {
+  return state.phase.kind === 'night'
+    ? !state.deadAtDusk.includes(player.id)
+    : appearsAlive(player);
+}
+
+/**
+ * The game as the player holding the phone knows it, for the circle they see and the picks they
+ * may make: who's alive is what they know (`publiclyAlive`), and the dead-looking Zombuul is
+ * simply dead. They know about themself (the Ravenkeeper knows they died), and about anyone
+ * they've been told about tonight (`toldAbout`).
+ */
+export function asSeenBy(
+  state: GameState,
+  viewerId: PlayerId,
+  toldAbout: readonly PlayerId[] = [],
+): GameState {
+  return withAlive(state, (p) =>
+    p.id === viewerId || toldAbout.includes(p.id) ? appearsAlive(p) : publiclyAlive(state, p),
+  );
+}
+
+/** The game once tonight's news is out: everyone as they appear now. */
+export function asAnnounced(state: GameState): GameState {
+  return withAlive(state, appearsAlive);
+}
+
+function withAlive(state: GameState, alive: (player: PlayerState) => boolean): GameState {
+  const players: Record<PlayerId, PlayerState> = {};
+  for (const p of Object.values(state.players)) {
+    players[p.id] = { ...p, alive: alive(p), registersDead: false };
+  }
+  return { ...state, players };
 }
 
 /** That day's execution, if there was one. */

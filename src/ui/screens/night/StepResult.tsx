@@ -1,4 +1,5 @@
 import { getCharacter } from '../../../data/characters';
+import { changedTonight, changedTonightNote } from '../../../engine/night/choice';
 import { allAnswered } from '../../../engine/resolution/decisions';
 import { DecisionList } from '../../components/DecisionList';
 import { AnswerPicker } from './AnswerPicker';
@@ -70,6 +71,35 @@ export function StepResultView({ env }: { env: StepEnv }) {
           Confirm: next step
         </button>
         {chooseAgain}
+        {backToBrief}
+      </>
+    );
+  }
+
+  // They chose someone who died (or came back to life) earlier tonight, without knowing: the
+  // rules don't allow it, so they choose again, and now they know.
+  const changed = changedTonight(ctx, behaviour, runner.choices);
+  if (changed.length > 0) {
+    return (
+      <>
+        <p className="notice warning">{changedTonightNote(ctx, changed)}</p>
+        <button
+          className="primary"
+          onClick={() =>
+            env.set({
+              stage: 'player',
+              view: 'prompt',
+              choices: [],
+              decisions: {},
+              picked: null,
+              declined: false,
+              answer: null,
+              toldAbout: [...runner.toldAbout, ...changed],
+            })
+          }
+        >
+          Let them choose again
+        </button>
         {backToBrief}
       </>
     );

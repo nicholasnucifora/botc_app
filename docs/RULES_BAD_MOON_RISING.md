@@ -33,6 +33,12 @@ The first time the Zombuul dies (any cause, the Assassin too: it does die, it ju
 
 The Professor and the Shabaloth bring players back. They regain their ability, even a used "once per game" one. At dawn, announce who is alive again (not why).
 
+### 1.3a Choosing someone who died tonight ⚠
+
+A player choosing at night doesn't know who died earlier that night, or who came back to life (TB rules 2.3: it's declared at dawn). Their phone shows the circle as it was at dusk, so they may pick such a player. If their ability needs a living player (Chambermaid, Sailor, Devil's Advocate) or a dead one (Professor) and that's no longer true, they **choose again** (wiki, Chambermaid: "They must choose alive players", and on picking a dead one, "the Storyteller prompts them to choose again"). From then on, their phone shows that player as they really are.
+
+The Zombuul that seemed to die is dead as far as anyone choosing is concerned ("register as dead", 1.2): a dead player the Professor may choose (nothing happens), not a living one for the Chambermaid, Sailor or Devil's Advocate.
+
 ### 1.4 The Exorcist ⚠
 
 When the Exorcist (sober) chooses the Demon, the Demon is woken to learn who the Exorcist is and **doesn't wake to attack tonight**. Its other effects still happen: the Pukka's poisoned player still dies, the Shabaloth may still regurgitate, the Po keeps a charge. The Exorcist can't choose the same player two nights running.

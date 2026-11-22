@@ -46,6 +46,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       reminders: [],
       completedSteps: [],
       deaths: [],
+      deadAtDusk: [],
       executions: [],
       characterChanges: [],
       result: null,
@@ -243,6 +244,9 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
         ...state,
         phase: { kind: 'night', night: event.night },
         nominationsOpen: false,
+        deadAtDusk: Object.values(state.players)
+          .filter((p) => !appearsAlive(p))
+          .map((p) => p.id),
         reminders: state.reminders.filter(
           (r) => r.expires !== 'dusk' && (r.untilNight === undefined || r.untilNight > event.night),
         ),
@@ -265,6 +269,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       return {
         ...state,
         phase: { kind: 'day', day: event.night },
+        deadAtDusk: [],
         reminders: state.reminders.filter((r) => r.expires !== 'dawn'),
       };
     case 'ReminderAdded': {

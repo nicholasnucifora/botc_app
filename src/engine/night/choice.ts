@@ -2,8 +2,8 @@ import type { GameEvent } from '../model/events';
 import type { PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import type { Answers, Decision } from '../resolution/decisions';
-import { samePhase } from '../selectors/life';
-import { alignmentOf } from '../selectors/players';
+import { asAnnounced, samePhase } from '../selectors/life';
+import { alignmentOf, appearsAlive } from '../selectors/players';
 import { abilityWorks } from '../selectors/status';
 import type { ChoiceOutcome, NightBehaviour, NightContext } from './behaviour';
 
@@ -90,4 +90,55 @@ export function resolveChoice(
     summary: `${ctx.label(goon.id)} is the Goon, chosen first tonight: ${ctx.actor.name} is drunk until dusk, so their ability fails${behaviour.sequential && trigger.at > 0 ? ' from the Goon on' : ''}.${turned} ${outcome.summary}`,
     events: [...events, ...outcome.events],
   };
+}
+
+/**
+ * Chosen players the rules don't allow after all, because of something earlier tonight that
+ * the chooser couldn't know about: they died (the Chambermaid's "alive players") or came back
+ * to life (the Professor's "dead player"). The Storyteller asks them to choose again.
+ */
+export function changedTonight(
+  ctx: NightContext,
+  behaviour: ChooseBehaviour,
+  choices: readonly PlayerId[],
+): PlayerId[] {
+  const { canChoose } = behaviour;
+  if (!canChoose) return [];
+  const now = { ...ctx, state: asAnnounced(ctx.state) };
+  return choices.filter((id) => ctx.state.players[id] && !canChoose(now, id));
+}
+
+/** For the Storyteller: what happened to them tonight, and what choosing again tells the player. */
+export function changedTonightNote(ctx: NightContext, playerIds: readonly PlayerId[]): string {
+  const { state, actor } = ctx;
+  const leftTonight = (id: PlayerId) =>
+    state.deaths.some(
+      (d) => d.playerId === id && d.cause === 'left' && samePhase(d.phase, state.phase),
+    );
+  const groups = [
+    {
+      ids: playerIds.filter((id) => appearsAlive(state.players[id]!)),
+      happened: 'came back to life',
+      now: ['is alive', 'are alive'],
+    },
+    {
+      ids: playerIds.filter((id) => !appearsAlive(state.players[id]!) && leftTonight(id)),
+      happened: 'left the game',
+      now: ['has left', 'have left'],
+    },
+    {
+      ids: playerIds.filter((id) => !appearsAlive(state.players[id]!) && !leftTonight(id)),
+      happened: 'died',
+      now: ['is dead', 'are dead'],
+    },
+  ].filter((g) => g.ids.length > 0);
+  const names = (ids: readonly PlayerId[]) =>
+    ids.map((id) => state.players[id]!.name).join(' and ');
+  const happened = groups
+    .map((g) => `${names(g.ids)} ${g.happened} earlier tonight`)
+    .join(', and ');
+  const learn = groups
+    .map((g) => `${names(g.ids)} ${g.now[g.ids.length > 1 ? 1 : 0]}`)
+    .join(' and ');
+  return `${happened}, so ${actor.name} can't choose them. Ask ${actor.name} to choose again: this tells them ${learn}.`;
 }

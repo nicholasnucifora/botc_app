@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
 import { evilInfoCard } from '../../../engine/night/brief';
+import { asSeenBy } from '../../../engine/selectors/life';
 import { alignmentOf, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -201,12 +202,15 @@ export function PlayerStage({ env }: { env: StepEnv }) {
  * their ability tonight. Confirming locks the phone for the hand-back.
  */
 function ChoosePlayers({ env }: { env: StepEnv }) {
-  const { state, behaviour, ctx } = env;
+  const { state, behaviour, ctx, runner } = env;
   const [selected, setSelected] = useState<string[]>([]);
   const [character, setCharacter] = useState<string | null>(null);
   const [stage, setStage] = useState<'players' | 'character' | 'confirm'>('players');
   if (behaviour?.kind !== 'choose' || !ctx) return null;
-  const players = seatedPlayers(state);
+  // Only what they know: at night, who's dead is who was dead at dusk (deaths tonight are
+  // announced at dawn), and that's also who they may choose.
+  const seen = asSeenBy(state, ctx.actor.id, runner.toldAbout);
+  const players = seatedPlayers(seen);
   const count = chooseCount(behaviour, ctx);
   const needsPlayers = count > 0;
   const current = !needsPlayers && stage === 'players' ? 'character' : stage;
@@ -324,7 +328,9 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         selfId={ctx.actor.id}
         count={count}
         allowSelf={behaviour.allowSelf}
-        {...(behaviour.canChoose && { canChoose: (id: string) => behaviour.canChoose!(ctx, id) })}
+        {...(behaviour.canChoose && {
+          canChoose: (id: string) => behaviour.canChoose!({ ...ctx, state: seen }, id),
+        })}
         {...(behaviour.chooseHint && { hint: behaviour.chooseHint })}
         selected={selected}
         onChange={setSelected}

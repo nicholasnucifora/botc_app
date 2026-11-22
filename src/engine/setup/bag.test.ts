@@ -167,3 +167,65 @@ describe('the bag', () => {
     expect(events.some((e) => e.type === 'BluffsSet')).toBe(false);
   });
 });
+
+describe('a red herring chosen as a character, before anyone has theirs', () => {
+  const WITH_FT: Bag = {
+    characterIds: ['imp', 'poisoner', 'fortuneteller', 'chef', 'empath', 'monk', 'slayer'],
+    drunkBelieves: null,
+    pinned: [],
+  };
+  const holder = (state: GameState, characterId: string) =>
+    seatedPlayers(state).find((p) => p.characterId === characterId)!.id;
+  const swap = (state: GameState, a: string, b: string) =>
+    apply(state, [{ type: 'CharactersSwapped', playerIds: [a, b] }]);
+
+  it('is whoever has that character, as characters are handed out or moved', () => {
+    let state = apply(withBag(seated(7), WITH_FT), [
+      { type: 'RedHerringRoleSet', characterId: 'chef' },
+    ]);
+    expect(state.redHerringId).toBe(holder(state, 'chef'));
+    const other = seatedPlayers(state).find((p) => p.characterId === 'monk')!.id;
+    state = swap(state, holder(state, 'chef'), other);
+    expect(state.redHerringId).toBe(other);
+    expect(state.players[other]!.characterId).toBe('chef');
+  });
+
+  it('then stays with that player once the game starts', () => {
+    let state = apply(withBag(seated(7), WITH_FT), [
+      { type: 'RedHerringRoleSet', characterId: 'chef' },
+      { type: 'NightStarted', night: 1 },
+    ]);
+    const redHerring = state.redHerringId!;
+    const monk = holder(state, 'monk');
+    state = swap(state, redHerring, monk);
+    expect(state.redHerringId).toBe(redHerring);
+  });
+
+  it('goes if its character leaves the bag, or the Fortune Teller does', () => {
+    const chosen = apply(withBag(seated(7), WITH_FT), [
+      { type: 'RedHerringRoleSet', characterId: 'chef' },
+    ]);
+    const noChef = withBag(chosen, {
+      ...WITH_FT,
+      characterIds: WITH_FT.characterIds.map((id) => (id === 'chef' ? 'mayor' : id)),
+    });
+    expect(noChef.redHerringRole).toBeNull();
+    expect(noChef.redHerringId).toBeNull();
+    const noFortuneTeller = withBag(chosen, {
+      ...WITH_FT,
+      characterIds: WITH_FT.characterIds.map((id) => (id === 'fortuneteller' ? 'mayor' : id)),
+    });
+    expect(noFortuneTeller.redHerringId).toBeNull();
+  });
+
+  it('choosing a player instead keeps it with them', () => {
+    let state = apply(withBag(seated(7), WITH_FT), [
+      { type: 'RedHerringRoleSet', characterId: 'chef' },
+    ]);
+    const empath = holder(state, 'empath');
+    state = apply(state, [{ type: 'RedHerringSet', playerId: empath }]);
+    expect(state.redHerringRole).toBeNull();
+    state = swap(state, empath, holder(state, 'monk'));
+    expect(state.redHerringId).toBe(empath);
+  });
+});

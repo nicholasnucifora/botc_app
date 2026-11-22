@@ -4,6 +4,7 @@ import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
 import { PrepBluffs } from './Bluffs';
+import { PrepRedHerring } from './RedHerring';
 import { useSetup } from './useSetup';
 
 export function PrepStep() {
@@ -12,7 +13,7 @@ export function PrepStep() {
   const believes = (id: string) => players.some((p) => p.believedCharacterId === id);
 
   const sections = [
-    believes('fortuneteller') && <RedHerring key="rh" />,
+    believes('fortuneteller') && <PrepRedHerring key="rh" />,
     players.some((p) => p.characterId === 'eviltwin') && <Twin key="twin" />,
     <PrepBluffs key="bluffs" />,
   ].filter(Boolean);
@@ -28,51 +29,6 @@ export function PrepStep() {
       {sections}
       <IssueList issues={issues.filter((i) => i.section === 'prep' && !i.topic)} />
     </>
-  );
-}
-
-function RedHerring() {
-  const { state, issues, dispatch } = useSetup();
-  const players = seatedPlayers(state);
-  const realFortuneTeller = players.find((p) => p.characterId === 'fortuneteller');
-  const drunkFortuneTeller = players.find(
-    (p) => p.characterId === 'drunk' && p.believedCharacterId === 'fortuneteller',
-  );
-  const redHerring = state.redHerringId ? state.players[state.redHerringId] : undefined;
-
-  return (
-    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div className="row">
-        <CharacterToken character={getCharacter('fortuneteller')} size={44} />
-        <div className="grow">
-          <h2 style={{ fontSize: '1.05rem' }}>Fortune Teller red herring</h2>
-          <div className="muted" style={{ fontSize: '0.85rem' }}>
-            {realFortuneTeller
-              ? `${playerLabel(state, realFortuneTeller.id)}. Any good player, even the Fortune Teller. Fixed for the whole game.`
-              : `Optional: ${playerLabel(state, drunkFortuneTeller!.id)} is the Drunk, so there's no real Fortune Teller.`}
-          </div>
-        </div>
-      </div>
-      <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-        {redHerring
-          ? `Red herring: ${redHerring.name}. Tap them again to clear it.`
-          : 'Tap a good player. Evil players are greyed out.'}
-      </p>
-      <GrimoireView
-        state={state}
-        bluffs="none"
-        onPlayerTap={(id) =>
-          dispatch({ type: 'RedHerringSet', playerId: state.redHerringId === id ? null : id })
-        }
-        seat={(p) => ({
-          highlight: p.id === state.redHerringId,
-          disabled: alignmentOf(p) !== 'good',
-          ...(p.believedCharacterId === 'fortuneteller' && { ring: 'actor' as const }),
-        })}
-        legend={[{ tone: 'actor', label: 'Fortune Teller' }]}
-      />
-      <IssueList issues={issues.filter((i) => i.topic === 'fortuneteller')} />
-    </section>
   );
 }
 

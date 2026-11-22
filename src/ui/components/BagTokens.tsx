@@ -6,7 +6,7 @@ const TEAM_ORDER: readonly Team[] = ['demon', 'minion', 'outsider', 'townsfolk']
 
 /**
  * More of a prepared bag, small, after a word saying what they are (its Fabled & Loric, its
- * bluffs). Nothing if there are none.
+ * bluffs, its red herring). Nothing if there are none.
  */
 export function LabelledTokens({
   label,
@@ -29,18 +29,21 @@ export function LabelledTokens({
   );
 }
 
-/** A prepared bag's Fabled & Loric and bluffs, under its characters. */
+/** A prepared bag's Fabled & Loric, bluffs and red herring, under its characters. */
 export function BagExtras({
   storytellerCharacters,
   bluffs,
+  redHerring,
 }: {
   storytellerCharacters: readonly string[];
   bluffs: readonly string[];
+  redHerring: string | null;
 }) {
   return (
     <>
       <LabelledTokens label="Fabled & Loric" characterIds={storytellerCharacters} />
       <LabelledTokens label="Bluffs" characterIds={bluffs} />
+      <LabelledTokens label="Red herring" characterIds={redHerring ? [redHerring] : []} />
     </>
   );
 }

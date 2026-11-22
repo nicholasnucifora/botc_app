@@ -17,6 +17,7 @@ const contents = (changes: Partial<PreparedBagContents> = {}): PreparedBagConten
   drunkBelieves: null,
   storytellerCharacters: [],
   bluffs: [],
+  redHerring: null,
   ...changes,
 });
 

@@ -1,5 +1,24 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
+import { usePlayerPhotos } from '../../../app/friends';
+import { Avatar } from '../../components/Avatar';
 import { HoldButton } from '../../components/HoldButton';
+import { PhoneHolders } from './phoneHolders';
+
+function Holders() {
+  const players = useContext(PhoneHolders);
+  const photos = usePlayerPhotos(players);
+  if (players.length === 0) return null;
+  return (
+    <div className="phone-holders">
+      {players.map((p) => (
+        <span key={p.id} className="phone-holder">
+          <Avatar name={p.name} {...(photos[p.id] && { photo: photos[p.id] })} size={28} />
+          {p.name}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 interface Props {
   /** Small line at the top, e.g. "You are the Fortune Teller". */
@@ -34,6 +53,7 @@ export function PlayerMode({
       aria-label={message ?? title}
       onContextMenu={(e) => e.preventDefault()}
     >
+      <Holders />
       {title && <div className="player-title">{title}</div>}
       {message && <div className="player-message">{message}</div>}
       {/* Only this part scrolls, so the buttons are always on screen. */}

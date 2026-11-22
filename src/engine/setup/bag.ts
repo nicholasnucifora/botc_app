@@ -26,7 +26,8 @@ export function effectiveBag(state: GameState): Bag {
  * Changes the bag and keeps the grimoire matching it: players whose character is still in the
  * bag keep it, characters taken out are cleared, and characters put in go to players without
  * one, at random. So swapping one token for another gives the new one to the same player.
- * A Demon bluff that's now in the bag stops being one.
+ * A Demon bluff that's now in the bag stops being one, and a red herring chosen as a character
+ * that isn't goes too.
  */
 export function bagEvents(
   state: GameState,
@@ -69,6 +70,11 @@ export function bagEvents(
       playerId: drunkPlayer.id,
       believedCharacterId: next.drunkBelieves,
     });
+  }
+  // A red herring chosen as a character goes when it leaves the bag, or the Fortune Teller does.
+  const fortuneTeller = inBag.has('fortuneteller') || next.drunkBelieves === 'fortuneteller';
+  if (state.redHerringRole && (!inBag.has(state.redHerringRole) || !fortuneTeller)) {
+    events.push({ type: 'RedHerringRoleSet', characterId: null });
   }
   // A character that went in the bag can't be one of the Demon's bluffs any more.
   const bluffs = state.bluffs.filter((id) => !inBag.has(id));

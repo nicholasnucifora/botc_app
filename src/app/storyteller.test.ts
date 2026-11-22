@@ -21,6 +21,7 @@ const bag = (id: string, preparedBy: string | null): PreparedBag => ({
   drunkBelieves: null,
   storytellerCharacters: [],
   bluffs: [],
+  redHerring: null,
   createdAt: '2026-11-01T00:00:00.000Z',
   usedBy: null,
   preparedBy,
@@ -32,6 +33,7 @@ const CONTENTS = {
   drunkBelieves: null,
   storytellerCharacters: [],
   bluffs: [],
+  redHerring: null,
 };
 
 describe('who gets a seat', () => {

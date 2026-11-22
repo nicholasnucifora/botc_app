@@ -137,6 +137,11 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('CharactersHandedOut') }),
   z.object({ type: z.literal('RedHerringSet'), playerId: id.nullable() }),
+  /**
+   * The Fortune Teller's red herring chosen as a character, with the bag, before anyone has
+   * theirs: whoever ends up with it is the red herring. Null clears it. Setup only.
+   */
+  z.object({ type: z.literal('RedHerringRoleSet'), characterId: id.nullable() }),
   z.object({ type: z.literal('BluffsSet'), characterIds: z.array(id) }),
   /**
    * Prepared first-night info for a "1 of 2 players" character (Washerwoman, Librarian,

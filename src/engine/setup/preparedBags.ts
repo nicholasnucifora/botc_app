@@ -25,6 +25,11 @@ export interface PreparedBagContents {
   storytellerCharacters: CharacterId[];
   /** Up to 3, or none to choose them when the game starts. Only if the Demon will get them. */
   bluffs: CharacterId[];
+  /**
+   * The Fortune Teller's red herring, as a good character in the bag: whoever gets it. Optional,
+   * and only with a Fortune Teller (or a Drunk who thinks they're one).
+   */
+  redHerring: CharacterId | null;
 }
 
 /**
@@ -53,6 +58,22 @@ export function bluffChoices(script: Script, characterIds: readonly CharacterId[
   });
 }
 
+/** Whether there's a Fortune Teller to have a red herring (a Drunk who thinks so counts). */
+export function fortuneTellerIn(
+  characterIds: readonly CharacterId[],
+  drunkBelieves: CharacterId | null,
+): boolean {
+  return characterIds.includes('fortuneteller') || drunkBelieves === 'fortuneteller';
+}
+
+/** What can be the red herring: the good characters in the bag, the Fortune Teller too. */
+export function redHerringChoices(characterIds: readonly CharacterId[]): CharacterId[] {
+  return characterIds.filter((id) => {
+    const team = findCharacter(id)?.team;
+    return team === 'townsfolk' || team === 'outsider';
+  });
+}
+
 /** How many of each character type (Travellers aren't in prepared bags). */
 export function bagCounts(characterIds: readonly CharacterId[]): TeamCounts {
   const counts: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
@@ -66,7 +87,14 @@ export function bagCounts(characterIds: readonly CharacterId[]): TeamCounts {
 /** Why a prepared bag isn't ready to save yet, or null if it is. */
 export function preparedBagProblem(
   script: Script,
-  { playerCount, characterIds, drunkBelieves, storytellerCharacters, bluffs }: PreparedBagContents,
+  {
+    playerCount,
+    characterIds,
+    drunkBelieves,
+    storytellerCharacters,
+    bluffs,
+    redHerring,
+  }: PreparedBagContents,
 ): string | null {
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     return `Bags are for ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`;
@@ -105,6 +133,13 @@ export function preparedBagProblem(
     if (bluffs.some((id) => !allowed.includes(id))) {
       return "Bluffs must be good characters on this script that aren't in the bag.";
     }
+  }
+  if (
+    redHerring &&
+    (!fortuneTellerIn(characterIds, drunkBelieves) ||
+      !redHerringChoices(characterIds).includes(redHerring))
+  ) {
+    return 'The red herring must be a good character in the bag, with the Fortune Teller.';
   }
   return null;
 }

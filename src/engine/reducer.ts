@@ -24,6 +24,24 @@ export function replay(events: readonly GameEvent[]): GameState {
 
 /** Applies one event. Pure: returns a new state and never mutates the old one. */
 export function applyEvent(state: GameState | null, event: GameEvent): GameState {
+  return followRedHerring(applyOne(state, event));
+}
+
+/**
+ * Until the game starts, a red herring chosen as a character is whoever has it, so it goes
+ * with that character when characters are dealt, handed out or moved, or a person is replaced.
+ */
+function followRedHerring(state: GameState): GameState {
+  if (state.phase.kind !== 'setup' || state.redHerringRole === null) return state;
+  const holder = state.seating.find(
+    (id) => state.players[id]?.characterId === state.redHerringRole,
+  );
+  return (holder ?? null) === state.redHerringId
+    ? state
+    : { ...state, redHerringId: holder ?? null };
+}
+
+function applyOne(state: GameState | null, event: GameEvent): GameState {
   if (event.type === 'GameCreated') {
     if (state) throw new InvalidEventError(event, 'game already exists');
     return {
@@ -40,6 +58,7 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       rerollsAllowed: {},
       drawSide: {},
       redHerringId: null,
+      redHerringRole: null,
       bluffs: [],
       storytellerCharacters: [],
       startingInfo: {},
@@ -215,7 +234,12 @@ export function applyEvent(state: GameState | null, event: GameEvent): GameState
       return { ...state, handedOut: true };
     case 'RedHerringSet':
       if (event.playerId !== null) requirePlayer(state, event, event.playerId);
-      return { ...state, redHerringId: event.playerId };
+      // A player chosen: the red herring stays with them, whatever their character.
+      return { ...state, redHerringId: event.playerId, redHerringRole: null };
+    case 'RedHerringRoleSet':
+      if (state.phase.kind !== 'setup') throw new InvalidEventError(event, 'the game has started');
+      // followRedHerring finds whoever has it.
+      return { ...state, redHerringRole: event.characterId, redHerringId: null };
     case 'BluffsSet':
       return { ...state, bluffs: [...event.characterIds] };
     case 'StartingInfoSet':

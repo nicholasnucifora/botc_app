@@ -592,6 +592,22 @@ button:active {
   text-align: center;
 }
 
+/* Who has the phone, small at the top: a reminder for the Storyteller. */
+.phone-holders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.phone-holder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .player-message {
   font-size: 1.45rem;
   font-weight: 600;

@@ -205,6 +205,11 @@ export interface GameState {
    */
   drawSide: Record<PlayerId, Alignment>;
   redHerringId: PlayerId | null;
+  /**
+   * The red herring chosen as a character (with the bag), before anyone has theirs. Until the
+   * game starts, `redHerringId` is whoever has it. Null when a player was chosen instead.
+   */
+  redHerringRole: CharacterId | null;
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];

@@ -13,12 +13,15 @@ import {
   bagCounts,
   bagHasBluffs,
   bluffChoices,
+  fortuneTellerIn,
   noBluffsReason,
   preparedBagProblem,
+  redHerringChoices,
 } from '../../engine/setup/preparedBags';
 import { Avatar } from '../components/Avatar';
 import { BagExtras, BagTokens } from '../components/BagTokens';
 import { BluffPicker } from '../components/BluffPicker';
+import { RedHerringPicker } from '../components/RedHerringPicker';
 import { CharacterGrid } from '../components/CharacterGrid';
 import { StorytellerChoices } from '../components/StorytellerChoices';
 import { TeamCountsBar } from '../components/TeamCountsBar';
@@ -158,7 +161,11 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             .map((b) => (
               <button key={b.id} className="list-button prepared-bag" onClick={() => setEditing(b)}>
                 <BagTokens characterIds={b.characterIds} />
-                <BagExtras storytellerCharacters={b.storytellerCharacters} bluffs={b.bluffs} />
+                <BagExtras
+                  storytellerCharacters={b.storytellerCharacters}
+                  bluffs={b.bluffs}
+                  redHerring={b.redHerring}
+                />
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
                   Made {new Date(b.createdAt).toLocaleDateString()}
                 </span>
@@ -252,10 +259,13 @@ function BagEditor({
   const [pickingFabled, setPickingFabled] = useState(false);
   /** Optional: they can be chosen when the game starts instead. */
   const [bluffs, setBluffs] = useState<string[]>(bag?.bluffs ?? []);
+  /** Optional too: the Fortune Teller's red herring, as a character in the bag. */
+  const [redHerring, setRedHerring] = useState<string | null>(bag?.redHerring ?? null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const withBluffs = bagHasBluffs(playerCount, fabled);
+  const withFortuneTeller = fortuneTellerIn(ids, drunkBelieves);
   const contents = {
     playerCount,
     characterIds: ids,
@@ -263,6 +273,11 @@ function BagEditor({
     storytellerCharacters: fabled,
     // A character that went in the bag can't be a bluff any more.
     bluffs: withBluffs ? bluffs.filter((id) => !ids.includes(id)) : [],
+    // Only while it's in the bag, with the Fortune Teller.
+    redHerring:
+      redHerring && withFortuneTeller && redHerringChoices(ids).includes(redHerring)
+        ? redHerring
+        : null,
   };
   const problem = preparedBagProblem(script, contents);
   const actual = bagCounts(ids);
@@ -386,6 +401,14 @@ function BagEditor({
             setFabled(fabled.includes(id) ? fabled.filter((f) => f !== id) : [...fabled, id])
           }
           onClose={() => setPickingFabled(false)}
+        />
+      )}
+      {withFortuneTeller && (
+        <RedHerringPicker
+          choices={redHerringChoices(ids)}
+          chosen={contents.redHerring}
+          hint="Optional: a good character in the bag (even the Fortune Teller). Whoever gets it is the red herring. Or leave it, and choose it when you set up the game."
+          onChange={setRedHerring}
         />
       )}
       {withBluffs ? (

@@ -11,6 +11,7 @@ import { GrimoireView } from '../../components/GrimoireView';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGame } from '../../useGame';
 import { HandBack } from './PlayerMode';
+import { PhoneHolders } from './phoneHolders';
 import { LeaveView } from './LeaveView';
 import { WakeBar } from './WakeBar';
 import { PlayerStage } from './PlayerStage';
@@ -58,7 +59,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     },
   };
 
-  if (runner.stage === 'player') return <PlayerStage env={env} />;
+  if (runner.stage === 'player') {
+    return (
+      <PhoneHolders.Provider value={step.actorIds.flatMap((id) => state.players[id] ?? [])}>
+        <PlayerStage env={env} />
+      </PhoneHolders.Provider>
+    );
+  }
   if (runner.stage === 'handback') {
     const names = runner.choices.map((id) => state.players[id]?.name).filter(Boolean);
     const picked = runner.picked ? [`the ${getCharacter(runner.picked).name}`] : [];

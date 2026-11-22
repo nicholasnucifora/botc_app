@@ -73,6 +73,7 @@ const bag = (id: string, preparedBy: string | null = 'f1'): PreparedBag => ({
   drunkBelieves: null,
   storytellerCharacters: [],
   bluffs: [],
+  redHerring: null,
   createdAt: '2026-11-01T00:00:00.000Z',
   usedBy: null,
   preparedBy,

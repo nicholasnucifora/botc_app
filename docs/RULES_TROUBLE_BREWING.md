@@ -40,6 +40,7 @@ No duplicate characters in Trouble Brewing.
 3. Assign each seat the character they drew from the bag.
 4. **Drunk** ⚠: the Drunk never goes in the bag. The ST puts a **Townsfolk token that is not otherwise in play** in the bag instead. The player who draws it _is_ the Drunk and _thinks_ they are that Townsfolk. In the app, the ST assigns "Drunk" and also picks the believed Townsfolk. The grimoire shows both.
 5. **Fortune Teller red herring** ★: if a Fortune Teller is in play, pick one **good** player. Any good player is allowed, **including the Fortune Teller themself**. It is fixed for the whole game.
+   - App: it can be picked as a good character with the bag, before anyone has theirs. Whoever ends up with that character is the red herring, fixed from night 1.
 6. **Demon bluffs** ★: pick 3 **good characters not in play** (Townsfolk or Outsiders). These are only shown if there are 7+ players (see 2.2).
    - Warn (but allow) if a bluff is the Drunk's believed character. It is technically "not in play", but it will clash with the Drunk's claim.
 7. **Washerwoman / Librarian / Investigator info** ★ is chosen at their night-1 step (after the Poisoner, so it's known whether they're poisoned). See section 3 for what's legal.

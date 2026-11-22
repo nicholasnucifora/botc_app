@@ -24,6 +24,7 @@ import {
   StorytellerCharactersRow,
 } from '../game/StorytellerCharactersPicker';
 import { GameBluffs } from './Bluffs';
+import { GameRedHerring } from './RedHerring';
 import { useSetup } from './useSetup';
 
 /**
@@ -147,7 +148,7 @@ export function BagStep() {
       drunkBelieves: chosenBag.drunkBelieves,
       pinned: [...chosenBag.characterIds],
     };
-    // Its Fabled & Loric and its bluffs come with it, so they're ready for night 1.
+    // Its Fabled & Loric, bluffs and red herring come with it, so they're ready for night 1.
     const bluffs = bluffsFromBag(chosenBag.bluffs, state.bluffs, next.characterIds);
     const events = bagEvents(state, next);
     for (const id of chosenBag.storytellerCharacters) {
@@ -157,6 +158,10 @@ export function BagStep() {
     }
     if (bluffs.join() !== state.bluffs.join()) {
       events.push({ type: 'BluffsSet', characterIds: bluffs });
+    }
+    // Its red herring too (whoever gets that character), if it has one.
+    if (chosenBag.redHerring) {
+      events.push({ type: 'RedHerringRoleSet', characterId: chosenBag.redHerring });
     }
     // Remembered, but only used up when the game starts.
     events.push({ type: 'PreparedBagChosen', bagId: chosenBag.id });
@@ -194,7 +199,11 @@ export function BagStep() {
                   onClick={() => choosePrepared(b.id)}
                 >
                   <BagTokens characterIds={b.characterIds} />
-                  <BagExtras storytellerCharacters={b.storytellerCharacters} bluffs={b.bluffs} />
+                  <BagExtras
+                    storytellerCharacters={b.storytellerCharacters}
+                    bluffs={b.bluffs}
+                    redHerring={b.redHerring}
+                  />
                   <span className="muted" style={{ fontSize: '0.85rem' }}>
                     {using?.id === b.id ? '✓ Using this one' : 'Tap to use'} · made{' '}
                     {new Date(b.createdAt).toLocaleDateString()}
@@ -307,6 +316,7 @@ export function BagStep() {
       <StorytellerCharactersRow onEdit={() => setPicking(true)} />
       {picking && <StorytellerCharactersPicker onClose={() => setPicking(false)} />}
 
+      <GameRedHerring />
       <GameBluffs />
 
       <IssueList issues={issues.filter((i) => i.section === 'bag')} />

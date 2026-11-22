@@ -50,6 +50,8 @@ export const preparedBagSchema = z.object({
   storytellerCharacters: z.array(z.string().min(1)).default([]).catch([]),
   /** The Demon's bluffs, if they were chosen too (bags from before this have none). */
   bluffs: z.array(z.string().min(1)).max(3).default([]).catch([]),
+  /** The Fortune Teller's red herring as a character in the bag (bags from before this have none). */
+  redHerring: z.string().min(1).nullable().default(null).catch(null),
   createdAt: z.string(),
   /** The game it was used in, if any (it's gone once that game is over). */
   usedBy: z.string().min(1).nullable(),

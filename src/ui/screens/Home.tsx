@@ -159,7 +159,7 @@ export function Home() {
         <StorytellerSheet
           onChosen={(id) => {
             setAskingFor(null);
-            start(askingFor, id);
+            if (id) start(askingFor, id);
           }}
           onClose={() => setAskingFor(null)}
         />
@@ -254,7 +254,7 @@ function HostHeader() {
   );
 }
 
-/** Who's storytelling and who's playing tonight, with a link to the full Players page. */
+/** Who's storytelling and who's coming, with a link to the full Players page. */
 function TonightSummary() {
   const navigate = useNavigation((s) => s.navigate);
   const { friends, load } = useFriends();
@@ -267,7 +267,7 @@ function TonightSummary() {
 
   return (
     <section>
-      <h2 className="section-title">Playing tonight ({tonight.length})</h2>
+      <h2 className="section-title">Coming ({tonight.length})</h2>
       <button
         className="list-button"
         onClick={() => navigate({ name: 'players' })}
@@ -278,7 +278,7 @@ function TonightSummary() {
             {tonight.length
               ? tonight.map((f) => f.name).join(', ')
               : friends.length
-                ? 'Nobody yet. Choose who is playing.'
+                ? "Nobody yet. Tap to mark who's coming."
                 : 'Add the people you play with.'}
           </span>
           <span className="action-hint" style={{ marginTop: 4 }}>
@@ -287,7 +287,10 @@ function TonightSummary() {
                 Storyteller: <strong style={{ color: 'var(--text)' }}>{storyteller.name}</strong>
               </>
             ) : (
-              "Choose who's storytelling"
+              <>
+                Storyteller: <strong style={{ color: 'var(--text)' }}>Unknown</strong>, someone
+                needs to sign up
+              </>
             )}
           </span>
         </span>

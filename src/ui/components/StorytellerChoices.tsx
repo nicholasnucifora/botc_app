@@ -1,23 +1,37 @@
 import { useState, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
 import { sameName } from '../../app/persistence/db';
-import { useStorytellerChoice } from '../../app/storyteller';
+import { chooseStoryteller, useStoryteller, useStorytellerChoice } from '../../app/storyteller';
 import { Avatar } from './Avatar';
 import { Sheet } from './Sheet';
 
 /**
- * Everyone on the players list, and a way to add someone new. Tapping someone makes them the
- * Storyteller on this device.
+ * Everyone on the players list, and a way to add someone new. Tapping someone signs them up to
+ * storytell the next game (everyone sees it), or with `me`, says that's who's using this phone
+ * (for seeing inside their own bags, and only on this phone).
  */
-export function StorytellerChoices({ onChosen }: { onChosen: (id: string) => void }) {
+export function StorytellerChoices({
+  onChosen,
+  me = false,
+  allowUnknown = false,
+}: {
+  onChosen: (id: string | null) => void;
+  /** Who's using this phone, rather than who's storytelling. */
+  me?: boolean;
+  /** Offer "Unknown": nobody has signed up to storytell yet. */
+  allowUnknown?: boolean;
+}) {
   const friends = useFriends((s) => s.friends) ?? [];
   const add = useFriends((s) => s.add);
-  const current = useStorytellerChoice((s) => s.id);
-  const choose = useStorytellerChoice((s) => s.choose);
+  const storyteller = useStoryteller();
+  const mine = useStorytellerChoice((s) => s.id);
+  const chooseMe = useStorytellerChoice((s) => s.choose);
+  const current = me ? mine : (storyteller?.id ?? null);
   const [name, setName] = useState('');
 
-  const pick = (id: string) => {
-    choose(id);
+  const pick = (id: string | null) => {
+    if (!me) chooseStoryteller(id);
+    else if (id) chooseMe(id);
     onChosen(id);
   };
   const addNew = (e: FormEvent) => {
@@ -30,6 +44,15 @@ export function StorytellerChoices({ onChosen }: { onChosen: (id: string) => voi
 
   return (
     <>
+      {allowUnknown && (
+        <button
+          className={`friend-name${current === null ? ' selected' : ''}`}
+          aria-pressed={current === null}
+          onClick={() => pick(null)}
+        >
+          Unknown: someone needs to sign up
+        </button>
+      )}
       {friends.length > 0 && (
         <div className="storyteller-choices">
           {friends.map((f) => (
@@ -66,14 +89,16 @@ export function StorytellerChoices({ onChosen }: { onChosen: (id: string) => voi
 export function StorytellerSheet({
   onChosen,
   onClose,
+  allowUnknown = false,
 }: {
-  onChosen: (id: string) => void;
+  onChosen: (id: string | null) => void;
   onClose: () => void;
+  allowUnknown?: boolean;
 }) {
   return (
     <Sheet label="Who's storytelling?" onClose={onClose}>
       <h2>Who's storytelling?</h2>
-      <StorytellerChoices onChosen={onChosen} />
+      <StorytellerChoices onChosen={onChosen} allowUnknown={allowUnknown} />
     </Sheet>
   );
 }

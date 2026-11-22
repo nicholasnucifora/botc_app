@@ -6,11 +6,13 @@ import { useFriends } from './friends';
 import { currentHostId, LOCAL_HOST, settingsKey, storytellerKey } from './hostSession';
 import { store, type Friend } from './persistence/db';
 import { usePreparedBags } from './preparedBags';
+import { useSettings } from './settings';
 
 /**
- * Who's storytelling: someone on the friends list. It's kept on this device, not backed up with
- * the list, so someone choosing themselves on their own phone, to prepare a bag at home, doesn't
- * change who's storytelling on anyone else's.
+ * Who's using this phone, for seeing inside their own prepared bags: someone on the friends list.
+ * It's kept on this device, not backed up with the list, so someone saying who they are on their
+ * own phone, to prepare a bag at home, changes nothing for anyone else. (Who's storytelling the
+ * next game is shared with the group: see `useStoryteller`.)
  */
 interface StorytellerChoice {
   id: string | null;
@@ -41,15 +43,37 @@ export const useStorytellerChoice = create<StorytellerChoice>((set) => ({
   },
 }));
 
-/** Who's storytelling on this device, if anyone. Loads the friends list if it isn't loaded yet. */
+/**
+ * Who's storytelling the next game, shared with the group so everyone can see, or null: nobody
+ * has signed up yet. Loads the friends list if it isn't loaded yet.
+ */
 export function useStoryteller(): Friend | null {
   const friends = useFriends((s) => s.friends);
   const load = useFriends((s) => s.load);
-  const id = useStorytellerChoice((s) => s.id);
+  const shared = useSettings((s) => s.storyteller);
+  const onThisPhone = useStorytellerChoice((s) => s.id);
   useEffect(() => {
     if (friends === null) void load();
   }, [friends, load]);
+  // Before it was shared, each phone had its own: that carries on until someone chooses.
+  const id = shared === undefined ? onThisPhone : shared;
   return friends?.find((f) => f.id === id) ?? null;
+}
+
+/** Signs someone up to storytell the next game, or nobody (null). Everyone sees it. */
+export function chooseStoryteller(id: string | null): void {
+  useSettings.getState().setStoryteller(id);
+}
+
+/**
+ * Who's using this phone, to see inside their own prepared bags. Until they've said, it's taken
+ * to be the next game's Storyteller (and they're asked "Are you …?" anyway).
+ */
+export function useMe(): Friend | null {
+  const friends = useFriends((s) => s.friends);
+  const id = useStorytellerChoice((s) => s.id);
+  const storyteller = useStoryteller();
+  return friends?.find((f) => f.id === id) ?? storyteller;
 }
 
 export function useStorytellerName(): string {

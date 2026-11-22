@@ -3,7 +3,7 @@ import { useFriends } from '../../app/friends';
 import { useNavigation } from '../../app/navigation';
 import type { Friend, PreparedBag } from '../../app/persistence/db';
 import { bagMakers, bagsOf, usePreparedBags } from '../../app/preparedBags';
-import { useStoryteller } from '../../app/storyteller';
+import { playingTonight, useMe, useStoryteller } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { CharacterDef } from '../../data/schema';
 import { getScript } from '../../data/scripts';
@@ -40,7 +40,9 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
   const script = getScript(scriptId);
   const { bags, load } = usePreparedBags();
   const friends = useFriends((s) => s.friends);
-  const storyteller = useStoryteller();
+  // Who's using this phone: only their own bags are opened, and only once they've said so.
+  const storyteller = useMe();
+  const next = useStoryteller();
   /** Asking them to confirm who they are, asking who they are instead, or they've said. */
   const [gate, setGate] = useState<'confirm' | 'who' | 'open'>('confirm');
   /** A bag being changed, or how many players a new one is for (null: the list). */
@@ -87,7 +89,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
               </p>
             </div>
             {/* Then "Are you …?" again: a mis-tap here would show someone else's bags. */}
-            <StorytellerChoices onChosen={() => setGate('confirm')} />
+            <StorytellerChoices me onChosen={() => setGate('confirm')} />
           </>
         )}
       </main>
@@ -99,6 +101,8 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
     (b) => b.scriptId === scriptId && b.usedBy === null,
   );
   const makers = bagMakers(bags, scriptId);
+  // How many have said they're coming: the size most worth a bag.
+  const coming = playingTonight(friends ?? [], next?.id).length;
 
   if (editing !== null) {
     return (
@@ -147,6 +151,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             makers={makers.get(size)}
             friends={friends ?? []}
             me={storyteller}
+            coming={size === coming}
             onPrepare={() => setEditing(size)}
           />
         ))}
@@ -190,6 +195,7 @@ function BagSizeRow({
   makers,
   friends,
   me,
+  coming,
   onPrepare,
 }: {
   size: number;
@@ -198,6 +204,8 @@ function BagSizeRow({
   /** In name order. */
   friends: readonly Friend[];
   me: Friend;
+  /** The number of people who've said they're coming. */
+  coming: boolean;
   onPrepare: () => void;
 }) {
   const people = friends
@@ -214,6 +222,7 @@ function BagSizeRow({
     >
       <strong className="bag-size-number">{size}</strong>
       <span className="bag-size-people">
+        {coming && <span className="recommended-pill">Coming</span>}
         {people.length === 0 && <span className="muted">Nobody yet</span>}
         {people.map((f) => (
           <span key={f.id} className="bag-person">

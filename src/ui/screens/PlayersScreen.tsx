@@ -7,13 +7,16 @@ import { useNavigation } from '../../app/navigation';
 import type { Friend } from '../../app/persistence/db';
 import { bagsOf, usePreparedBags } from '../../app/preparedBags';
 import { useStoryteller } from '../../app/storyteller';
+import { Sheet } from '../components/Sheet';
 import { StorytellerSheet } from '../components/StorytellerChoices';
 import { useLongPress } from '../hooks/useLongPress';
 
 /**
- * Everyone the Storyteller plays with, in two columns: playing tonight and not. Tap a name to
- * move it across; hold a name to rename or remove it. The Storyteller is one of them, in their
- * own box at the top: they've no seat, so they're in neither column while they're storytelling.
+ * Everyone the group plays with, in two columns: who's said they're coming to the next game, and
+ * who hasn't. It's shared, so anyone can see who's coming (and Storytellers can prepare bags for
+ * that many). Tap a name to move it across; hold a name to rename or remove it. Once the group
+ * has finished playing, the list is cleared for next time. The Storyteller is one of them, in
+ * their own box at the top: they've no seat, so they're in neither column while storytelling.
  */
 export function PlayersScreen() {
   const back = useNavigation((s) => s.back);
@@ -21,6 +24,8 @@ export function PlayersScreen() {
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<Friend | null>(null);
   const [choosing, setChoosing] = useState(false);
+  /** Asking whether they've finished playing, before clearing the list. */
+  const [finishing, setFinishing] = useState(false);
   const storyteller = useStoryteller();
 
   useEffect(() => {
@@ -58,20 +63,20 @@ export function PlayersScreen() {
         />
       </section>
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-        Tap a name to move it across. Hold a name to rename or remove it.
+        Tap a name when they say they're coming (or not). Hold a name to rename or remove it.
       </p>
       {error && <p className="issue error">Couldn't save your player list: {error}</p>}
 
       <div className="friend-columns">
         <Column
-          title={`Playing tonight (${on.length})`}
+          title={`Coming (${on.length})`}
           friends={on}
           active
           onTap={(f) => setActive(f.id, false)}
           onHold={setEditing}
         />
         <Column
-          title={`Not playing (${off.length})`}
+          title={`Not coming (${off.length})`}
           friends={off}
           active={false}
           onTap={(f) => setActive(f.id, true)}
@@ -81,10 +86,15 @@ export function PlayersScreen() {
 
       <div className="row">
         <button className="grow" onClick={() => off.forEach((f) => setActive(f.id, true))}>
-          Everyone in
+          Everyone's coming
         </button>
-        <button className="grow" onClick={() => on.forEach((f) => setActive(f.id, false))}>
-          Everyone out
+        <button
+          className="grow"
+          onClick={() => setFinishing(true)}
+          disabled={on.length === 0}
+          style={{ opacity: on.length === 0 ? 0.5 : 1 }}
+        >
+          Finished: clear the list
         </button>
       </div>
 
@@ -103,14 +113,41 @@ export function PlayersScreen() {
       </form>
 
       {choosing && (
-        <StorytellerSheet onChosen={() => setChoosing(false)} onClose={() => setChoosing(false)} />
+        <StorytellerSheet
+          allowUnknown
+          onChosen={() => setChoosing(false)}
+          onClose={() => setChoosing(false)}
+        />
       )}
       {editing && <EditFriend friend={editing} onClose={() => setEditing(null)} />}
+      {finishing && (
+        <Sheet label="Finished playing?" onClose={() => setFinishing(false)}>
+          <h2>Finished playing?</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            Everyone comes off the list, ready for people to say they're coming next time.
+            {storyteller && ` ${storyteller.name} stays the Storyteller.`} Only do this after the
+            last game, not between games.
+          </p>
+          <button
+            className="primary"
+            onClick={() => {
+              on.forEach((f) => setActive(f.id, false));
+              setFinishing(false);
+            }}
+          >
+            Clear the list
+          </button>
+          <button onClick={() => setFinishing(false)}>Not yet</button>
+        </Sheet>
+      )}
     </main>
   );
 }
 
-/** Who's storytelling. Tap to choose someone else; hold to edit them, like any other name. */
+/**
+ * Who's storytelling the next game (everyone sees it), or Unknown until someone signs up. Tap to
+ * choose; hold to edit them, like any other name.
+ */
 function StorytellerBox({
   storyteller,
   onTap,
@@ -128,7 +165,7 @@ function StorytellerBox({
       aria-label={
         storyteller
           ? `Storyteller: ${storyteller.name} (tap to change, hold to edit)`
-          : "Choose who's storytelling"
+          : 'Storyteller unknown: tap to sign someone up'
       }
     >
       {storyteller ? (
@@ -143,7 +180,9 @@ function StorytellerBox({
         </>
       ) : (
         <>
-          <span className="grow">Choose who's storytelling</span>
+          <span className="grow">
+            <strong>Unknown</strong> <span className="muted">· someone needs to sign up</span>
+          </span>
           <span aria-hidden="true">›</span>
         </>
       )}

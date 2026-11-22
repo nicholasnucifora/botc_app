@@ -17,9 +17,15 @@ interface SettingsStore {
   timer: TimerSettings;
   revealStyle: RevealStyle;
   handoutPass: HandoutPass;
+  /**
+   * Who's storytelling the next game: someone on the players list, or null when nobody has
+   * signed up yet. Undefined for a host that hasn't chosen since this was shared.
+   */
+  storyteller: string | null | undefined;
   setTimer: (timer: TimerSettings) => void;
   setRevealStyle: (style: RevealStyle) => void;
   setHandoutPass: (pass: HandoutPass) => void;
+  setStoryteller: (id: string | null) => void;
   /** New settings from another device. */
   applyRemote: (saved: unknown) => void;
 }
@@ -28,11 +34,12 @@ interface Saved {
   timer?: Partial<TimerSettings>;
   revealStyle?: RevealStyle;
   handoutPass?: HandoutPass;
+  storyteller?: string | null;
 }
 
 const KEY = settingsKey(currentHostId());
 
-type Values = Pick<SettingsStore, 'timer' | 'revealStyle' | 'handoutPass'>;
+type Values = Pick<SettingsStore, 'timer' | 'revealStyle' | 'handoutPass' | 'storyteller'>;
 
 function fromSaved(saved: Saved | null): Values {
   // Merge over the defaults so settings added later get sensible values.
@@ -40,6 +47,11 @@ function fromSaved(saved: Saved | null): Values {
     timer: { ...DEFAULT_TIMER_SETTINGS, ...(saved?.timer ?? {}) },
     revealStyle: saved?.revealStyle === 'instant' ? 'instant' : 'spin',
     handoutPass: saved?.handoutPass === 'clockwise' ? 'clockwise' : 'storyteller',
+    // Saved settings can come from another device: only an id, or null for nobody yet.
+    storyteller:
+      typeof saved?.storyteller === 'string' || saved?.storyteller === null
+        ? saved.storyteller
+        : undefined,
   };
 }
 
@@ -60,8 +72,13 @@ function saveLocally(saved: Saved): void {
 }
 
 function persist(): void {
-  const { timer, revealStyle, handoutPass } = useSettings.getState();
-  const saved: Saved = { timer, revealStyle, handoutPass };
+  const { timer, revealStyle, handoutPass, storyteller } = useSettings.getState();
+  const saved: Saved = {
+    timer,
+    revealStyle,
+    handoutPass,
+    ...(storyteller !== undefined && { storyteller }),
+  };
   saveLocally(saved);
   store.saveSettings(saved).catch(() => {
     // Saved on this device anyway; it just won't be backed up until the next change.
@@ -80,6 +97,10 @@ export const useSettings = create<SettingsStore>(() => ({
   },
   setHandoutPass: (handoutPass) => {
     useSettings.setState({ handoutPass });
+    persist();
+  },
+  setStoryteller: (storyteller) => {
+    useSettings.setState({ storyteller });
     persist();
   },
   applyRemote: (saved) => {

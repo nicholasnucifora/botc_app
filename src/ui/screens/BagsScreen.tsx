@@ -18,6 +18,7 @@ import {
 } from '../../engine/setup/preparedBags';
 import { Avatar } from '../components/Avatar';
 import { BagExtras, BagTokens } from '../components/BagTokens';
+import { BluffPicker } from '../components/BluffPicker';
 import { CharacterGrid } from '../components/CharacterGrid';
 import { StorytellerChoices } from '../components/StorytellerChoices';
 import { TeamCountsBar } from '../components/TeamCountsBar';
@@ -271,10 +272,6 @@ function BagEditor({
   const drunkOptions = scriptCharacters.filter(
     (c) => c.team === 'townsfolk' && !ids.includes(c.id),
   );
-  const toggleBluff = (c: CharacterDef) => {
-    if (contents.bluffs.includes(c.id)) setBluffs(contents.bluffs.filter((id) => id !== c.id));
-    else if (contents.bluffs.length < 3) setBluffs([...contents.bluffs, c.id]);
-  };
 
   const toggle = (c: CharacterDef) => {
     setMessage(null);
@@ -392,28 +389,13 @@ function BagEditor({
         />
       )}
       {withBluffs ? (
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div>
-            <strong>Demon bluffs ({contents.bluffs.length}/3)</strong>
-            <div className="muted" style={{ fontSize: '0.85rem' }}>
-              Optional: 3 good characters that aren't in the bag, for the Demon on night 1. Or leave
-              them, and choose them when the game starts.
-              {contents.bluffs.length >= 3 && ' Tap a chosen one to swap it.'}
-            </div>
-          </div>
-          <CharacterGrid
-            choices={bluffChoices(script, ids).map((id) => {
-              const selected = contents.bluffs.includes(id);
-              return {
-                character: getCharacter(id),
-                selected,
-                disabled: !selected && contents.bluffs.length >= 3,
-                ...(id === drunkBelieves && { note: 'Drunk thinks' }),
-              };
-            })}
-            onPick={toggleBluff}
-          />
-        </section>
+        <BluffPicker
+          choices={bluffChoices(script, ids)}
+          bluffs={contents.bluffs}
+          drunkBelieves={drunkBelieves}
+          hint="Optional: 3 good characters that aren't in the bag, for the Demon on night 1. Or leave them, and choose them when you set up the game."
+          onChange={setBluffs}
+        />
       ) : (
         <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
           {noBluffsReason(fabled)}

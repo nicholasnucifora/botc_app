@@ -153,4 +153,17 @@ describe('the bag', () => {
       expect('bag' in withBaron && withBaron.bag.characterIds).toContain('baron');
     }
   });
+
+  it('a Demon bluff that goes in the bag stops being a bluff; the others stay', () => {
+    let state = withBag(seated(7), SEVEN);
+    state = apply(state, [{ type: 'BluffsSet', characterIds: ['saint', 'mayor', 'soldier'] }]);
+    state = withBag(state, {
+      ...SEVEN,
+      characterIds: SEVEN.characterIds.map((id) => (id === 'slayer' ? 'mayor' : id)),
+    });
+    expect(state.bluffs).toEqual(['saint', 'soldier']);
+    // Nothing changes for bluffs that aren't in the bag.
+    const events = bagEvents(state, { ...SEVEN, characterIds: [...SEVEN.characterIds] });
+    expect(events.some((e) => e.type === 'BluffsSet')).toBe(false);
+  });
 });

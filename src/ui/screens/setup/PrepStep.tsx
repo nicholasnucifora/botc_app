@@ -1,10 +1,9 @@
 import { getCharacter } from '../../../data/characters';
 import { alignmentOf, playerLabel, seatedPlayers } from '../../../engine/selectors/players';
-import { EVIL_INFO_MIN_PLAYERS } from '../../../engine/setup/counts';
-import { hasStorytellerCharacter, startingEvilInfo } from '../../../engine/selectors/storyteller';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
+import { PrepBluffs } from './Bluffs';
 import { useSetup } from './useSetup';
 
 export function PrepStep() {
@@ -15,7 +14,7 @@ export function PrepStep() {
   const sections = [
     believes('fortuneteller') && <RedHerring key="rh" />,
     players.some((p) => p.characterId === 'eviltwin') && <Twin key="twin" />,
-    <Bluffs key="bluffs" enabled={startingEvilInfo(state)} />,
+    <PrepBluffs key="bluffs" />,
   ].filter(Boolean);
 
   const unassigned = players.some((p) => !p.characterId);
@@ -115,70 +114,6 @@ function Twin() {
         legend={[{ tone: 'actor', label: 'Evil Twin' }]}
       />
       <IssueList issues={issues.filter((i) => i.topic === 'eviltwin')} />
-    </section>
-  );
-}
-
-function Bluffs({ enabled }: { enabled: boolean }) {
-  const { state, script, issues, dispatch } = useSetup();
-  const players = seatedPlayers(state);
-
-  if (!enabled) {
-    return (
-      <section className="card muted">
-        {hasStorytellerCharacter(state, 'tor')
-          ? "No Demon bluffs: with Tor there's no Minion or Demon info."
-          : `No Demon bluffs: Minion and Demon info only happens with ${EVIL_INFO_MIN_PLAYERS}+ players (Travellers not counted), or with the Toymaker.`}
-      </section>
-    );
-  }
-
-  const inPlay = new Set(players.flatMap((p) => (p.characterId ? [p.characterId] : [])));
-  const options = script.characterIds
-    .map(getCharacter)
-    .filter((c) => (c.team === 'townsfolk' || c.team === 'outsider') && !inPlay.has(c.id));
-  const drunkBelieves = new Set(
-    players.filter((p) => p.characterId === 'drunk').map((p) => p.believedCharacterId),
-  );
-  const toggle = (id: string) => {
-    const selected = state.bluffs.includes(id);
-    if (!selected && state.bluffs.length >= 3) return;
-    dispatch({
-      type: 'BluffsSet',
-      characterIds: selected ? state.bluffs.filter((b) => b !== id) : [...state.bluffs, id],
-    });
-  };
-
-  return (
-    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div>
-        <h2 style={{ fontSize: '1.05rem' }}>Demon bluffs ({state.bluffs.length}/3)</h2>
-        <div className="muted" style={{ fontSize: '0.85rem' }}>
-          3 good characters not in play, shown to the Demon on night 1.
-          {state.bluffs.length >= 3 && ' Tap a chosen one to swap it.'}
-        </div>
-      </div>
-      <div className="token-grid">
-        {options.map((c) => {
-          const selected = state.bluffs.includes(c.id);
-          return (
-            <button
-              key={c.id}
-              className={`token-choice${selected ? ' selected' : ''}`}
-              aria-pressed={selected}
-              onClick={() => toggle(c.id)}
-              style={{ opacity: !selected && state.bluffs.length >= 3 ? 0.45 : 1 }}
-            >
-              <CharacterToken character={c} size={48} />
-              {c.name}
-              {drunkBelieves.has(c.id) && (
-                <span style={{ color: 'var(--warn)' }}>Drunk thinks</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      <IssueList issues={issues.filter((i) => i.topic === 'bluffs')} />
     </section>
   );
 }

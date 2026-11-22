@@ -23,6 +23,7 @@ import {
   StorytellerCharactersPicker,
   StorytellerCharactersRow,
 } from '../game/StorytellerCharactersPicker';
+import { GameBluffs } from './Bluffs';
 import { useSetup } from './useSetup';
 
 /**
@@ -305,6 +306,8 @@ export function BagStep() {
 
       <StorytellerCharactersRow onEdit={() => setPicking(true)} />
       {picking && <StorytellerCharactersPicker onClose={() => setPicking(false)} />}
+
+      <GameBluffs />
 
       <IssueList issues={issues.filter((i) => i.section === 'bag')} />
     </>

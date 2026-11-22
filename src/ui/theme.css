@@ -1631,6 +1631,17 @@ button.timer-clock {
   cursor: pointer;
 }
 
+/* A Demon bluff already chosen: its token, with its name under it. */
+.bluff-chosen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 30%;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 /* Somewhere to paste a picture by hand, when the app can't read the clipboard itself. */
 .paste-box {
   min-height: 56px;

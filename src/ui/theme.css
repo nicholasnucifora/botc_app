@@ -201,6 +201,25 @@ button:active {
   font-size: 0.9rem;
 }
 
+/* Switch, with a small "Log out" under it. */
+.host-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+/* For something rarely needed that shouldn't catch the eye. */
+.quiet-link {
+  background: none;
+  border: none;
+  min-height: 0;
+  padding: 2px 4px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-decoration: underline;
+}
+
 .row {
   display: flex;
   gap: 8px;

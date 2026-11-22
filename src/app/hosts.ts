@@ -174,6 +174,13 @@ export function reenterHost(): void {
   leaveHost();
 }
 
+/**
+ * This device forgets the host's password and goes back to "Who's hosting?": opening it again
+ * asks for the password (or just to look). What's saved here stays, and anything not backed up
+ * yet goes up once it's opened with the password again.
+ */
+export const logOut = reenterHost;
+
 /** No connection to choose a host with: keep using what's on this phone for now. */
 export function stayOnThisPhone(): void {
   setCurrentHostId(LOCAL_HOST);

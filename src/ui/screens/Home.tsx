@@ -4,7 +4,7 @@ import { useFriends } from '../../app/friends';
 import { finishedGame, formatDuration, gameDuration } from '../../app/gameLog';
 import { useGameStore } from '../../app/gameStore';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../../app/hostSession';
-import { currentHost, enterHost, leaveHost, reenterHost } from '../../app/hosts';
+import { currentHost, enterHost, leaveHost, logOut, reenterHost } from '../../app/hosts';
 import { bagsOf, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
@@ -221,9 +221,17 @@ function HostHeader() {
             {host?.name ?? (onThisPhoneOnly ? 'This phone only' : '')}
           </p>
         </div>
-        <button className="chip" onClick={leaveHost}>
-          {onThisPhoneOnly ? 'Set up a host' : 'Switch'}
-        </button>
+        <div className="host-actions">
+          <button className="chip" onClick={leaveHost}>
+            {onThisPhoneOnly ? 'Set up a host' : 'Switch'}
+          </button>
+          {/* Small on purpose: rarely needed, e.g. to see what someone without the password sees. */}
+          {host?.key && (
+            <button className="quiet-link" onClick={logOut}>
+              Log out
+            </button>
+          )}
+        </div>
       </header>
       {onThisPhoneOnly ? (
         <p className="notice warning">Your games are only on this phone and aren't backed up.</p>

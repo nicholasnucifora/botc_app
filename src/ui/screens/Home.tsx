@@ -88,6 +88,7 @@ export function Home() {
     return (
       <main className="screen">
         <HostHeader />
+        <TonightSummary viewing />
         <PastGames games={games} />
         {loaded && !games.some((g) => g.state?.result) && (
           <p className="muted" style={{ margin: 0 }}>
@@ -282,8 +283,11 @@ function HostHeader() {
   );
 }
 
-/** Who's storytelling and who's coming, with a link to the full Players page. */
-function TonightSummary() {
+/**
+ * Who's storytelling and who's coming, with a link to the full Players page. Just looking, there's
+ * no Storyteller to show (that's in the host's settings), but who's coming can still be changed.
+ */
+function TonightSummary({ viewing = false }: { viewing?: boolean }) {
   const navigate = useNavigation((s) => s.navigate);
   const { friends, load } = useFriends();
   const storyteller = useStoryteller();
@@ -291,7 +295,8 @@ function TonightSummary() {
     if (friends === null) void load();
   }, [friends, load]);
   if (friends === null) return null;
-  const tonight = playingTonight(friends, storyteller?.id);
+  // Just looking, there's no Storyteller to leave out (that's in the host's settings).
+  const tonight = playingTonight(friends, viewing ? null : storyteller?.id);
 
   return (
     <section>
@@ -309,18 +314,20 @@ function TonightSummary() {
                 ? "Nobody yet. Tap to mark who's coming."
                 : 'Add the people you play with.'}
           </span>
-          <span className="action-hint" style={{ marginTop: 4 }}>
-            {storyteller ? (
-              <>
-                Storyteller: <strong style={{ color: 'var(--text)' }}>{storyteller.name}</strong>
-              </>
-            ) : (
-              <>
-                Storyteller: <strong style={{ color: 'var(--text)' }}>Unknown</strong>, someone
-                needs to sign up
-              </>
-            )}
-          </span>
+          {!viewing && (
+            <span className="action-hint" style={{ marginTop: 4 }}>
+              {storyteller ? (
+                <>
+                  Storyteller: <strong style={{ color: 'var(--text)' }}>{storyteller.name}</strong>
+                </>
+              ) : (
+                <>
+                  Storyteller: <strong style={{ color: 'var(--text)' }}>Unknown</strong>, someone
+                  needs to sign up
+                </>
+              )}
+            </span>
+          )}
         </span>
         <span aria-hidden="true">›</span>
       </button>

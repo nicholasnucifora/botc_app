@@ -21,6 +21,8 @@ const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
   'recap',
   'about',
   'script',
+  // Who's coming and photos can be changed without the password (nothing else there can).
+  'players',
 ]);
 
 export function App() {

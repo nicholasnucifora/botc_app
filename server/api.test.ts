@@ -297,3 +297,55 @@ describe('looking without the password', () => {
     expect(await db.prepare('SELECT COUNT(*) AS n FROM documents').first()).toEqual({ n: 0 });
   });
 });
+
+describe("saying who's coming without the password", () => {
+  const at = (n: number) => `2026-11-0${n}T00:00:00.000Z`;
+  const player = (fields: Record<string, unknown>, n: number): SyncDoc => ({
+    kind: 'friend',
+    id: 'f1',
+    updatedAt: at(n),
+    deleted: false,
+    data: JSON.stringify({ id: 'f1', name: 'Mia', active: false, addedAt: at(1), ...fields }),
+  });
+  async function rsvp(hostId: string, changes: SyncDoc[]) {
+    return call('POST', `hosts/${hostId}/players`, { device: 'their-phone', changes });
+  }
+  async function miaFor(hostId: string, key: string) {
+    const all = await sync(hostId, key, { device: 'host-phone' });
+    const row = all.changes.find((c) => c.kind === 'friend' && c.id === 'f1');
+    return JSON.parse(row!.data!) as Record<string, unknown>;
+  }
+
+  it('changes who is coming and photos, and the host gets it', async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, { changes: [player({}, 1)] });
+    const photo = 'data:image/jpeg;base64,AAAA';
+    const res = await rsvp(host.id, [player({ active: true, photo }, 2)]);
+    expect(res.status).toBe(200);
+    expect(await miaFor(host.id, key)).toMatchObject({ name: 'Mia', active: true, photo });
+  });
+
+  it('nothing else about them changes, and nobody can be added or removed', async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, { changes: [player({}, 1)] });
+    await rsvp(host.id, [
+      player({ name: 'Renamed', photo: 'javascript:alert(1)', secret: true }, 2),
+      { ...player({}, 2), id: 'new-player', data: '{"id":"new-player","name":"Who"}' },
+      { ...player({}, 3), deleted: true, data: null },
+      { kind: 'game', id: 'g1', updatedAt: at(2), deleted: false, data: '{"events":[]}' },
+    ]);
+    const all = await sync(host.id, key, { device: 'host-phone' });
+    expect(all.changes.map((c) => `${c.kind}:${c.id}:${c.deleted}`)).toEqual(['friend:f1:false']);
+    const mia = await miaFor(host.id, key);
+    expect(mia).toMatchObject({ name: 'Mia', active: false });
+    expect(mia).not.toHaveProperty('photo');
+    expect(mia).not.toHaveProperty('secret');
+  });
+
+  it("an older change doesn't win over a newer one", async () => {
+    const { host, key } = await create();
+    await sync(host.id, key, { changes: [player({ active: true }, 5)] });
+    await rsvp(host.id, [player({ active: false }, 2)]);
+    expect(await miaFor(host.id, key)).toMatchObject({ active: true });
+  });
+});

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { appendAction, newGame } from '../src/app/gameLog';
 import { LocalStore, type Friend, type PreparedBag } from '../src/app/persistence/db';
-import { ApiError, Syncer, type SyncStatus } from '../src/app/sync';
+import { ApiError, lookingSync, Syncer, type SyncStatus } from '../src/app/sync';
 import { handleApi, type D1Like } from './api';
 import type { SyncRequest, SyncResponse } from './protocol';
 import { sqliteD1 } from './testing/sqliteD1';
@@ -461,7 +461,7 @@ describe('prepared bags from before they had owners', () => {
 });
 
 describe('looking at a host without its password', () => {
-  /** A device that only looks: it fetches what anyone may see, and never sends anything. */
+  /** A device that only looks: it fetches what anyone may see, and sends only RSVPs and photos. */
   function viewer(name: string): Device {
     const store = new LocalStore(`${name}-${++run}`);
     const d = {
@@ -474,17 +474,30 @@ describe('looking at a host without its password', () => {
     } as unknown as Device;
     d.syncer = new Syncer({
       store,
-      send: async (request: SyncRequest) => {
-        const res = await handleApi(
-          new Request(`https://example.test/api/hosts/${hostId}/view`, {
-            method: 'POST',
-            body: JSON.stringify({ since: request.since }),
-          }),
-          server,
-        );
-        if (!res.ok) throw new ApiError(res.status, 'refused');
-        return (await res.json()) as SyncResponse;
-      },
+      send: (request: SyncRequest) =>
+        lookingSync(request, {
+          players: async (body) => {
+            const res = await handleApi(
+              new Request(`https://example.test/api/hosts/${hostId}/players`, {
+                method: 'POST',
+                body: JSON.stringify(body),
+              }),
+              server,
+            );
+            if (!res.ok) throw new ApiError(res.status, 'refused');
+          },
+          view: async (since) => {
+            const res = await handleApi(
+              new Request(`https://example.test/api/hosts/${hostId}/view`, {
+                method: 'POST',
+                body: JSON.stringify({ since }),
+              }),
+              server,
+            );
+            if (!res.ok) throw new ApiError(res.status, 'refused');
+            return (await res.json()) as SyncResponse;
+          },
+        }),
       onApplied: () => d.applied++,
       onStatus: (status) => {
         d.status = status;
@@ -534,7 +547,7 @@ describe('looking at a host without its password', () => {
     expect(await gameIds(guest)).toEqual([]);
   });
 
-  it('nothing changed on a looking device ever reaches the server', async () => {
+  it("a looking device can't add players or games: nothing like that reaches the server", async () => {
     const guest = viewer('guest');
     await guest.store.putFriend(friend('troll', 'Troll'));
     await guest.store.putGame(finished('fake'));
@@ -543,5 +556,19 @@ describe('looking at a host without its password', () => {
     await syncAll(phone);
     expect(await friendNames(phone)).toEqual([]);
     expect(await gameIds(phone)).toEqual([]);
+  });
+
+  it("who's coming, and photos, from a looking device reach everyone; names don't", async () => {
+    const phone = device('phone');
+    await phone.store.putFriend({ ...friend('f1', 'Mia'), active: false });
+    await syncAll(phone);
+    const guest = viewer('guest');
+    await syncAll(guest);
+    const [mia] = await guest.store.listFriends();
+    const photo = 'data:image/jpeg;base64,AAAA';
+    await guest.store.putFriend({ ...mia!, name: 'Renamed', active: true, photo });
+    await syncAll(guest, phone);
+    const [after] = await phone.store.listFriends();
+    expect(after).toMatchObject({ name: 'Mia', active: true, photo });
   });
 });

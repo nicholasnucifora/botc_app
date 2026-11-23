@@ -1,6 +1,7 @@
 import {
   MAX_CHARS_PER_SYNC,
   MAX_DOCS_PER_SYNC,
+  type PlayersRequest,
   type SyncRequest,
   type SyncResponse,
 } from '../../server/protocol';
@@ -43,6 +44,22 @@ export function backupMessage({ state, pending, lastSyncedAt }: SyncStatus): str
   return state === 'syncing' && lastSyncedAt === null
     ? 'Checking for new games…'
     : '✓ Backed up online';
+}
+
+/**
+ * A sync while just looking (no password): who's coming and players' photos go up, since they can
+ * be changed without it (the server takes nothing else), then what anyone may see comes down.
+ */
+export async function lookingSync(
+  request: SyncRequest,
+  api: {
+    players: (request: PlayersRequest) => Promise<unknown>;
+    view: (since: number) => Promise<SyncResponse>;
+  },
+): Promise<SyncResponse> {
+  const players = request.changes.filter((c) => c.kind === 'friend' && !c.deleted);
+  if (players.length > 0) await api.players({ device: request.device, changes: players });
+  return api.view(request.since);
 }
 
 /** One failure could just be a blip: a phone takes a moment to reconnect when it wakes up. */

@@ -5,6 +5,7 @@ import {
   PULL_PAGE_SIZE,
   type DocKind,
   type HostInfo,
+  type PlayersRequest,
   type SyncDoc,
   type SyncRequest,
   type SyncResponse,
@@ -18,7 +19,8 @@ import {
  *
  * Without the password, anyone can still look at a host's finished games and its players (for
  * the stats), and nothing else: never a game still being played, which would show who's who,
- * and never a prepared bag, which would spoil a game to come.
+ * and never a prepared bag, which would spoil a game to come. The one thing they can change is
+ * the players list's RSVPs and photos: who's coming, and what someone looks like.
  */
 
 /** The part of Cloudflare D1 this uses. */
@@ -82,6 +84,9 @@ export async function handleApi(request: Request, db: D1Like): Promise<Response>
       }
       if (hostId && action === 'view' && method === 'POST') {
         return json(await viewHost(db, hostId, request));
+      }
+      if (hostId && action === 'players' && method === 'POST') {
+        return json(await updatePlayers(db, hostId, request));
       }
     }
     throw new ApiError(404, 'Not found.');
@@ -362,4 +367,63 @@ async function viewHost(db: D1Like, hostId: string, request: Request): Promise<S
     changes: rows.map(toSyncDoc),
     rejected: [],
   };
+}
+
+/** A JSON object, or null if it isn't one. */
+function parseObject(text: string | null): Record<string, unknown> | null {
+  try {
+    const value: unknown = JSON.parse(text ?? '');
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Without the password: saying who's coming, and changing a player's photo. Only for players
+ * already on the list, and nothing else about them (not their name), so nobody can be added,
+ * renamed or removed this way. A change only wins if it's the latest, like any other.
+ */
+async function updatePlayers(
+  db: D1Like,
+  hostId: string,
+  request: Request,
+): Promise<{ saved: number }> {
+  await getHost(db, hostId);
+  const { device, changes } = (await readBody(request)) as Partial<PlayersRequest>;
+  if (
+    typeof device !== 'string' ||
+    device.length === 0 ||
+    device.length > 100 ||
+    !Array.isArray(changes)
+  ) {
+    throw new ApiError(400, 'That made no sense.');
+  }
+  if (changes.length > MAX_DOCS_PER_SYNC) throw new ApiError(413, 'Too much to save in one go.');
+  let saved = 0;
+  for (const doc of changes.map(readDoc)) {
+    if (doc.kind !== 'friend' || doc.deleted || (doc.data?.length ?? 0) > MAX_DOC_CHARS) continue;
+    const sent = parseObject(doc.data);
+    const row = await db
+      .prepare(
+        "SELECT data FROM documents WHERE host_id = ? AND kind = 'friend' AND id = ? AND deleted = 0",
+      )
+      .bind(hostId, doc.id)
+      .first<{ data: string }>();
+    const current = row && parseObject(row.data);
+    if (!sent || !current) continue;
+    const next = { ...current };
+    if (typeof sent.active === 'boolean') next.active = sent.active;
+    if (typeof sent.photo === 'string' && sent.photo.startsWith('data:image/')) {
+      next.photo = sent.photo;
+    }
+    await db
+      .prepare(SAVE_DOC)
+      .bind(hostId, 'friend', doc.id, doc.updatedAt, 0, JSON.stringify(next), device, hostId)
+      .run();
+    saved++;
+  }
+  return { saved };
 }

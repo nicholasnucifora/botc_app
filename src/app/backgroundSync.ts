@@ -2,11 +2,11 @@ import { create } from 'zustand';
 import { useFriends } from './friends';
 import { useGameStore } from './gameStore';
 import { currentHostId, LOCAL_HOST, viewingOnly } from './hostSession';
-import { fetchView, knownHost, sendSync } from './hosts';
+import { fetchView, knownHost, sendPlayers, sendSync } from './hosts';
 import { store } from './persistence/db';
 import { usePreparedBags } from './preparedBags';
 import { useSettings } from './settings';
-import { Syncer, type SyncStatus } from './sync';
+import { lookingSync, Syncer, type SyncStatus } from './sync';
 
 /** How the backing up is going, for the screen. */
 interface BackgroundSync extends SyncStatus {
@@ -36,8 +36,12 @@ export function startBackgroundSync(): void {
   const syncer = new Syncer({
     store,
     send: async (request) => {
-      // Only looking: fetch what anyone may see, and never send anything.
-      if (viewing) return fetchView(hostId, request.since);
+      if (viewing) {
+        return lookingSync(request, {
+          players: (r) => sendPlayers(hostId, r),
+          view: (since) => fetchView(hostId, since),
+        });
+      }
       const host = knownHost(hostId);
       if (!host?.key) throw new Error('This device has no password for this host.');
       return sendSync(hostId, host.key, request);

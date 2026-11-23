@@ -1,5 +1,11 @@
 import Dexie from 'dexie';
-import type { HostInfo, SyncRequest, SyncResponse, ViewRequest } from '../../server/protocol';
+import type {
+  HostInfo,
+  PlayersRequest,
+  SyncRequest,
+  SyncResponse,
+  ViewRequest,
+} from '../../server/protocol';
 import {
   currentHostId,
   LOCAL_HOST,
@@ -123,6 +129,11 @@ export function sendSync(id: string, key: string, request: SyncRequest): Promise
 export function fetchView(id: string, since: number): Promise<SyncResponse> {
   const body: ViewRequest = { since };
   return call(`hosts/${id}/view`, { method: 'POST', body });
+}
+
+/** Without the password: who's coming and players' photos (the server takes nothing else). */
+export function sendPlayers(id: string, request: PlayersRequest): Promise<{ saved: number }> {
+  return call(`hosts/${id}/players`, { method: 'POST', body: request });
 }
 
 /**

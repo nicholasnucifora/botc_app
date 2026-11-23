@@ -39,6 +39,16 @@ export interface ViewRequest {
   since: number;
 }
 
+/**
+ * Without the password, someone can still say who's coming and change a player's photo: these
+ * are players from their phone (friend documents), and only `active` and `photo` are taken from
+ * them, for players already on the list.
+ */
+export interface PlayersRequest {
+  device: string;
+  changes: SyncDoc[];
+}
+
 export interface SyncResponse {
   cursor: number;
   /** There's more to fetch: sync again straight away. */

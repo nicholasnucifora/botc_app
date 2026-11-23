@@ -3,6 +3,7 @@ import { useFriends } from '../../app/friends';
 import { Avatar } from '../components/Avatar';
 import { PhotoFramer } from '../components/PhotoFramer';
 import { PhotoSources } from '../components/PhotoSources';
+import { viewingOnly } from '../../app/hostSession';
 import { useNavigation } from '../../app/navigation';
 import type { Friend } from '../../app/persistence/db';
 import { bagsOf, usePreparedBags } from '../../app/preparedBags';
@@ -26,7 +27,11 @@ export function PlayersScreen() {
   const [choosing, setChoosing] = useState(false);
   /** Asking whether they've finished playing, before clearing the list. */
   const [finishing, setFinishing] = useState(false);
-  const storyteller = useStoryteller();
+  const shared = useStoryteller();
+  // Just looking (no password): who's coming and photos can be changed, and nothing else.
+  const viewing = viewingOnly();
+  // The Storyteller is in the host's settings, which aren't shown without the password.
+  const storyteller = viewing ? null : shared;
 
   useEffect(() => {
     if (friends === null) void load();
@@ -52,18 +57,22 @@ export function PlayersScreen() {
         </button>
         <h1 className="grow">Players</h1>
       </header>
-      <section>
-        <h2 className="section-title" style={{ margin: '0 0 6px' }}>
-          Storyteller
-        </h2>
-        <StorytellerBox
-          storyteller={storyteller}
-          onTap={() => setChoosing(true)}
-          onHold={setEditing}
-        />
-      </section>
+      {!viewing && (
+        <section>
+          <h2 className="section-title" style={{ margin: '0 0 6px' }}>
+            Storyteller
+          </h2>
+          <StorytellerBox
+            storyteller={storyteller}
+            onTap={() => setChoosing(true)}
+            onHold={setEditing}
+          />
+        </section>
+      )}
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-        Tap a name when they say they're coming (or not). Hold a name to rename or remove it.
+        {viewing
+          ? "Tap a name when they say they're coming (or not). Hold a name to change their photo."
+          : "Tap a name when they say they're coming (or not). Hold a name to rename or remove it."}
       </p>
       {error && <p className="issue error">Couldn't save your player list: {error}</p>}
 
@@ -84,33 +93,37 @@ export function PlayersScreen() {
         />
       </div>
 
-      <div className="row">
-        <button className="grow" onClick={() => off.forEach((f) => setActive(f.id, true))}>
-          Everyone's coming
-        </button>
-        <button
-          className="grow"
-          onClick={() => setFinishing(true)}
-          disabled={on.length === 0}
-          style={{ opacity: on.length === 0 ? 0.5 : 1 }}
-        >
-          Finished: clear the list
-        </button>
-      </div>
+      {!viewing && (
+        <div className="row">
+          <button className="grow" onClick={() => off.forEach((f) => setActive(f.id, true))}>
+            Everyone's coming
+          </button>
+          <button
+            className="grow"
+            onClick={() => setFinishing(true)}
+            disabled={on.length === 0}
+            style={{ opacity: on.length === 0 ? 0.5 : 1 }}
+          >
+            Finished: clear the list
+          </button>
+        </div>
+      )}
 
-      <form className="row" onSubmit={submit}>
-        <input
-          className="text-input grow"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Add a player"
-          autoCapitalize="words"
-          autoComplete="off"
-          enterKeyHint="done"
-          aria-label="New player's name"
-        />
-        <button type="submit">Add</button>
-      </form>
+      {!viewing && (
+        <form className="row" onSubmit={submit}>
+          <input
+            className="text-input grow"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Add a player"
+            autoCapitalize="words"
+            autoComplete="off"
+            enterKeyHint="done"
+            aria-label="New player's name"
+          />
+          <button type="submit">Add</button>
+        </form>
+      )}
 
       {choosing && (
         <StorytellerSheet
@@ -119,7 +132,9 @@ export function PlayersScreen() {
           onClose={() => setChoosing(false)}
         />
       )}
-      {editing && <EditFriend friend={editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <EditFriend friend={editing} photoOnly={viewing} onClose={() => setEditing(null)} />
+      )}
       {finishing && (
         <Sheet label="Finished playing?" onClose={() => setFinishing(false)}>
           <h2>Finished playing?</h2>
@@ -230,7 +245,19 @@ function FriendName({
   );
 }
 
-function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }) {
+/**
+ * Changing someone: their photo, name, or taking them off the list. Just looking (no password),
+ * only their photo: that's all the server takes without it.
+ */
+function EditFriend({
+  friend,
+  onClose,
+  photoOnly = false,
+}: {
+  friend: Friend;
+  onClose: () => void;
+  photoOnly?: boolean;
+}) {
   const rename = useFriends((s) => s.rename);
   const remove = useFriends((s) => s.remove);
   const setPhoto = useFriends((s) => s.setPhoto);
@@ -287,14 +314,14 @@ function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }
         <div className="grow" style={{ fontWeight: 600 }}>
           {friend.name}
         </div>
-        <button onClick={onClose}>Cancel</button>
+        <button onClick={onClose}>{photoOnly ? 'Done' : 'Cancel'}</button>
       </div>
       <form className="overlay-body" onSubmit={save}>
         <div className="row" style={{ gap: 12 }}>
           <Avatar name={friend.name} {...(photo && { photo })} size={72} />
           <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <PhotoSources onPicked={setFraming} />
-            {photo && (
+            {photo && !photoOnly && (
               <button
                 type="button"
                 className="danger-text"
@@ -305,45 +332,49 @@ function EditFriend({ friend, onClose }: { friend: Friend; onClose: () => void }
             )}
           </div>
         </div>
-        <input
-          className="text-input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-          autoCapitalize="words"
-          aria-label="Name"
-        />
-        <button type="submit" className="primary">
-          Save
-        </button>
-        {confirming ? (
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span>
-              Remove {friend.name} from your list? Past games keep their name.
-              {bagCount > 0 &&
-                ` The ${bagCount === 1 ? 'bag' : `${bagCount} bags`} they prepared will be deleted too.`}
-            </span>
-            <div className="row">
-              <button type="button" className="grow" onClick={() => setConfirming(false)}>
-                Keep
+        {!photoOnly && (
+          <>
+            <input
+              className="text-input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoFocus
+              autoCapitalize="words"
+              aria-label="Name"
+            />
+            <button type="submit" className="primary">
+              Save
+            </button>
+            {confirming ? (
+              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span>
+                  Remove {friend.name} from your list? Past games keep their name.
+                  {bagCount > 0 &&
+                    ` The ${bagCount === 1 ? 'bag' : `${bagCount} bags`} they prepared will be deleted too.`}
+                </span>
+                <div className="row">
+                  <button type="button" className="grow" onClick={() => setConfirming(false)}>
+                    Keep
+                  </button>
+                  <button
+                    type="button"
+                    className="grow danger-text"
+                    onClick={() => {
+                      remove(friend.id);
+                      removeBags(friend.id);
+                      onClose();
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="danger-text" onClick={() => setConfirming(true)}>
+                Remove from list
               </button>
-              <button
-                type="button"
-                className="grow danger-text"
-                onClick={() => {
-                  remove(friend.id);
-                  removeBags(friend.id);
-                  onClose();
-                }}
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" className="danger-text" onClick={() => setConfirming(true)}>
-            Remove from list
-          </button>
+            )}
+          </>
         )}
       </form>
     </div>

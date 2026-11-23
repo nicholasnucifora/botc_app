@@ -1716,13 +1716,51 @@ button.timer-clock {
   align-self: flex-end;
 }
 
+/* Names sit on the line with the words; their photos and icons are centred on the text. */
 .note-player,
 .note-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  vertical-align: middle;
   white-space: nowrap;
+}
+
+.note-player > .avatar,
+.note-player > .token,
+.note-icon > .token {
+  vertical-align: middle;
+  margin: -3px 4px 0 0;
+}
+
+.note-player > strong + .avatar {
+  margin: -3px 0 0 4px;
+}
+
+/* A character on its own ("becomes the [Imp]."): nothing between it and what follows. */
+.note-icon > .token {
+  margin-right: 0;
+}
+
+/*
+ * Picked out to skim, bold and in colour: the game carries on (green), the game ends (red), or
+ * something else that matters a lot (amber). Names inside take the colour too.
+ */
+.note-em {
+  font-weight: 700;
+}
+
+.note-em.continues {
+  color: #5fd38a;
+}
+
+.note-em.ends {
+  color: #e5534b;
+}
+
+.note-em.strong {
+  color: var(--warn);
+}
+
+/* A warning's words are amber already: there, what matters stands out in white. */
+.notice.warning .note-em.strong {
+  color: var(--text);
 }
 
 /* The night brief's notes: room for the players' photos. */

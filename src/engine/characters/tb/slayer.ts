@@ -2,6 +2,8 @@ import { seatedPlayers } from '../../selectors/players';
 import { abilityUsed, abilityWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { note, who } from '../../day/note';
+import { whatHappens } from '../../day/outcome';
+import { isDemon } from '../../resolution/death';
 
 /** "Once per game, during the day, publicly choose a player: if they are the Demon, they die." */
 export const slayer: CharacterModule = {
@@ -18,13 +20,27 @@ export const slayer: CharacterModule = {
         },
       ];
     }
-    const recluse = seatedPlayers(ctx.state).find(
-      (p) => p.alive && p.characterId === 'recluse' && abilityWorks(ctx.state, p.id),
-    );
+    const alive = seatedPlayers(ctx.state).filter((p) => p.alive);
+    const recluse = alive.find((p) => p.characterId === 'recluse' && abilityWorks(ctx.state, p.id));
+    const slayer = who(ctx.player);
+    // What shooting each Demon does (a Demon dies to it: a Recluse might, your call).
+    const shots = [
+      ...alive
+        .filter(isDemon)
+        .map(
+          (demon) =>
+            note` If ${slayer} shoots ${who(demon)}, ${whatHappens(ctx.state, demon, 'slayer')}.`,
+        ),
+      ...(recluse
+        ? [
+            note` If ${slayer} shoots ${who(recluse)}, it’s your call if they die (they might register as the Demon).`,
+          ]
+        : []),
+    ];
     return [
       {
         tone: 'info',
-        parts: note`${ctx.subject} can shoot once: if it's the Demon, the Demon dies.${recluse ? note` ${who(recluse)} might die as the Demon (your call).` : []}`,
+        parts: note`${ctx.subject} can shoot once.${shots.flat()}`,
         act,
       },
     ];

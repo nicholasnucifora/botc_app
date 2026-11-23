@@ -1,7 +1,7 @@
 import { seatedPlayers } from '../../selectors/players';
 import { abilityUsed, abilityWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
-import { note, who } from '../../day/note';
+import { note, strong, who } from '../../day/note';
 
 /**
  * "The 1st time you are nominated, if the nominator is a Townsfolk, they are executed
@@ -29,7 +29,7 @@ export const virgin: CharacterModule = {
     return [
       {
         tone: 'info',
-        parts: note`The first time ${ctx.subject} is nominated, if it's by a Townsfolk, that player is executed and the day ends.${spy ? note` ${who(spy)} might count as a Townsfolk (your call).` : []}${drunk ? note` ${who(drunk)} doesn't count as one.` : []}`,
+        parts: note`The first time ${ctx.subject} is nominated, if it's by a Townsfolk, ${strong('that player is executed and the day ends')}.${spy ? note` ${who(spy)} might count as a Townsfolk (your call).` : []}${drunk ? note` ${who(drunk)} doesn't count as one.` : []}`,
         act,
       },
     ];

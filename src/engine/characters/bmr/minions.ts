@@ -2,12 +2,12 @@ import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { killPlayer } from '../../resolution/kill';
-import { deathsDuring } from '../../selectors/life';
+import { alivePlayers, deathsDuring } from '../../selectors/life';
 import { characterOf, seatedPlayers } from '../../selectors/players';
-import { abilityUsed, hasAbility } from '../../selectors/status';
+import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { chosenLastNight } from './townsfolk';
-import { note, who } from '../../day/note';
+import { ends, note, strong, who, wins } from '../../day/note';
 
 /** An Outsider died by day (any cause; night deaths don't count). */
 export function outsiderDiedToday(state: GameState, day: number): boolean {
@@ -89,6 +89,19 @@ export const devilsadvocate: CharacterModule = {
       };
     },
   },
+  dayNoticesWhen: 'nominations',
+  dayNotices(ctx) {
+    if (ctx.executionToday) return [];
+    const chosen = alivePlayers(ctx.state).filter((p) =>
+      remindersOn(ctx.state, p.id).some(
+        (r) => r.label === 'Survives Execution' && r.sourcePlayerId === ctx.player.id,
+      ),
+    );
+    return chosen.map((p) => ({
+      tone: 'info' as const,
+      parts: note`If ${who(p)} is executed today, ${strong("they don't die")} (${who(ctx.player)}).`,
+    }));
+  },
 };
 
 /**
@@ -138,18 +151,12 @@ export const mastermind: CharacterModule = {
         return [
           {
             tone: 'warning',
-            parts: note`${who(ctx.player)}'s extra day: if someone is executed today, their team loses. If nobody is, good wins.`,
+            parts: note`${who(ctx.player)}'s extra day: if someone is executed today, ${ends('the game ends and their team loses')}. If nobody is, at dusk ${ends(wins('good'))}.`,
           },
         ];
       }
     }
-    return ctx.sober
-      ? [
-          {
-            tone: 'info',
-            parts: note`If the Demon is executed, ${who(ctx.player)} keeps the game going 1 more day.`,
-          },
-        ]
-      : [];
+    // Before that, the Demon's note says what executing them does (1 more day, if it works).
+    return [];
   },
 };

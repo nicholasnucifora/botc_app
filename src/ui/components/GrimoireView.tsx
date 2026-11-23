@@ -22,6 +22,7 @@ export interface LegendItem {
 export function GrimoireView({
   state,
   bluffs = 'show',
+  onShowBluffs,
   onPlayerTap,
   seat,
   gaps,
@@ -31,11 +32,13 @@ export function GrimoireView({
   state: GameState;
   /** Whose name goes in the Storyteller's place (default: this game's Storyteller). */
   storytellerName?: string;
+  /** "none" leaves the bluffs out (e.g. when just picking a player, or by day). */
+  bluffs?: 'show' | 'none';
   /**
-   * "toggle" hides the bluffs behind a button (only needed if the Demon asks again); "none"
-   * leaves them out (e.g. when just picking a player).
+   * A button to show the Demon their bluffs again, if they ask: on a screen of their own, so the
+   * grimoire isn't on show while the Demon looks.
    */
-  bluffs?: 'show' | 'toggle' | 'none';
+  onShowBluffs?: () => void;
   onPlayerTap?: (playerId: PlayerId) => void;
   /** Per-player extras: selected, greyed out (not a valid pick), or pointed out with a colour. */
   seat?: (player: PlayerState) => SeatExtras;
@@ -46,7 +49,6 @@ export function GrimoireView({
 }) {
   const players = seatedPlayers(state);
   const gameStoryteller = useGameStorytellerName(state);
-  const [showBluffs, setShowBluffs] = useState(bluffs === 'show');
   /** A Fabled or Loric tapped for its ability. */
   const [info, setInfo] = useState<string | null>(null);
   const infoDef = info && state.storytellerCharacters.includes(info) ? getCharacter(info) : null;
@@ -104,12 +106,10 @@ export function GrimoireView({
           ))}
         </div>
       )}
-      {state.bluffs.length > 0 && bluffs === 'toggle' && (
-        <button onClick={() => setShowBluffs((v) => !v)}>
-          {showBluffs ? 'Hide Demon bluffs' : 'Show Demon bluffs (if the Demon asks)'}
-        </button>
+      {state.bluffs.length > 0 && onShowBluffs && (
+        <button onClick={onShowBluffs}>Show the Demon bluffs (if the Demon asks)</button>
       )}
-      {state.bluffs.length > 0 && showBluffs && (
+      {state.bluffs.length > 0 && bluffs === 'show' && (
         <div>
           <div className="section-title">Demon bluffs</div>
           <div className="row" style={{ justifyContent: 'center' }}>

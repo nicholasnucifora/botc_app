@@ -4,6 +4,7 @@ import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { applyEvent } from '../../reducer';
+import { isDemon } from '../../resolution/death';
 import { killPlayer } from '../../resolution/kill';
 import { allAnswered, type Decision } from '../../resolution/decisions';
 import { alivePlayers, aliveCount } from '../../selectors/life';
@@ -11,7 +12,8 @@ import { alignmentOf, characterSummary, seatedPlayers } from '../../selectors/pl
 import { hasAbility, remindersOn, witchCurse } from '../../selectors/status';
 import type { SetupIssue } from '../../setup/issues';
 import type { CharacterModule } from '../types';
-import { note, role, who } from '../../day/note';
+import { continues, note, role, strong, who } from '../../day/note';
+import { whatHappens } from '../../day/outcome';
 
 /**
  * "Each night, choose a player: if they nominate tomorrow, they die. If just 3 players live,
@@ -39,7 +41,7 @@ export const witch: CharacterModule = {
     const cursed = alivePlayers(ctx.state).filter((p) => witchCurse(ctx.state, p.id));
     return cursed.map((p) => ({
       tone: 'warning' as const,
-      parts: note`${who(p)} is cursed by ${who(ctx.player)}: if they nominate today, they die.`,
+      parts: note`${who(p)} is cursed by ${who(ctx.player)}: if they nominate today, ${strong('they die')}${isDemon(p) ? note`, and ${whatHappens(ctx.state, p, 'witch')}` : []}.`,
       act: { label: 'They nominated', kind: 'witch' as const, playerId: p.id },
     }));
   },
@@ -93,10 +95,12 @@ export const cerenovus: CharacterModule = {
     if (ctx.state.phase.kind !== 'day') return [];
     const mad = madness(ctx.state, ctx.state.phase.day);
     if (!mad || !remindersOn(ctx.state, mad.playerId).some((r) => r.label === 'Mad')) return [];
+    const madPlayer = ctx.state.players[mad.playerId];
+    const madDemon = madPlayer && isDemon(madPlayer) && !ctx.executionToday ? madPlayer : null;
     return [
       {
         tone: 'info',
-        parts: note`${who(mad.playerId)} must be mad they're the ${role(mad.characterId)} today. If they break it, you may execute them (your call; it counts as today's execution).`,
+        parts: note`${who(mad.playerId)} must be mad they're the ${role(mad.characterId)} today. If they break it, you may execute them (your call; it counts as today's execution).${madDemon ? note` If you do, ${whatHappens(ctx.state, madDemon, 'execution')}.` : []}`,
         ...(!ctx.executionToday && {
           act: { label: 'Execute', kind: 'execute' as const, playerId: mad.playerId },
         }),
@@ -274,7 +278,7 @@ export const eviltwin: CharacterModule = {
       return [
         {
           tone: 'info',
-          parts: note`${ctx.impaired}: the Twins don't stop good winning, and executing the good Twin doesn't win.`,
+          parts: note`${ctx.impaired}: the Twins don't stop good winning, and executing the good Twin ${continues("doesn't end the game")}.`,
         },
       ];
     }
@@ -282,7 +286,7 @@ export const eviltwin: CharacterModule = {
     return [
       {
         tone: 'warning',
-        parts: note`${good ? note`If ${who(good)} (the good Twin) is executed, evil wins.` : []}${twin.alive ? note` While ${who(ctx.player)} and ${who(twin)} both live, good can't win.` : []}`,
+        parts: note`${good ? note`If ${who(good)} (the good Twin) is executed, ${whatHappens(ctx.state, good, 'execution')}.` : []}${twin.alive ? note` While ${who(ctx.player)} and ${who(twin)} both live, ${strong("good can't win")}.` : []}`,
       },
     ];
   },

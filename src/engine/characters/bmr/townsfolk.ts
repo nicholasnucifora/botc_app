@@ -15,7 +15,7 @@ import { registersAs, registersAsTeam } from '../../selectors/registration';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { wokeTonight } from './woke';
-import { listOf, note, who } from '../../day/note';
+import { listOf, note, strong, who } from '../../day/note';
 
 /** "Used up" for once-per-game abilities: no source player, so it lasts whatever happens. */
 function usedUp(newId: () => string, playerId: PlayerId, characterId: string): GameEvent {
@@ -120,7 +120,7 @@ export const sailor: CharacterModule = {
       ? [
           {
             tone: 'info',
-            parts: note`${who(ctx.player)} can't die, even if executed.`,
+            parts: note`${who(ctx.player)} ${strong("can't die")}, even if executed.`,
           },
         ]
       : [],
@@ -445,15 +445,16 @@ export const minstrel: CharacterModule = {
       return [
         {
           tone: 'warning',
-          parts: note`Everyone but ${who(ctx.player)} (and Travellers) is drunk until dusk.`,
+          parts: note`${strong('Everyone but ', who(ctx.player), ' is drunk')} until dusk (not Travellers).`,
         },
       ];
     }
-    return ctx.sober
+    const minions = alivePlayers(ctx.state).filter((p) => characterOf(p)?.team === 'minion');
+    return ctx.sober && minions.length > 0 && !ctx.executionToday
       ? [
           {
             tone: 'info',
-            parts: note`If a Minion is executed and dies, everyone but ${who(ctx.player)} is drunk until dusk tomorrow.`,
+            parts: note`If ${listOf(minions, ' or ')} is executed and dies, ${strong('everyone but ', who(ctx.player), ' is drunk')} until dusk tomorrow (not Travellers).`,
             when: 'nominations' as const,
           },
         ]
@@ -473,7 +474,7 @@ export const tealady: CharacterModule = {
       ? [
           {
             tone: 'info',
-            parts: note`${listOf(protectedNow)} can't die, even if executed (${who(ctx.player)}'s good neighbours).`,
+            parts: note`${listOf(protectedNow)} ${strong("can't die")}, even if executed (${who(ctx.player)}'s good neighbours).`,
           },
         ]
       : [];
@@ -504,7 +505,7 @@ export const fool: CharacterModule = {
       ? [
           {
             tone: 'info',
-            parts: note`The first time ${who(ctx.player)} dies (even by execution), they don't.`,
+            parts: note`The first time ${who(ctx.player)} dies, even by execution, ${strong("they don't")}.`,
           },
         ]
       : [],

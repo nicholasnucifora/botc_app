@@ -11,7 +11,24 @@ export type NotePart =
   | string
   /** `role`: show their character's icon too (default: wherever the note is shown decides). */
   | { player: PlayerId; role?: boolean }
-  | { character: CharacterId };
+  | { character: CharacterId }
+  /** Picked out to skim, in bold and colour: see `Emphasis`. */
+  | { em: readonly NotePart[]; tone: Emphasis };
+
+/**
+ * What picked-out words are: "continues", the game carries on (green); "ends", the game ends
+ * (red); "strong", something else that matters a lot, like "they die" (amber).
+ */
+export type Emphasis = 'continues' | 'ends' | 'strong';
+
+/** Words that say the game carries on: continues('the game continues and ', who(heir), …). */
+export const continues = (...parts: NotePart[]): NotePart => ({ em: parts, tone: 'continues' });
+/** Words that say the game ends: ends(wins('good')). */
+export const ends = (...parts: NotePart[]): NotePart => ({ em: parts, tone: 'ends' });
+/** Something else that matters a lot: strong('they die'). */
+export const strong = (...parts: NotePart[]): NotePart => ({ em: parts, tone: 'strong' });
+/** "the game ends and good wins" */
+export const wins = (team: 'good' | 'evil') => `the game ends and ${team} wins`;
 
 /** A player in a note. */
 export const who = (player: PlayerId | { id: PlayerId }): NotePart => ({
@@ -21,10 +38,13 @@ export const who = (player: PlayerId | { id: PlayerId }): NotePart => ({
 /** A character in a note, as its icon. */
 export const role = (characterId: CharacterId): NotePart => ({ character: characterId });
 
-/** Players in a note: "Ann and Ben", "Ann, Ben and Cat". */
-export function listOf(players: ReadonlyArray<PlayerId | { id: PlayerId }>): NotePart[] {
+/** Players in a note: "Ann and Ben", "Ann, Ben and Cat" (or "Ann or Ben"). */
+export function listOf(
+  players: ReadonlyArray<PlayerId | { id: PlayerId }>,
+  last: ' and ' | ' or ' = ' and ',
+): NotePart[] {
   return players.flatMap((p, i) => [
-    ...(i === 0 ? [] : [i === players.length - 1 ? ' and ' : ', ']),
+    ...(i === 0 ? [] : [i === players.length - 1 ? last : ', ']),
     who(p),
   ]);
 }
@@ -54,14 +74,29 @@ export function note(
 /** A note in plain words, names instead of icons (for tests and anything that needs text). */
 export function noteText(parts: readonly NotePart[], state: GameState): string {
   return parts
-    .map((part) =>
+    .map((part): string =>
       typeof part === 'string'
         ? part
         : 'player' in part
           ? (state.players[part.player]?.name ?? '?')
-          : getCharacter(part.character).name,
+          : 'em' in part
+            ? noteText(part.em, state)
+            : getCharacter(part.character).name,
     )
     .join('');
+}
+
+/** The players a note names, picked-out words included. */
+export function playersOf(parts: readonly NotePart[]): PlayerId[] {
+  return parts.flatMap((part): PlayerId[] =>
+    typeof part === 'string'
+      ? []
+      : 'player' in part
+        ? [part.player]
+        : 'em' in part
+          ? playersOf(part.em)
+          : [],
+  );
 }
 
 /**

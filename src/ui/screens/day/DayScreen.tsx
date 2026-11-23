@@ -24,6 +24,7 @@ import { useGame } from '../../useGame';
 import { StorytellerCharactersPicker } from '../game/StorytellerCharactersPicker';
 import { WinCard } from '../game/WinCard';
 import { DayNotesCard } from './DayNotesCard';
+import { DemonBluffs } from './DemonBluffs';
 import { DaySeatSheet } from './DaySeatSheet';
 import { DayTimerPanel } from './DayTimerPanel';
 import {
@@ -76,6 +77,8 @@ export function DayScreen({ day }: { day: number }) {
   const [nominating, setNominating] = useState<Nominating | null>(null);
   /** The phone is with the Savant, showing them what they were told. */
   const [savantCard, setSavantCard] = useState<string[] | null>(null);
+  /** The phone is with the Demon, showing them their bluffs. */
+  const [showingBluffs, setShowingBluffs] = useState(false);
   const showCircle = () =>
     grimoireRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const pickTool = (kind: DayTool) => {
@@ -300,7 +303,12 @@ export function DayScreen({ day }: { day: number }) {
         {revealed ? (
           <GrimoireView
             state={state}
-            bluffs={picking || nominationStep || toolPick ? 'none' : 'toggle'}
+            bluffs="none"
+            {...(!picking &&
+              !nominationStep &&
+              !toolPick && {
+                onShowBluffs: () => setShowingBluffs(true),
+              })}
             onPlayerTap={(id) => {
               if (nominationStep) tapDuringNomination(id);
               else if (toolPick) {
@@ -407,7 +415,7 @@ export function DayScreen({ day }: { day: number }) {
           )}
         </Sheet>
       )}
-      {revealed && !savantCard && (
+      {revealed && !savantCard && !showingBluffs && (
         // Always in reach while roles are on screen, however far down the grimoire you are.
         <button className="primary hide-grimoire-fab" onClick={hide}>
           Hide grimoire
@@ -416,6 +424,9 @@ export function DayScreen({ day }: { day: number }) {
       {joining && <TravellerJoinSheet onClose={() => setJoining(false)} />}
       {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
       {savantCard && <SavantCard statements={savantCard} onDone={() => setSavantCard(null)} />}
+      {showingBluffs && (
+        <DemonBluffs bluffs={state.bluffs} onDone={() => setShowingBluffs(false)} />
+      )}
     </main>
   );
 }

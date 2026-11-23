@@ -1,8 +1,8 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { usePlayerPhotos } from '../../app/friends';
 import { getCharacter } from '../../data/characters';
-import type { NotePart } from '../../engine/day/note';
-import type { GameState, PlayerState } from '../../engine/model/state';
+import { playersOf, type NotePart } from '../../engine/day/note';
+import type { GameState } from '../../engine/model/state';
 import { alignmentOf } from '../../engine/selectors/players';
 import { Avatar } from './Avatar';
 import { CharacterToken } from './CharacterToken';
@@ -21,40 +21,45 @@ export function NoteParts({
   /** Show each player's character icon (the day's notes); otherwise only where a part asks. */
   roleIcons?: boolean;
 }) {
-  const players = parts.flatMap((p): PlayerState[] =>
-    typeof p !== 'string' && 'player' in p && state.players[p.player]
-      ? [state.players[p.player]!]
-      : [],
-  );
+  const players = playersOf(parts).flatMap((id) => (state.players[id] ? [state.players[id]] : []));
   const photos = usePlayerPhotos(players);
-  return parts.map((part, i) => {
-    if (typeof part === 'string') return <Fragment key={i}>{part}</Fragment>;
-    if ('character' in part) {
+  const draw = (list: readonly NotePart[]): ReactNode[] =>
+    list.map((part, i) => {
+      if (typeof part === 'string') return <Fragment key={i}>{part}</Fragment>;
+      if ('em' in part) {
+        return (
+          <strong key={i} className={`note-em ${part.tone}`}>
+            {draw(part.em)}
+          </strong>
+        );
+      }
+      if ('character' in part) {
+        return (
+          <span key={i} className="note-icon">
+            <CharacterToken character={getCharacter(part.character)} size={24} tight />
+          </span>
+        );
+      }
+      const player = state.players[part.player];
+      if (!player) return <Fragment key={i}>?</Fragment>;
+      const icon = (part.role ?? roleIcons) && player.characterId;
+      const photo = photos[player.id];
       return (
-        <span key={i} className="note-icon">
-          <CharacterToken character={getCharacter(part.character)} size={24} tight />
+        <span key={i} className="note-player">
+          {icon && (
+            <CharacterToken
+              character={getCharacter(player.characterId!)}
+              alignment={alignmentOf(player)}
+              size={24}
+              tight
+            />
+          )}
+          {/* Without the icon, a face (or initial) makes them easy to spot. */}
+          {!icon && <Avatar name={player.name} {...(photo && { photo })} size={24} />}
+          <strong>{player.name}</strong>
+          {icon && photo && <Avatar name={player.name} photo={photo} size={24} />}
         </span>
       );
-    }
-    const player = state.players[part.player];
-    if (!player) return <Fragment key={i}>?</Fragment>;
-    const icon = (part.role ?? roleIcons) && player.characterId;
-    const photo = photos[player.id];
-    return (
-      <span key={i} className="note-player">
-        {icon && (
-          <CharacterToken
-            character={getCharacter(player.characterId!)}
-            alignment={alignmentOf(player)}
-            size={24}
-            tight
-          />
-        )}
-        {/* Without the icon, a face (or initial) makes them easy to spot. */}
-        {!icon && <Avatar name={player.name} {...(photo && { photo })} size={24} />}
-        <strong>{player.name}</strong>
-        {icon && photo && <Avatar name={player.name} photo={photo} size={24} />}
-      </span>
-    );
-  });
+    });
+  return draw(parts);
 }

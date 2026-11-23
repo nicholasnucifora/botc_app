@@ -42,7 +42,7 @@ export const zombuul: CharacterModule = {
       tone: 'info',
       parts: ctx.player.registersDead
         ? note`${who(ctx.player)} is "dead" but alive: if they die again, it's for real.`
-        : note`The first time ${who(ctx.player)} dies, they live but register as dead (announce them as dead). It only kills after a day when nobody died.`,
+        : note`${who(ctx.player)} only kills tonight if nobody dies today. The first time they die, they live but seem dead (announce them as dead).`,
       when: 'nominations',
     });
     return notices;

@@ -66,9 +66,11 @@ describe('day notices', () => {
       "virgin: The first time Luca is nominated, if it's by a Townsfolk, that player is executed and the day ends.",
     );
     expect(all.find((n) => n.startsWith('slayer'))).toBe(
-      "slayer: Ben can shoot once: if it's the Demon, the Demon dies.",
+      'slayer: Ben can shoot once. If Ben shoots Zoe, the game continues and Alex becomes the Imp.',
     );
-    expect(all.find((n) => n.startsWith('saint'))).toBe('saint: If Sam is executed, evil wins.');
+    expect(all.find((n) => n.startsWith('saint'))).toBe(
+      'saint: If Sam is executed, the game ends and evil wins.',
+    );
     expect(all.find((n) => n.startsWith('butler'))).toBe(
       'butler: Lee may only vote if their Master, Priya, votes too.',
     );
@@ -76,7 +78,7 @@ describe('day notices', () => {
       "bureaucrat: Mia's vote counts as 3 today (Tom).",
     );
     expect(all.find((n) => n.startsWith('imp'))).toBe(
-      'imp: If Zoe dies, the game continues and Alex becomes the Imp.',
+      'imp: If Zoe is executed, the game continues and Alex becomes the Imp.',
     );
     // Characters with nothing to do by day stay quiet.
     expect(all.some((n) => n.startsWith('chef') || n.startsWith('empath'))).toBe(false);
@@ -87,7 +89,9 @@ describe('day notices', () => {
     expect(all.find((n) => n.startsWith('virgin'))).toContain(
       "Luca is poisoned: nothing happens when they're nominated, and it's still used up.",
     );
-    expect(all.find((n) => n.startsWith('saint'))).toContain("doesn't lose the game");
+    expect(all.find((n) => n.startsWith('saint'))).toBe(
+      "saint: Sam is poisoned: if they're executed, the game continues.",
+    );
   });
 
   it('a Drunk who thinks they are the Slayer gets a warning', () => {
@@ -98,30 +102,64 @@ describe('day notices', () => {
 
   it('good wins outright if the Demon dies without an eligible Scarlet Woman', () => {
     const seats = GAME.map((s): SeatSpec => (s[0] === 'Alex' ? ['Alex', 'poisoner'] : s));
-    expect(notes(seats).find((n) => n.startsWith('imp'))).toBe('imp: If Zoe dies, good wins.');
+    expect(notes(seats).find((n) => n.startsWith('imp'))).toBe(
+      'imp: If Zoe is executed, the game ends and good wins.',
+    );
     expect(notes(GAME, [poison('alex')]).find((n) => n.startsWith('imp'))).toBe(
-      "imp: If Zoe dies, good wins: Alex is drunk or poisoned, so can't take over.",
+      'imp: If Zoe is executed, the game ends and good wins: Alex is drunk or poisoned, so can’t take over.',
     );
     // With fewer than 5 alive, she can't take over either.
     const fewer = GAME.slice(0, 4);
     expect(notes(fewer).find((n) => n.startsWith('imp'))).toBe(
-      "imp: If Zoe dies, good wins: only 4 alive, so Alex can't take over.",
+      'imp: If Zoe is executed, the game ends and good wins: only 4 alive, so Alex can’t take over.',
     );
   });
 
-  it('says what happens if the Demon dies, only while they could die today', () => {
+  it('says what executing the Demon does, only until today’s execution', () => {
     const demonNote = (all: string[]) => all.some((n) => n.startsWith('imp'));
-    // No Slayer: they could still be executed.
-    const noSlayer = GAME.map((s): SeatSpec => (s[0] === 'Ben' ? ['Ben', 'empath'] : s));
-    expect(demonNote(notes(noSlayer))).toBe(true);
-    // After today's execution, only the Slayer could kill them; with no Slayer, no note at all.
+    expect(demonNote(notes(GAME))).toBe(true);
+    // After today's execution, only the Slayer could kill them, and the Slayer's note says so.
     const executed: GameEvent[] = [{ type: 'Executed', playerId: 'mia' }];
-    expect(demonNote(notes(GAME, executed))).toBe(true);
-    expect(demonNote(notes(noSlayer, executed))).toBe(false);
-    // A poisoned Slayer's shot can't kill, so after an execution nothing can.
-    expect(demonNote(notes(GAME, [poison('ben'), ...executed]))).toBe(false);
+    expect(demonNote(notes(GAME, executed))).toBe(false);
+    expect(notes(GAME, executed).find((n) => n.startsWith('slayer'))).toContain(
+      'If Ben shoots Zoe, the game continues and Alex becomes the Imp.',
+    );
     // ...and the Saint can't be executed today any more.
     expect(notes(GAME, executed).some((n) => n.startsWith('saint'))).toBe(false);
+  });
+
+  it('with 3 alive, says executing anyone else ends it too', () => {
+    const three: SeatSpec[] = [
+      ['Zoe', 'imp'],
+      ['Mia', 'chef'],
+      ['Sam', 'empath'],
+    ];
+    expect(notes(three).find((n) => n.startsWith('imp'))).toBe(
+      'imp: If Zoe is executed, the game ends and good wins. If Mia or Sam is, the game ends and evil wins.',
+    );
+    // Not when someone would survive it (a sober Sailor can't die).
+    const sailor: SeatSpec[] = [
+      ['Zoe', 'po'],
+      ['Mia', 'chef'],
+      ['Sam', 'sailor'],
+    ];
+    expect(text(sailor, [...day1, OPEN], 'bad-moon-rising').find((n) => n.startsWith('po'))).toBe(
+      'po: If Zoe is executed, the game ends and good wins.',
+    );
+  });
+
+  it('picks out how the game goes, to skim: green if it carries on, red if it ends', () => {
+    const imp = (seats: SeatSpec[]) =>
+      dayNotices(buildGame(seats, [...day1, OPEN])).find((n) => n.characterId === 'imp')!;
+    expect(imp(GAME).parts).toContainEqual({
+      em: ['the game continues and ', { player: 'alex' }, ' becomes the ', { character: 'imp' }],
+      tone: 'continues',
+    });
+    const noScarletWoman = GAME.map((s): SeatSpec => (s[0] === 'Alex' ? ['Alex', 'poisoner'] : s));
+    expect(imp(noScarletWoman).parts).toContainEqual({
+      em: ['the game ends and good wins'],
+      tone: 'ends',
+    });
   });
 });
 
@@ -225,11 +263,25 @@ describe('the two parts of the day', () => {
     expect(who(notes(GAME))).toContain('slayer');
   });
 
-  it('while everyone talks, the Demon can only die to the Slayer', () => {
-    expect(who(talking(GAME))).toContain('imp');
-    const noSlayer = GAME.map((s): SeatSpec => (s[0] === 'Ben' ? ['Ben', 'empath'] : s));
-    expect(who(talking(noSlayer))).not.toContain('imp');
-    expect(who(notes(noSlayer))).toContain('imp');
+  it('while everyone talks, the Demon can only die to the Slayer, whose note says what then', () => {
+    expect(who(talking(GAME))).not.toContain('imp');
+    expect(talking(GAME).find((n) => n.startsWith('slayer'))).toContain(
+      'If Ben shoots Zoe, the game continues and Alex becomes the Imp.',
+    );
+    expect(who(notes(GAME))).toContain('imp');
+  });
+
+  it('spells out what each Demon’s death does when there are two', () => {
+    const seats: SeatSpec[] = [
+      ['Zoe', 'imp'],
+      ['Dan', 'imp'],
+      ['Ben', 'slayer'],
+      ['Mia', 'chef'],
+      ['Sam', 'empath'],
+    ];
+    expect(notes(seats).find((n) => n.startsWith('slayer'))).toBe(
+      'slayer: Ben can shoot once. If Ben shoots Zoe, the game continues: Dan is a Demon too. If Ben shoots Dan, the game continues: Zoe is a Demon too.',
+    );
   });
 
   it('a Gunslinger needs a vote first', () => {
@@ -261,7 +313,7 @@ describe('the two parts of the day', () => {
   });
 
   it('the Vortox’s dusk win is for nominations', () => {
-    const vortoxWin = (n: string) => n.includes('evil wins at dusk');
+    const vortoxWin = (n: string) => n.includes('at dusk the game ends and evil wins');
     expect(talking(SNV_GAME, [], SNV).some(vortoxWin)).toBe(false);
     expect(text(SNV_GAME, [...day1, OPEN], SNV).some(vortoxWin)).toBe(true);
   });
@@ -323,22 +375,75 @@ describe('the two parts of the day', () => {
   it('a working Mastermind keeps the game going after the Demon’s execution', () => {
     const BMR = 'bad-moon-rising';
     const seats: SeatSpec[] = [
-      ['Zoe', 'zombuul'],
+      ['Zoe', 'po'],
       ['Mia', 'mastermind'],
       ['Sam', 'sailor'],
+      ['Ann', 'chef'],
     ];
-    const demon = (all: string[]) => all.find((n) => n.startsWith('zombuul: If Zoe'));
+    const demon = (all: string[]) => all.find((n) => n.startsWith('po:'));
     expect(demon(text(seats, [...day1, OPEN], BMR))).toBe(
-      'zombuul: If Zoe is executed, Mia keeps the game going 1 more day.',
+      'po: If Zoe is executed, the game continues for 1 more day (Mia).',
     );
+    // The Demon's note says it, so the Mastermind has none of its own until the extra day.
+    expect(text(seats, [...day1, OPEN], BMR).some((n) => n.startsWith('mastermind'))).toBe(false);
     // Drunk or poisoned, the Mastermind does nothing.
     expect(demon(text(seats, [...day1, OPEN, poison('mia')], BMR))).toBe(
-      'zombuul: If Zoe dies, good wins.',
+      'po: If Zoe is executed, the game ends and good wins.',
     );
     // Any other way of dying still ends it.
     const shot: SeatSpec[] = [...seats, ['Gus', 'gunslinger', 'good']];
-    expect(demon(text(shot, [...day1, OPEN], BMR))).toBe(
-      "zombuul: If Zoe dies, good wins. If they're executed, Mia keeps the game going 1 more day.",
+    expect(text(shot, [...day1, OPEN], BMR).find((n) => n.startsWith('gunslinger'))).toBe(
+      "gunslinger: After the first vote is tallied, Gus may choose a player who voted: they die. If it's Zoe, the game ends and good wins.",
+    );
+  });
+
+  it('the Zombuul’s first death isn’t real, and the Devil’s Advocate saves who they chose', () => {
+    const BMR = 'bad-moon-rising';
+    const seats: SeatSpec[] = [
+      ['Zoe', 'zombuul'],
+      ['Dev', 'devilsadvocate'],
+      ['Sam', 'chef'],
+      ['Ann', 'empath'],
+      ['Tom', 'gossip'],
+    ];
+    const all = text(seats, [...day1, OPEN], BMR);
+    expect(all.find((n) => n.startsWith('zombuul: If'))).toBe(
+      'zombuul: If Zoe is executed, the game continues: they live but seem dead (the Zombuul’s first death).',
+    );
+    const saved: GameEvent = {
+      type: 'ReminderAdded',
+      reminderId: 'd',
+      playerId: 'sam',
+      label: 'Survives Execution',
+      sourceCharacterId: 'devilsadvocate',
+      sourcePlayerId: 'dev',
+      expires: 'dusk',
+    };
+    expect(text(seats, [...day1, OPEN, saved], BMR)).toContain(
+      "devilsadvocate: If Sam is executed today, they don't die (Dev).",
+    );
+  });
+
+  it('the Twins, the Saint and the Mayor say how the game ends', () => {
+    const SNV = 'sects-and-violets';
+    const twins: SeatSpec[] = [
+      ['Ann', 'savant'],
+      ['Dan', 'vortox'],
+      ['Fin', 'eviltwin'],
+      ['Ben', 'artist'],
+      ['Cat', 'mutant'],
+    ];
+    const twin: GameEvent = { type: 'TwinChosen', playerId: 'ann' };
+    expect(text(twins, [...day1, OPEN, twin], SNV).find((n) => n.startsWith('eviltwin'))).toBe(
+      "eviltwin: If Ann (the good Twin) is executed, the game ends and evil wins. While Fin and Ann both live, good can't win.",
+    );
+    const mayor: SeatSpec[] = [
+      ['Zoe', 'imp'],
+      ['Mia', 'mayor'],
+      ['Sam', 'chef'],
+    ];
+    expect(notes(mayor).find((n) => n.startsWith('mayor'))).toBe(
+      'mayor: Only 3 alive: if nobody is executed today, at dusk the game ends and good wins (Mia).',
     );
   });
 

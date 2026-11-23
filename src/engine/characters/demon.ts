@@ -1,14 +1,13 @@
 import type { DayContext, DayNotice } from '../day/notices';
 import type { Highlight, NightBehaviour, NightContext, Notice } from '../night/behaviour';
-import { SCARLET_WOMAN_MIN_ALIVE, isDemon, scarletWomanHeir } from '../resolution/death';
 import { arbitraryDeathsTonight, monkProtected, resolveDemonKill } from '../resolution/demonKill';
 import { noEffect } from '../night/effects';
-import { twins, twinsBlockGood } from '../resolution/wins';
 import { alivePlayers } from '../selectors/life';
-import { characterOf, seatedPlayers } from '../selectors/players';
-import { abilityUsed, abilityWorks } from '../selectors/status';
+import { characterOf, isTraveller, seatedPlayers } from '../selectors/players';
+import { abilityWorks } from '../selectors/status';
 import { hasStorytellerCharacter } from '../selectors/storyteller';
-import { listOf, note, role, who, type NotePart } from '../day/note';
+import { aftermathOf, whatHappens } from '../day/outcome';
+import { ends, listOf, note, who, wins } from '../day/note';
 
 export type ChooseBehaviour = Extract<NightBehaviour, { kind: 'choose' }>;
 
@@ -104,52 +103,24 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
 }
 
 /**
- * By day: how the Demon could die in this part of the day in this game (only the ways that exist:
- * while everyone's talking, that's only the Slayer), and what would happen: another Demon lives
- * on, the Scarlet Woman takes over, the Twins stop good winning, or good wins.
+ * By day, once nominations start: what happens if the Demon is executed (the Scarlet Woman takes
+ * over, another Demon lives on, the Twins stop good winning, the Mastermind's extra day, or good
+ * wins). With 3 alive, executing anyone else ends it too, so that's said. The Slayer's,
+ * Gunslinger's and Witch's notes say what their kills do.
  */
 export function demonDayNotices(ctx: DayContext): Array<Omit<DayNotice, 'characterId'>> {
   const { state } = ctx;
-  const alive = seatedPlayers(state).filter((p) => p.alive);
-  const works = (id: string) => abilityWorks(state, id);
-  const slayer = alive.find(
-    (p) => p.characterId === 'slayer' && works(p.id) && !abilityUsed(state, p.id, 'slayer'),
+  if (!state.nominationsOpen || ctx.executionToday) return [];
+  const others = seatedPlayers(state).filter(
+    (p) => p.alive && p.id !== ctx.player.id && !isTraveller(p),
   );
-  const gunslinger = state.nominationsOpen
-    ? alive.find((p) => p.characterId === 'gunslinger' && works(p.id))
-    : undefined;
-  const executable = state.nominationsOpen && !ctx.executionToday;
-  // Only if they could die today.
-  if (!executable && !slayer && !gunslinger) return [];
-
-  const demon = who(ctx.player);
-  const otherDemons = alive.filter((p) => p.id !== ctx.player.id && isDemon(p));
-  const heir = scarletWomanHeir(state, ctx.player.id);
-  const scarletWoman = alive.find((p) => p.characterId === 'scarletwoman');
-  const n = ctx.aliveNonTravellers;
-  const pair = twins(state);
-  const mastermind = alive.find((p) => p.characterId === 'mastermind' && works(p.id));
-  let parts: NotePart[];
-  if (otherDemons.length > 0) {
-    parts = note`If ${demon} dies, the game continues: ${listOf(otherDemons)} is a Demon too.`;
-  } else if (heir) {
-    parts = note`If ${demon} dies, the game continues and ${who(heir)} becomes the ${role(ctx.player.characterId!)}.`;
-  } else if (twinsBlockGood(state) && pair) {
-    parts = note`If ${demon} dies, the game continues: good can't win while ${who(pair.evilTwin)} and ${who(pair.twin)} both live.`;
-  } else {
-    const why =
-      scarletWoman && n < SCARLET_WOMAN_MIN_ALIVE
-        ? note`: only ${n} alive, so ${who(scarletWoman)} can't take over`
-        : scarletWoman
-          ? note`: ${who(scarletWoman)} is drunk or poisoned, so can't take over`
-          : [];
-    // The Mastermind keeps the game going for a day, but only after an execution.
-    parts =
-      mastermind && executable
-        ? slayer || gunslinger
-          ? note`If ${demon} dies, good wins${why}. If they're executed, ${who(mastermind)} keeps the game going 1 more day.`
-          : note`If ${demon} is executed, ${who(mastermind)} keeps the game going 1 more day.`
-        : note`If ${demon} dies, good wins${why}.`;
-  }
-  return [{ tone: 'info', parts }];
+  const lastThree =
+    ctx.aliveNonTravellers === 3 &&
+    others.every((p) => aftermathOf(state, p, 'execution').win?.winner === 'evil');
+  return [
+    {
+      tone: lastThree ? 'warning' : 'info',
+      parts: note`If ${who(ctx.player)} is executed, ${whatHappens(state, ctx.player, 'execution')}.${lastThree ? note` If ${listOf(others, ' or ')} is, ${ends(wins('evil'))}.` : []}`,
+    },
+  ];
 }

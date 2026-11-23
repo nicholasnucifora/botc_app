@@ -657,6 +657,24 @@ button:active {
   font-weight: 600;
 }
 
+/* Several players one under another, centred as a group with their photos lined up. */
+.player-names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 auto;
+}
+
+/* A player's name with their photo to the left, on a player's screen. */
+.player-named {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
 .hold-button {
   position: relative;
   overflow: hidden;

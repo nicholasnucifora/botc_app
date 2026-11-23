@@ -1,9 +1,24 @@
+import { usePlayerPhotos } from '../../../app/friends';
 import { getCharacter } from '../../../data/characters';
 import type { EvilInfoCard } from '../../../engine/night/brief';
-import type { GameState, StartingInfo } from '../../../engine/model/state';
+import type { GameState, PlayerState, StartingInfo } from '../../../engine/model/state';
+import { Avatar } from '../../components/Avatar';
 import { CharacterToken } from '../../components/CharacterToken';
 
 /** Player-facing content. Big, simple, and only what that player is allowed to see. */
+
+/** A player's name, big, with their photo (or initial) to the left: easy to spot at the table. */
+function PlayerName({ player }: { player: PlayerState | undefined }) {
+  const photos = usePlayerPhotos(player ? [player] : []);
+  if (!player) return null;
+  const photo = photos[player.id];
+  return (
+    <div className="player-name-big player-named">
+      <Avatar name={player.name} {...(photo && { photo })} size={48} />
+      <span>{player.name}</span>
+    </div>
+  );
+}
 
 export function EvilInfoView({ card }: { card: EvilInfoCard }) {
   return (
@@ -11,13 +26,13 @@ export function EvilInfoView({ card }: { card: EvilInfoCard }) {
       {card.demon && (
         <section>
           <div className="player-title">This is the Demon</div>
-          <div className="player-name-big">{card.demon.name}</div>
+          <PlayerName player={card.demon} />
         </section>
       )}
       {card.lunatic && (
         <section>
           <div className="player-title">This player is the Lunatic</div>
-          <div className="player-name-big">{card.lunatic.name}</div>
+          <PlayerName player={card.lunatic} />
         </section>
       )}
       {card.minions.length > 0 && (
@@ -25,11 +40,12 @@ export function EvilInfoView({ card }: { card: EvilInfoCard }) {
           <div className="player-title">
             {card.demon ? 'The Minions' : 'These are your Minions'}
           </div>
-          {card.minions.map((m) => (
-            <div key={m.id} className="player-name-big">
-              {m.name}
-            </div>
-          ))}
+          {/* One under another, photos lined up. */}
+          <div className="player-names">
+            {card.minions.map((m) => (
+              <PlayerName key={m.id} player={m} />
+            ))}
+          </div>
         </section>
       )}
       {card.bluffs.length > 0 && (
@@ -87,9 +103,7 @@ export function PlayersView({
   return (
     <div className="row" style={{ gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
       {playerIds.map((id) => (
-        <div key={id} className="player-name-big">
-          {state.players[id]?.name}
-        </div>
+        <PlayerName key={id} player={state.players[id]} />
       ))}
     </div>
   );
@@ -125,7 +139,7 @@ export function PeopleView({
       {people.map((p) => (
         <div key={p.playerId} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {p.characterId && <CharacterToken character={getCharacter(p.characterId)} size={96} />}
-          <div className="player-name-big">{state.players[p.playerId]?.name}</div>
+          <PlayerName player={state.players[p.playerId]} />
           {p.characterId && (
             <div className="player-message">{getCharacter(p.characterId).name}</div>
           )}
@@ -153,9 +167,7 @@ export function OneOfTwoView({ state, info }: { state: GameState; info: Starting
       <div className="player-message">{def.name}</div>
       <div className="row" style={{ gap: 24 }}>
         {info.playerIds.map((id) => (
-          <div key={id} className="player-name-big">
-            {state.players[id]?.name}
-          </div>
+          <PlayerName key={id} player={state.players[id]} />
         ))}
       </div>
     </>

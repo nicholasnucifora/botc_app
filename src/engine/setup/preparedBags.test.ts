@@ -16,7 +16,7 @@ const contents = (changes: Partial<PreparedBagContents> = {}): PreparedBagConten
   characterIds: SEVEN,
   drunkBelieves: null,
   storytellerCharacters: [],
-  bluffs: [],
+  bluffs: ['saint', 'mayor', 'butler'],
   redHerring: null,
   ...changes,
 });
@@ -63,9 +63,13 @@ describe("a prepared bag's Demon bluffs", () => {
     expect(bagHasBluffs(5, ['toymaker', 'tor'])).toBe(false);
   });
 
-  it('are optional, and any number up to 3 can be saved', () => {
-    expect(preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: [] }))).toBeNull();
-    expect(preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: ['saint'] }))).toBeNull();
+  it('are needed whenever the Demon will learn them: all 3', () => {
+    expect(preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: [] }))).toMatch(
+      /Choose the Demon's 3 bluffs \(0 so far\)/,
+    );
+    expect(preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: ['saint'] }))).toMatch(
+      /1 so far/,
+    );
     expect(
       preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: ['saint', 'mayor', 'butler'] })),
     ).toBeNull();
@@ -75,9 +79,9 @@ describe("a prepared bag's Demon bluffs", () => {
         contents({ bluffs: ['saint', 'mayor', 'butler', 'soldier'] }),
       ),
     ).toMatch(/up to 3/);
-    expect(preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: ['saint', 'saint'] }))).toMatch(
-      /different/,
-    );
+    expect(
+      preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: ['saint', 'saint', 'mayor'] })),
+    ).toMatch(/different/);
   });
 
   it('are good characters on the script that are not in the bag', () => {
@@ -86,16 +90,19 @@ describe("a prepared bag's Demon bluffs", () => {
     expect(choices).not.toContain('chef'); // in the bag
     expect(choices).not.toContain('baron'); // evil
     for (const bad of ['chef', 'baron', 'clockmaker']) {
-      expect(preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: [bad] }))).toMatch(
-        /good characters on this script/,
-      );
+      expect(
+        preparedBagProblem(TROUBLE_BREWING, contents({ bluffs: ['saint', 'mayor', bad] })),
+      ).toMatch(/good characters on this script/);
     }
   });
 
   it("can't be saved for a game too small to have them", () => {
     const six = ['imp', 'poisoner', 'chef', 'empath', 'monk', 'saint'];
     expect(
-      preparedBagProblem(TROUBLE_BREWING, contents({ playerCount: 6, characterIds: six })),
+      preparedBagProblem(
+        TROUBLE_BREWING,
+        contents({ playerCount: 6, characterIds: six, bluffs: [] }),
+      ),
     ).toBeNull();
     expect(
       preparedBagProblem(
@@ -113,11 +120,41 @@ describe("a prepared bag's Demon bluffs", () => {
   });
 });
 
+describe("a prepared bag's red herring", () => {
+  const WITH_FT = ['imp', 'poisoner', 'fortuneteller', 'empath', 'monk', 'slayer', 'virgin'];
+
+  it('is needed with a Fortune Teller: a good character in the bag', () => {
+    expect(preparedBagProblem(TROUBLE_BREWING, contents({ characterIds: WITH_FT }))).toMatch(
+      /red herring/,
+    );
+    expect(
+      preparedBagProblem(TROUBLE_BREWING, contents({ characterIds: WITH_FT, redHerring: 'monk' })),
+    ).toBeNull();
+    // Not an evil one, nor one that isn't in the bag.
+    for (const bad of ['poisoner', 'chef']) {
+      expect(
+        preparedBagProblem(TROUBLE_BREWING, contents({ characterIds: WITH_FT, redHerring: bad })),
+      ).toMatch(/good character in the bag/);
+    }
+  });
+
+  it('is optional when only a Drunk thinks they are the Fortune Teller', () => {
+    // 8 players: 5 Townsfolk, the Drunk, a Minion and the Demon.
+    const drunk = ['imp', 'poisoner', 'drunk', 'empath', 'monk', 'slayer', 'virgin', 'chef'];
+    expect(
+      preparedBagProblem(
+        TROUBLE_BREWING,
+        contents({ playerCount: 8, characterIds: drunk, drunkBelieves: 'fortuneteller' }),
+      ),
+    ).toBeNull();
+  });
+});
+
 describe("a prepared bag's Fabled and Loric", () => {
   const SIX = ['imp', 'poisoner', 'chef', 'empath', 'monk', 'saint'];
 
   it('with the Toymaker, a small game can have bluffs', () => {
-    const small = { playerCount: 6, characterIds: SIX, bluffs: ['mayor'] };
+    const small = { playerCount: 6, characterIds: SIX, bluffs: ['mayor', 'butler', 'virgin'] };
     expect(preparedBagProblem(TROUBLE_BREWING, contents(small))).toMatch(/unless the Toymaker/);
     expect(
       preparedBagProblem(
@@ -138,13 +175,14 @@ describe("a prepared bag's Fabled and Loric", () => {
 
   it('count when checking the bag (the Sentinel allows an Outsider more or less)', () => {
     const oneMoreOutsider = ['imp', 'poisoner', 'chef', 'empath', 'monk', 'slayer', 'saint'];
+    const bluffs = ['mayor', 'butler', 'virgin'];
     expect(
-      preparedBagProblem(TROUBLE_BREWING, contents({ characterIds: oneMoreOutsider })),
+      preparedBagProblem(TROUBLE_BREWING, contents({ characterIds: oneMoreOutsider, bluffs })),
     ).toMatch(/don't match/);
     expect(
       preparedBagProblem(
         TROUBLE_BREWING,
-        contents({ characterIds: oneMoreOutsider, storytellerCharacters: ['sentinel'] }),
+        contents({ characterIds: oneMoreOutsider, storytellerCharacters: ['sentinel'], bluffs }),
       ),
     ).toBeNull();
   });

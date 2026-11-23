@@ -24,7 +24,7 @@ export const fortuneteller: CharacterModule = {
       if (realFortuneTeller) {
         issues.push({
           severity: 'error',
-          section: 'prep',
+          section: 'bag',
           topic: 'fortuneteller',
           message: 'Choose the Fortune Teller’s red herring (any good player).',
         });
@@ -36,7 +36,7 @@ export const fortuneteller: CharacterModule = {
     if (redHerring && alignmentOf(redHerring) === 'evil') {
       issues.push({
         severity: 'error',
-        section: 'prep',
+        section: 'bag',
         topic: 'fortuneteller',
         message: `The red herring must be a good player, but ${ctx.label(redHerringId)} is evil.`,
         playerIds: [redHerringId],

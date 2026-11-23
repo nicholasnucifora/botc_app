@@ -21,7 +21,7 @@ const apply = (state: GameState, events: GameEvent[]) => events.reduce(applyEven
 const withBag = (state: GameState, bag: Bag) => apply(state, bagEvents(state, bag));
 const bagIssues = (state: GameState) =>
   validateSetup(state, TROUBLE_BREWING)
-    .filter((i) => i.section === 'bag')
+    .filter((i) => i.section === 'bag' && i.topic !== 'bluffs' && i.topic !== 'fortuneteller')
     .map((i) => i.message);
 
 const SEVEN: Bag = {

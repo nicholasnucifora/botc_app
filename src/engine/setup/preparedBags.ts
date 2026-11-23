@@ -23,11 +23,11 @@ export interface PreparedBagContents {
   drunkBelieves: CharacterId | null;
   /** Fabled and Loric for the game (the Toymaker, the Sentinel…). */
   storytellerCharacters: CharacterId[];
-  /** Up to 3, or none to choose them when the game starts. Only if the Demon will get them. */
+  /** 3 whenever the Demon will learn them, otherwise none. (Bags from before had none.) */
   bluffs: CharacterId[];
   /**
-   * The Fortune Teller's red herring, as a good character in the bag: whoever gets it. Optional,
-   * and only with a Fortune Teller (or a Drunk who thinks they're one).
+   * The Fortune Teller's red herring, as a good character in the bag: whoever gets it. Needed with
+   * a Fortune Teller; optional with only a Drunk who thinks they're one.
    */
   redHerring: CharacterId | null;
 }
@@ -122,10 +122,12 @@ export function preparedBagProblem(
   ) {
     return 'Fabled and Loric must each be in once.';
   }
+  const withBluffs = bagHasBluffs(playerCount, storytellerCharacters);
+  if (withBluffs && bluffs.length < 3) {
+    return `Choose the Demon's 3 bluffs (${bluffs.length} so far).`;
+  }
   if (bluffs.length > 0) {
-    if (!bagHasBluffs(playerCount, storytellerCharacters)) {
-      return noBluffsReason(storytellerCharacters);
-    }
+    if (!withBluffs) return noBluffsReason(storytellerCharacters);
     if (bluffs.length > 3 || new Set(bluffs).size !== bluffs.length) {
       return 'Choose up to 3 different bluffs.';
     }
@@ -133,6 +135,9 @@ export function preparedBagProblem(
     if (bluffs.some((id) => !allowed.includes(id))) {
       return "Bluffs must be good characters on this script that aren't in the bag.";
     }
+  }
+  if (characterIds.includes('fortuneteller') && !redHerring) {
+    return "Choose the Fortune Teller's red herring.";
   }
   if (
     redHerring &&

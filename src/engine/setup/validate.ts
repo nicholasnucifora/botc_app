@@ -195,7 +195,7 @@ function checkBluffs({ state, script, players, label }: SetupContext): SetupIssu
   const issue = (severity: SetupIssue['severity'], message: string, playerIds?: string[]) =>
     issues.push({
       severity,
-      section: 'prep',
+      section: 'bag',
       topic: 'bluffs',
       message,
       ...(playerIds && { playerIds }),

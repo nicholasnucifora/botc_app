@@ -421,8 +421,10 @@ function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () =
   }, [prepared, loadPrepared]);
   const fromBag = bagForGame(prepared, state) !== undefined;
   const blocked = hasBlockingIssues(issues);
-  // Prep issues are shown by the prep cards themselves.
-  const others = issues.filter((i) => i.section !== 'prep');
+  // The prep cards (red herring and bluffs too) show their own issues.
+  const others = issues.filter(
+    (i) => i.section !== 'prep' && i.topic !== 'bluffs' && i.topic !== 'fortuneteller',
+  );
   return (
     <main className="screen">
       <header className="screen-header">

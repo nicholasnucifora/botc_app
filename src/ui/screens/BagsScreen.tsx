@@ -419,7 +419,11 @@ function BagEditor({
         <RedHerringPicker
           choices={redHerringChoices(ids)}
           chosen={contents.redHerring}
-          hint="Optional: a good character in the bag (even the Fortune Teller). Whoever gets it is the red herring. Or leave it, and choose it when you set up the game."
+          hint={
+            ids.includes('fortuneteller')
+              ? 'A good character in the bag (even the Fortune Teller): whoever gets it is the red herring.'
+              : "Optional: the Drunk only thinks they're the Fortune Teller. Whoever gets the one you choose is the red herring."
+          }
           onChange={setRedHerring}
         />
       )}
@@ -428,7 +432,7 @@ function BagEditor({
           choices={bluffChoices(script, ids)}
           bluffs={contents.bluffs}
           drunkBelieves={drunkBelieves}
-          hint="Optional: 3 good characters that aren't in the bag, for the Demon on night 1. Or leave them, and choose them when you set up the game."
+          hint="3 good characters that aren't in the bag, for the Demon on night 1."
           onChange={setBluffs}
         />
       ) : (

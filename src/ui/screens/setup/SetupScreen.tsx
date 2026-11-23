@@ -58,6 +58,21 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
   const canUndo = useCanUndo();
   const { replace, reset } = useNavigation();
   const index = STEPS.findIndex((s) => s.step === step);
+  // Chosen with the characters, before going on: the Demon's bluffs and the red herring.
+  const needed = issues.filter(
+    (i) =>
+      i.section === 'bag' &&
+      i.severity === 'error' &&
+      (i.topic === 'bluffs' || i.topic === 'fortuneteller'),
+  );
+  const stillToChoose =
+    step !== 'bag' || needed.length === 0
+      ? null
+      : needed.every((i) => i.topic === 'bluffs')
+        ? 'Choose the Demon bluffs first'
+        : needed.every((i) => i.topic === 'fortuneteller')
+          ? 'Choose the red herring first'
+          : 'Choose the bluffs and red herring first';
   const goTo = (next: SetupStep) => {
     replace({ name: 'setup', gameId, step: next });
     window.scrollTo(0, 0);
@@ -105,8 +120,13 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
 
       {/* The Grimoire step has its own next steps (seat people, then the characters). */}
       {index < STEPS.length - 1 && step !== 'grimoire' && (
-        <button className="primary" onClick={() => goTo(STEPS[index + 1]!.step)}>
-          Next: {STEPS[index + 1]!.label}
+        <button
+          className="primary"
+          disabled={stillToChoose !== null}
+          style={{ opacity: stillToChoose ? 0.5 : 1 }}
+          onClick={() => goTo(STEPS[index + 1]!.step)}
+        >
+          {stillToChoose ?? `Next: ${STEPS[index + 1]!.label}`}
         </button>
       )}
     </main>

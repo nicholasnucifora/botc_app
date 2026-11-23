@@ -9,6 +9,7 @@ import type { Alignment } from '../../../engine/model/types';
 import { seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterToken } from '../../components/CharacterToken';
 import { useSetup } from './useSetup';
+import { TermText } from '../../components/Terms';
 
 /**
  * One seat: the role's details for reference, a Traveller's alignment, and changing who sits
@@ -73,7 +74,7 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
                 <div style={{ color: 'var(--warn)' }}>Thinks they're the {believed.name}</div>
               )}
               <div className="muted" style={{ fontSize: '0.9rem' }}>
-                {character.ability}
+                <TermText text={character.ability} scope="ability" />
               </div>
             </div>
           </div>

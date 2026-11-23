@@ -16,6 +16,8 @@ export type Screen =
   /** Bags prepared ahead of time for a script. */
   | { name: 'bags'; scriptId: string }
   | { name: 'about' }
+  /** The Storyteller's guide, opened at a part ("words", "running", "bags", or a script's id). */
+  | { name: 'guide'; open?: string }
   | { name: 'players' }
   | { name: 'settings' }
   /** Stats from every finished game. */

@@ -13,6 +13,8 @@ import { GameScreen } from './screens/game/GameScreen';
 import { RecapScreen } from './screens/game/RecapScreen';
 import { HandoutScreen } from './screens/handout/HandoutScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
+import { TermTipLayer } from './components/Terms';
+import { GuideScreen } from './screens/GuideScreen';
 
 /** All someone can open when just looking at a host: nothing that changes anything. */
 const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
@@ -20,6 +22,7 @@ const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
   'stats',
   'recap',
   'about',
+  'guide',
   'script',
   // Who's coming and photos can be changed without the password (nothing else there can).
   'players',
@@ -41,10 +44,12 @@ export function App() {
   return (
     <>
       <UpdateBanner />
+      <TermTipLayer />
       {screen.name === 'home' && <Home />}
       {screen.name === 'script' && <ScriptOverview scriptId={screen.scriptId} />}
       {screen.name === 'bags' && <BagsScreen key={screen.scriptId} scriptId={screen.scriptId} />}
       {screen.name === 'about' && <About />}
+      {screen.name === 'guide' && <GuideScreen {...(screen.open && { open: screen.open })} />}
       {screen.name === 'players' && <PlayersScreen />}
       {screen.name === 'settings' && <SettingsScreen />}
       {screen.name === 'stats' && <StatsScreen />}

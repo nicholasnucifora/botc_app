@@ -2629,3 +2629,170 @@ button.timer-clock {
   font-size: 1.2rem;
   line-height: 1.35;
 }
+
+/* --- Dotted words: tap one (or hover, on a computer) to see what it means ---------------- */
+
+.term {
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  cursor: help;
+  border-radius: 3px;
+}
+
+.term[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.term:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Above everything, player screens included: it's only the rules. */
+.term-tip {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 55%);
+  font-size: 0.92rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.term-tip p {
+  margin: 0;
+}
+
+.term-tip strong {
+  color: var(--accent);
+}
+
+/* --- The Storyteller's guide, and tips while making a bag -------------------------------- */
+
+.fold {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fold.nested {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  min-height: 44px;
+  text-align: left;
+}
+
+.fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guide-intro p {
+  margin: 0;
+}
+
+.guide-goal {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+
+.guide-terms {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-terms dt {
+  font-weight: 700;
+}
+
+.guide-terms dd {
+  margin: 2px 0 0;
+}
+
+.guide-example {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.guide-points {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-characters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-characters li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.guide-bag {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.guide-bag-token {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+/* A character's tip, under its ability on the script's character list. */
+.character-tip {
+  display: block;
+  margin-top: 6px;
+  padding-left: 8px;
+  border-left: 2px solid var(--accent);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.bag-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

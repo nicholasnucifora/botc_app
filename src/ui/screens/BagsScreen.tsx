@@ -27,6 +27,7 @@ import { HoldButton } from '../components/HoldButton';
 import { StorytellerChoices } from '../components/StorytellerChoices';
 import { TeamCountsBar } from '../components/TeamCountsBar';
 import { FabledLoricPicker, FabledLoricRow } from './game/StorytellerCharactersPicker';
+import { BagTips } from './BagTips';
 
 /**
  * Bags prepared ahead of time for a script, in the Storyteller's free time. Starting a game with
@@ -404,6 +405,7 @@ function BagEditor({
           />
         </section>
       )}
+      <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />
       <FabledLoricRow chosen={fabled} onEdit={() => setPickingFabled(true)} />
       {pickingFabled && (
         <FabledLoricPicker

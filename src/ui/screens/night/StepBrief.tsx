@@ -17,6 +17,7 @@ import { oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { WinCard } from '../game/WinCard';
 import { RichText } from '../../components/RichText';
+import { TermText } from '../../components/Terms';
 
 /**
  * The Storyteller's view before waking anyone: reminders about the current situation first,
@@ -280,7 +281,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
             {card.characters && <TokensView characterIds={card.characters} />}
             {card.message && (
               <p>
-                <RichText text={card.message} />
+                <RichText text={card.message} terms />
               </p>
             )}
           </div>
@@ -325,7 +326,11 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       <ul className="issue-list">
         {notices.map((n, i) => (
           <li key={i} className={`notice night-note ${n.tone}`}>
-            {n.parts ? <NoteParts parts={n.parts} state={env.state} roleIcons={false} /> : n.text}
+            {n.parts ? (
+              <NoteParts parts={n.parts} state={env.state} roleIcons={false} terms />
+            ) : (
+              <TermText text={n.text} scope="app" />
+            )}
           </li>
         ))}
       </ul>
@@ -388,7 +393,11 @@ function OfficialReminder({
       </button>
     );
   }
-  return <p className="reminder-text">{text.replace(/:reminder:/g, '').replace(/\*/g, '')}</p>;
+  return (
+    <p className="reminder-text">
+      <TermText text={text.replace(/:reminder:/g, '').replace(/\*/g, '')} scope="ability" />
+    </p>
+  );
 }
 
 /** Washerwoman / Librarian / Investigator: the info prepared at setup, editable here. */

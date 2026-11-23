@@ -100,6 +100,20 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 
 Storyteller characters you can add to any game: on the Characters step during setup, or with _Fabled & Loric_ on the Day screen. They sit in the middle of the grimoire; tap one for its ability (abilities stay hidden otherwise).
 
+### 2g. The Storyteller's guide (added 2026-11-23)
+
+For anyone storytelling for the first time, or running a script they haven't before. On the home screen (and in About, and for someone just looking), with a part you tap to open for each topic:
+
+- **Words you'll see**: dusk, dawn, night\*, drunk, poisoned, sober and healthy, register as, mad, in play, execution vs dying, exile, alignment, the character types, bluffs, red herring, your call… each in a sentence or two, some with an example ("drunk until dusk" from the Sailor: the rest of that night and all of the next day).
+- **Running a good game**: aim for a close final day, help the team that's behind (quietly, and never by handing them the win), make wrong info believable, back up evil's bluffs, mistakes, new players.
+- **Making a good bag**: where to start (Trouble Brewing, 5 to 10 players), giving good something to learn and each Minion something to work against, misinformation, Outsiders, bluffs, the Drunk and the red herring; then a part for each script: what it's like, what to watch for, a first bag (Trouble Brewing), and a tip for every character.
+
+**Dotted words, everywhere**: those words are dotted wherever they come up: characters' abilities (the script's character list, the grimoire, a seat's sheet, the hand-out), the night's official reminders, and the app's messages and notes (fewer there: just the ones that need explaining, like "dusk" and "register as"). Tap one, or hover on a computer, for a small card saying what it means; it works on player screens too, since it's only the rules. Each word is dotted the first time it comes up in a text, not inside buttons you choose with (except a character's ability, where tapping the word shows its meaning without choosing the character).
+
+**While making a bag** (prepared bags, and the Characters step): tips for what's in the bag (folded away), "How to make a good bag" (the guide, over the bag, at that script's part), and, once the bag is full, a note on anything worth a second look: nobody who learns anything, a Poisoner with little to poison, or (Trouble Brewing) nothing that can make good's info wrong. They're advice, never rules: the bag is still fine to use. The script's character list has each character's tip under its ability, and a link to its part of the guide.
+
+The guide is in our own words, checked against the official glossary and Storyteller advice on the wiki and the rules docs here (`src/data/guide/`: `terms.ts`, `advice.ts`, `bagHints.ts`; tests in `guide.test.ts`, including a tip for every character on the three scripts).
+
 ### 2e. Stats
 
 _Stats_ on the home screen adds up every finished game on the phone (deleted games are gone for good). Filters: script, and all time or just the latest game night (games less than 6 hours apart).

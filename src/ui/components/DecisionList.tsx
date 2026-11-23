@@ -33,7 +33,7 @@ export function DecisionList({
             style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
           >
             <strong>
-              <RichText text={d.question} state={state} />
+              <RichText text={d.question} state={state} terms />
             </strong>
             {onCircle.length > 0 && (
               <>

@@ -3,6 +3,7 @@ import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { getScript } from '../../data/scripts';
 import { CharacterRow } from '../components/CharacterRow';
+import { CHARACTER_TIPS, SCRIPT_ADVICE } from '../../data/guide/advice';
 
 const TEAM_HEADINGS: ReadonlyArray<[Team, string]> = [
   ['townsfolk', 'Townsfolk'],
@@ -14,6 +15,7 @@ const TEAM_HEADINGS: ReadonlyArray<[Team, string]> = [
 /** A script's characters and abilities, for reference. */
 export function ScriptOverview({ scriptId }: { scriptId: string }) {
   const back = useNavigation((s) => s.back);
+  const navigate = useNavigation((s) => s.navigate);
   const script = getScript(scriptId);
   const characters = script.characterIds.map(getCharacter);
 
@@ -26,6 +28,16 @@ export function ScriptOverview({ scriptId }: { scriptId: string }) {
         <h1>{script.name}</h1>
       </header>
 
+      {SCRIPT_ADVICE.some((a) => a.scriptId === scriptId) && (
+        <button className="list-button" onClick={() => navigate({ name: 'guide', open: scriptId })}>
+          <span className="action-text">
+            New to {script.name}?
+            <span className="action-hint">What it’s like, and making a good bag for it</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
+
       {TEAM_HEADINGS.map(([team, heading]) => (
         <section key={team}>
           <h2 className="section-title">{heading}</h2>
@@ -33,7 +45,11 @@ export function ScriptOverview({ scriptId }: { scriptId: string }) {
             {characters
               .filter((c) => c.team === team)
               .map((c) => (
-                <CharacterRow key={c.id} character={c} />
+                <CharacterRow
+                  key={c.id}
+                  character={c}
+                  {...(CHARACTER_TIPS[c.id] && { tip: CHARACTER_TIPS[c.id] })}
+                />
               ))}
           </div>
         </section>

@@ -2,18 +2,21 @@ import type { ReactNode } from 'react';
 import type { CharacterDef } from '../../data/schema';
 import type { Alignment } from '../../engine/model/types';
 import { CharacterToken } from './CharacterToken';
+import { TermText } from './Terms';
 
 interface Props {
   character: CharacterDef;
   alignment?: Alignment | null;
-  /** Extra line under the name, e.g. "Mia (seat 4) has this". */
+  /** Extra line under the name, e.g. "Mia has this". */
   note?: ReactNode;
+  /** Advice on the character, under its ability (the script's character list). */
+  tip?: string;
   selected?: boolean;
   onClick?: () => void;
 }
 
 /** A character with its token, name and ability. A button when `onClick` is given. */
-export function CharacterRow({ character, alignment, note, selected, onClick }: Props) {
+export function CharacterRow({ character, alignment, note, tip, selected, onClick }: Props) {
   const content = (
     <>
       <CharacterToken character={character} alignment={alignment} size={52} />
@@ -25,8 +28,13 @@ export function CharacterRow({ character, alignment, note, selected, onClick }: 
           </span>
         )}
         <span className="ability" style={{ display: 'block' }}>
-          {character.ability}
+          <TermText text={character.ability} scope="ability" />
         </span>
+        {tip && (
+          <span className="character-tip">
+            <TermText text={tip} scope="app" />
+          </span>
+        )}
       </span>
     </>
   );

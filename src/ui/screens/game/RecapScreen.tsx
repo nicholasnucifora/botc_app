@@ -181,12 +181,12 @@ function EntryCard({ entry }: { entry: RecapEntry }) {
       </div>
       {entry.lines.map((line, i) => (
         <p key={i} style={{ margin: 0 }}>
-          <RichText text={line} state={entry.state} />
+          <RichText text={line} state={entry.state} terms />
         </p>
       ))}
       {entry.note && (
         <p className="notice warning">
-          <RichText text={entry.note} state={entry.state} />
+          <RichText text={entry.note} state={entry.state} terms />
         </p>
       )}
     </section>

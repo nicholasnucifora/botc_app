@@ -95,6 +95,7 @@ export function Home() {
             No finished games to show yet.
           </p>
         )}
+        <GuideLink />
         <button onClick={() => navigate({ name: 'about' })}>About</button>
       </main>
     );
@@ -158,6 +159,8 @@ export function Home() {
       </section>
 
       <PastGames games={games} onDelete={remove} />
+
+      <GuideLink />
 
       <div className="row">
         <button className="grow" onClick={() => navigate({ name: 'settings' })}>
@@ -695,4 +698,18 @@ function describe({ listing, state }: Saved): string {
   const names = players.slice(0, 3).map((p) => p.name);
   const counted = players.filter((p) => !isTraveller(p)).length;
   return `${scriptName} · ${counted} players${names.length ? ` · ${names.join(', ')}${players.length > 3 ? '…' : ''}` : ''}`;
+}
+
+/** The Storyteller's guide: words, tips, and making a good bag. */
+function GuideLink() {
+  const navigate = useNavigation((s) => s.navigate);
+  return (
+    <button className="list-button" onClick={() => navigate({ name: 'guide' })}>
+      <span className="action-text">
+        Storyteller’s guide
+        <span className="action-hint">New to it? Words, tips, and making a good bag</span>
+      </span>
+      <span aria-hidden="true">›</span>
+    </button>
+  );
 }

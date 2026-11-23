@@ -6,6 +6,8 @@ import type { GameState } from '../../engine/model/state';
 import { alignmentOf } from '../../engine/selectors/players';
 import { Avatar } from './Avatar';
 import { CharacterToken } from './CharacterToken';
+import { splitTerms } from '../../data/guide/terms';
+import { TermPieces } from './Terms';
 
 /**
  * A note's words, with players and characters drawn in: a player as their name and photo (with
@@ -15,17 +17,28 @@ export function NoteParts({
   parts,
   state,
   roleIcons = true,
+  terms = false,
 }: {
   parts: readonly NotePart[];
   state: GameState;
   /** Show each player's character icon (the day's notes); otherwise only where a part asks. */
   roleIcons?: boolean;
+  /** Dot the words that need explaining ("dusk", "register as"): not inside buttons. */
+  terms?: boolean;
 }) {
   const players = playersOf(parts).flatMap((id) => (state.players[id] ? [state.players[id]] : []));
   const photos = usePlayerPhotos(players);
+  // Each word is dotted only the first time it comes up in the note.
+  const used = new Set<string>();
   const draw = (list: readonly NotePart[]): ReactNode[] =>
     list.map((part, i) => {
-      if (typeof part === 'string') return <Fragment key={i}>{part}</Fragment>;
+      if (typeof part === 'string') {
+        return terms ? (
+          <TermPieces key={i} pieces={splitTerms(part, 'app', used)} />
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        );
+      }
       if ('em' in part) {
         return (
           <strong key={i} className={`note-em ${part.tone}`}>

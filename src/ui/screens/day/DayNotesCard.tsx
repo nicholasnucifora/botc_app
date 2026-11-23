@@ -42,7 +42,7 @@ export function DayNotesCard({
               className={`notice day-note ${note.tone === 'warning' ? 'warning' : 'info'}`}
             >
               <span>
-                <NoteParts parts={note.parts} state={state} />
+                <NoteParts parts={note.parts} state={state} terms />
               </span>
               {note.act && (
                 <button className="chip" onClick={() => onAct(note.act!)}>

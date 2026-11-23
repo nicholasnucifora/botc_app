@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { evilInfoCard, officialReminder } from '../../../engine/night/brief';
 import type { Notice } from '../../../engine/night/behaviour';
 import { allAnswered } from '../../../engine/resolution/decisions';
@@ -104,7 +105,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         body = <OfficialReminder text={officialReminder(step, night)} />;
         primary = { label: 'Done', onClick: () => env.complete({ kind: 'done' }) };
       } else if (behaviour.kind === 'choose') {
-        body = <OfficialReminder text={officialReminder(step, night)} />;
+        body = <OfficialReminder key={step.id} text={officialReminder(step, night)} folded />;
         primary = {
           label: `Hand the phone to ${actorName}`,
           onClick: () =>
@@ -351,8 +352,30 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
   );
 }
 
-function OfficialReminder({ text }: { text: string | undefined }) {
+/**
+ * The official night sheet's reminder. Where the app runs the step itself (hand the phone over,
+ * then it says what happens), it's folded away behind a link, for reference.
+ */
+function OfficialReminder({
+  text,
+  folded = false,
+}: {
+  text: string | undefined;
+  folded?: boolean;
+}) {
+  const [open, setOpen] = useState(!folded);
   if (!text) return null;
+  if (!open) {
+    return (
+      <button
+        className="link-button"
+        style={{ alignSelf: 'flex-start' }}
+        onClick={() => setOpen(true)}
+      >
+        Official reminder
+      </button>
+    );
+  }
   return <p className="reminder-text">{text.replace(/:reminder:/g, '').replace(/\*/g, '')}</p>;
 }
 

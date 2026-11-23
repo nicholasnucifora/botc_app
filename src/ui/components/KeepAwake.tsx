@@ -1,4 +1,4 @@
-import { CAFFEINE_URL, type PhoneKind } from '../../app/keepAwake';
+import { CAFFEINE_URL, STAYON_URL, type PhoneKind } from '../../app/keepAwake';
 import { Sheet } from './Sheet';
 
 /**
@@ -25,9 +25,17 @@ export function KeepAwakeTips({ phone }: { phone: PhoneKind }) {
         <div className="keep-awake">
           <strong>iPhone</strong>
           <span>
-            There's no app for this on iPhone, but you can stop it locking: Settings → Display &amp;
-            Brightness → Auto-Lock → Never. Change it back after the game. Low Power Mode sets
-            Auto-Lock to 30 seconds, so keep that off while you play.
+            Install{' '}
+            <a href={STAYON_URL} target="_blank" rel="noreferrer">
+              StayOn: Keep Screen Awake
+            </a>{' '}
+            (free) from the App Store, and switch it on from Control Center before you start. It
+            needs iOS 18.6 or later, and Picture in Picture turned on (Settings → General → Picture
+            in Picture).
+          </span>
+          <span className="muted">
+            Or without an app: Settings → Display &amp; Brightness → Auto-Lock → Never, and change
+            it back after the game. Low Power Mode sets Auto-Lock to 30 seconds, so keep that off.
           </span>
         </div>
       )}

@@ -130,6 +130,10 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive, nominationsOpen, on
           {label}
           {paused && ' · paused'}
         </span>
+        {/* The minute buttons add time, or take it off. */}
+        <button className="chip" aria-pressed={minus} onClick={() => setMinus((m) => !m)}>
+          {minus ? 'Add time' : 'Take time off'}
+        </button>
         <button
           className="chip"
           onClick={() => update(paused ? resume(current, Date.now()) : pause(current, Date.now()))}

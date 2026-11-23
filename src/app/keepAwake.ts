@@ -33,3 +33,6 @@ export function needsKeepAwakeTip(
 /** Caffeine: an Android app that keeps the screen on. */
 export const CAFFEINE_URL =
   'https://play.google.com/store/apps/details?id=moe.zhs.caffeine&hl=en_AU';
+
+/** StayOn: a free iPhone app that keeps the screen on (Picture in Picture), from Control Center. */
+export const STAYON_URL = 'https://apps.apple.com/app/stayon-keep-screen-awake/id6760693630';

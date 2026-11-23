@@ -1,12 +1,7 @@
-import { Fragment, useState } from 'react';
-import { usePlayerPhotos } from '../../../app/friends';
-import { getCharacter } from '../../../data/characters';
-import type { NotePart } from '../../../engine/day/note';
+import { useState } from 'react';
 import { dayNotices, type NoteAct } from '../../../engine/day/notices';
 import type { GameState } from '../../../engine/model/state';
-import { alignmentOf } from '../../../engine/selectors/players';
-import { Avatar } from '../../components/Avatar';
-import { CharacterToken } from '../../components/CharacterToken';
+import { NoteParts } from '../../components/NoteParts';
 
 /**
  * Things to keep an eye on in this part of the day: while everyone talks, or in nominations.
@@ -22,14 +17,6 @@ export function DayNotesCard({
 }) {
   const notes = dayNotices(state);
   const [open, setOpen] = useState(true);
-  const mentioned = [
-    ...new Set(
-      notes.flatMap((n) =>
-        n.parts.flatMap((p) => (typeof p !== 'string' && 'player' in p ? [p.player] : [])),
-      ),
-    ),
-  ].flatMap((id) => state.players[id] ?? []);
-  const photos = usePlayerPhotos(mentioned);
   if (notes.length === 0) return null;
 
   return (
@@ -55,7 +42,7 @@ export function DayNotesCard({
               className={`notice day-note ${note.tone === 'warning' ? 'warning' : 'info'}`}
             >
               <span>
-                <NoteParts parts={note.parts} state={state} photos={photos} />
+                <NoteParts parts={note.parts} state={state} />
               </span>
               {note.act && (
                 <button className="chip" onClick={() => onAct(note.act!)}>
@@ -68,42 +55,4 @@ export function DayNotesCard({
       )}
     </section>
   );
-}
-
-/** A note's words, with players and characters drawn in. */
-function NoteParts({
-  parts,
-  state,
-  photos,
-}: {
-  parts: readonly NotePart[];
-  state: GameState;
-  photos: Record<string, string>;
-}) {
-  return parts.map((part, i) => {
-    if (typeof part === 'string') return <Fragment key={i}>{part}</Fragment>;
-    if ('character' in part) {
-      return (
-        <span key={i} className="note-icon">
-          <CharacterToken character={getCharacter(part.character)} size={24} tight />
-        </span>
-      );
-    }
-    const player = state.players[part.player];
-    if (!player) return <Fragment key={i}>?</Fragment>;
-    return (
-      <span key={i} className="note-player">
-        {player.characterId && (
-          <CharacterToken
-            character={getCharacter(player.characterId)}
-            alignment={alignmentOf(player)}
-            size={24}
-            tight
-          />
-        )}
-        <strong>{player.name}</strong>
-        {photos[player.id] && <Avatar name={player.name} photo={photos[player.id]} size={24} />}
-      </span>
-    );
-  });
 }

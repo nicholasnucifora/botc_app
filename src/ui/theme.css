@@ -1707,6 +1707,11 @@ button.timer-clock {
   white-space: nowrap;
 }
 
+/* The night brief's notes: room for the players' photos. */
+.night-note {
+  line-height: 1.8;
+}
+
 /* A Demon bluff already chosen: its token, with its name under it. */
 .bluff-chosen {
   display: flex;

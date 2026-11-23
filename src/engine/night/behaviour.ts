@@ -3,6 +3,7 @@ import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import type { Answers, Decision } from '../resolution/decisions';
+import type { NotePart } from '../day/note';
 
 /** What a character's `wakes` hook can look at when tonight's plan is built. */
 export interface WakeContext {
@@ -29,8 +30,10 @@ export interface NightContext {
    * attacks from there on fail. Undefined when it doesn't apply.
    */
   goonAt?: number;
-  /** "Mia (seat 4)" */
+  /** "Mia (seat 4)" (in the brief's notes: their photo and name) */
   label(playerId: PlayerId): string;
+  /** Where their character matters too: "Mia (seat 4, the Recluse)" (in notes: its icon). */
+  labelWithRole(playerId: PlayerId): string;
   /** Fresh id for reminders the step adds. */
   newId(): string;
 }
@@ -38,7 +41,10 @@ export interface NightContext {
 /** A line in the Storyteller's brief, shown before waking the player. */
 export interface Notice {
   tone: 'warning' | 'info' | 'ok';
+  /** In words: names, not seats (see `parts` for how it's drawn). */
   text: string;
+  /** Players and characters drawn in (photos, the odd icon). Filled in by `stepNotices`. */
+  parts?: NotePart[];
 }
 
 /** Why a player is pointed out on the grimoire in the Storyteller's brief (each has a colour). */

@@ -6,6 +6,7 @@ import { StartingInfoEditor } from '../setup/StartingInfoEditor';
 import { useSetup } from '../setup/useSetup';
 import { useGame } from '../../useGame';
 import { DecisionList } from '../../components/DecisionList';
+import { NoteParts } from '../../components/NoteParts';
 import { AnswerPicker } from './AnswerPicker';
 import { decideOutcome, type StepEnv } from './stepEnv';
 import { EvilInfoView, PeopleView, TokensView } from './PlayerCards';
@@ -312,8 +313,8 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
     <>
       <ul className="issue-list">
         {notices.map((n, i) => (
-          <li key={i} className={`notice ${n.tone}`}>
-            {n.text}
+          <li key={i} className={`notice night-note ${n.tone}`}>
+            {n.parts ? <NoteParts parts={n.parts} state={env.state} roleIcons={false} /> : n.text}
           </li>
         ))}
       </ul>

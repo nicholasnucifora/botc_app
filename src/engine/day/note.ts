@@ -7,7 +7,11 @@ import type { CharacterId, PlayerId } from '../model/types';
  * or a character (its icon). So a note can say "If [Imp] Zac dies…" rather than "Zac (seat 10)
  * is the Imp: if…".
  */
-export type NotePart = string | { player: PlayerId } | { character: CharacterId };
+export type NotePart =
+  | string
+  /** `role`: show their character's icon too (default: wherever the note is shown decides). */
+  | { player: PlayerId; role?: boolean }
+  | { character: CharacterId };
 
 /** A player in a note. */
 export const who = (player: PlayerId | { id: PlayerId }): NotePart => ({
@@ -58,4 +62,30 @@ export function noteText(parts: readonly NotePart[], state: GameState): string {
           : getCharacter(part.character).name,
     )
     .join('');
+}
+
+/**
+ * Players and characters inside notes written as text (the night's brief): the app draws them as
+ * photos and icons (`partsOf`), so no "(seat 4)". `noteText` gives the names back.
+ */
+export const playerMark = (id: PlayerId) => `⟪p:${id}⟫`;
+/** A player whose character matters here (the Recluse), drawn with its icon too. */
+export const playerWithRoleMark = (id: PlayerId) => `⟪r:${id}⟫`;
+/** A character, drawn as its icon. */
+export const characterMark = (id: CharacterId) => `⟪c:${id}⟫`;
+
+/** Text with marks in it, as note parts. */
+export function partsOf(text: string): NotePart[] {
+  const parts: NotePart[] = [];
+  let at = 0;
+  for (const match of text.matchAll(/⟪([prc]):([^⟫]+)⟫/g)) {
+    if (match.index > at) parts.push(text.slice(at, match.index));
+    const [, kind, id] = match;
+    parts.push(
+      kind === 'c' ? { character: id! } : { player: id!, ...(kind === 'r' && { role: true }) },
+    );
+    at = match.index + match[0].length;
+  }
+  if (at < text.length) parts.push(text.slice(at));
+  return parts;
 }

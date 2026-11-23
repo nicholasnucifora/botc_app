@@ -278,3 +278,33 @@ describe('what the players know at night ⚠', () => {
     expect(asSeenBy(state, 'fay').players.em!.alive).toBe(false);
   });
 });
+
+describe("the Fortune Teller's brief", () => {
+  const ftStep = (state: GameState) =>
+    buildNightPlan(state, TROUBLE_BREWING, 2).find((s) => s.characterId === 'fortuneteller')!;
+
+  it("says who'd get a yes on one line, by name and photo (no seat numbers)", () => {
+    const state = night2();
+    const line = stepNotices(state, ftStep(state), 2, newId).find((n) =>
+      n.text.startsWith('Red herring'),
+    )!;
+    expect(line.text).toBe('Red herring: Em, Demon: Zoe.');
+    expect(line.parts).toEqual([
+      'Red herring: ',
+      { player: 'em' },
+      ', Demon: ',
+      { player: 'zoe' },
+      '.',
+    ]);
+  });
+
+  it('a Recluse who might register as the Demon shows with their icon', () => {
+    const seats = GAME.map((s): SeatSpec => (s[0] === 'Sol' ? ['Rex', 'recluse'] : s));
+    const state = night2(seats);
+    const recluse = stepNotices(state, ftStep(state), 2, newId).find((n) =>
+      n.text.startsWith('Your call'),
+    )!;
+    expect(recluse.text).toBe('Your call: Rex might register as the Demon.');
+    expect(recluse.parts).toContainEqual({ player: 'rex', role: true });
+  });
+});

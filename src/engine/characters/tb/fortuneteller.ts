@@ -58,23 +58,19 @@ export const fortuneteller: CharacterModule = {
       // Dead Demons still count (e.g. the old Imp after a starpass).
       const demons = players.filter((p) => characterOf(p)?.team === 'demon');
       const notices = [];
-      if (state.redHerringId) {
-        notices.push({
-          tone: 'info' as const,
-          text: `Red herring: ${ctx.label(state.redHerringId)}.`,
-        });
-      }
-      for (const demon of demons) {
-        notices.push({
-          tone: 'info' as const,
-          text: `Demon: ${ctx.label(demon.id)}${demon.alive ? '' : ' (dead, still counts)'}.`,
-        });
-      }
+      // Who the answer is "yes" for, together.
+      const yes = [
+        state.redHerringId && `Red herring: ${ctx.label(state.redHerringId)}`,
+        ...demons.map(
+          (demon) => `Demon: ${ctx.label(demon.id)}${demon.alive ? '' : ' (dead, still counts)'}`,
+        ),
+      ].filter(Boolean);
+      if (yes.length > 0) notices.push({ tone: 'info' as const, text: `${yes.join(', ')}.` });
       for (const p of players) {
         if (registersAs(p, demons[0]?.characterId ?? 'imp', state) === 'maybe') {
           notices.push({
             tone: 'warning' as const,
-            text: `Your call: ${ctx.label(p.id)} is the ${getCharacter(p.characterId!).name} and might register as the Demon.`,
+            text: `Your call: ${ctx.labelWithRole(p.id)} might register as the Demon.`,
           });
         }
       }

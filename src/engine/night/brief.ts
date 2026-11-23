@@ -1,10 +1,11 @@
 import { findCharacter, getCharacter } from '../../data/characters';
 import { nightBehaviour } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
-import type { CharacterId, PlayerId } from '../model/types';
+import type { CharacterId } from '../model/types';
 import { deathsDuring, samePhase } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityStatus, abilityUsed, abilityWorks, vortoxWorks } from '../selectors/status';
+import { noteText, partsOf, playerMark, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
 import { evilTeam, type NightStep } from './plan';
 
@@ -26,6 +27,11 @@ export function nightContext(
     trueInfo: status.soberAndHealthy,
     falseInfo: !status.soberAndHealthy && isTownsfolk(actor) && vortoxWorks(state),
     label: (id) => playerLabel(state, id),
+    labelWithRole: (id) => {
+      const player = state.players[id];
+      const role = player?.characterId ? findCharacter(player.characterId)?.name : undefined;
+      return role ? `${playerLabel(state, id)}, the ${role}` : playerLabel(state, id);
+    },
     newId,
   };
 }
@@ -46,7 +52,7 @@ export function statusNotices(state: GameState, player: PlayerState, info = true
     return [
       {
         tone: 'ok',
-        text: `${player.name} is sober & healthy (the Barista): their ability works and their info is true, whatever else is on them.`,
+        text: `${playerMark(player.id)} is sober & healthy (the Barista): their ability works and their info is true, whatever else is on them.`,
       },
     ];
   }
@@ -54,7 +60,7 @@ export function statusNotices(state: GameState, player: PlayerState, info = true
     const believed = player.believedCharacterId && findCharacter(player.believedCharacterId);
     notices.push({
       tone: 'warning',
-      text: `${player.name} is the DRUNK${believed ? ` (thinks they're the ${believed.name})` : ''}. Their ability doesn't work: any info is your call.`,
+      text: `${playerMark(player.id)} is the DRUNK${believed ? ` (thinks they're the ${believed.name})` : ''}. Their ability doesn't work: any info is your call.`,
     });
   } else if (status.drunkBy) {
     const by = status.drunkBy.sourcePlayerId;
@@ -62,11 +68,11 @@ export function statusNotices(state: GameState, player: PlayerState, info = true
       status.drunkBy.sourceCharacterId === 'sweetheart'
         ? 'since the Sweetheart died'
         : status.drunkBy.sourceCharacterId === 'philosopher'
-          ? `the Philosopher${by ? ` (${state.players[by]?.name})` : ''} took their ability`
-          : `by ${by ? `${state.players[by]?.name}, the ` : 'the '}${getCharacter(status.drunkBy.sourceCharacterId).name}`;
+          ? `the Philosopher${by ? ` (${playerMark(by)})` : ''} took their ability`
+          : `by ${by ? `${playerMark(by)}, the ` : 'the '}${getCharacter(status.drunkBy.sourceCharacterId).name}`;
     notices.push({
       tone: 'warning',
-      text: `${player.name} is DRUNK (${why}). Their ability doesn't work: any info is your call.`,
+      text: `${playerMark(player.id)} is DRUNK (${why}). Their ability doesn't work: any info is your call.`,
     });
   }
   if (status.poisonedBy) {
@@ -74,7 +80,7 @@ export function statusNotices(state: GameState, player: PlayerState, info = true
     const source = getCharacter(status.poisonedBy.sourceCharacterId).name;
     notices.push({
       tone: 'warning',
-      text: `${player.name} is POISONED (by ${by ? `${state.players[by]?.name}, the ` : 'the '}${source}). Their ability doesn't work: any info is your call.`,
+      text: `${playerMark(player.id)} is POISONED (by ${by ? `${playerMark(by)}, the ` : 'the '}${source}). Their ability doesn't work: any info is your call.`,
     });
   }
   if (info && isTownsfolk(player) && vortoxWorks(state)) {
@@ -84,19 +90,30 @@ export function statusNotices(state: GameState, player: PlayerState, info = true
     });
   }
   if (notices.length === 0)
-    notices.push({ tone: 'ok', text: `${player.name} is sober and healthy.` });
+    notices.push({ tone: 'ok', text: `${playerMark(player.id)} is sober and healthy.` });
   return notices;
 }
 
 /** Everything the Storyteller should know before running a step. */
+/**
+ * The Storyteller's notes before a step. Players come out as their photo and name (no seat
+ * numbers), and a character's icon where it matters (the Recluse): see `Notice.parts`.
+ */
 export function stepNotices(
   state: GameState,
   step: NightStep,
   night: number,
   newId: () => string,
 ): Notice[] {
+  return notesFor(state, step, night, newId).map((notice) => {
+    const parts = partsOf(notice.text);
+    return { ...notice, parts, text: noteText(parts, state) };
+  });
+}
+
+function notesFor(state: GameState, step: NightStep, night: number, newId: () => string): Notice[] {
   const team = evilTeam(state);
-  const label = (id: PlayerId) => playerLabel(state, id);
+  const label = playerMark;
   switch (step.kind) {
     case 'dusk':
       // Drunk and poisoned players are flagged at their own step, not all at once here.
@@ -187,14 +204,14 @@ export function stepNotices(
           ? { tone: 'ok', text: 'Nobody died tonight.' }
           : {
               tone: 'warning',
-              text: `Announce: ${listNames(deaths.map((d) => state.players[d.playerId]?.name ?? 'Unnamed'))} died tonight. (Don't say how.)`,
+              text: `Announce: ${listNames(deaths.map((d) => playerMark(d.playerId)))} died tonight. (Don't say how.)`,
             },
       ];
       const back = state.resurrections.filter((r) => samePhase(r.phase, { kind: 'night', night }));
       if (back.length > 0) {
         notices.push({
           tone: 'warning',
-          text: `Announce: ${listNames(back.map((r) => state.players[r.playerId]?.name ?? 'Unnamed'))} ${back.length === 1 ? 'is' : 'are'} alive again. (Don't say why.)`,
+          text: `Announce: ${listNames(back.map((r) => playerMark(r.playerId)))} ${back.length === 1 ? 'is' : 'are'} alive again. (Don't say why.)`,
         });
       }
       notices.push({ tone: 'info', text: `Night ${night} is over. Wake everyone.` });
@@ -202,7 +219,12 @@ export function stepNotices(
     }
     case 'character': {
       const actor = state.players[step.actorIds[0]!]!;
-      const ctx = nightContext(state, night, actor, newId);
+      // Notes name players by mark: the app draws their photo (and the odd role icon).
+      const ctx = {
+        ...nightContext(state, night, actor, newId),
+        label: playerMark,
+        labelWithRole: playerWithRoleMark,
+      };
       const behaviour = nightBehaviour(step.characterId!, night);
       const info =
         behaviour?.kind === 'choose'

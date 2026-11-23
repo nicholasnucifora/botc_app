@@ -20,6 +20,7 @@ import {
   TokensView,
   YesNoView,
 } from './PlayerCards';
+import { RichText } from '../../components/RichText';
 
 /** What the player sees while holding the phone. */
 export function PlayerStage({ env }: { env: StepEnv }) {
@@ -65,7 +66,11 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           caption={step.characterId === 'lunatic' ? 'The Lunatic' : 'This character selected you'}
         />
         {step.shownCharacterId && <TokensView characterIds={[step.shownCharacterId]} />}
-        {step.message && <div className="player-message">{step.message}</div>}
+        {step.message && (
+          <div className="player-message">
+            <RichText text={step.message} state={state} />
+          </div>
+        )}
       </PlayerMode>
     );
   }
@@ -155,7 +160,11 @@ export function PlayerStage({ env }: { env: StepEnv }) {
         <PlayerMode message={card.title} onStorytellerUnlock={toResult}>
           <PeopleView state={state} people={card.people} />
           {card.characters && <TokensView characterIds={card.characters} />}
-          {card.message && <div className="player-message">{card.message}</div>}
+          {card.message && (
+            <div className="player-message">
+              <RichText text={card.message} state={state} />
+            </div>
+          )}
         </PlayerMode>
       );
     }

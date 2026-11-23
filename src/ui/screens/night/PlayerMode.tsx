@@ -3,6 +3,7 @@ import { usePlayerPhotos } from '../../../app/friends';
 import { Avatar } from '../../components/Avatar';
 import { HoldButton } from '../../components/HoldButton';
 import { PhoneHolders } from './phoneHolders';
+import { RichText } from '../../components/RichText';
 
 function Holders() {
   const players = useContext(PhoneHolders);
@@ -76,7 +77,11 @@ export function HandBack({ onUnlock, chose }: { onUnlock: () => void; chose?: st
       <div className="player-message" style={{ color: 'var(--text-muted)' }}>
         Hand the phone back to the Storyteller.
       </div>
-      {chose && <div className="player-name-big">{chose}</div>}
+      {chose && (
+        <div className="player-name-big">
+          <RichText text={chose} />
+        </div>
+      )}
     </PlayerMode>
   );
 }

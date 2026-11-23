@@ -89,3 +89,38 @@ export function partsOf(text: string): NotePart[] {
   if (at < text.length) parts.push(text.slice(at));
   return parts;
 }
+
+/**
+ * A message with players' names in it, as note parts: each seated player's name (or "Mia (seat
+ * 3)", when two share a name) becomes that player, as do marks, so the app can show their photo
+ * by it. Names match exactly, as whole words; a name two players share without a seat stays text.
+ */
+export function playersIn(text: string, state: GameState): NotePart[] {
+  const parts = partsOf(text);
+  const seated = state.seating.flatMap((id) => (state.players[id] ? [state.players[id]] : []));
+  const names = [...new Set(seated.map((p) => p.name).filter(Boolean))].sort(
+    (a, b) => b.length - a.length,
+  );
+  if (names.length === 0) return parts;
+  const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}])(${escaped.join('|')})(?: \\(seat (\\d+)\\))?(?![\\p{L}\\p{N}])`,
+    'gu',
+  );
+  return parts.flatMap((part): NotePart[] => {
+    if (typeof part !== 'string') return [part];
+    const out: NotePart[] = [];
+    let at = 0;
+    for (const match of part.matchAll(pattern)) {
+      const [whole, name, seat] = match;
+      const byName = seated.filter((p) => p.name === name);
+      const id = seat ? state.seats[Number(seat) - 1] : byName.length === 1 ? byName[0]!.id : null;
+      if (!id || state.players[id]?.name !== name) continue;
+      if (match.index > at) out.push(part.slice(at, match.index));
+      out.push({ player: id });
+      at = match.index + whole.length;
+    }
+    if (at < part.length) out.push(part.slice(at));
+    return out;
+  });
+}

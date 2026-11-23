@@ -13,6 +13,7 @@ import {
   previewChoice,
   type StepEnv,
 } from './stepEnv';
+import { RichText } from '../../components/RichText';
 
 /** Back with the Storyteller after the player's turn: the outcome, and moving on. */
 export function StepResultView({ env }: { env: StepEnv }) {
@@ -82,7 +83,9 @@ export function StepResultView({ env }: { env: StepEnv }) {
   if (changed.length > 0) {
     return (
       <>
-        <p className="notice warning">{changedTonightNote(ctx, changed)}</p>
+        <p className="notice warning">
+          <RichText text={changedTonightNote(ctx, changed)} state={state} />
+        </p>
         <button
           className="primary"
           onClick={() =>
@@ -136,7 +139,9 @@ export function StepResultView({ env }: { env: StepEnv }) {
         onAnswer={(id, value) => env.set({ decisions: { ...answers, [id]: value } })}
       />
       {preview.summary && (answered || decisions.length === 0) && (
-        <p className="notice info">{preview.summary}</p>
+        <p className="notice info">
+          <RichText text={preview.summary} state={state} />
+        </p>
       )}
       {yesNo && (
         <>
@@ -194,7 +199,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
       )}
       {outcome?.win && (
         <p className="notice warning">
-          This ends the game: {side} wins. {outcome.win.reason}
+          This ends the game: {side} wins. <RichText text={outcome.win.reason} state={state} />
         </p>
       )}
       <button

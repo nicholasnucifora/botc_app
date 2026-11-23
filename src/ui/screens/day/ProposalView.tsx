@@ -6,6 +6,7 @@ import { allAnswered, type Answers } from '../../../engine/resolution/decisions'
 import { DecisionList } from '../../components/DecisionList';
 import { useGame } from '../../useGame';
 import { actionTitle, toAction, type ActionStart } from './dayActions';
+import { RichText } from '../../components/RichText';
 
 /**
  * What a day action would do, for the Storyteller to read (answering any ★ question) before
@@ -38,7 +39,9 @@ export function ProposalView({
 
   return (
     <>
-      <strong>{actionTitle(state, start, playerId)}</strong>
+      <strong>
+        <RichText text={actionTitle(state, start, playerId)} state={state} />
+      </strong>
       {proposal.blocked && <p className="notice warning">{proposal.blocked}</p>}
       {!proposal.blocked && (
         <>
@@ -50,12 +53,12 @@ export function ProposalView({
           />
           {proposal.lines.map((line, i) => (
             <p key={i} className={`notice ${line.tone}`}>
-              {line.text}
+              <RichText text={line.text} state={state} />
             </p>
           ))}
           {ready && proposal.win && (
             <p className="notice warning">
-              This ends the game: {side} wins. {proposal.win.reason}
+              This ends the game: {side} wins. <RichText text={proposal.win.reason} state={state} />
             </p>
           )}
         </>

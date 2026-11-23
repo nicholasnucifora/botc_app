@@ -4,8 +4,8 @@ import type { PlayerId } from '../../../engine/model/types';
 import { Avatar } from '../../components/Avatar';
 
 /**
- * Who to go to for this step, big and at the top: photo (or initial), name and seat, so the
- * Storyteller never has to look it up.
+ * Who to go to for this step, big and at the top: photo (or initial) and name, so the
+ * Storyteller never has to look it up (the grimoire below shows where they sit).
  */
 export function WakeBar({
   state,
@@ -25,7 +25,6 @@ export function WakeBar({
           <Avatar name={p.name} {...(photos[p.id] && { photo: photos[p.id] })} size={44} />
           <span className="wake-name">
             <strong>{p.name}</strong>
-            <span className="muted">seat {state.seats.indexOf(p.id) + 1}</span>
           </span>
         </span>
       ))}

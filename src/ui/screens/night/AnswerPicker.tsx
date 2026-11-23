@@ -1,4 +1,5 @@
 import type { Answer } from '../../../engine/night/behaviour';
+import { RichText } from '../../components/RichText';
 
 interface Props<T extends number | boolean> {
   answer: Answer<T>;
@@ -81,8 +82,8 @@ export function AnswerPicker<T extends number | boolean>({
           <p className="notice ok">True answer: {format(answer.truth)}</p>
           {answer.options.map((o) => (
             <p key={String(o.value)} className="notice warning">
-              Your call: {o.reason.charAt(0).toLowerCase() + o.reason.slice(1)}, the answer is{' '}
-              {format(o.value)} instead.
+              Your call: <RichText text={o.reason.charAt(0).toLowerCase() + o.reason.slice(1)} />,
+              the answer is {format(o.value)} instead.
             </p>
           ))}
         </>
@@ -94,7 +95,7 @@ export function AnswerPicker<T extends number | boolean>({
       )}
       {value !== null && reasonFor(value) && (
         <p className="notice info">
-          Giving {format(value)}: {reasonFor(value)}.
+          Giving {format(value)}: <RichText text={reasonFor(value)!} />.
         </p>
       )}
     </div>

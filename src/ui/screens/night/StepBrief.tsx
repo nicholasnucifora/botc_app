@@ -16,6 +16,7 @@ import { BriefGrimoire } from './BriefGrimoire';
 import { oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { WinCard } from '../game/WinCard';
+import { RichText } from '../../components/RichText';
 
 /**
  * The Storyteller's view before waking anyone: reminders about the current situation first,
@@ -94,7 +95,11 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
                 }
               />
             )}
-            {outcome?.summary && <p className="notice info">{outcome.summary}</p>}
+            {outcome?.summary && (
+              <p className="notice info">
+                <RichText text={outcome.summary} />
+              </p>
+            )}
           </>
         );
         primary = {
@@ -223,7 +228,9 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
               onAnswer={(id, value) => env.set({ decisions: { ...runner.decisions, [id]: value } })}
             />
             {answered && outcome?.outcome.summary && (
-              <p className="notice info">{outcome.outcome.summary}</p>
+              <p className="notice info">
+                <RichText text={outcome.outcome.summary} />
+              </p>
             )}
           </>
         );
@@ -271,7 +278,11 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
             <div className="section-title">They will see: {card.title}</div>
             <PeopleView state={env.state} people={card.people} />
             {card.characters && <TokensView characterIds={card.characters} />}
-            {card.message && <p>{card.message}</p>}
+            {card.message && (
+              <p>
+                <RichText text={card.message} />
+              </p>
+            )}
           </div>
         );
         primary = { label: 'Show to them', onClick: () => env.set({ stage: 'player' }) };

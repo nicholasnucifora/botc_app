@@ -4,6 +4,7 @@ import type { EvilInfoCard } from '../../../engine/night/brief';
 import type { GameState, PlayerState, StartingInfo } from '../../../engine/model/state';
 import { Avatar } from '../../components/Avatar';
 import { CharacterToken } from '../../components/CharacterToken';
+import { RichText } from '../../components/RichText';
 
 /** Player-facing content. Big, simple, and only what that player is allowed to see. */
 
@@ -188,7 +189,11 @@ export function CharacterReveal({
   const def = getCharacter(characterId);
   return (
     <>
-      {caption && <div className="player-title">{caption}</div>}
+      {caption && (
+        <div className="player-title">
+          <RichText text={caption} />
+        </div>
+      )}
       <CharacterToken character={def} size={140} />
       <div className="player-name-big">{def.name}</div>
       {alignment && (

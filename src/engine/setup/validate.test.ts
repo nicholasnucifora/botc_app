@@ -130,9 +130,7 @@ describe('validateSetup', () => {
     });
 
     it('believed Townsfolk must not be in play', () => {
-      expect(messages(issuesFor(eight('chef')), 'error').join()).toContain(
-        'but Mia (seat 4) is the Chef',
-      );
+      expect(messages(issuesFor(eight('chef')), 'error').join()).toContain('but Mia is the Chef');
     });
 
     it('accepts a believed Townsfolk that is not in play', () => {
@@ -252,9 +250,7 @@ describe('validateSetup', () => {
         ...READY.slice(0, 2),
         info('washerwoman', 'chef', ['sam', 'zoe']),
       ]);
-      expect(messages(issues, 'error').join()).toContain(
-        'Neither Sam (seat 6) nor Zoe (seat 1) is the Chef',
-      );
+      expect(messages(issues, 'error').join()).toContain('Neither Sam nor Zoe is the Chef');
     });
 
     it('requires a Townsfolk to be shown to the Washerwoman', () => {
@@ -291,7 +287,7 @@ describe('validateSetup', () => {
       ]);
       expect(hasBlockingIssues(issues)).toBe(false);
       expect(messages(issues, 'warning')).toContain(
-        "Josh (seat 8) is a Traveller, so they can't be the Chef: this tells the Washerwoman it's Mia (seat 4).",
+        "Josh is a Traveller, so they can't be the Chef: this tells the Washerwoman it's Mia.",
       );
     });
 
@@ -351,7 +347,7 @@ describe('validateSetup', () => {
         info('investigator', 'baron', ['sam', 'mia']),
       ]);
       expect(hasBlockingIssues(issues)).toBe(false);
-      expect(messages(issues, 'warning').join()).toContain('Sam (seat 6) (Recluse) might register');
+      expect(messages(issues, 'warning').join()).toContain('Sam (Recluse) might register');
     });
   });
 });

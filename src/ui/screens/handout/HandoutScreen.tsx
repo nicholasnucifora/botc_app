@@ -156,7 +156,7 @@ function Handout({ gameId }: { gameId: string }) {
   if (stage === 'reveal') {
     return (
       <PlayerMode
-        title={player ? `${player.name}, seat ${seat + 1}` : `Seat ${seat + 1}`}
+        title={player ? player.name : `Seat ${seat + 1}`}
         message={progress.again ? 'Tap to see your character again' : 'Tap to see your character'}
         onStorytellerUnlock={() => set({ stage: 'menu' })}
         holdLabel="Storyteller: hold for options"
@@ -300,15 +300,15 @@ function Handout({ gameId }: { gameId: string }) {
 
   // The Storyteller's options for the next seat.
   const travellersLeft = travellerTokensLeft(state, seat);
-  const sided = seats.slice(seat).flatMap((id, i) => {
+  const sided = seats.slice(seat).flatMap((id) => {
     const p = id ? state.players[id] : undefined;
     const side = p ? state.drawSide[p.id] : undefined;
-    return p && side ? [`${p.name} (seat ${seat + i + 1}, ${side})`] : [];
+    return p && side ? [`${p.name} (${side})`] : [];
   });
-  const rerollers = seats.slice(seat).flatMap((id, i) => {
+  const rerollers = seats.slice(seat).flatMap((id) => {
     const p = id ? state.players[id] : undefined;
     const n = p ? rerollsLeft(state, p.id, putBack[p.id] ?? []) : 0;
-    return p && n > 0 ? [`${p.name} (seat ${seat + i + 1}${n > 1 ? `, ${n} times` : ''})`] : [];
+    return p && n > 0 ? [`${p.name}${n > 1 ? ` (${n} times)` : ''}`] : [];
   });
   return (
     <main className="screen">
@@ -337,8 +337,20 @@ function Handout({ gameId }: { gameId: string }) {
             </div>
           </div>
         ) : (
-          <strong style={{ fontSize: '1.3rem' }}>
-            Next: {player ? `${player.name} (seat ${seat + 1})` : `seat ${seat + 1}`}
+          <strong className="row" style={{ fontSize: '1.3rem', gap: 10 }}>
+            Next:{' '}
+            {player ? (
+              <>
+                <Avatar
+                  name={player.name}
+                  {...(photos[player.id] && { photo: photos[player.id] })}
+                  size={36}
+                />
+                {player.name}
+              </>
+            ) : (
+              `seat ${seat + 1}`
+            )}
           </strong>
         )}
         <span className="muted" style={{ fontSize: '0.9rem' }}>

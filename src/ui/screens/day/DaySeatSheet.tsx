@@ -9,6 +9,7 @@ import { CharacterToken } from '../../components/CharacterToken';
 import { useGame } from '../../useGame';
 import { holders } from './dayAbilities';
 import { outcomeHint, preview, type ActionStart } from './dayActions';
+import { RichText } from '../../components/RichText';
 
 /**
  * A player tapped on the Day screen (shown in a pop-up): who they are, and what could happen to
@@ -156,7 +157,9 @@ export function DaySeatSheet({
           >
             <span className="action-text">
               {a.label}
-              <span className="action-hint">{a.hint}</span>
+              <span className="action-hint">
+                <RichText text={a.hint} state={state} />
+              </span>
             </span>
             <span aria-hidden="true">›</span>
           </button>

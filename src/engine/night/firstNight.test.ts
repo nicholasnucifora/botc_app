@@ -131,9 +131,7 @@ describe('Chef', () => {
     // Steve (Recluse, seat 3) is next to Alex (Poisoner): registering evil makes a third pair.
     const answer = behaviourOf('chef', 'number').answer(ctxFor(night1(seats), 'mia'));
     expect(answer.truth).toBe(2);
-    expect(answer.options).toEqual([
-      { value: 3, reason: 'If Steve (seat 3) (Recluse) registers as evil' },
-    ]);
+    expect(answer.options).toEqual([{ value: 3, reason: 'If Steve (Recluse) registers as evil' }]);
   });
 
   it('never picks for a drunk or poisoned Chef: the truth is a reference, plus false suggestions', () => {
@@ -183,7 +181,7 @@ describe('Fortune Teller', () => {
     const answer = ft().resolve(ctxFor(night1(), 'steve'), ['ben', 'lee'], {}).yesNo!;
     expect(answer.truth).toBe(false);
     expect(answer.options).toEqual([
-      { value: true, reason: 'If Ben (seat 5) (Recluse) registers as the Demon' },
+      { value: true, reason: 'If Ben (Recluse) registers as the Demon' },
     ]);
   });
 

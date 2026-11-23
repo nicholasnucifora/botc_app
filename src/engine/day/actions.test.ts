@@ -75,7 +75,7 @@ describe('executions', () => {
   it('the Saint executed while sober loses the game for good', () => {
     expect(propose(day1(), { kind: 'execute', playerId: 'sam' }).win).toEqual({
       winner: 'evil',
-      reason: 'The Saint (Sam (seat 6)) was executed.',
+      reason: 'The Saint (Sam) was executed.',
     });
   });
 

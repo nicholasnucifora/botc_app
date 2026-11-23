@@ -40,6 +40,7 @@ import { TravellerJoinSheet } from './TravellerJoinSheet';
 import { pickPrompt, preview, type ActionStart } from './dayActions';
 import { dayToolsOnScript, tracksNominations, DAY_TOOLS, type DayTool } from './dayAbilities';
 import { DayFlagsCard, JugglerSheet } from './SnvDayTools';
+import { RichText } from '../../components/RichText';
 
 /** A Townsfolk's day ability being used (shown in a pop-up). */
 type Tool = { kind: DayTool; playerId: PlayerId };
@@ -611,7 +612,7 @@ function EndDay({
     return (
       <>
         <p className="notice warning">
-          Ending the day now means {win.winner} wins: {win.reason}
+          Ending the day now means {win.winner} wins: <RichText text={win.reason} state={state} />
         </p>
         <button className="primary" onClick={() => dispatch({ type: 'GameEnded', ...win })}>
           End the day: {win.winner} wins

@@ -5,6 +5,7 @@ import { allAnswered, type Answers } from '../../../engine/resolution/decisions'
 import { proposeLeave } from '../../../engine/resolution/leave';
 import { DecisionList } from '../../components/DecisionList';
 import { useGame } from '../../useGame';
+import { RichText } from '../../components/RichText';
 
 /**
  * A player has to leave during the night: what happens (they're dead from now on), any ★
@@ -39,12 +40,12 @@ export function LeaveView({ playerId, onDone }: { playerId: PlayerId; onDone: ()
       />
       {proposal.lines.map((line, i) => (
         <p key={i} className={`notice ${line.tone}`}>
-          {line.text}
+          <RichText text={line.text} state={state} />
         </p>
       ))}
       {ready && proposal.win && (
         <p className="notice warning">
-          This ends the game: {side} wins. {proposal.win.reason}
+          This ends the game: {side} wins. <RichText text={proposal.win.reason} state={state} />
         </p>
       )}
       <div className="row">

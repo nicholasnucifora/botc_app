@@ -12,6 +12,7 @@ import type { Phase } from '../../../engine/model/state';
 import { CharacterToken } from '../../components/CharacterToken';
 import { DeleteGameSheet } from '../../components/DeleteGameSheet';
 import { GrimoireView } from '../../components/GrimoireView';
+import { RichText } from '../../components/RichText';
 
 /**
  * A finished game, step by step: each night's wake-ups and what they chose or learned, the
@@ -180,10 +181,14 @@ function EntryCard({ entry }: { entry: RecapEntry }) {
       </div>
       {entry.lines.map((line, i) => (
         <p key={i} style={{ margin: 0 }}>
-          {line}
+          <RichText text={line} state={entry.state} />
         </p>
       ))}
-      {entry.note && <p className="notice warning">{entry.note}</p>}
+      {entry.note && (
+        <p className="notice warning">
+          <RichText text={entry.note} state={entry.state} />
+        </p>
+      )}
     </section>
   );
 }

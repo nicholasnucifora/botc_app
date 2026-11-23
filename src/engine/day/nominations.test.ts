@@ -81,7 +81,7 @@ describe('Town Crier: a Minion nominated', () => {
   it('tells the Storyteller who did it that night', () => {
     const { notices, truth } = atNight(game(nominate('a', 'cat', 'ben')), 'ben', 'towncrier');
     expect(truth).toBe(true);
-    expect(notices[0]?.text).toBe('A Minion nominated today, as you recorded: Cat (seat 4).');
+    expect(notices[0]?.text).toBe('A Minion nominated today, as you recorded: Cat.');
     expect(notices[0]?.tone).toBe('info');
   });
 
@@ -240,7 +240,7 @@ describe('Flowergirl: a Demon voted', () => {
       'ann',
       'flowergirl',
     );
-    expect(notices[0]?.text).toBe('A Demon voted today, as you recorded: Dan (seat 5).');
+    expect(notices[0]?.text).toBe('A Demon voted today, as you recorded: Dan.');
   });
 
   it('warns if it was unmarked by hand when the votes say otherwise', () => {

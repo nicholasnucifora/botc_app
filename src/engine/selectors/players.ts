@@ -51,11 +51,17 @@ export function countTeams(players: readonly PlayerState[]): TeamCounts {
   return counts;
 }
 
-/** "Mia (seat 3)": how players are named in Storyteller-facing messages. */
+/**
+ * How players are named in the Storyteller's messages: just their name ("Mia"), which the app
+ * shows with their photo. Only when two players share a name does it say which seat ("Mia (seat
+ * 3)"), since then the name alone can't tell them apart.
+ */
 export function playerLabel(state: GameState, playerId: PlayerId): string {
-  const player = state.players[playerId];
-  const seat = state.seats.indexOf(playerId) + 1;
-  return `${player?.name || 'Unnamed'} (seat ${seat})`;
+  const name = state.players[playerId]?.name || 'Unnamed';
+  const same = (other: string | undefined) =>
+    (other ?? '').trim().toLowerCase() === name.trim().toLowerCase();
+  const shared = state.seating.some((id) => id !== playerId && same(state.players[id]?.name));
+  return shared ? `${name} (seat ${state.seats.indexOf(playerId) + 1})` : name;
 }
 
 /** One-line description, e.g. "Imp", "Drunk (thinks they're the Chef)", "Gunslinger (evil Traveller)". */

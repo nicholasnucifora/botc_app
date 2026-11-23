@@ -5,7 +5,7 @@ import type { CharacterId } from '../model/types';
 import { deathsDuring, samePhase } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityStatus, abilityUsed, abilityWorks, vortoxWorks } from '../selectors/status';
-import { noteText, partsOf, playerMark, playerWithRoleMark } from '../day/note';
+import { noteText, playerMark, playersIn, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
 import { evilTeam, type NightStep } from './plan';
 
@@ -106,7 +106,7 @@ export function stepNotices(
   newId: () => string,
 ): Notice[] {
   return notesFor(state, step, night, newId).map((notice) => {
-    const parts = partsOf(notice.text);
+    const parts = playersIn(notice.text, state);
     return { ...notice, parts, text: noteText(parts, state) };
   });
 }

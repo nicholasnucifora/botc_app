@@ -1,4 +1,5 @@
 import type { SetupIssue } from '../../engine/setup/issues';
+import { RichText } from './RichText';
 
 /** Errors first, then warnings. Renders nothing when there are no issues. */
 export function IssueList({ issues }: { issues: readonly SetupIssue[] }) {
@@ -10,7 +11,7 @@ export function IssueList({ issues }: { issues: readonly SetupIssue[] }) {
     <ul className="issue-list">
       {sorted.map((issue, i) => (
         <li key={i} className={`issue ${issue.severity}`}>
-          {issue.message}
+          <RichText text={issue.message} />
         </li>
       ))}
     </ul>

@@ -1,6 +1,7 @@
 import type { GameState } from '../../engine/model/state';
 import type { Answers, Decision } from '../../engine/resolution/decisions';
 import { GrimoireView } from './GrimoireView';
+import { RichText } from './RichText';
 
 /**
  * Storyteller's-choice questions (★), one after another. Nothing is pre-selected: the app lists
@@ -31,7 +32,9 @@ export function DecisionList({
             className="card"
             style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
           >
-            <strong>{d.question}</strong>
+            <strong>
+              <RichText text={d.question} state={state} />
+            </strong>
             {onCircle.length > 0 && (
               <>
                 <GrimoireView
@@ -44,7 +47,7 @@ export function DecisionList({
                   })}
                 />
                 <span className={picked ? '' : 'muted'} style={{ textAlign: 'center' }}>
-                  {picked ? picked.label : 'Tap a player.'}
+                  {picked ? <RichText text={picked.label} state={state} /> : 'Tap a player.'}
                 </span>
               </>
             )}
@@ -57,7 +60,7 @@ export function DecisionList({
                     aria-pressed={answer === o.value}
                     onClick={() => onAnswer(d.id, o.value)}
                   >
-                    {o.label}
+                    <RichText text={o.label} state={state} />
                   </button>
                 ))}
               </div>

@@ -265,6 +265,7 @@ Any of them can be added to the game; they belong to the Storyteller, never a pl
 
 - **Execution** (vote or Virgin): record "died by execution" for the Undertaker. Saint executed: evil wins. Imp executed: check the Scarlet Woman.
 - **Slayer, Gunslinger**: death, but not an execution.
+- **The execution ends the day** ⚠: there's at most one a day (Glossary), so once someone is executed there are no more nominations, and night comes next (wiki, Psychopath: "No more players may be nominated or executed today… the day ends, since there is only one execution per day"). Other deaths by day don't end it. A working Butcher (S&V Traveller) may nominate once more after the first execution, so then it's the second. The Day screen says so and offers only _End the day_ (`dayIsOver`; tests in `actions.test.ts`).
 
 ### 4.4 Starpass
 

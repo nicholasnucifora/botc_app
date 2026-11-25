@@ -19,7 +19,7 @@ export type GuideHit =
   | { kind: 'advice'; title: string; points: readonly string[] }
   | { kind: 'example'; scriptId: string; example: ExampleBag };
 
-/** Lower case, accents off, straight quotes: so "devils advocate" finds "Devil’s Advocate". */
+/** Lower case, accents off, no apostrophes: so "devils advocate" finds "Devil’s Advocate". */
 export function normalise(text: string): string {
   return text
     .normalize('NFD')
@@ -29,38 +29,162 @@ export function normalise(text: string): string {
     .toLowerCase();
 }
 
+const ENDINGS = [
+  'ations',
+  'ation',
+  'ates',
+  'ated',
+  'ate',
+  'ness',
+  'ments',
+  'ment',
+  'ings',
+  'ing',
+  'ions',
+  'ion',
+  'ers',
+  'er',
+  'ies',
+  'es',
+  'ed',
+  's',
+  'e',
+];
+
 /**
- * Searches the whole guide: the words, every character (ability, how to run it, edge cases),
- * the advice and the example bags. Every word of the search has to be there; names and titles
- * that match come before mentions.
+ * A word without its ending, so different forms of it match: madness and mad, executed and
+ * execution, poisoning and poisoned. Only ever compared with another stem.
+ */
+export function stem(word: string): string {
+  if (UNSTEMMED.has(word)) return word;
+  let w = word;
+  for (let pass = 0; pass < 2; pass++) {
+    const ending = ENDINGS.find(
+      (e) =>
+        w.endsWith(e) &&
+        w.length - e.length >= 3 &&
+        // "pass", "bus", "his": not plurals.
+        !(e === 's' && /(ss|us|is)$/.test(w)),
+    );
+    if (!ending) break;
+    w = ending === 'ies' ? `${w.slice(0, -3)}y` : w.slice(0, -ending.length);
+  }
+  return w;
+}
+
+/** Words whose ending isn't one: "made" isn't a form of "mad". */
+const UNSTEMMED: ReadonlySet<string> = new Set(['made']);
+
+/** Other ways of saying it, and the nicknames players use: searching the left finds the right. */
+const ALSO_KNOWN_AS: Readonly<Record<string, readonly string[]>> = {
+  madness: ['mad'],
+  insane: ['mad'],
+  crazy: ['mad'],
+  drunkenness: ['drunk'],
+  drunken: ['drunk'],
+  registration: ['register'],
+  misregister: ['register'],
+  dying: ['die', 'death'],
+  died: ['die', 'death'],
+  death: ['die', 'dying'],
+  deaths: ['die', 'dying'],
+  hang: ['execut'],
+  hanged: ['execut'],
+  lynch: ['execut'],
+  misinformation: ['false info', 'wrong info'],
+  misinfo: ['false info', 'wrong info'],
+  lie: ['false info', 'bluff'],
+  lies: ['false info', 'bluff'],
+  lying: ['false info', 'bluff'],
+  neighbor: ['neighbour'],
+  neighbors: ['neighbour'],
+  traveler: ['traveller'],
+  travelers: ['traveller'],
+  revive: ['resurrect', 'back to life'],
+  revived: ['resurrect', 'back to life'],
+  sunset: ['dusk'],
+  nightfall: ['dusk'],
+  evening: ['dusk'],
+  sunrise: ['dawn'],
+  morning: ['dawn'],
+  team: ['alignment'],
+  side: ['alignment'],
+  st: ['storyteller'],
+  ft: ['fortune teller'],
+  sw: ['scarlet woman'],
+  da: ['devils advocate'],
+  ww: ['washerwoman'],
+  rk: ['ravenkeeper'],
+  tc: ['town crier'],
+  sc: ['snake charmer'],
+  et: ['evil twin'],
+  ph: ['pit-hag'],
+  fg: ['fang gu'],
+  nd: ['no dashii'],
+};
+
+/** A text to search, with its words and their stems (worked out once). */
+interface Searchable {
+  text: string;
+  words: ReadonlySet<string>;
+  stems: ReadonlySet<string>;
+}
+
+const cache = new Map<string, Searchable>();
+function searchable(...texts: readonly string[]): Searchable {
+  const joined = texts.join(' ');
+  let found = cache.get(joined);
+  if (!found) {
+    const text = normalise(joined);
+    const words = text.split(/[^a-z0-9*]+/).filter(Boolean);
+    found = { text, words: new Set(words), stems: new Set(words.map(stem)) };
+    cache.set(joined, found);
+  }
+  return found;
+}
+
+/**
+ * A word of the search is there: as typed (part of a word, while typing), in another form, or by
+ * another name. One or two letters only match a whole word ("st" isn't inside "first").
+ */
+function found(word: string, where: Searchable): boolean {
+  return (
+    (word.length <= 2 ? where.words.has(word) : where.text.includes(word)) ||
+    where.stems.has(stem(word)) ||
+    (ALSO_KNOWN_AS[word] ?? []).some((other) =>
+      // A phrase ("fortune teller") anywhere; a single word as a word ("mad" isn't in "made").
+      /[\s-]/.test(other)
+        ? where.text.includes(other)
+        : where.words.has(other) || where.stems.has(stem(other)) || where.stems.has(other),
+    )
+  );
+}
+
+/**
+ * Searches the whole guide, and gives one list, best first: anything whose name or title matches
+ * (a word, a character, a piece of advice, an example bag), then the rest. A character matches on
+ * its name and what its sheet says, not on every note about it; every word of the search has to
+ * be there, in any form ("madness" finds "mad").
  */
 export function searchGuide(query: string): GuideHit[] {
   const words = normalise(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
-  const has = (...texts: readonly string[]) => {
-    const text = normalise(texts.join(' '));
-    return words.every((w) => text.includes(w));
+  const all = (where: Searchable) => words.every((w) => found(w, where));
+
+  const titled: GuideHit[] = [];
+  const mentioned: GuideHit[] = [];
+  const add = (hit: GuideHit, title: string, ...rest: readonly string[]) => {
+    if (all(searchable(title))) titled.push(hit);
+    else if (all(searchable(title, ...rest))) mentioned.push(hit);
   };
-  /** Title matches first, then the rest. */
-  const ranked = <T>(items: readonly T[], title: (t: T) => string, all: (t: T) => string[]) => [
-    ...items.filter((t) => has(title(t))),
-    ...items.filter((t) => !has(title(t)) && has(title(t), ...all(t))),
-  ];
 
-  const words_ = ranked(
-    TERMS,
-    (t) => t.word,
-    (t) => [t.means, t.example ?? ''],
-  ).map((t): GuideHit => ({ kind: 'word', termId: t.id }));
-
-  const characters = ranked(
-    Object.keys(CHARACTER_GUIDE),
-    (id) => getCharacter(id).name,
-    (id) => {
-      const guide = CHARACTER_GUIDE[id]!;
-      return [getCharacter(id).ability, guide.tip, ...guide.run, ...guide.edge];
-    },
-  ).map((id): GuideHit => ({ kind: 'character', characterId: id }));
+  for (const term of TERMS) {
+    add({ kind: 'word', termId: term.id }, term.word, term.means, term.example ?? '');
+  }
+  for (const id of Object.keys(CHARACTER_GUIDE)) {
+    const character = getCharacter(id);
+    add({ kind: 'character', characterId: id }, character.name, character.ability);
+  }
 
   const sections: AdviceSection[] = [
     {
@@ -79,26 +203,40 @@ export function searchGuide(query: string): GuideHit[] {
       points: [a.about, ...a.points],
     })),
   ];
-  const advice = sections.flatMap((section): GuideHit[] => {
-    const points = has(section.title)
-      ? section.points
-      : section.points.filter((p) => has(section.title, p));
-    return points.length > 0 ? [{ kind: 'advice', title: section.title, points }] : [];
-  });
+  for (const section of sections) {
+    if (all(searchable(section.title))) {
+      titled.push({ kind: 'advice', title: section.title, points: section.points });
+      continue;
+    }
+    const points = section.points.filter((p) => all(searchable(section.title, p)));
+    if (points.length > 0) mentioned.push({ kind: 'advice', title: section.title, points });
+  }
 
-  const examples = SCRIPT_ADVICE.flatMap((a) =>
-    a.examples
-      .filter((example) =>
-        has(
-          example.title,
-          getScript(a.scriptId).name,
-          example.why,
-          example.watch,
-          ...example.characterIds.map((id) => getCharacter(id).name),
-        ),
-      )
-      .map((example): GuideHit => ({ kind: 'example', scriptId: a.scriptId, example })),
-  );
+  for (const advice of SCRIPT_ADVICE) {
+    for (const example of advice.examples) {
+      add(
+        { kind: 'example', scriptId: advice.scriptId, example },
+        example.title,
+        getScript(advice.scriptId).name,
+        example.why,
+        example.watch,
+        ...example.characterIds.map((id) => getCharacter(id).name),
+      );
+    }
+  }
 
-  return [...words_, ...characters, ...advice, ...examples];
+  // In each half: characters whose sheet mentions it before words whose meaning does.
+  const order: Record<GuideHit['kind'], number> = { word: 0, character: 1, advice: 2, example: 3 };
+  const mentionOrder: Record<GuideHit['kind'], number> = {
+    character: 0,
+    word: 1,
+    advice: 2,
+    example: 3,
+  };
+  const sorted = (hits: GuideHit[], by: Record<GuideHit['kind'], number>) =>
+    hits
+      .map((hit, i) => ({ hit, i }))
+      .sort((a, b) => by[a.hit.kind] - by[b.hit.kind] || a.i - b.i)
+      .map(({ hit }) => hit);
+  return [...sorted(titled, order), ...sorted(mentioned, mentionOrder)];
 }

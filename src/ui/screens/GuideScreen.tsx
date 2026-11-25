@@ -9,9 +9,9 @@ import {
   type AdviceSection,
   type ExampleBag,
 } from '../../data/guide/advice';
-import { CHARACTER_GUIDE, SCRIPT_TRAVELLERS } from '../../data/guide/characters';
+import { CHARACTER_GUIDE, TRAVELLER_IDS } from '../../data/guide/characters';
 import { searchGuide, type GuideHit } from '../../data/guide/search';
-import { TERMS, type Term } from '../../data/guide/terms';
+import { TERMS } from '../../data/guide/terms';
 import type { Team } from '../../data/schema';
 import { getScript } from '../../data/scripts';
 import { CharacterToken } from '../components/CharacterToken';
@@ -135,6 +135,15 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
             <ScriptCharacters scriptId={advice.scriptId} />
           </Fold>
         ))}
+        <Fold
+          id="characters-travellers"
+          title="Travellers"
+          hint="For anyone joining late or leaving early, in any game"
+          startOpen={false}
+          nested
+        >
+          <CharacterPictures groups={[[null, TRAVELLER_IDS]]} />
+        </Fold>
       </Fold>
 
       <Fold
@@ -211,9 +220,10 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
   );
 }
 
-/** What a search finds, grouped. */
+/** What a search finds: one list, best first. Tap a character for everything about it. */
 function SearchResults({ query }: { query: string }) {
   const hits = useMemo(() => searchGuide(query), [query]);
+  const [reading, setReading] = useState<string | null>(null);
   if (hits.length === 0) {
     return (
       <p className="muted" style={{ margin: 0 }}>
@@ -221,65 +231,70 @@ function SearchResults({ query }: { query: string }) {
       </p>
     );
   }
-  const of = <K extends GuideHit['kind']>(kind: K) =>
-    hits.filter((h): h is Extract<GuideHit, { kind: K }> => h.kind === kind);
-  const words = of('word');
-  const characters = of('character');
-  const advice = of('advice');
-  const examples = of('example');
   return (
     <>
-      {words.length > 0 && (
-        <section className="card">
-          <h3 className="section-title">Words</h3>
-          <Words terms={words.map((w) => TERMS.find((t) => t.id === w.termId)!)} />
-        </section>
-      )}
-      {characters.length > 0 && (
-        <section className="card">
-          <h3 className="section-title">Characters</h3>
-          <ul className="guide-characters">
-            {characters.map((c) => (
-              <CharacterEntry
-                key={c.characterId}
-                id={c.characterId}
-                startOpen={characters.length <= 2}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      {advice.map((a) => (
-        <section key={a.title} className="card">
-          <Advice section={a} />
-        </section>
-      ))}
-      {examples.length > 0 && (
-        <section className="card fold-body">
-          <h3 className="section-title">Example bags</h3>
-          {examples.map((e) => (
-            <ExampleBagView key={e.example.title} example={e.example} />
-          ))}
-        </section>
+      <ul className="guide-results">
+        {hits.map((hit) => (
+          <li
+            key={hitKey(hit)}
+            className={hit.kind === 'example' ? 'guide-result' : 'card guide-result'}
+          >
+            <Result hit={hit} onCharacter={setReading} />
+          </li>
+        ))}
+      </ul>
+      {reading && (
+        <Sheet label={getCharacter(reading).name} onClose={() => setReading(null)}>
+          <CharacterDetails id={reading} header />
+        </Sheet>
       )}
     </>
   );
 }
 
-function Words({ terms }: { terms: readonly Term[] }) {
-  return (
-    <dl className="guide-terms">
-      {terms.map((term) => (
-        <div key={term.id}>
-          <dt>{term.word}</dt>
-          <dd>
-            {term.means}
-            {term.example && <span className="guide-example">{term.example}</span>}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
+const hitKey = (hit: GuideHit) =>
+  `${hit.kind}:${
+    hit.kind === 'word'
+      ? hit.termId
+      : hit.kind === 'character'
+        ? hit.characterId
+        : hit.kind === 'advice'
+          ? hit.title
+          : hit.example.title
+  }`;
+
+function Result({ hit, onCharacter }: { hit: GuideHit; onCharacter: (id: string) => void }) {
+  switch (hit.kind) {
+    case 'word': {
+      const term = TERMS.find((t) => t.id === hit.termId)!;
+      return (
+        <>
+          <strong>{term.word}</strong>
+          <p style={{ margin: 0 }}>{term.means}</p>
+          {term.example && <p className="guide-example">{term.example}</p>}
+        </>
+      );
+    }
+    case 'character': {
+      const character = getCharacter(hit.characterId);
+      return (
+        <button className="guide-result-character" onClick={() => onCharacter(character.id)}>
+          <CharacterToken character={character} size={44} />
+          <span className="grow">
+            <strong>{character.name}</strong>
+            <span className="action-hint">{character.ability}</span>
+          </span>
+          <span className="muted" aria-hidden="true">
+            ›
+          </span>
+        </button>
+      );
+    }
+    case 'advice':
+      return <Advice section={hit} />;
+    case 'example':
+      return <ExampleBagView example={hit.example} />;
+  }
 }
 
 const TEAMS: ReadonlyArray<[Team, string]> = [
@@ -289,22 +304,31 @@ const TEAMS: ReadonlyArray<[Team, string]> = [
   ['demon', 'Demons'],
 ];
 
-/** A script's characters and its Travellers, as pictures: tap one for how to run it. */
+/** A script's characters, as pictures: tap one for how to run it. */
 function ScriptCharacters({ scriptId }: { scriptId: string }) {
-  const [reading, setReading] = useState<string | null>(null);
   const characters = getScript(scriptId).characterIds.map(getCharacter);
-  const groups: Array<[string, string[]]> = [
-    ...TEAMS.map(([team, heading]): [string, string[]] => [
-      heading,
-      characters.filter((c) => c.team === team).map((c) => c.id),
-    ]),
-    ['Travellers', [...(SCRIPT_TRAVELLERS[scriptId] ?? [])]],
-  ];
+  return (
+    <CharacterPictures
+      groups={TEAMS.map(([team, heading]) => [
+        heading,
+        characters.filter((c) => c.team === team).map((c) => c.id),
+      ])}
+    />
+  );
+}
+
+/** Characters as pictures with their names, in groups: tap one for everything about it. */
+function CharacterPictures({
+  groups,
+}: {
+  groups: ReadonlyArray<readonly [heading: string | null, ids: readonly string[]]>;
+}) {
+  const [reading, setReading] = useState<string | null>(null);
   return (
     <>
       {groups.map(([heading, ids]) => (
-        <section key={heading}>
-          <h3 className="section-title">{heading}</h3>
+        <section key={heading ?? 'all'}>
+          {heading && <h3 className="section-title">{heading}</h3>}
           <div className="character-grid guide-grid">
             {ids.map((id) => (
               <button key={id} className="character-tile" onClick={() => setReading(id)}>
@@ -321,28 +345,6 @@ function ScriptCharacters({ scriptId }: { scriptId: string }) {
         </Sheet>
       )}
     </>
-  );
-}
-
-/** A character found by a search: its name and what it means; tap for the rest. */
-function CharacterEntry({ id, startOpen }: { id: string; startOpen: boolean }) {
-  const [open, setOpen] = useState(startOpen);
-  const character = getCharacter(id);
-  const guide = CHARACTER_GUIDE[id];
-  return (
-    <li className="guide-character">
-      <button className="fold-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <CharacterToken character={character} size={40} />
-        <span className="grow">
-          <strong>{character.name}</strong>
-          {guide && <span className="action-hint">{guide.tip}</span>}
-        </span>
-        <span className="muted" aria-hidden="true">
-          {open ? '▲' : '▼'}
-        </span>
-      </button>
-      {open && <CharacterDetails id={id} />}
-    </li>
   );
 }
 

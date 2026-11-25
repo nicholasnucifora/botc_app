@@ -53,6 +53,7 @@ export const RUNNING_A_GAME: readonly AdviceSection[] = [
       'Take your time at night: mistakes come from rushing.',
       'Don’t give anything away at night. Take about the same time over every step, and keep your face the same, whether the info is true or not: a long think before answering someone, or a look at the phone and a frown, are tells players notice.',
       'Keep the day moving: the timer is there for it. Everyone talks first, then nominations.',
+      'The execution ends the day: there’s only one a day, so once someone is executed, there are no more nominations and it’s night. Other deaths by day (the Slayer’s shot, say) don’t end it.',
       'Answer questions in private. Answering in public can give away who someone is ("How many players can I choose?").',
       'Before an execution, ask the player how they’d like to die. Keep it light and fun.',
     ],

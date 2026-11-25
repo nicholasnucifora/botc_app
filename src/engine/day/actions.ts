@@ -104,6 +104,27 @@ export function dayActors(state: GameState): DayActors {
   };
 }
 
+/** A living Butcher whose ability works: one more nomination after the day's first execution. */
+function workingButcher(state: GameState): PlayerState | undefined {
+  return seatedPlayers(state).find(
+    (p) => p.alive && p.characterId === 'butcher' && abilityWorks(state, p.id),
+  );
+}
+
+/**
+ * Today's execution has happened, and there can't be another: the day is over, so there are no
+ * more nominations, and night comes next. There's one execution a day (glossary; the Psychopath
+ * page: "No more players may be nominated or executed today... the day ends"), plus one more
+ * after a working Butcher nominates again. Other deaths by day don't end it.
+ */
+export function dayIsOver(state: GameState): boolean {
+  if (state.phase.kind !== 'day') return false;
+  const day = state.phase.day;
+  const today = state.executions.filter((e) => e.day === day).length;
+  if (today === 0) return false;
+  return !workingButcher(state) || today >= 2;
+}
+
 /**
  * What a day action would do: the lines to read, any Storyteller's-choice questions, and the
  * events to record on confirm. Nothing is recorded until the Storyteller confirms.
@@ -127,13 +148,9 @@ export function proposeDayAction(
         return blocked(`${label(target.id)} is a Traveller: Travellers are exiled, not executed.`);
       }
       const done = executionOn(state, day);
-      const butcher = seatedPlayers(state).find(
-        (p) => p.alive && p.characterId === 'butcher' && abilityWorks(state, p.id),
-      );
-      const today = state.executions.filter((e) => e.day === day).length;
-      if (done && (!butcher || today >= 2)) {
+      if (done && dayIsOver(state)) {
         return blocked(
-          `${label(done.playerId)} was already executed today. There's only one execution a day${butcher ? ' (plus one from the Butcher’s extra nomination)' : ''}.`,
+          `${label(done.playerId)} was already executed today. There's only one execution a day${workingButcher(state) ? ' (plus one from the Butcher’s extra nomination)' : ''}.`,
         );
       }
 

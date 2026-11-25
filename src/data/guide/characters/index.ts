@@ -14,12 +14,24 @@ export const CHARACTER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   ...TRAVELLERS_GUIDE,
 };
 
-/** The Travellers that come with each script. */
-export const SCRIPT_TRAVELLERS: Readonly<Record<string, readonly string[]>> = {
-  'trouble-brewing': ['scapegoat', 'gunslinger', 'beggar', 'bureaucrat', 'thief'],
-  'bad-moon-rising': ['apprentice', 'matron', 'judge', 'bishop', 'voudon'],
-  'sects-and-violets': ['barista', 'harlot', 'butcher', 'bonecollector', 'deviant'],
-};
+/** The Travellers, who can join any game: the ones that come with the three scripts. */
+export const TRAVELLER_IDS: readonly string[] = [
+  'scapegoat',
+  'gunslinger',
+  'beggar',
+  'bureaucrat',
+  'thief',
+  'apprentice',
+  'matron',
+  'judge',
+  'bishop',
+  'voudon',
+  'barista',
+  'harlot',
+  'butcher',
+  'bonecollector',
+  'deviant',
+];
 
 export function characterGuide(id: string): CharacterGuide | undefined {
   return CHARACTER_GUIDE[id];

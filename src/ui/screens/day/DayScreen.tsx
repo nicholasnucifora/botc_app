@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
-import { dayActors } from '../../../engine/day/actions';
+import { dayActors, dayIsOver } from '../../../engine/day/actions';
 import {
   canBeNominated,
   canNominate,
@@ -92,6 +92,8 @@ export function DayScreen({ day }: { day: number }) {
   const grimoireRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLElement>(null);
   const open = state.nominationsOpen;
+  /** Today’s execution has happened (and the Butcher can’t add one): night is next. */
+  const over = dayIsOver(state);
   const changeStage = (event: 'NominationsOpened' | 'NominationsClosed') => {
     setSeat(null);
     setAction(null);
@@ -292,7 +294,9 @@ export function DayScreen({ day }: { day: number }) {
             }}
           />
         ) : (
-          tracking && open && <NominationsBar state={state} day={day} onStart={startNomination} />
+          tracking &&
+          open &&
+          !over && <NominationsBar state={state} day={day} onStart={startNomination} />
         )}
         {toolPick && (
           <div className="pick-banner">
@@ -374,10 +378,18 @@ export function DayScreen({ day }: { day: number }) {
           onFabled={() => setFabled(true)}
         />
       )}
-      {open ? (
+      {over && (
+        <p className="notice info" style={{ margin: 0 }}>
+          That’s today’s execution, so the day is over: no more nominations. End the day when you’re
+          ready.
+        </p>
+      )}
+      {open || over ? (
         <>
           <EndDay state={state} day={day} hidden={!revealed} onReveal={() => setRevealed(true)} />
-          <button onClick={() => changeStage('NominationsClosed')}>‹ Back to the day</button>
+          {open && (
+            <button onClick={() => changeStage('NominationsClosed')}>‹ Back to the day</button>
+          )}
         </>
       ) : (
         <button className="primary" onClick={() => changeStage('NominationsOpened')}>

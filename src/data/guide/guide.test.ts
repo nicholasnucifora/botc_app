@@ -5,7 +5,7 @@ import { getCharacter } from '../characters';
 import { BAD_MOON_RISING, getScript, SECTS_AND_VIOLETS, TROUBLE_BREWING } from '../scripts';
 import { SCRIPT_ADVICE } from './advice';
 import { bagHints } from './bagHints';
-import { CHARACTER_GUIDE, SCRIPT_TRAVELLERS } from './characters';
+import { CHARACTER_GUIDE, TRAVELLER_IDS } from './characters';
 import { searchGuide } from './search';
 import { TERMS, TERM_GROUPS } from './terms';
 
@@ -27,11 +27,8 @@ describe('the words', () => {
 });
 
 describe('the characters', () => {
-  it('covers every character on the three scripts and their Travellers, and nothing else', () => {
-    const covered = new Set([
-      ...SCRIPTS.flatMap((s) => s.characterIds),
-      ...Object.values(SCRIPT_TRAVELLERS).flat(),
-    ]);
+  it('covers every character on the three scripts and the Travellers, and nothing else', () => {
+    const covered = new Set([...SCRIPTS.flatMap((s) => s.characterIds), ...TRAVELLER_IDS]);
     for (const id of covered) {
       const guide = CHARACTER_GUIDE[id];
       expect(guide?.tip, id).toBeTruthy();
@@ -40,11 +37,9 @@ describe('the characters', () => {
     for (const id of Object.keys(CHARACTER_GUIDE)) expect(covered.has(id), id).toBe(true);
   });
 
-  it('lists each script’s own Travellers', () => {
-    expect(Object.keys(SCRIPT_TRAVELLERS)).toEqual(SCRIPTS.map((s) => s.id));
-    for (const ids of Object.values(SCRIPT_TRAVELLERS)) {
-      for (const id of ids) expect(getCharacter(id).team, id).toBe('traveller');
-    }
+  it('lists the Travellers on their own, since any of them can join any game', () => {
+    for (const id of TRAVELLER_IDS) expect(getCharacter(id).team, id).toBe('traveller');
+    expect(new Set(TRAVELLER_IDS).size).toBe(15);
   });
 });
 
@@ -81,31 +76,59 @@ describe('the example bags', () => {
 });
 
 describe('search', () => {
-  const kinds = (query: string) => searchGuide(query).map((h) => h.kind);
   const characters = (query: string) =>
     searchGuide(query).flatMap((h) => (h.kind === 'character' ? [h.characterId] : []));
+  const words = (query: string) =>
+    searchGuide(query).flatMap((h) => (h.kind === 'word' ? [h.termId] : []));
 
-  it('finds a word first, then the characters that mention it', () => {
-    const hits = searchGuide('dusk');
-    expect(hits[0]).toEqual({ kind: 'word', termId: 'dusk' });
-    expect(characters('dusk')).toEqual(expect.arrayContaining(['sailor', 'innkeeper', 'poisoner']));
+  it('gives one list, best first: names and titles, then mentions', () => {
+    const hits = searchGuide('drunk');
+    expect(hits[0]).toEqual({ kind: 'word', termId: 'drunk' });
+    expect(hits[1]).toEqual({ kind: 'character', characterId: 'drunk' });
+    expect(searchGuide('dusk')[0]).toEqual({ kind: 'word', termId: 'dusk' });
+    expect(characters('dusk')).toEqual(expect.arrayContaining(['sailor', 'innkeeper']));
   });
 
-  it('puts a character whose name matches first, whatever the case or apostrophes', () => {
+  it('finds characters by name and what their sheet says, not every note about them', () => {
+    const poison = characters('poison');
+    expect(poison[0]).toBe('poisoner');
+    expect(poison).toEqual(
+      expect.arrayContaining(['pukka', 'nodashii', 'vigormortis', 'snakecharmer']),
+    );
+    for (const id of ['washerwoman', 'empath', 'monk', 'virgin', 'saint']) {
+      expect(poison).not.toContain(id);
+    }
+  });
+
+  it('finds other forms of a word, and other names for it', () => {
+    expect(words('madness')).toContain('mad');
+    // ...but not lookalikes: the Pit-Hag has "made" a Demon, nothing about madness.
+    expect(characters('madness')).not.toContain('pithag');
+    expect(words('executions')).toContain('execution');
+    expect(words('poisoning')).toContain('poisoned');
+    expect(words('registration')).toContain('register');
+    expect(words('neighbor')).toContain('neighbours');
+    expect(words('sunset')).toContain('dusk');
+    expect(words('traveler')).toContain('traveller');
+    expect(characters('ft')[0]).toBe('fortuneteller');
     expect(characters('devils advocate')[0]).toBe('devilsadvocate');
     expect(characters('SAILOR')[0]).toBe('sailor');
-    expect(characters('fortune teller')[0]).toBe('fortuneteller');
+  });
+
+  it('matches one or two letters only as a whole word', () => {
+    // "st" is the Storyteller, not every word with "st" in it.
+    expect(searchGuide('st').length).toBeLessThan(searchGuide('storyteller').length + 1);
   });
 
   it('needs every word, and finds advice and example bags too', () => {
-    expect(kinds('poisoner info roles drunk zzz')).toEqual([]);
+    expect(searchGuide('poisoner info roles drunk zzz')).toEqual([]);
     const vortox = searchGuide('vortox');
     expect(vortox.some((h) => h.kind === 'example' && h.example.title === 'The Vortox')).toBe(true);
-    const advice = searchGuide('mistake');
-    const mistakes = advice.find(
-      (h) => h.kind === 'advice' && h.title === 'When you make a mistake',
-    );
-    expect(mistakes).toBeDefined();
+    expect(
+      searchGuide('mistake').some(
+        (h) => h.kind === 'advice' && h.title === 'When you make a mistake',
+      ),
+    ).toBe(true);
   });
 
   it('finds how to put the app on a phone', () => {

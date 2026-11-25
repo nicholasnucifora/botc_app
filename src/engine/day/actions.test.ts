@@ -5,7 +5,7 @@ import type { Answers } from '../resolution/decisions';
 import { mayorWin } from '../resolution/wins';
 import { abilityUsed } from '../selectors/status';
 import { apply, buildGame, until, type SeatSpec } from '../testing/builders';
-import { dayActors, proposeDayAction, type DayAction } from './actions';
+import { dayActors, dayIsOver, proposeDayAction, type DayAction } from './actions';
 
 let ids = 0;
 const newId = () => `r${++ids}`;
@@ -241,5 +241,37 @@ describe('win checks', () => {
     expect(mayorWin(four, 1)).toBeNull();
     expect(mayorWin(act(four, { kind: 'exile', playerId: 'tom' }), 1)?.winner).toBe('good');
     expect(mayorWin(act(four, { kind: 'execute', playerId: 'kai' }), 1)).toBeNull();
+  });
+});
+
+describe('the day ends with its execution', () => {
+  const seats: SeatSpec[] = [
+    ['Zoe', 'imp'],
+    ['Mia', 'chef'],
+    ['Sam', 'empath'],
+    ['Ben', 'slayer'],
+    ['Tom', 'poisoner'],
+  ];
+  const executed = (playerId: string): GameEvent => ({ type: 'Executed', playerId });
+
+  it('is over once someone is executed, not before', () => {
+    expect(dayIsOver(buildGame(seats, until({ kind: 'day', day: 1 })))).toBe(false);
+    expect(dayIsOver(buildGame(seats, [...until({ kind: 'day', day: 1 }), executed('mia')]))).toBe(
+      true,
+    );
+  });
+
+  it('other deaths by day don’t end it', () => {
+    const shot: GameEvent = { type: 'PlayerDied', playerId: 'tom', cause: 'slayer' };
+    expect(dayIsOver(buildGame(seats, [...until({ kind: 'day', day: 1 }), shot]))).toBe(false);
+  });
+
+  it('with a working Butcher, after the second execution', () => {
+    const withButcher: SeatSpec[] = [...seats, ['Bo', 'butcher', 'good']];
+    const day1 = until({ kind: 'day', day: 1 });
+    expect(dayIsOver(buildGame(withButcher, [...day1, executed('mia')]))).toBe(false);
+    expect(dayIsOver(buildGame(withButcher, [...day1, executed('mia'), executed('sam')]))).toBe(
+      true,
+    );
   });
 });

@@ -39,7 +39,7 @@ export const TERMS: readonly Term[] = [
     word: 'Dusk',
     group: 'time',
     means:
-      'The moment a day ends and everyone closes their eyes for the night. Anything that lasts "until dusk" ends right then.',
+      'The moment a day ends (after the execution, or once nominations are over without one) and everyone closes their eyes for the night. Anything that lasts "until dusk" ends right then.',
     example:
       'The Sailor makes someone drunk at night "until dusk": they’re drunk for the rest of that night and all of the next day, until everyone closes their eyes again.',
   },
@@ -85,14 +85,16 @@ export const TERMS: readonly Term[] = [
     word: 'Execution',
     group: 'life',
     means:
-      'The town’s vote to kill someone: at most one a day, and there may be none. Executed players usually die, but someone protected can be executed and live.',
+      'The town’s vote to kill someone. There’s at most one a day (there may be none), and it ends the day: once someone is executed there are no more nominations, and night falls. Executed players usually die, but someone protected can be executed and live.',
+    example:
+      'The Virgin’s nominator is executed on the spot, and that’s the end of the day. (The Butcher, a Traveller, can nominate again after the day’s execution.)',
   },
   {
     id: 'dying',
     word: 'Dying vs being executed',
     group: 'life',
     means:
-      'Dying is any death: an execution, the Demon’s kill, the Slayer’s shot. An ability that says "if you die" counts them all; "dies by execution" or "if executed" counts only execution.',
+      'Dying is any death: an execution, the Demon’s kill, the Slayer’s shot. Only an execution ends the day: someone the Slayer shoots dies, and the day carries on. An ability that says "if you die" counts every death; "dies by execution" or "if executed" counts only execution.',
     example:
       'The Saint only loses the game for good if executed. A Saint the Demon kills at night is just dead.',
   },
@@ -213,7 +215,7 @@ export const TERMS: readonly Term[] = [
   },
   {
     id: 'mad',
-    word: 'Mad',
+    word: 'Mad (madness)',
     group: 'abilities',
     means:
       'Trying to convince everyone that something is true, like being a certain character. If a player told to be mad isn’t really trying (or one told not to be is), they can be punished: the Cerenovus and the Mutant can get them executed. It’s your judgement.',

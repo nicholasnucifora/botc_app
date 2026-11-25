@@ -2946,3 +2946,35 @@ button.guide-bag-token {
   flex-direction: column;
   gap: 10px;
 }
+
+/* Search results: one list, best first. */
+.guide-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-result .guide-example {
+  margin: 0;
+}
+
+.guide-result-character {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: none;
+}

@@ -42,9 +42,15 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
   const script = getScript(scriptId);
   const { bags, load } = usePreparedBags();
   const friends = useFriends((s) => s.friends);
-  // Who's using this phone: only their own bags are opened, and only once they've said so.
-  const storyteller = useMe();
   const next = useStoryteller();
+  const remembered = useMe();
+  /** Who they said they are this time, after "No, I'm someone else". */
+  const [said, setSaid] = useState<string | null>(null);
+  // Whose bags to open: they're asked first if they're the next game's Storyteller (or, with
+  // nobody signed up yet, whoever last said they were using this phone), and only their own are
+  // opened, once they've said so.
+  const storyteller =
+    (said ? friends?.find((f) => f.id === said) : undefined) ?? next ?? remembered;
   /** Asking them to confirm who they are, asking who they are instead, or they've said. */
   const [gate, setGate] = useState<'confirm' | 'who' | 'open'>('confirm');
   /** A bag being changed, or how many players a new one is for (null: the list). */
@@ -93,7 +99,13 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
               </p>
             </div>
             {/* Then "Are you …?" again: a mis-tap here would show someone else's bags. */}
-            <StorytellerChoices me onChosen={() => setGate('confirm')} />
+            <StorytellerChoices
+              me
+              onChosen={(id) => {
+                setSaid(id);
+                setGate('confirm');
+              }}
+            />
           </>
         )}
       </main>
@@ -155,7 +167,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             makers={makers.get(size)}
             friends={friends ?? []}
             me={storyteller}
-            coming={size === coming}
+            coming={size === coming ? coming : null}
             onPrepare={() => setEditing(size)}
           />
         ))}
@@ -208,8 +220,8 @@ function BagSizeRow({
   /** In name order. */
   friends: readonly Friend[];
   me: Friend;
-  /** The number of people who've said they're coming. */
-  coming: boolean;
+  /** How many have said they're coming, on the row for that many players. */
+  coming: number | null;
   onPrepare: () => void;
 }) {
   const people = friends
@@ -226,7 +238,7 @@ function BagSizeRow({
     >
       <strong className="bag-size-number">{size}</strong>
       <span className="bag-size-people">
-        {coming && <span className="recommended-pill">Coming</span>}
+        {coming !== null && <span className="recommended-pill">{coming} are coming</span>}
         {people.length === 0 && <span className="muted">Nobody yet</span>}
         {people.map((f) => (
           <span key={f.id} className="bag-person">

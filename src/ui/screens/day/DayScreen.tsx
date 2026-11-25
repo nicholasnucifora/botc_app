@@ -277,7 +277,7 @@ export function DayScreen({ day }: { day: number }) {
             </span>
           </span>
           <button className="primary" onClick={() => setRevealed(true)}>
-            Show grimoire
+            Show grimoire & things to watch
           </button>
         </section>
       )}

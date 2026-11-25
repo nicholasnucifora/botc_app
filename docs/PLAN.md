@@ -61,8 +61,8 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 
 - **Nothing secret is reachable.** The player screen shows names, seats and dead/alive (public info only), plus their message and choices. No roles, no grimoire, no back/next buttons. At night, dead/alive is as it was at dusk: who died tonight is only announced at dawn. If they pick someone who died (or came back) earlier tonight and their ability can't take them, the Storyteller is told, and they choose again.
 - **No accidental navigation.** No Storyteller controls exist on the screen. The Android back gesture is captured and does nothing. Pull-to-refresh, double-tap zoom, long-press menus and text selection are all disabled.
-- **The player confirms their choice.** "You chose Mia and Lee", with _Change_ or _Confirm_. Illegal picks are blocked (e.g. the Monk can't pick themself).
-- **Confirming locks the phone.** It shows "Hand the phone back to the Storyteller". Getting back to your screens takes a deliberate **press-and-hold (~1.5 s)**, so a stray tap does nothing. On a computer, where holding a button isn't expected, hold buttons say "Press and hold", and a click that's too short says to keep holding (phones don't need telling).
+- **No Confirm step** (changed 2026-11-25). The player's last pick goes straight to "You chose" with each chosen player's photo and name (or the character), a big **Change** in the middle for a slip, and "Hand the phone back to the Storyteller". Handing the phone back means they're happy with it. Illegal picks are blocked (e.g. the Monk can't pick themself).
+- **Only the Storyteller moves on.** Getting back to your screens takes a deliberate **press-and-hold (~1.5 s)**, labelled for the Storyteller, so a stray tap does nothing. On a computer, where holding a button isn't expected, hold buttons say "Press and hold", and a click that's too short says to keep holding (phones don't need telling).
 - **Crash-safe.** If the app is closed or reloaded during player mode, it reopens on the locked hand-back screen, never on the grimoire.
 
 ### 2b. Day screen helpers
@@ -74,6 +74,7 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
   - **Picked out to skim**, bold and in colour: "the game continues" in green, "the game ends and good wins" in red, and other things that matter a lot ("they die", "can't die", "that player is executed and the day ends") in amber (white inside an amber warning).
   - **Buttons right there**: a note about something to record has that button under it, the same as in "What happened today?": Slayer shot, Virgin nominated, Gunslinger shot, a cursed player nominated (the Witch), executing someone who broke madness, the Tinker dying, a Doomsayer death.
 - **Reminder tokens on the grimoire** (Poisoned, Master, Red herring, …) with the official art of the character that placed them, instead of a text list.
+- **Show grimoire & things to watch**: the hidden grimoire's button says both, since showing it also shows the day's notes.
 - **The day ends with its execution**: once today's execution has happened (and no Butcher can add another), the Day screen says "That's today's execution, so the day is over: no more nominations" and offers _End the day_, even if it happened while everyone was talking (a mad player executed), and stops offering nominations.
 - **Demon bluffs** behind a button on the Day screen (for when the Demon asks again). They show on a screen of their own, the way the Demon saw them on night 1, so the grimoire isn't on show while the Demon looks: only the Storyteller's press-and-hold goes back.
 - **Votes to put someone on the block**: "7 alive: 4 votes", always half the living players (Travellers included), rounded up.
@@ -116,7 +117,7 @@ For anyone storytelling for the first time, or running a script they haven't bef
 - **Making a good bag**: general advice that holds for any script (where to start, giving good something to learn and evil something to work against, Outsiders, the Demon's bluffs); then each script: what it's like and what to watch for (Trouble Brewing's Drunk and red herring are there), and **example bags** (3 or 4 a script, Trouble Brewing's from the official advice, with why each works and what to watch for). Tap a character in an example bag for what its sheet says. Every example is checked to be a legal bag.
 - **The official quizzes** (Fundamentals, Travellers, Fabled, and easy and intermediate quizzes for each script), linked.
 
-**While making a bag** (prepared bags, and the Characters step): once the bag is full, a note on anything worth a second look (nobody who learns anything, a Poisoner with little to poison, or, in Trouble Brewing, nothing that can make good's info wrong); "Tips for what's in the bag" (folded away); and "How to make a good bag, with example bags", which opens the guide at that script. They're advice, never rules: the bag is still fine to use.
+**While making a prepared bag** (not at a game's Characters step, where the ⓘ by Undo has it all): once the bag is full, a note on anything worth a second look (nobody who learns anything, a Poisoner with little to poison, or, in Trouble Brewing, nothing that can make good's info wrong); "Tips for what's in the bag" (folded away); and "How to make a good bag, with example bags", which opens the guide at that script. They're advice, never rules: the bag is still fine to use.
 
 There are no dotted or hover-to-explain words anywhere (tried, and taken out: too busy, and hover means nothing on a phone).
 

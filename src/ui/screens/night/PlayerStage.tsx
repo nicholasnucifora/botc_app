@@ -6,6 +6,7 @@ import { evilInfoCard } from '../../../engine/night/brief';
 import { asSeenBy } from '../../../engine/selectors/life';
 import { alignmentOf, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
+import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
 import { PlayerPicker } from '../../components/PlayerPicker';
 import { believedTitle, completeChoiceStep, completeShownStep, type StepEnv } from './stepEnv';
@@ -16,6 +17,7 @@ import {
   NumberView,
   OneOfTwoView,
   PeopleView,
+  PlayerName,
   PlayersView,
   TokensView,
   YesNoView,
@@ -208,14 +210,16 @@ export function PlayerStage({ env }: { env: StepEnv }) {
 }
 
 /**
- * The player picks players (and/or a character), then confirms. Some may choose not to use
- * their ability tonight. Confirming locks the phone for the hand-back.
+ * The player picks players (and/or a character). Their last pick goes straight to what they
+ * chose, with a big Change for a slip: no Confirm, since handing the phone back means they're
+ * happy with it. Some may choose not to use their ability tonight.
  */
 function ChoosePlayers({ env }: { env: StepEnv }) {
   const { state, behaviour, ctx, runner } = env;
-  const [selected, setSelected] = useState<string[]>([]);
-  const [character, setCharacter] = useState<string | null>(null);
-  const [stage, setStage] = useState<'players' | 'character' | 'confirm'>('players');
+  // Back from "Change": what they'd chosen, ready to adjust.
+  const [selected, setSelected] = useState<string[]>(runner.choices);
+  const [character, setCharacter] = useState<string | null>(runner.picked);
+  const [stage, setStage] = useState<'players' | 'character'>('players');
   // Older games didn't note their Storyteller: whoever's storytelling on this phone.
   const fallbackName = useStorytellerName();
   if (behaviour?.kind !== 'choose' || !ctx) return null;
@@ -226,54 +230,22 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
   const players = seatedPlayers(seen);
   const count = chooseCount(behaviour, ctx);
   const needsPlayers = count > 0;
-  const current = !needsPlayers && stage === 'players' ? 'character' : stage;
-  const playersDone = selected.length === count;
-  const names = selected.map((id) => state.players[id]?.name).join(' and ');
+  const current = !needsPlayers ? 'character' : stage;
   const title = believedTitle(env);
-  const handBack = (declined: boolean) =>
+  const handBack = (choices: string[], picked: string | null, declined = false) =>
     env.set({
       stage: 'handback',
-      choices: declined ? [] : selected,
-      picked: declined ? null : character,
+      choices: declined ? [] : choices,
+      picked: declined ? null : picked,
       declined,
       decisions: {},
       answer: null,
     });
   const decline = chooseOptional(behaviour, ctx) && (
-    <button style={{ minHeight: 48 }} onClick={() => handBack(true)}>
+    <button style={{ minHeight: 48 }} onClick={() => handBack([], null, true)}>
       Not tonight
     </button>
   );
-
-  if (current === 'confirm') {
-    const picked = character ? getCharacter(character).name : null;
-    return (
-      <PlayerMode title={title} message="Is this right?">
-        <div className="player-name-big">
-          You chose {[names, picked && `the ${picked}`].filter(Boolean).join(' and ')}.
-        </div>
-        <div className="row" style={{ width: '100%' }}>
-          <button
-            className="grow"
-            style={{ minHeight: 56 }}
-            onClick={() => {
-              setCharacter(null);
-              setStage('players');
-            }}
-          >
-            Change
-          </button>
-          <button
-            className="grow primary"
-            style={{ minHeight: 56 }}
-            onClick={() => handBack(false)}
-          >
-            Confirm
-          </button>
-        </div>
-      </PlayerMode>
-    );
-  }
 
   if (current === 'character' && behaviour.character) {
     return (
@@ -281,23 +253,13 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         title={title}
         message={behaviour.character.prompt}
         footer={
-          <>
-            <button
-              className="primary"
-              style={{ minHeight: 56, opacity: character ? 1 : 0.5 }}
-              disabled={!character}
-              onClick={() => setStage('confirm')}
-            >
-              {character ? 'Done' : 'Choose a character'}
+          needsPlayers ? (
+            <button style={{ minHeight: 48 }} onClick={() => setStage('players')}>
+              Back
             </button>
-            {needsPlayers ? (
-              <button style={{ minHeight: 48 }} onClick={() => setStage('players')}>
-                Back
-              </button>
-            ) : (
-              decline
-            )}
-          </>
+          ) : (
+            decline
+          )
         }
       >
         <CharacterGrid
@@ -306,33 +268,30 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
             character: getCharacter(id),
             selected: character === id,
           }))}
-          onPick={(c) => setCharacter(c.id)}
+          onPick={(c) => {
+            setCharacter(c.id);
+            handBack(selected, c.id);
+          }}
         />
       </PlayerMode>
     );
   }
 
-  const remaining = count - selected.length;
   return (
     <PlayerMode
       title={title}
       message={choosePrompt(behaviour, ctx)}
       footer={
-        <>
-          <button
-            className="primary"
-            style={{ minHeight: 56, opacity: playersDone ? 1 : 0.5 }}
-            disabled={!playersDone}
-            onClick={() => setStage(behaviour.character ? 'character' : 'confirm')}
-          >
-            {playersDone
-              ? behaviour.character
-                ? 'Next: choose a character'
-                : 'Done'
-              : `Choose ${remaining} more player${remaining > 1 ? 's' : ''}`}
-          </button>
-          {decline}
-        </>
+        (count > 1 || decline) && (
+          <>
+            {count > 1 && (
+              <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
+                {selected.length} of {count} chosen
+              </p>
+            )}
+            {decline}
+          </>
+        )
       }
     >
       <PlayerPicker
@@ -346,9 +305,54 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         })}
         {...(behaviour.chooseHint && { hint: behaviour.chooseHint })}
         selected={selected}
-        onChange={setSelected}
+        onChange={(next) => {
+          setSelected(next);
+          // Their last pick: straight on (Change is there for a slip).
+          if (next.length !== count) return;
+          if (behaviour.character) setStage('character');
+          else handBack(next, null);
+        }}
         storytellerName={storytellerName}
       />
+    </PlayerMode>
+  );
+}
+
+/**
+ * What the player chose, for them to check before handing the phone back: names with their
+ * photos, and a big Change for a slip. Handing the phone back means they're happy; only the
+ * Storyteller's hold moves on.
+ */
+export function ChoiceHandBack({ env }: { env: StepEnv }) {
+  const { state, runner } = env;
+  const players = runner.choices.flatMap((id) => (state.players[id] ? [state.players[id]] : []));
+  const character = runner.picked ? getCharacter(runner.picked) : null;
+  const nothing = !runner.declined && players.length === 0 && !character;
+  return (
+    <PlayerMode
+      {...(!nothing && { title: 'You chose' })}
+      onStorytellerUnlock={() => env.set({ stage: 'result' })}
+    >
+      {runner.declined && <div className="player-name-big">Nothing tonight</div>}
+      {players.length > 0 && (
+        <div className="player-names">
+          {players.map((p) => (
+            <PlayerName key={p.id} player={p} />
+          ))}
+        </div>
+      )}
+      {character && (
+        <div className="chosen-character">
+          <CharacterToken character={character} size={80} />
+          <span>{character.name}</span>
+        </div>
+      )}
+      <button className="change-choice" onClick={() => env.set({ stage: 'player' })}>
+        {nothing ? 'Choose' : 'Change'}
+      </button>
+      <div className="player-message" style={{ color: 'var(--text-muted)' }}>
+        Hand the phone back to the Storyteller.
+      </div>
     </PlayerMode>
   );
 }

@@ -3,18 +3,16 @@ import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { runnerFor, useRunnerStore } from '../../../app/nightRunner';
-import { getCharacter } from '../../../data/characters';
 import { nightBehaviour } from '../../../engine/characters/registry';
 import { nightContext, stepNotices } from '../../../engine/night/brief';
 import { buildNightPlan, currentStep, stepTitle } from '../../../engine/night/plan';
 import { GrimoireView } from '../../components/GrimoireView';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGame } from '../../useGame';
-import { HandBack } from './PlayerMode';
 import { PhoneHolders } from './phoneHolders';
 import { LeaveView } from './LeaveView';
 import { WakeBar } from './WakeBar';
-import { PlayerStage } from './PlayerStage';
+import { ChoiceHandBack, PlayerStage } from './PlayerStage';
 import { StepBrief } from './StepBrief';
 import { StepResultView } from './StepResult';
 import type { StepEnv } from './stepEnv';
@@ -68,14 +66,10 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     );
   }
   if (runner.stage === 'handback') {
-    const names = runner.choices.map((id) => state.players[id]?.name).filter(Boolean);
-    const picked = runner.picked ? [`the ${getCharacter(runner.picked).name}`] : [];
-    const chose = runner.declined ? ['nothing tonight'] : [...names, ...picked];
     return (
-      <HandBack
-        onUnlock={() => env.set({ stage: 'result' })}
-        {...(chose.length > 0 && { chose: `Chose ${chose.join(' and ')}` })}
-      />
+      <PhoneHolders.Provider value={step.actorIds.flatMap((id) => state.players[id] ?? [])}>
+        <ChoiceHandBack env={env} />
+      </PhoneHolders.Provider>
     );
   }
 

@@ -9,7 +9,7 @@ import { RichText } from '../../components/RichText';
 /** Player-facing content. Big, simple, and only what that player is allowed to see. */
 
 /** A player's name, big, with their photo (or initial) to the left: easy to spot at the table. */
-function PlayerName({ player }: { player: PlayerState | undefined }) {
+export function PlayerName({ player }: { player: PlayerState | undefined }) {
   const photos = usePlayerPhotos(player ? [player] : []);
   if (!player) return null;
   const photo = photos[player.id];

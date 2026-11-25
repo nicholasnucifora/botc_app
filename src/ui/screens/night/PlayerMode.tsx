@@ -3,7 +3,6 @@ import { usePlayerPhotos } from '../../../app/friends';
 import { Avatar } from '../../components/Avatar';
 import { HoldButton } from '../../components/HoldButton';
 import { PhoneHolders } from './phoneHolders';
-import { RichText } from '../../components/RichText';
 
 function Holders() {
   const players = useContext(PhoneHolders);
@@ -62,26 +61,5 @@ export function PlayerMode({
       {footer && <div className="player-footer">{footer}</div>}
       {onStorytellerUnlock && <HoldButton label={holdLabel} onComplete={onStorytellerUnlock} />}
     </div>
-  );
-}
-
-/**
- * Shown after the player confirms: they hand the phone back, and only the Storyteller can
- * unlock. Shows what they chose (their own choice, so nothing secret) so the Storyteller can
- * think about the answer before seeing the app's suggestion.
- */
-export function HandBack({ onUnlock, chose }: { onUnlock: () => void; chose?: string }) {
-  return (
-    <PlayerMode onStorytellerUnlock={onUnlock}>
-      <div className="player-message">Thank you.</div>
-      <div className="player-message" style={{ color: 'var(--text-muted)' }}>
-        Hand the phone back to the Storyteller.
-      </div>
-      {chose && (
-        <div className="player-name-big">
-          <RichText text={chose} />
-        </div>
-      )}
-    </PlayerMode>
   );
 }

@@ -31,7 +31,6 @@ import {
 import { GameBluffs } from './Bluffs';
 import { GameRedHerring } from './RedHerring';
 import { useSetup } from './useSetup';
-import { BagTips } from '../BagTips';
 
 /**
  * The characters in play: tap the tokens that went in the bag (plus any Travellers). The
@@ -376,12 +375,6 @@ export function BagStep() {
           />
         </section>
       )}
-
-      <BagTips
-        scriptId={state.scriptId}
-        characterIds={bag.characterIds.filter((id) => !travellerIds.includes(id))}
-        playerCount={counted}
-      />
 
       <button ref={travellersButton} onClick={() => setShowTravellers((v) => !v)}>
         {showTravellers

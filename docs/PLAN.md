@@ -100,6 +100,10 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 
 Storyteller characters you can add to any game: on the Characters step during setup, or with _Fabled & Loric_ on the Day screen. They sit in the middle of the grimoire; tap one for its ability (abilities stay hidden otherwise).
 
+### 2h. Putting the app on a phone (added 2026-11-25)
+
+On a phone (Android or iPhone, by its user agent) in the browser, the app opens on **Put the app on your phone** first, before choosing a host: why (its own icon, full screen without the browser's bars, works with no signal), the steps for that phone (Android: Chrome's ⋮ menu, Add to Home screen or Install app; iPhone: Safari's Share button, Add to Home Screen), and an **Install the app** button where the browser offers one (Chrome on Android). On an iPhone it also says the home-screen app doesn't see what Safari saved, so it's best done before the first game (or with a host, whose backup brings games across). Two ways on: **I've done that** (a tap), or **Hold to skip this**. Either way it isn't asked again on that phone (kept on the device, never backed up), and it's never shown when the app is already open from the home screen, or on a computer. The same steps are a part of the Storyteller's guide, which search finds ("home screen", "install").
+
 ### 2g. The Storyteller's guide (added 2026-11-23, reworked 2026-11-25)
 
 For anyone storytelling for the first time, or running a script they haven't before. It opens from the home screen and About (and for someone just looking), and **from a game or its setup with the ⓘ by Undo**. It opens over the screen it came from, which stays exactly as it was underneath (the day's timer keeps running and its alarm still sounds, the grimoire stays shown, a half-made bag keeps its picks), and back (the button or the phone's back gesture) goes straight there. From a game, the game's script comes first.

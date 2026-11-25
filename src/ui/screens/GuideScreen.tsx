@@ -15,6 +15,7 @@ import { TERMS, type Term } from '../../data/guide/terms';
 import type { Team } from '../../data/schema';
 import { getScript } from '../../data/scripts';
 import { CharacterToken } from '../components/CharacterToken';
+import { InstallSteps } from '../components/InstallSteps';
 import { Sheet } from '../components/Sheet';
 
 const QUIZ_URL = 'https://quiz.bloodontheclocktower.com/';
@@ -107,6 +108,15 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
           <strong>The goal.</strong> {THE_GOAL}
         </p>
       </section>
+
+      <Fold
+        id="install"
+        title="Put the app on your phone"
+        hint="Its own icon, full screen, no browser bars"
+        startOpen={open === 'install'}
+      >
+        <InstallSteps />
+      </Fold>
 
       <Fold
         id="characters"

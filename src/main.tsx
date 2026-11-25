@@ -2,12 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { unlockAudio } from './app/alerts';
 import { startBackgroundSync } from './app/backgroundSync';
+import { listenForInstallPrompt } from './app/install';
 import { installBackGestureHandler } from './app/navigation';
 import { adoptTypedStoryteller } from './app/storyteller';
 import { App } from './ui/App';
 import './ui/theme.css';
 
 installBackGestureHandler();
+listenForInstallPrompt();
 startBackgroundSync();
 // If it doesn't work out, it's tried again next time the app opens.
 adoptTypedStoryteller().catch(() => undefined);

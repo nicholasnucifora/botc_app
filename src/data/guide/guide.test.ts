@@ -108,6 +108,11 @@ describe('search', () => {
     expect(mistakes).toBeDefined();
   });
 
+  it('finds how to put the app on a phone', () => {
+    const hit = searchGuide('home screen').find((h) => h.kind === 'advice');
+    expect(hit?.kind === 'advice' && hit.title).toBe('Put the app on your phone');
+  });
+
   it('shows only the advice that matches, unless the title does', () => {
     const hit = searchGuide('Tinker').find(
       (h) => h.kind === 'advice' && h.title === 'Help the team that’s behind, quietly',

@@ -8,6 +8,7 @@ import {
   type ExampleBag,
 } from './advice';
 import { CHARACTER_GUIDE } from './characters';
+import { INSTALL } from './install';
 import { TERMS } from './terms';
 
 /** Something in the guide that matches a search. */
@@ -62,6 +63,15 @@ export function searchGuide(query: string): GuideHit[] {
   ).map((id): GuideHit => ({ kind: 'character', characterId: id }));
 
   const sections: AdviceSection[] = [
+    {
+      title: INSTALL.title,
+      points: [
+        INSTALL.why,
+        `On Android: ${INSTALL.android.join(' ')}`,
+        `On an iPhone: ${INSTALL.apple.join(' ')} ${INSTALL.appleNote}`,
+        INSTALL.other,
+      ],
+    },
     ...RUNNING_A_GAME,
     ...MAKING_A_BAG,
     ...SCRIPT_ADVICE.map((a) => ({

@@ -1,5 +1,6 @@
 import { currentHostId, viewingOnly } from '../app/hostSession';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { needsInstallPage } from '../app/install';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useCurrentScreen, useNavigation, type Screen } from '../app/navigation';
 import { UpdateBanner } from './components/UpdateBanner';
 import { About } from './screens/About';
@@ -15,6 +16,7 @@ import { RecapScreen } from './screens/game/RecapScreen';
 import { HandoutScreen } from './screens/handout/HandoutScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
 import { GuideScreen } from './screens/GuideScreen';
+import { InstallScreen } from './screens/InstallScreen';
 
 /** All someone can open when just looking at a host: nothing that changes anything. */
 const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
@@ -40,6 +42,16 @@ export function App() {
   const under = guide ? (stack.length > 1 ? stack[stack.length - 2]! : HOME) : screen;
   const base = under.name === 'guide' ? HOME : allowed(under);
   useKeepScroll(guide !== null);
+  // A phone in the browser first sees how to put the app on its home screen (until answered).
+  const [askInstall, setAskInstall] = useState(needsInstallPage);
+  if (askInstall) {
+    return (
+      <>
+        <UpdateBanner />
+        <InstallScreen onDone={() => setAskInstall(false)} />
+      </>
+    );
+  }
   // Which host is fixed until the app reloads: everything below belongs to that host.
   if (currentHostId() === null) {
     return (

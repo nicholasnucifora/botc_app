@@ -53,7 +53,7 @@ export function ProposalView({
           />
           {proposal.lines.map((line, i) => (
             <p key={i} className={`notice ${line.tone}`}>
-              <RichText text={line.text} state={state} terms />
+              <RichText text={line.text} state={state} />
             </p>
           ))}
           {ready && proposal.win && (

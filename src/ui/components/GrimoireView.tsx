@@ -7,7 +7,6 @@ import { seatedPlayers } from '../../engine/selectors/players';
 import { CharacterToken } from './CharacterToken';
 import { SeatCircle, type RingTone, type SeatGaps, type SeatView } from './SeatCircle';
 import { grimoireSeat } from './grimoireSeat';
-import { TermText } from './Terms';
 
 export type SeatExtras = Partial<Pick<SeatView, 'highlight' | 'disabled' | 'ring' | 'badge'>>;
 
@@ -90,9 +89,7 @@ export function GrimoireView({
                 ({infoDef.team === 'loric' ? 'Loric' : 'Fabled'})
               </span>
             </strong>
-            <span style={{ fontSize: '0.9rem' }}>
-              <TermText text={infoDef.ability} scope="ability" />
-            </span>
+            <span style={{ fontSize: '0.9rem' }}>{infoDef.ability}</span>
           </div>
           <button className="icon-button" onClick={() => setInfo(null)} aria-label="Close">
             ✕

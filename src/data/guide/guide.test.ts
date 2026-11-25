@@ -1,101 +1,118 @@
 import { describe, expect, it } from 'vitest';
+import { legalTeamCounts, sameCounts } from '../../engine/setup/counts';
+import { bagCounts } from '../../engine/setup/preparedBags';
 import { getCharacter } from '../characters';
-import { BAD_MOON_RISING, SECTS_AND_VIOLETS, TROUBLE_BREWING } from '../scripts';
-import { CHARACTER_TIPS, SCRIPT_ADVICE } from './advice';
+import { BAD_MOON_RISING, getScript, SECTS_AND_VIOLETS, TROUBLE_BREWING } from '../scripts';
+import { SCRIPT_ADVICE } from './advice';
 import { bagHints } from './bagHints';
-import { splitTerms, TERMS, TERM_GROUPS, type TermScope } from './terms';
+import { CHARACTER_GUIDE, SCRIPT_TRAVELLERS } from './characters';
+import { searchGuide } from './search';
+import { TERMS, TERM_GROUPS } from './terms';
 
 const SCRIPTS = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS];
 
-/** The dotted words in a text, in order. */
-const dotted = (text: string, scope: TermScope = 'ability') =>
-  splitTerms(text, scope).flatMap((p) => (p.termId ? [`${p.termId}:${p.text}`] : []));
-
 describe('the words', () => {
-  it('each word is listed once, under a group, and written one way only', () => {
+  it('each word is listed once, under a group', () => {
     expect(new Set(TERMS.map((t) => t.id)).size).toBe(TERMS.length);
     const groups = new Set(TERM_GROUPS.map((g) => g.id));
-    for (const term of TERMS) expect(groups.has(term.group)).toBe(true);
-    const forms = TERMS.flatMap((t) => (t.forms ?? []).map((f) => f.toLowerCase()));
-    expect(new Set(forms).size).toBe(forms.length);
+    for (const term of TERMS) expect(groups.has(term.group), term.id).toBe(true);
   });
 
-  it('dots the words in an ability, each the first time it comes up', () => {
-    expect(
-      dotted(
-        "Each night, choose an alive player: either you or they are drunk until dusk. You can't die.",
-      ),
-    ).toEqual(['drunk:drunk', 'dusk:dusk']);
-    expect(
-      dotted(
-        'Each night*, choose a player: they die. If you kill yourself this way, a Minion becomes the Imp.',
-      ),
-    ).toEqual(['night-star:night*', 'minion:Minion']);
-    expect(dotted('There are extra Outsiders in play. [+2 Outsiders]')).toEqual([
-      'outsider:Outsiders',
-      'in-play:in play',
-      'setup:[+2 Outsiders]',
-    ]);
-    expect(
-      dotted(
-        'Each night, choose a player & a good character: they are “mad” they are this character tomorrow, or might be executed.',
-      ),
-    ).toEqual(['mad:“mad”', 'might:might', 'execution:executed']);
-    // Once only, and the longest way of writing it wins.
-    expect(dotted('Drunk, then drunk again. You register as evil.')).toEqual([
-      'drunk:Drunk',
-      'register:register as',
-    ]);
-  });
-
-  it('never dots part of a word', () => {
-    expect(dotted('The Poisoner is dusky, unmad and made safely.')).toEqual([]);
-  });
-
-  it('dots fewer words in the app’s own messages', () => {
-    expect(dotted('Maggie is poisoned tonight and tomorrow (until dusk).', 'app')).toEqual([
-      'poisoned:poisoned',
-      'dusk:dusk',
-    ]);
-    // "Might" and character types are everyday words in the app's messages.
-    expect(dotted('The Recluse might register as the Demon (your call).', 'app')).toEqual([
-      'register:register as',
-      'your-call:your call',
-    ]);
-  });
-
-  it('keeps every word of the text, in order', () => {
-    const text = 'If you die by execution, your team loses. Each night*: dusk to dawn.';
-    expect(
-      splitTerms(text, 'ability')
-        .map((p) => p.text)
-        .join(''),
-    ).toBe(text);
-  });
-
-  it('can carry on across the pieces of one message', () => {
-    const used = new Set<string>();
-    expect(splitTerms('drunk until dusk', 'app', used).filter((p) => p.termId)).toHaveLength(2);
-    expect(splitTerms('still drunk at dusk', 'app', used).filter((p) => p.termId)).toEqual([]);
+  it('leaves out what everyone knows', () => {
+    const words = TERMS.map((t) => t.word.toLowerCase());
+    for (const obvious of ['night', 'night*', 'day', 'choose', 'start knowing']) {
+      expect(words).not.toContain(obvious);
+    }
   });
 });
 
-describe('the advice', () => {
-  it('has a tip for every character on the three scripts, and none for anything else', () => {
-    const onScripts = new Set(SCRIPTS.flatMap((s) => s.characterIds));
-    for (const id of onScripts) expect(CHARACTER_TIPS[id], id).toBeTruthy();
-    for (const id of Object.keys(CHARACTER_TIPS)) expect(onScripts.has(id), id).toBe(true);
+describe('the characters', () => {
+  it('covers every character on the three scripts and their Travellers, and nothing else', () => {
+    const covered = new Set([
+      ...SCRIPTS.flatMap((s) => s.characterIds),
+      ...Object.values(SCRIPT_TRAVELLERS).flat(),
+    ]);
+    for (const id of covered) {
+      const guide = CHARACTER_GUIDE[id];
+      expect(guide?.tip, id).toBeTruthy();
+      expect(guide?.run.length, id).toBeGreaterThan(0);
+    }
+    for (const id of Object.keys(CHARACTER_GUIDE)) expect(covered.has(id), id).toBe(true);
   });
 
-  it('has a part for each script, and its first bag is a real one', () => {
+  it('lists each script’s own Travellers', () => {
+    expect(Object.keys(SCRIPT_TRAVELLERS)).toEqual(SCRIPTS.map((s) => s.id));
+    for (const ids of Object.values(SCRIPT_TRAVELLERS)) {
+      for (const id of ids) expect(getCharacter(id).team, id).toBe('traveller');
+    }
+  });
+});
+
+describe('the example bags', () => {
+  it('has a few for every script, more than one for the harder ones', () => {
     expect(SCRIPT_ADVICE.map((a) => a.scriptId)).toEqual(SCRIPTS.map((s) => s.id));
-    const tb = SCRIPT_ADVICE.find((a) => a.scriptId === 'trouble-brewing')!;
-    const bag = tb.firstBag!;
-    expect(bag.characterIds).toHaveLength(8);
-    for (const id of bag.characterIds) expect(TROUBLE_BREWING.characterIds).toContain(id);
-    // The Drunk thinks they're a Townsfolk that isn't in the bag.
-    expect(getCharacter(bag.drunkBelieves!).team).toBe('townsfolk');
-    expect(bag.characterIds).not.toContain(bag.drunkBelieves);
+    for (const advice of SCRIPT_ADVICE) {
+      expect(advice.examples.length, advice.scriptId).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('every one is a legal bag for its player count', () => {
+    for (const advice of SCRIPT_ADVICE) {
+      const script = getScript(advice.scriptId);
+      for (const bag of advice.examples) {
+        const where = `${advice.scriptId}: ${bag.title}`;
+        expect(bag.characterIds, where).toHaveLength(bag.players);
+        expect(new Set(bag.characterIds).size, where).toBe(bag.players);
+        for (const id of bag.characterIds) expect(script.characterIds, where).toContain(id);
+        const legal = legalTeamCounts(bag.players, bag.characterIds);
+        expect(
+          legal.some((c) => sameCounts(c, bagCounts(bag.characterIds))),
+          where,
+        ).toBe(true);
+        // The Drunk thinks they're a Townsfolk that isn't in the bag.
+        expect(bag.characterIds.includes('drunk'), where).toBe(bag.drunkBelieves !== undefined);
+        if (bag.drunkBelieves) {
+          expect(getCharacter(bag.drunkBelieves).team, where).toBe('townsfolk');
+          expect(bag.characterIds, where).not.toContain(bag.drunkBelieves);
+        }
+      }
+    }
+  });
+});
+
+describe('search', () => {
+  const kinds = (query: string) => searchGuide(query).map((h) => h.kind);
+  const characters = (query: string) =>
+    searchGuide(query).flatMap((h) => (h.kind === 'character' ? [h.characterId] : []));
+
+  it('finds a word first, then the characters that mention it', () => {
+    const hits = searchGuide('dusk');
+    expect(hits[0]).toEqual({ kind: 'word', termId: 'dusk' });
+    expect(characters('dusk')).toEqual(expect.arrayContaining(['sailor', 'innkeeper', 'poisoner']));
+  });
+
+  it('puts a character whose name matches first, whatever the case or apostrophes', () => {
+    expect(characters('devils advocate')[0]).toBe('devilsadvocate');
+    expect(characters('SAILOR')[0]).toBe('sailor');
+    expect(characters('fortune teller')[0]).toBe('fortuneteller');
+  });
+
+  it('needs every word, and finds advice and example bags too', () => {
+    expect(kinds('poisoner info roles drunk zzz')).toEqual([]);
+    const vortox = searchGuide('vortox');
+    expect(vortox.some((h) => h.kind === 'example' && h.example.title === 'The Vortox')).toBe(true);
+    const advice = searchGuide('mistake');
+    const mistakes = advice.find(
+      (h) => h.kind === 'advice' && h.title === 'When you make a mistake',
+    );
+    expect(mistakes).toBeDefined();
+  });
+
+  it('shows only the advice that matches, unless the title does', () => {
+    const hit = searchGuide('Tinker').find(
+      (h) => h.kind === 'advice' && h.title === 'Help the team that’s behind, quietly',
+    );
+    expect(hit?.kind === 'advice' && hit.points).toHaveLength(1);
   });
 });
 

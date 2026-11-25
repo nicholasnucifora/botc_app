@@ -1,0 +1,236 @@
+import type { CharacterGuide } from './types';
+
+/** Sects & Violets. Rulings: docs/RULES_SECTS_AND_VIOLETS.md. */
+export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
+  clockmaker: {
+    tip: 'Night 1: how many steps from the Demon to its nearest Minion. Simple info that’s hard to fake well.',
+    run: [
+      'First night: show how many steps it is from the Demon to its nearest Minion, the shorter way round (sitting next to each other is 1).',
+    ],
+    edge: ['Evil Travellers aren’t Minions.', 'With the Vortox: a wrong number.'],
+  },
+  dreamer: {
+    tip: 'Each night: picks a player and is shown 2 characters, 1 good and 1 evil, one of them theirs. Strong, so a target.',
+    run: [
+      'Each night: they choose a player (not themself or a Traveller). Show 1 good and 1 evil character token, one of which is that player’s.',
+    ],
+    edge: [
+      'It goes by type: a Townsfolk or Outsider is shown with any Minion or Demon, and the other way round.',
+      'A Philosopher who gained an ability shows as the Philosopher.',
+      'With the Vortox, neither is right.',
+    ],
+  },
+  snakecharmer: {
+    tip: 'Each night picks a player: if it’s the Demon, they swap characters and teams, and the old Demon is poisoned. A good player can become the Demon.',
+    run: [
+      'Each night: they choose a living player. If it’s the Demon, the two swap characters and teams: wake each to tell them. The old Demon, now the Snake Charmer, is poisoned for the rest of the game.',
+    ],
+    edge: [
+      'Choosing anyone else, or themself, does nothing.',
+      'The poison on the old Demon lasts all game, so they can’t simply swap back.',
+    ],
+  },
+  mathematician: {
+    tip: 'Each night: how many players’ abilities went wrong since dawn because of another character. Tells good how much misinformation is about; the app helps you count.',
+    run: [
+      'Each night: show how many players’ abilities worked abnormally since dawn because of another character’s ability.',
+    ],
+    edge: [
+      'Not their own. A drunk or poisoned player only counts if their ability actually went wrong.',
+      'The app lists likely cases and suggests a number; you decide.',
+    ],
+  },
+  flowergirl: {
+    tip: 'Each night after the first: whether a Demon voted today. Record the votes on the Day screen and the app works it out.',
+    run: ['Each night after the first: nod if a Demon voted today, shake your head if not.'],
+    edge: [
+      'Any vote today counts, whether or not anyone was executed. Dead Demons count.',
+      'Record the votes on the Day screen and the app works it out, or mark it by hand.',
+    ],
+  },
+  towncrier: {
+    tip: 'Each night after the first: whether a Minion nominated today. Record nominations on the Day screen and the app works it out.',
+    run: ['Each night after the first: nod if a Minion nominated today, shake your head if not.'],
+    edge: [
+      'Calling for an exile isn’t a nomination.',
+      'Record nominations on the Day screen and the app works it out, or mark it by hand.',
+    ],
+  },
+  oracle: {
+    tip: 'Each night after the first: how many dead players are evil. Gets stronger as the game goes on.',
+    run: ['Each night after the first: show how many dead players are evil.'],
+    edge: ['Count who’s evil now: a good player turned evil counts, and so do evil Travellers.'],
+  },
+  savant: {
+    tip: 'May visit you each day: you tell them 2 things, 1 true and 1 false. Takes some thought; the Day screen’s Savant tool suggests some.',
+    run: [
+      'Each day they may visit you privately: tell them 2 things, 1 true and 1 false. The Day screen’s Savant tool suggests some.',
+    ],
+    edge: [
+      'Drunk or poisoned: both can be true, or both false.',
+      'With the Vortox: both false.',
+      'Make it useful, like a Townsfolk’s info would be, but don’t name the Demon outright.',
+    ],
+  },
+  seamstress: {
+    tip: 'Once a game: learns whether 2 players are on the same team.',
+    run: [
+      'Once a game, at night: they may choose 2 players (not themself). Nod if they’re the same alignment.',
+    ],
+    edge: [
+      'They can wait: it’s offered each night until used.',
+      'Dead players and Travellers can be chosen.',
+    ],
+  },
+  philosopher: {
+    tip: 'Once a game: picks a good character and gains its ability. If someone has that character, they’re drunk.',
+    run: [
+      'Once a game, at night: they may choose a good character and gain its ability from then on. If someone has that character, that player is drunk.',
+    ],
+    edge: [
+      'They act at that character’s time, starting tonight if it comes later.',
+      'If the Philosopher dies or becomes drunk or poisoned, the drunk player is sober again.',
+      'They still register as the Philosopher.',
+    ],
+  },
+  artist: {
+    tip: 'Once a game: asks you any yes/no question in private. Answer truthfully (or "I don’t know"), unless they’re drunk or poisoned, or the Vortox is in play.',
+    run: [
+      'Once a game, by day: they ask you any yes/no question privately. Answer yes, no, or "I don’t know". Tap them on the Day screen to mark it used.',
+    ],
+    edge: ['Drunk or poisoned: any answer. With the Vortox: a false answer.'],
+  },
+  juggler: {
+    tip: 'On their first day, guesses up to 5 players’ characters in public; that night, learns how many were right.',
+    run: [
+      'On their first day, they publicly guess up to 5 players’ characters (record them with "Juggler guesses"). That night, show how many were right.',
+    ],
+    edge: [
+      'Right as of when they guessed.',
+      'If their first day passes without guessing, they can’t later.',
+      'Dead before that night: they learn nothing. Guessed while drunk but sober at night: true info.',
+    ],
+  },
+  sage: {
+    tip: 'If the Demon kills them, they learn it’s one of 2 players.',
+    run: [
+      'If the Demon kills them, wake them that night and point to 2 players: one is the Demon.',
+    ],
+    edge: [
+      'Only a Demon’s attack counts: not an execution, or a death the Pit-Hag caused.',
+      'With the Vortox: neither is the Demon.',
+    ],
+  },
+  mutant: {
+    tip: 'Mustn’t claim to be an Outsider: if they do, you may execute them. Evil loves to make the Mutant slip.',
+    run: [
+      'If they say or hint they’re an Outsider, you may execute them, at any time (use Execution).',
+    ],
+    edge: [
+      'It counts as the day’s execution.',
+      'You judge whether they broke it. Drunk or poisoned: no penalty.',
+    ],
+  },
+  sweetheart: {
+    tip: 'When they die, someone is drunk for the rest of the game (you choose who).',
+    run: ['When they die (any way), choose a player who is drunk for the rest of the game.'],
+    edge: ['Usually a Townsfolk, but it can be anyone, even an evil player.'],
+  },
+  barber: {
+    tip: 'If they die, the Demon may swap 2 players’ characters that night. Chaos for good, so the Demon may want them dead.',
+    run: [
+      'If they died today or tonight, that night the Demon may choose 2 players (not another Demon) to swap characters. Wake each to tell them.',
+    ],
+    edge: ['Alignments stay the same.', 'The Demon can include themself, and dead players.'],
+  },
+  klutz: {
+    tip: 'When they learn they died, they must pick a living player in public: if that player is evil, good loses.',
+    run: [
+      'When they learn they died, they must publicly choose a living player (record it with "Klutz chooses"). If that player is evil, good loses.',
+    ],
+    edge: [
+      'It uses who’s really evil: the Vortox and the No Dashii can’t change it.',
+      'A drunk Klutz has no ability.',
+    ],
+  },
+  eviltwin: {
+    tip: 'Learns a good player, who learns them back. If that good twin is executed, evil wins; while both live, good can’t win.',
+    run: [
+      'When you set up: choose a good player as the twin. First night: wake both together and show each the other’s character.',
+    ],
+    edge: [
+      'While both live, good can’t win at all, not even by the Mayor or the Klutz.',
+      'If the good twin is executed, evil wins.',
+      'Drunk or poisoned: neither rule applies.',
+    ],
+  },
+  witch: {
+    tip: 'Each night curses a player: if they nominate tomorrow, they die. Stops working once only 3 are alive.',
+    run: [
+      'Each night: they choose a player. If that player nominates tomorrow, they die at once (record it from the note), and nominations carry on.',
+    ],
+    edge: [
+      'Stops working once only 3 players are alive.',
+      'Calling for an exile isn’t nominating.',
+    ],
+  },
+  cerenovus: {
+    tip: 'Each night tells a player to be "mad" that they’re a good character tomorrow, or risk execution (your judgement). Muddies good’s claims.',
+    run: [
+      'Each night: they choose a player and a good character. Wake that player to tell them: tomorrow they must be "mad" that they’re that character, or might be executed.',
+    ],
+    edge: [
+      'Dead players can be chosen.',
+      'You judge whether they tried. Executing them for it counts as the day’s execution.',
+    ],
+  },
+  pithag: {
+    tip: 'Each night after the first: turns a player into a character that’s not in play. If it makes a Demon, you choose who dies that night.',
+    run: [
+      'Each night after the first: they choose a player and a character. If that character isn’t in play, the player becomes it, keeping their alignment. Wake them to tell them.',
+    ],
+    edge: [
+      'If they make a Demon, you choose who dies tonight, if anyone.',
+      'There can be 2 Demons: good only wins when every Demon is dead.',
+      'The app’s reading: turning the only Demon into something else leaves no Demon, so good wins.',
+    ],
+  },
+  fanggu: {
+    tip: 'Kills each night after the first. The first Outsider it kills becomes the Fang Gu instead, and the old one dies. Adds 1 Outsider.',
+    run: [
+      'Setup: 1 more Outsider (the app counts it).',
+      'Each night after the first: they choose a player, who dies. The first time that’s an Outsider, the Outsider becomes an evil Fang Gu instead and the old one dies. Wake the new one to tell them.',
+    ],
+    edge: ['It only jumps once a game.'],
+  },
+  vigormortis: {
+    tip: 'Kills each night after the first. Minions it kills keep their ability and poison a Townsfolk neighbour. Removes 1 Outsider.',
+    run: [
+      'Setup: 1 fewer Outsider (the app counts it).',
+      'Each night after the first: they choose a player, who dies. A Minion it kills keeps their ability, and one of that Minion’s Townsfolk neighbours is poisoned (your call which side).',
+    ],
+    edge: ['It all stops if the Vigormortis dies.'],
+  },
+  nodashii: {
+    tip: 'Kills each night after the first. Its nearest Townsfolk on each side are poisoned, so wrong info points to where it sits.',
+    run: [
+      'Each night after the first: they choose a player, who dies. Its nearest Townsfolk on each side are poisoned while it lives.',
+    ],
+    edge: [
+      'Skip Outsiders, Minions and Travellers to find them; dead Townsfolk count.',
+      'If the seating changes, so does who’s poisoned.',
+    ],
+  },
+  vortox: {
+    tip: 'Kills each night after the first. Every Townsfolk’s info is false, and if nobody is executed in a day, evil wins. Plan wrong answers for every info character.',
+    run: [
+      'Each night after the first: they choose a player, who dies.',
+      'While it lives, every Townsfolk’s info must be false (the app won’t offer the truth), and each dusk, if nobody was executed today, evil wins.',
+    ],
+    edge: [
+      'Even drunk or poisoned Townsfolk get false info.',
+      'It doesn’t change being told a new character.',
+      'An exile isn’t an execution.',
+    ],
+  },
+};

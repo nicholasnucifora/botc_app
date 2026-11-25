@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { CharacterDef } from '../../data/schema';
 import type { Alignment } from '../../engine/model/types';
 import { CharacterToken } from './CharacterToken';
-import { TermText } from './Terms';
 
 interface Props {
   character: CharacterDef;
@@ -28,12 +27,10 @@ export function CharacterRow({ character, alignment, note, tip, selected, onClic
           </span>
         )}
         <span className="ability" style={{ display: 'block' }}>
-          <TermText text={character.ability} scope="ability" />
+          {character.ability}
         </span>
         {tip && (
-          <span className="character-tip">
-            <TermText text={tip} scope="app" />
-          </span>
+          <span className="character-tip">{tip}</span>
         )}
       </span>
     </>

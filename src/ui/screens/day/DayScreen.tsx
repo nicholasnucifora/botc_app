@@ -66,6 +66,7 @@ export function DayScreen({ day }: { day: number }) {
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
   const reset = useNavigation((s) => s.reset);
+  const navigate = useNavigation((s) => s.navigate);
   const [seat, setSeat] = useState<PlayerId | null>(null);
   const [action, setAction] = useState<ActionStart | null>(null);
   const [joining, setJoining] = useState(false);
@@ -219,6 +220,13 @@ export function DayScreen({ day }: { day: number }) {
           </div>
         </div>
 
+        <button
+          className="icon-button info-button"
+          onClick={() => navigate({ name: 'guide', open: 'words', scriptId: state.scriptId })}
+          aria-label="Storyteller’s guide"
+        >
+          ⓘ
+        </button>
         <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
           Undo
         </button>

@@ -27,7 +27,6 @@ import { PrepStep } from '../setup/PrepStep';
 import { TravellerAlignments } from '../setup/TravellerAlignments';
 import { useSetup } from '../setup/useSetup';
 import { RoleSpinner } from './RoleSpinner';
-import { TermText } from '../../components/Terms';
 
 /**
  * Handing out characters on the phone: players come up clockwise from the Storyteller, each taps
@@ -260,7 +259,7 @@ function Handout({ gameId }: { gameId: string }) {
         )}
         {ready && (
           <div className="player-message" style={{ fontSize: '1.05rem', maxWidth: 420 }}>
-            <TermText text={character.ability} scope="ability" />
+            {character.ability}
           </div>
         )}
         {ready && left > 0 && !rerollable && (

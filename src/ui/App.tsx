@@ -1,5 +1,6 @@
 import { currentHostId, viewingOnly } from '../app/hostSession';
-import { useCurrentScreen } from '../app/navigation';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useCurrentScreen, useNavigation, type Screen } from '../app/navigation';
 import { UpdateBanner } from './components/UpdateBanner';
 import { About } from './screens/About';
 import { BagsScreen } from './screens/BagsScreen';
@@ -13,7 +14,6 @@ import { GameScreen } from './screens/game/GameScreen';
 import { RecapScreen } from './screens/game/RecapScreen';
 import { HandoutScreen } from './screens/handout/HandoutScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
-import { TermTipLayer } from './components/Terms';
 import { GuideScreen } from './screens/GuideScreen';
 
 /** All someone can open when just looking at a host: nothing that changes anything. */
@@ -30,8 +30,16 @@ const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
 
 export function App() {
   const current = useCurrentScreen();
-  const screen =
-    viewingOnly() && !VIEWABLE_SCREENS.has(current.name) ? { name: 'home' as const } : current;
+  const stack = useNavigation((s) => s.stack);
+  const allowed = (screen: Screen): Screen =>
+    viewingOnly() && !VIEWABLE_SCREENS.has(screen.name) ? HOME : screen;
+  const screen = allowed(current);
+  // The guide opens over the screen it came from, which stays as it was underneath: a game's
+  // timer keeps running, a half-made bag keeps its picks. Back goes straight to it.
+  const guide = screen.name === 'guide' ? screen : null;
+  const under = guide ? (stack.length > 1 ? stack[stack.length - 2]! : HOME) : screen;
+  const base = under.name === 'guide' ? HOME : allowed(under);
+  useKeepScroll(guide !== null);
   // Which host is fixed until the app reloads: everything below belongs to that host.
   if (currentHostId() === null) {
     return (
@@ -44,21 +52,66 @@ export function App() {
   return (
     <>
       <UpdateBanner />
-      <TermTipLayer />
-      {screen.name === 'home' && <Home />}
-      {screen.name === 'script' && <ScriptOverview scriptId={screen.scriptId} />}
-      {screen.name === 'bags' && <BagsScreen key={screen.scriptId} scriptId={screen.scriptId} />}
-      {screen.name === 'about' && <About />}
-      {screen.name === 'guide' && <GuideScreen {...(screen.open && { open: screen.open })} />}
-      {screen.name === 'players' && <PlayersScreen />}
-      {screen.name === 'settings' && <SettingsScreen />}
-      {screen.name === 'stats' && <StatsScreen />}
-      {screen.name === 'setup' && (
-        <SetupScreen key={screen.gameId} gameId={screen.gameId} step={screen.step} />
+      <div className="screen-keep" hidden={guide !== null}>
+        {screenFor(base)}
+      </div>
+      {guide && (
+        <GuideScreen
+          {...(guide.open && { open: guide.open })}
+          {...(guide.scriptId && { scriptId: guide.scriptId })}
+        />
       )}
-      {screen.name === 'game' && <GameScreen key={screen.gameId} gameId={screen.gameId} />}
-      {screen.name === 'recap' && <RecapScreen key={screen.gameId} gameId={screen.gameId} />}
-      {screen.name === 'handout' && <HandoutScreen key={screen.gameId} gameId={screen.gameId} />}
     </>
   );
+}
+
+const HOME: Screen = { name: 'home' };
+
+function screenFor(screen: Screen): ReactNode {
+  switch (screen.name) {
+    case 'home':
+      return <Home />;
+    case 'script':
+      return <ScriptOverview scriptId={screen.scriptId} />;
+    case 'bags':
+      return <BagsScreen key={screen.scriptId} scriptId={screen.scriptId} />;
+    case 'about':
+      return <About />;
+    case 'players':
+      return <PlayersScreen />;
+    case 'settings':
+      return <SettingsScreen />;
+    case 'stats':
+      return <StatsScreen />;
+    case 'setup':
+      return <SetupScreen key={screen.gameId} gameId={screen.gameId} step={screen.step} />;
+    case 'game':
+      return <GameScreen key={screen.gameId} gameId={screen.gameId} />;
+    case 'recap':
+      return <RecapScreen key={screen.gameId} gameId={screen.gameId} />;
+    case 'handout':
+      return <HandoutScreen key={screen.gameId} gameId={screen.gameId} />;
+    case 'guide':
+      return <Home />;
+  }
+}
+
+/**
+ * The guide starts at its top, and closing it puts the screen underneath back where it was
+ * scrolled to.
+ */
+function useKeepScroll(guideOpen: boolean) {
+  const saved = useRef(0);
+  useLayoutEffect(() => {
+    if (guideOpen) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    window.scrollTo(0, saved.current);
+    const remember = () => {
+      saved.current = window.scrollY;
+    };
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => window.removeEventListener('scroll', remember);
+  }, [guideOpen]);
 }

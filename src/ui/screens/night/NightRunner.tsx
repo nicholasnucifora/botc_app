@@ -24,6 +24,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
   const reset = useNavigation((s) => s.reset);
+  const navigate = useNavigation((s) => s.navigate);
   const setLocked = useNavigation((s) => s.setLocked);
   const stored = useRunnerStore((s) => s.runner);
   const update = useRunnerStore((s) => s.update);
@@ -93,6 +94,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
           <h1 style={{ fontSize: '1.4rem' }}>{stepTitle(step)}</h1>
         </div>
         <button onClick={() => setShowGrimoire(true)}>Grimoire</button>
+        <button
+          className="icon-button info-button"
+          onClick={() => navigate({ name: 'guide', open: 'words', scriptId: state.scriptId })}
+          aria-label="Storyteller’s guide"
+        >
+          ⓘ
+        </button>
         <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
           Undo
         </button>

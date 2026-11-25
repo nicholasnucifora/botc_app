@@ -112,20 +112,33 @@ export const MAKING_A_BAG: readonly AdviceSection[] = [
     title: 'Before you save it',
     points: [
       'Ask yourself: how could good win, and how could evil? If either side has no real way, swap something.',
-      'Read the abilities of what’s in the bag (Show abilities). You only need to know the characters in play, and the tips below say what each one means for the game.',
+      'Read up on what’s in the bag: "Tips for what’s in the bag" says what each one means for the game, and the guide’s Characters part has how to run each one. You only need to know the characters in play.',
     ],
   },
 ];
 
-/** What each script is like, and what to know when making a bag for it. */
+/** A bag to start from, and why it works. */
+export interface ExampleBag {
+  title: string;
+  players: number;
+  characterIds: readonly string[];
+  /** The Townsfolk the Drunk thinks they are, if the Drunk is in it. */
+  drunkBelieves?: string;
+  why: string;
+  /** What to keep in mind while running it. */
+  watch: string;
+  /** One of the official suggestions (Trouble Brewing's first games). */
+  official?: boolean;
+}
+
+/** What each script is like, what to know when making a bag for it, and bags to start from. */
 export interface ScriptAdvice {
   scriptId: string;
   /** How hard it is: Beginner, Intermediate… */
   level: string;
   about: string;
   points: readonly string[];
-  /** A bag for a first game, from the official advice. */
-  firstBag?: { characterIds: readonly string[]; drunkBelieves?: string; why: string };
+  examples: readonly ExampleBag[];
 }
 
 export const SCRIPT_ADVICE: readonly ScriptAdvice[] = [
@@ -139,20 +152,85 @@ export const SCRIPT_ADVICE: readonly ScriptAdvice[] = [
       'Killing the Demon isn’t always the end: the Scarlet Woman can take over, and the Imp can kill itself to make a Minion the new Imp.',
       'The Soldier, the Monk and the Mayor make nights with no death, which give evil good cover stories.',
     ],
-    firstBag: {
-      characterIds: [
-        'chef',
-        'empath',
-        'fortuneteller',
-        'undertaker',
-        'virgin',
-        'drunk',
-        'scarletwoman',
-        'imp',
-      ],
-      drunkBelieves: 'investigator',
-      why: 'For 8 players: lots of info gets everyone talking straight away, and it’s forgiving for evil players still learning to bluff. Remember to give the Drunk (who thinks they’re the Investigator) wrong info.',
-    },
+    examples: [
+      {
+        title: 'A first game',
+        players: 8,
+        characterIds: [
+          'chef',
+          'empath',
+          'fortuneteller',
+          'undertaker',
+          'virgin',
+          'drunk',
+          'scarletwoman',
+          'imp',
+        ],
+        drunkBelieves: 'investigator',
+        why: 'Lots of info gets everyone talking straight away, and it’s forgiving for evil players still learning to bluff.',
+        watch:
+          'Give the Drunk (who thinks they’re the Investigator) wrong info. They’re not a Townsfolk, so they can’t set off the Virgin.',
+        official: true,
+      },
+      {
+        title: 'A quieter game',
+        players: 8,
+        characterIds: [
+          'empath',
+          'fortuneteller',
+          'ravenkeeper',
+          'slayer',
+          'mayor',
+          'saint',
+          'poisoner',
+          'imp',
+        ],
+        why: 'Players slowly work out whether the Saint, the Slayer and the Mayor are who they say. The Poisoner has strong info to spoil. It can end quickly if the Slayer is sharp, or the Saint isn’t.',
+        watch:
+          'If the Demon attacks the Mayor, you can have someone else die instead: the Ravenkeeper makes a good choice.',
+        official: true,
+      },
+      {
+        title: 'Deeper logic',
+        players: 8,
+        characterIds: [
+          'washerwoman',
+          'fortuneteller',
+          'undertaker',
+          'slayer',
+          'virgin',
+          'recluse',
+          'spy',
+          'imp',
+        ],
+        why: 'The Recluse and the Spy make good’s info unreliable in both directions. Harder for the players, and rewarding when they untangle it.',
+        watch:
+          'The Recluse can register as the Demon to the Fortune Teller, the Undertaker and the Slayer; the Spy as a Townsfolk to the Virgin, the Undertaker and the Washerwoman.',
+        official: true,
+      },
+      {
+        title: 'A big group',
+        players: 12,
+        characterIds: [
+          'washerwoman',
+          'librarian',
+          'investigator',
+          'empath',
+          'fortuneteller',
+          'monk',
+          'slayer',
+          'butler',
+          'drunk',
+          'poisoner',
+          'scarletwoman',
+          'imp',
+        ],
+        drunkBelieves: 'undertaker',
+        why: 'Plenty of first-night info for a big table to argue over, the Poisoner and the Drunk to spoil some of it, and the Scarlet Woman as a back-up Demon.',
+        watch:
+          'The Librarian can learn about the Drunk. Give the Drunk (who thinks they’re the Undertaker) wrong characters after executions.',
+      },
+    ],
   },
   {
     scriptId: 'bad-moon-rising',
@@ -164,6 +242,63 @@ export const SCRIPT_ADVICE: readonly ScriptAdvice[] = [
       'Balance killing against protection. Count who can kill (the Demon, the Assassin, the Godfather, the Gossip, the Gambler, the Tinker, the Moonchild) against who stops deaths (the Tea Lady, the Innkeeper, the Sailor, the Fool, the Pacifist, the Devil’s Advocate) or stops the Demon (the Exorcist, the Courtier).',
       'With the Mastermind, executing the Demon isn’t the end: there’s one more day.',
       'Best with 7 or more players: with fewer, characters like the Shabaloth or the Goon can swing it.',
+    ],
+    examples: [
+      {
+        title: 'A first Bad Moon Rising',
+        players: 8,
+        characterIds: [
+          'grandmother',
+          'chambermaid',
+          'exorcist',
+          'innkeeper',
+          'fool',
+          'moonchild',
+          'devilsadvocate',
+          'pukka',
+        ],
+        why: 'The Pukka kills slowly (a night late), so deaths come one at a time and new players can keep up. The Grandmother and the Chambermaid give solid info, the Exorcist can track down the Demon, and the Innkeeper and the Fool keep people alive. The Devil’s Advocate can save the Demon from one execution.',
+        watch:
+          'The Pukka’s target is poisoned for a day before dying: give them wrong info. When the Moonchild dies, remind them to choose someone.',
+      },
+      {
+        title: 'A Zombuul and a Godfather',
+        players: 9,
+        characterIds: [
+          'grandmother',
+          'sailor',
+          'chambermaid',
+          'exorcist',
+          'gambler',
+          'pacifist',
+          'moonchild',
+          'godfather',
+          'zombuul',
+        ],
+        why: 'The Zombuul only kills after a day with no deaths, so every execution changes what happens that night, and its first death is fake. The Godfather kills after an Outsider dies by day, so the Moonchild’s death matters twice.',
+        watch:
+          'The Godfather took 1 Outsider out (9 players normally have 2). Announce the Zombuul as dead the first time it dies: it keeps killing.',
+      },
+      {
+        title: 'Lots of deaths',
+        players: 11,
+        characterIds: [
+          'chambermaid',
+          'courtier',
+          'professor',
+          'tealady',
+          'sailor',
+          'gossip',
+          'gambler',
+          'lunatic',
+          'assassin',
+          'mastermind',
+          'shabaloth',
+        ],
+        why: 'The Shabaloth kills 2 a night and the Assassin can kill anyone, against a town with ways to survive (the Tea Lady, the Sailor, the Professor) and to hit back (the Courtier can make the Demon drunk for 3 days). The Gossip and the Gambler add risky deaths, and the Lunatic gives evil a fake Demon to hide behind.',
+        watch:
+          'Run the Lunatic’s "kills" as if they were real (nothing happens), then show the Shabaloth who they chose. If the Shabaloth is executed, the Mastermind gives evil one more day.',
+      },
     ],
   },
   {
@@ -178,144 +313,61 @@ export const SCRIPT_ADVICE: readonly ScriptAdvice[] = [
       'Characters change: the Pit-Hag, the Snake Charmer, the Barber and the Fang Gu can each leave players as something new. The app tells them, and keeps track.',
       'Best with 7 or more players: with fewer, characters like the Fang Gu or the Evil Twin can swing it.',
     ],
+    examples: [
+      {
+        title: 'A first Sects & Violets',
+        players: 8,
+        characterIds: [
+          'clockmaker',
+          'dreamer',
+          'flowergirl',
+          'oracle',
+          'seamstress',
+          'sweetheart',
+          'witch',
+          'nodashii',
+        ],
+        why: 'Simple info characters and a simple Minion, so everyone can focus on the script’s big idea: the No Dashii poisons its 2 nearest Townsfolk, so wrong info points to where it sits.',
+        watch:
+          'Give the No Dashii’s Townsfolk neighbours wrong info. Record votes on the Day screen and the app works out the Flowergirl’s answer.',
+      },
+      {
+        title: 'Madness and changes',
+        players: 10,
+        characterIds: [
+          'snakecharmer',
+          'mathematician',
+          'towncrier',
+          'savant',
+          'juggler',
+          'sage',
+          'mutant',
+          'cerenovus',
+          'pithag',
+          'fanggu',
+        ],
+        why: 'Characters change hands (the Fang Gu’s jump, the Snake Charmer’s swap, the Pit-Hag), and madness (the Cerenovus, the Mutant) has players pretending. The Mathematician, the Town Crier and the Sage give good ways to keep track.',
+        watch:
+          'The Fang Gu adds an Outsider (10 players normally have none). If the Pit-Hag makes a Demon, you choose who dies that night. Tell anyone whose character changes straight away (the app adds the step).',
+      },
+      {
+        title: 'The Vortox',
+        players: 9,
+        characterIds: [
+          'clockmaker',
+          'dreamer',
+          'seamstress',
+          'flowergirl',
+          'sage',
+          'sweetheart',
+          'klutz',
+          'witch',
+          'vortox',
+        ],
+        why: 'Every Townsfolk’s info is false while the Vortox lives, and a day with no execution loses the game for good. Good has to notice their info doesn’t add up, then turn it around. For a group that knows the script.',
+        watch:
+          'Every info character gets wrong answers (the app won’t offer the truth). The Klutz and the Sweetheart punish careless executions, so good can’t just execute anyone.',
+      },
+    ],
   },
 ];
-
-/** One tip per character on the three scripts: what it means for the game, and for your bag. */
-export const CHARACTER_TIPS: Readonly<Record<string, string>> = {
-  // ---- Trouble Brewing ----
-  washerwoman:
-    'Night 1: learns that 1 of 2 players is a certain Townsfolk. Easy to run; a Spy can show up as a Townsfolk to her.',
-  librarian:
-    'Night 1: learns that 1 of 2 players is a certain Outsider (or that there are none). Spots the Drunk; a Spy can show up as an Outsider.',
-  investigator:
-    'Night 1: learns that 1 of 2 players is a certain Minion. A Recluse can show up as a Minion to them.',
-  chef: 'Night 1: how many pairs of evil players sit next to each other. The Spy and the Recluse can change the count.',
-  empath:
-    'Each night: how many of their alive neighbours are evil. Strong info, so the Poisoner’s favourite target.',
-  fortuneteller:
-    'Each night: picks 2 players and learns if either is a Demon. Comes with a red herring, a good player who looks like a Demon to them.',
-  undertaker:
-    'Each night after an execution: learns the executed player’s character. Needs executions; the Spy and the Recluse can show up as something else.',
-  monk: 'Each night after the first: protects a player from the Demon. Nights with no death set the town guessing.',
-  ravenkeeper:
-    'If they die at night, they learn one player’s character. Gives the Demon a reason not to kill them, so it’s often kept quiet.',
-  virgin:
-    'The first time a Townsfolk nominates them, that player is executed on the spot, proving both good. The Drunk doesn’t count as a Townsfolk; the Spy might.',
-  slayer:
-    'Once a game, shoots a player in public: the Demon dies. A Recluse might die to it too (your call).',
-  soldier:
-    'The Demon can’t kill them. A popular claim for evil, and a reason for a night with no death.',
-  mayor:
-    'With 3 alive and no execution, good wins. If the Demon attacks them, you may have someone else die instead: a handy way to balance the game.',
-  butler:
-    'Picks a Master each night and may only vote when the Master does. Simple to run, and an easy claim for evil.',
-  drunk:
-    'Thinks they’re a Townsfolk (you pick which, from those not in play) and learns whatever you like. An info character makes for the most interesting doubt.',
-  recluse:
-    'Might register as evil, a Minion or the Demon to good’s abilities (and the Slayer). Use it now and then to sow doubt, not every time.',
-  saint: 'If executed, good loses. Raises the stakes of every execution.',
-  poisoner:
-    'Poisons a player each night (until dusk tomorrow), so their info can be wrong. Only scary with info characters to poison: pair it with them.',
-  spy: 'Sees the grimoire every night and might register as good. Strongest against characters that check who’s good or evil, or who’s who.',
-  scarletwoman:
-    'Becomes the Demon if the Demon dies while 5 or more are alive, so an early Slayer shot or execution won’t end the game.',
-  baron:
-    'Adds 2 Outsiders instead of 2 Townsfolk: less info for good. Hard on good with few players.',
-  imp: 'Kills each night after the first. Can kill itself to make a Minion the new Imp (a starpass).',
-
-  // ---- Bad Moon Rising ----
-  grandmother:
-    'Night 1: learns a good player and their character. If the Demon kills that player, she dies too.',
-  sailor:
-    'Each night picks a player: one of them is drunk until dusk (your call). Can’t die while sober: the Demon can only kill them on a night they’re drunk.',
-  chambermaid:
-    'Each night: picks 2 players and learns how many woke tonight for their own ability.',
-  exorcist:
-    'Each night after the first: if they pick the Demon, the Demon learns who they are and doesn’t wake tonight.',
-  innkeeper:
-    'Each night after the first: 2 players can’t die tonight, but 1 of them is drunk until dusk.',
-  gambler:
-    'Each night after the first: guesses a player’s character, and dies if wrong. Deaths that aren’t the Demon’s keep everyone guessing.',
-  gossip:
-    'May make a public statement each day: if it’s true, someone dies tonight. You judge whether it’s true, and who dies.',
-  courtier:
-    'Once a game: names a character, who’s drunk for 3 nights and 3 days. A big threat to the Demon.',
-  professor: 'Once a game, at night: brings a dead Townsfolk back to life.',
-  minstrel:
-    'If a Minion is executed and dies, everyone else is drunk until dusk tomorrow, the Demon too: no kill that night, but no reliable info either.',
-  tealady:
-    'While both her alive neighbours are good, they can’t die. Makes 2 players hard to kill; the Demon has to work round her.',
-  pacifist:
-    'Executed good players might not die (your call): a way to help good when they’re behind.',
-  fool: 'The first time they die, they don’t. A safe claim, and the Demon may waste a kill.',
-  goon: 'The first player each night to choose them is drunk until dusk, and the Goon joins that player’s team. Can switch sides.',
-  lunatic:
-    'Thinks they’re the Demon: you fake their kills (nothing happens), and the real Demon learns who they are and whom they picked.',
-  tinker: 'Might die at any time (your call): a death you can use to keep the game tense.',
-  moonchild:
-    'When they learn they died, they pick a living player in public: if that player is good, they die tonight.',
-  godfather:
-    'Night 1: learns which Outsiders are in play. If an Outsider died today, kills a player tonight. Adds or removes 1 Outsider (your choice).',
-  devilsadvocate:
-    'Each night picks a living player who won’t die if executed tomorrow. Can save the Demon from an execution.',
-  assassin:
-    'Once a game, kills a player at night, whatever protects them. Strong against a town full of protection.',
-  mastermind:
-    'If the Demon is executed, play 1 more day: whoever is executed then, their team loses (and if nobody is, good wins).',
-  zombuul:
-    'Only kills after a day when nobody died. The first time it dies, it lives on but seems dead.',
-  pukka: 'Each night poisons a player, who dies the night after. Slow kills, and poisoned info.',
-  shabaloth:
-    'Kills 2 players each night after the first, and one it chose last night might come back to life (your call). Lots of deaths.',
-  po: 'May kill nobody, then kills 3 the next night. A quiet night doesn’t mean it’s safe.',
-
-  // ---- Sects & Violets ----
-  clockmaker:
-    'Night 1: how many steps from the Demon to its nearest Minion. Simple info that’s hard to fake well.',
-  dreamer:
-    'Each night: picks a player and is shown 2 characters, 1 good and 1 evil, one of them theirs. Strong, so a target.',
-  snakecharmer:
-    'Each night picks a player: if it’s the Demon, they swap characters and teams, and the old Demon is poisoned. A good player can become the Demon.',
-  mathematician:
-    'Each night: how many players’ abilities went wrong since dawn because of another character. Tells good how much misinformation is about; the app helps you count.',
-  flowergirl:
-    'Each night after the first: whether a Demon voted today. Record the votes on the Day screen and the app works it out.',
-  towncrier:
-    'Each night after the first: whether a Minion nominated today. Record nominations on the Day screen and the app works it out.',
-  oracle:
-    'Each night after the first: how many dead players are evil. Gets stronger as the game goes on.',
-  savant:
-    'May visit you each day: you tell them 2 things, 1 true and 1 false. Takes some thought; the Day screen’s Savant tool suggests some.',
-  seamstress: 'Once a game: learns whether 2 players are on the same team.',
-  philosopher:
-    'Once a game: picks a good character and gains its ability. If someone has that character, they’re drunk.',
-  artist:
-    'Once a game: asks you any yes/no question in private. Answer truthfully (or "I don’t know"), unless they’re drunk or poisoned, or the Vortox is in play.',
-  juggler:
-    'On their first day, guesses up to 5 players’ characters in public; that night, learns how many were right.',
-  sage: 'If the Demon kills them, they learn it’s one of 2 players.',
-  mutant:
-    'Mustn’t claim to be an Outsider: if they do, you may execute them. Evil loves to make the Mutant slip.',
-  sweetheart: 'When they die, someone is drunk for the rest of the game (you choose who).',
-  barber:
-    'If they die, the Demon may swap 2 players’ characters that night. Chaos for good, so the Demon may want them dead.',
-  klutz:
-    'When they learn they died, they must pick a living player in public: if that player is evil, good loses.',
-  eviltwin:
-    'Learns a good player, who learns them back. If that good twin is executed, evil wins; while both live, good can’t win.',
-  witch:
-    'Each night curses a player: if they nominate tomorrow, they die. Stops working once only 3 are alive.',
-  cerenovus:
-    'Each night tells a player to be "mad" that they’re a good character tomorrow, or risk execution (your judgement). Muddies good’s claims.',
-  pithag:
-    'Each night after the first: turns a player into a character that’s not in play. If it makes a Demon, you choose who dies that night.',
-  fanggu:
-    'Kills each night after the first. The first Outsider it kills becomes the Fang Gu instead, and the old one dies. Adds 1 Outsider.',
-  vigormortis:
-    'Kills each night after the first. Minions it kills keep their ability and poison a Townsfolk neighbour. Removes 1 Outsider.',
-  nodashii:
-    'Kills each night after the first. Its nearest Townsfolk on each side are poisoned, so wrong info points to where it sits.',
-  vortox:
-    'Kills each night after the first. Every Townsfolk’s info is false, and if nobody is executed in a day, evil wins. Plan wrong answers for every info character.',
-};

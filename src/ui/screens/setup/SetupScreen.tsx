@@ -56,7 +56,7 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
   const saveError = useGameStore((s) => s.saveError);
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
-  const { replace, reset } = useNavigation();
+  const { replace, reset, navigate } = useNavigation();
   const index = STEPS.findIndex((s) => s.step === step);
   // Chosen with the characters, before going on: the Demon's bluffs and the red herring.
   const needed = issues.filter(
@@ -90,6 +90,13 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
             Game setup
           </div>
         </div>
+        <button
+          className="icon-button info-button"
+          onClick={() => navigate({ name: 'guide', open: 'words', scriptId: script.id })}
+          aria-label="Storyteller’s guide"
+        >
+          ⓘ
+        </button>
         <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
           Undo
         </button>

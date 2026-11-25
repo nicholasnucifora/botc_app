@@ -11,7 +11,7 @@ export function IssueList({ issues }: { issues: readonly SetupIssue[] }) {
     <ul className="issue-list">
       {sorted.map((issue, i) => (
         <li key={i} className={`issue ${issue.severity}`}>
-          <RichText text={issue.message} terms />
+          <RichText text={issue.message} />
         </li>
       ))}
     </ul>

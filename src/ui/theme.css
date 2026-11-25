@@ -2630,53 +2630,6 @@ button.timer-clock {
   line-height: 1.35;
 }
 
-/* --- Dotted words: tap one (or hover, on a computer) to see what it means ---------------- */
-
-.term {
-  text-decoration: underline dotted;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
-  cursor: help;
-  border-radius: 3px;
-}
-
-.term[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-.term:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-/* Above everything, player screens included: it's only the rules. */
-.term-tip {
-  position: fixed;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 55%);
-  font-size: 0.92rem;
-  font-weight: 400;
-  line-height: 1.45;
-  text-align: left;
-}
-
-.term-tip p {
-  margin: 0;
-}
-
-.term-tip strong {
-  color: var(--accent);
-}
-
 /* --- The Storyteller's guide, and tips while making a bag -------------------------------- */
 
 .fold {
@@ -2762,10 +2715,10 @@ button.timer-clock {
   gap: 10px;
 }
 
-.guide-characters li {
+/* A character in the guide: its name, with what it means; how to run it opens underneath. */
+.guide-character {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  flex-direction: column;
 }
 
 .guide-bag {
@@ -2795,4 +2748,78 @@ button.timer-clock {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* The screen the guide opened over: kept as it was, out of sight. */
+.screen-keep {
+  display: contents;
+}
+
+.screen-keep[hidden] {
+  display: none;
+}
+
+.info-button {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.guide-search {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.guide-search:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* A link out of the app (the official quizzes), looking like the app's list buttons. */
+.guide-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.guide-character .fold-head {
+  min-height: 56px;
+}
+
+.guide-character-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px 50px;
+}
+
+.guide-character-details h4 {
+  margin: 4px 0 0;
+}
+
+.guide-ability {
+  margin: 0;
+  font-style: italic;
+}
+
+.guide-example-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.guide-tip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
 }

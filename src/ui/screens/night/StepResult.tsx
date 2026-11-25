@@ -84,7 +84,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
     return (
       <>
         <p className="notice warning">
-          <RichText text={changedTonightNote(ctx, changed)} state={state} terms />
+          <RichText text={changedTonightNote(ctx, changed)} state={state} />
         </p>
         <button
           className="primary"
@@ -140,7 +140,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
       />
       {preview.summary && (answered || decisions.length === 0) && (
         <p className="notice info">
-          <RichText text={preview.summary} state={state} terms />
+          <RichText text={preview.summary} state={state} />
         </p>
       )}
       {yesNo && (

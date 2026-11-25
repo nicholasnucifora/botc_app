@@ -1,0 +1,255 @@
+import type { CharacterGuide } from './types';
+
+/** Bad Moon Rising. Rulings: docs/RULES_BAD_MOON_RISING.md. */
+export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
+  grandmother: {
+    tip: 'Night 1: learns a good player and their character. If the Demon kills that player, she dies too.',
+    run: ['First night: show her a good player and their character: her grandchild.'],
+    edge: [
+      'If the Demon kills the grandchild (any Demon kill, the Pukka’s too), she dies as well. Executions and other deaths don’t count.',
+      'Drunk or poisoned when it happens: she doesn’t die.',
+    ],
+  },
+  sailor: {
+    tip: 'Each night picks a player: one of them is drunk until dusk (your call). Can’t die while sober: the Demon can only kill them on a night they’re drunk.',
+    run: [
+      'Each night: they choose a living player. Either that player or the Sailor is drunk until dusk (your call). If they choose themself, it’s the Sailor.',
+    ],
+    edge: [
+      'While sober they can’t die, by any means, execution included.',
+      'If you make the Sailor the drunk one, they can die that night and the next day.',
+      'If they pick someone who died earlier tonight, they choose again (the app asks).',
+    ],
+  },
+  chambermaid: {
+    tip: 'Each night: picks 2 players and learns how many woke tonight for their own ability.',
+    run: [
+      'Each night: they choose 2 living players (not themself). Show how many of them woke tonight because of their own ability.',
+    ],
+    edge: [
+      'Drunk or poisoned players still count if they woke for their ability.',
+      'Being woken by you for something else (Minion info, the Exorcist’s Demon learning who chose them) doesn’t count.',
+    ],
+  },
+  exorcist: {
+    tip: 'Each night after the first: if they pick the Demon, the Demon learns who they are and doesn’t wake tonight.',
+    run: [
+      'Each night after the first: they choose a player (not the same as last night). If it’s the Demon, wake the Demon to show them who the Exorcist is; the Demon doesn’t wake to attack.',
+    ],
+    edge: [
+      'The Demon’s other effects still happen: the Pukka’s poisoned player still dies, the Shabaloth may still bring someone back, the Po keeps its charge.',
+      'Drunk or poisoned: nothing happens, and the Demon wakes as normal.',
+    ],
+  },
+  innkeeper: {
+    tip: 'Each night after the first: 2 players can’t die tonight, but 1 of them is drunk until dusk.',
+    run: [
+      'Each night after the first: they choose 2 players (they can include themself). Neither can die tonight, and one of them (your call) is drunk until dusk.',
+    ],
+    edge: [
+      'Only tonight: by day they can die as normal.',
+      'The Assassin kills through it.',
+      'Drunk or poisoned: nobody is protected.',
+    ],
+  },
+  gambler: {
+    tip: 'Each night after the first: guesses a player’s character, and dies if wrong. Deaths that aren’t the Demon’s keep everyone guessing.',
+    run: [
+      'Each night after the first: they choose a player and guess their character. If wrong, they die.',
+    ],
+    edge: [
+      'They can choose anyone, even a dead player or themself.',
+      'Protection can save them (the Tea Lady, the Innkeeper, the Sailor).',
+      'Drunk or poisoned: a wrong guess doesn’t kill them.',
+    ],
+  },
+  gossip: {
+    tip: 'May make a public statement each day: if it’s true, someone dies tonight. You judge whether it’s true, and who dies.',
+    run: [
+      'Each day they may make public statements. If one was true, tap "The Gossip’s statement was true" on the Day screen; that night, you choose a player who dies.',
+    ],
+    edge: [
+      'You judge whether it was true.',
+      'Drunk or poisoned that night: nobody dies.',
+      'Protection still applies to whoever you choose.',
+    ],
+  },
+  courtier: {
+    tip: 'Once a game: names a character, who’s drunk for 3 nights and 3 days. A big threat to the Demon.',
+    run: [
+      'Once a game, at night: they may choose a character. Whoever has it is drunk for 3 nights and 3 days.',
+    ],
+    edge: [
+      'Used up even if nobody has that character.',
+      'It stops if the Courtier dies or becomes drunk or poisoned, and starts again if they’re sober within the time.',
+      'The app’s reading: it hits whoever really has the character, not a Drunk who only thinks they do.',
+    ],
+  },
+  professor: {
+    tip: 'Once a game, at night: brings a dead Townsfolk back to life.',
+    run: [
+      'Once a game, at night (not the first): they may choose a dead player. If it’s a Townsfolk, they come back to life, ability and all.',
+    ],
+    edge: [
+      'Used up either way.',
+      'At dawn, say who’s alive again, not why.',
+      'A once-per-game ability they’d used comes back too.',
+    ],
+  },
+  minstrel: {
+    tip: 'If a Minion is executed and dies, everyone else is drunk until dusk tomorrow, the Demon too: no kill that night, but no reliable info either.',
+    run: [
+      'Nothing to wake for. If a Minion is executed and dies, every other player (not Travellers) is drunk until dusk tomorrow. The app adds it.',
+    ],
+    edge: [
+      'That night the Demon is drunk too, so its kill does nothing.',
+      'A Minion executed but saved from dying: no effect.',
+      'Drunk or poisoned when it happens: nothing.',
+    ],
+  },
+  tealady: {
+    tip: 'While both her alive neighbours are good, they can’t die. Makes 2 players hard to kill; the Demon has to work round her.',
+    run: ['Nothing to wake for. While both her living neighbours are good, neither can die.'],
+    edge: [
+      'Any death, execution included. Dead neighbours are skipped to the next living player.',
+      'Checked at the moment someone would die.',
+      'The Assassin kills through it. Drunk or poisoned: no protection.',
+    ],
+  },
+  pacifist: {
+    tip: 'Executed good players might not die (your call): a way to help good when they’re behind.',
+    run: ['When a good player is executed, decide whether they die (the app asks).'],
+    edge: ['It still counts as the day’s execution. Say they survived, not why.'],
+  },
+  fool: {
+    tip: 'The first time they die, they don’t. A safe claim, and the Demon may waste a kill.',
+    run: [
+      'Nothing to wake for. The first time they would die, by any means, they don’t; then it’s used up.',
+    ],
+    edge: ['Drunk or poisoned at the time: they die.', 'The Assassin kills them anyway.'],
+  },
+  goon: {
+    tip: 'The first player each night to choose them is drunk until dusk, and the Goon joins that player’s team. Can switch sides.',
+    run: [
+      'Each night, the first player to choose the Goon with their ability is drunk until dusk, and the Goon becomes their alignment at once.',
+    ],
+    edge: [
+      'Players chosen before the Goon in the same choice still count: a Shabaloth choosing the Gambler, then the Goon, still kills the Gambler.',
+      'It can switch back and forth while the Goon lives.',
+      'Being woken by you doesn’t count, only abilities. The app’s reading: a drunk or poisoned Goon does nothing.',
+    ],
+  },
+  lunatic: {
+    tip: 'Thinks they’re the Demon: you fake their kills (nothing happens), and the real Demon learns who they are and whom they picked.',
+    run: [
+      'When you make the bag, they get a Demon token (usually the real Demon’s).',
+      'First night: show them made-up Minions and 3 bluffs, as if they were the Demon. Each night after, they "attack" like their Demon and nothing happens; then the real Demon is shown who the Lunatic is and whom they chose.',
+    ],
+    edge: [
+      'The real Demon learns who the Lunatic is on night 1.',
+      'They’re an Outsider: executing them doesn’t win the game for good.',
+    ],
+  },
+  tinker: {
+    tip: 'Might die at any time (your call): a death you can use to keep the game tense.',
+    run: [
+      'You may kill them whenever you like: "Someone died" on the Day screen, or at their night step.',
+    ],
+    edge: [
+      'Protection still applies.',
+      'Don’t use it to end the game yourself: use it to keep things tense.',
+    ],
+  },
+  moonchild: {
+    tip: 'When they learn they died, they pick a living player in public: if that player is good, they die tonight.',
+    run: [
+      'When they learn they died, they publicly choose a living player (record it with "Moonchild chooses"). That night, if that player is good, they die.',
+    ],
+    edge: [
+      'Whether a Spy or a Recluse counts as good is your call.',
+      'Drunk or poisoned that night: nobody dies. Protection still applies.',
+    ],
+  },
+  godfather: {
+    tip: 'Night 1: learns which Outsiders are in play. If an Outsider died today, kills a player tonight. Adds or removes 1 Outsider (your choice).',
+    run: [
+      'When you make the bag: add or remove 1 Outsider (your choice; with none to remove, add one).',
+      'First night: show them which Outsiders are in play. Each night after, if an Outsider died today, they choose a player who dies.',
+    ],
+    edge: ['Only Outsider deaths by day count, not at night.'],
+  },
+  devilsadvocate: {
+    tip: 'Each night picks a living player who won’t die if executed tomorrow. Can save the Demon from an execution.',
+    run: [
+      'Each night: they choose a living player (not the same as last night). If that player is executed tomorrow, they don’t die.',
+    ],
+    edge: [
+      'It still counts as the day’s execution. Say they survived, not why.',
+      'They can choose themself, or the Demon.',
+    ],
+  },
+  assassin: {
+    tip: 'Once a game, kills a player at night, whatever protects them. Strong against a town full of protection.',
+    run: [
+      'Once a game, at night (not the first): they may choose a player, who dies, whatever protects them.',
+    ],
+    edge: [
+      'Gets through the Fool, the Tea Lady, the Innkeeper, the Sailor: everything.',
+      'The Zombuul’s first death still applies: it seems to die.',
+      'The app’s reading: used up even if they’re drunk or poisoned (then nobody dies).',
+    ],
+  },
+  mastermind: {
+    tip: 'If the Demon is executed, play 1 more day: whoever is executed then, their team loses (and if nobody is, good wins).',
+    run: [
+      'If the Demon dies by execution and that would end the game, play one more night and day. On that day, whoever is executed, their team loses; if nobody is, good wins.',
+    ],
+    edge: [
+      'Not if the game would carry on anyway (the Scarlet Woman, another Demon).',
+      'Only execution: a Demon killed another way ends the game as normal.',
+      'Drunk or poisoned: no extra day.',
+    ],
+  },
+  zombuul: {
+    tip: 'Only kills after a day when nobody died. The first time it dies, it lives on but seems dead.',
+    run: ['Each night after the first, only if nobody died today: they choose a player, who dies.'],
+    edge: [
+      'The first time it dies, it lives on but registers as dead: announce it as dead. It can’t nominate, has one vote left, and keeps killing.',
+      'The second death is real. Drunk or poisoned when it dies: it really dies.',
+      'Executing an already-dead player isn’t a death, so it can still kill that night.',
+    ],
+  },
+  pukka: {
+    tip: 'Each night poisons a player, who dies the night after. Slow kills, and poisoned info.',
+    run: [
+      'Each night, the first too: they choose a player, who is poisoned. At their next step, the player poisoned before dies, then is healthy again.',
+    ],
+    edge: [
+      'The death is a Demon kill, so protection can stop it.',
+      'A drunk Pukka poisons nobody, and while it’s drunk, its poisoned player is healthy and doesn’t die.',
+      'If the Exorcist stops the Pukka waking, the poisoned player still dies.',
+    ],
+  },
+  shabaloth: {
+    tip: 'Kills 2 players each night after the first, and one it chose last night might come back to life (your call). Lots of deaths.',
+    run: [
+      'Each night after the first: they choose 2 players, who die.',
+      'Before it wakes, you may bring back to life one dead player it chose the night before (the app asks).',
+    ],
+    edge: [
+      'It can choose dead players, wasting a kill.',
+      'Say who’s alive again at dawn, not why.',
+    ],
+  },
+  po: {
+    tip: 'May kill nobody, then kills 3 the next night. A quiet night doesn’t mean it’s safe.',
+    run: [
+      'Each night after the first: they may choose a player, who dies. If they chose nobody last time, they choose 3 tonight.',
+    ],
+    edge: [
+      'Choosing nobody while drunk still charges it.',
+      'Nights it doesn’t wake (the Exorcist) don’t count.',
+      'The app’s reading: the 3 are 3 different players.',
+    ],
+  },
+};

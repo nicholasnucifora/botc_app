@@ -10,7 +10,6 @@ import { useGame } from '../../useGame';
 import { holders } from './dayAbilities';
 import { outcomeHint, preview, type ActionStart } from './dayActions';
 import { RichText } from '../../components/RichText';
-import { TermText } from '../../components/Terms';
 
 /**
  * A player tapped on the Day screen (shown in a pop-up): who they are, and what could happen to
@@ -119,7 +118,7 @@ export function DaySeatSheet({
           <span>{characterSummary(player)}</span>
           {believed && (
             <span className="muted" style={{ fontSize: '0.85rem' }}>
-              <TermText text={believed.ability} scope="ability" />
+              {believed.ability}
             </span>
           )}
         </div>
@@ -159,7 +158,7 @@ export function DaySeatSheet({
             <span className="action-text">
               {a.label}
               <span className="action-hint">
-                <RichText text={a.hint} state={state} terms />
+                <RichText text={a.hint} state={state} />
               </span>
             </span>
             <span aria-hidden="true">›</span>

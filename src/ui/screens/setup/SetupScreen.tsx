@@ -92,7 +92,7 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
         </div>
         <button
           className="icon-button info-button"
-          onClick={() => navigate({ name: 'guide', open: 'words', scriptId: script.id })}
+          onClick={() => navigate({ name: 'guide', scriptId: script.id })}
           aria-label="Storyteller’s guide"
         >
           ⓘ

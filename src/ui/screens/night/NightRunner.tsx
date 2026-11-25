@@ -96,7 +96,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         <button onClick={() => setShowGrimoire(true)}>Grimoire</button>
         <button
           className="icon-button info-button"
-          onClick={() => navigate({ name: 'guide', open: 'words', scriptId: state.scriptId })}
+          onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}
           aria-label="Storyteller’s guide"
         >
           ⓘ

@@ -45,13 +45,13 @@ export const RUNNING_A_GAME: readonly AdviceSection[] = [
     points: [
       'Evil players need you to make their lies look true. If the Demon claims to be the Slayer and shoots, nothing happens, just like a real Slayer shooting someone who isn’t the Demon.',
       'When a Spy or Recluse could register as something, pick what fits the story: a Spy claiming to be the Fortune Teller can register as the Fortune Teller.',
-      'At night, act the same whether a player is real or bluffing: the same pause, the same hand movements.',
     ],
   },
   {
     title: 'Running the night and day',
     points: [
       'Take your time at night: mistakes come from rushing.',
+      'Don’t give anything away at night. Take about the same time over every step, and keep your face the same, whether the info is true or not: a long think before answering someone, or a look at the phone and a frown, are tells players notice.',
       'Keep the day moving: the timer is there for it. Everyone talks first, then nominations.',
       'Answer questions in private. Answering in public can give away who someone is ("How many players can I choose?").',
       'Before an execution, ask the player how they’d like to die. Keep it light and fun.',
@@ -62,7 +62,7 @@ export const RUNNING_A_GAME: readonly AdviceSection[] = [
     points: [
       'It happens to every Storyteller. Play on.',
       'Tell everyone you made a mistake, but not what it was. Don’t make up for it by helping the other team: players will work out what happened.',
-      'Forgot to wake someone? Take them aside in the morning and sort it out then. And in the app, Undo takes back your last step.',
+      'Forgot to wake someone? In the morning, quietly ask them for a private word (without saying why in front of everyone), and sort it out then. The app wakes everyone in order, so it should be rare, and Undo takes back your last step.',
     ],
   },
   {
@@ -82,37 +82,35 @@ export const MAKING_A_BAG: readonly AdviceSection[] = [
     points: [
       'Start with Trouble Brewing, and with 5 to 10 players. Bad Moon Rising and Sects & Violets come after, with 7 or more players: with fewer, some of their characters swing the game too much.',
       'Leave out Travellers and Fabled for your first game.',
-      'The app works out how many Townsfolk, Outsiders, Minions and Demons you need, including characters that change it (the Baron, the Godfather…). "Random legal bag" gives you a start; then swap characters in and out.',
+      'The app works out how many Townsfolk, Outsiders, Minions and Demons you need, including characters that change it. "Random legal bag" gives you a start; then swap characters in and out.',
     ],
   },
   {
     title: 'Give good something to work with',
     points: [
-      'Good wins by working out who’s who, so they need characters that learn things (like the Empath or the Fortune Teller). With too little to go on, good is just guessing.',
-      'Mix it up: characters that learn things, characters that protect, and characters that make things happen (a Slayer’s shot, the Virgin). Too much protection and nobody dies; too little info and good is lost.',
+      'Good wins by working out who’s who, so they need ways to learn things: characters that get info, or (in Bad Moon Rising especially) that take risks to find out. With too little to go on, good is just guessing.',
+      'Mix it up: characters that learn things, characters that protect, and characters that make things happen. Too much protection and nobody dies; too little info and good is lost.',
     ],
   },
   {
     title: 'Give evil something to work with',
     points: [
-      'Each Minion needs something to work against. The Poisoner is only scary if there’s info worth poisoning; the Spy’s disguise matters most against characters that check who’s good or evil.',
-      'If every bit of good’s info is true, evil has only their lies. A little misinformation (the Poisoner, the Spy, the Drunk, the Recluse) keeps evil in the game.',
-      'Each Outsider makes good a bit weaker, and gives evil believable characters to claim. More Outsiders (the Baron, the Fang Gu) makes a harder game for good.',
+      'Each evil character needs something to work against. One that spoils info (by poisoning, making players drunk, or making info false) is only scary if there’s info worth spoiling.',
+      'If every bit of good’s info is true, evil has only their lies. Something that can make good’s info wrong keeps evil in the game.',
+      'Each Outsider makes good a bit weaker, and gives evil believable characters to claim. Characters that add Outsiders make a harder game for good.',
     ],
   },
   {
-    title: 'Bluffs, the Drunk and the red herring',
+    title: 'The Demon’s bluffs',
     points: [
-      'Bluffs: 3 good characters not in play that evil can claim comfortably. Characters the town can’t easily check are easier to bluff; an Outsider makes a handy fallback.',
-      'The Drunk thinks they’re a Townsfolk of your choice. An info character makes the most interesting confusion, since you decide what they learn.',
-      'The Fortune Teller’s red herring: a good character who’ll look like a Demon to them all game. One that can’t easily prove itself makes the most doubt.',
+      '3 good characters not in play that evil can claim comfortably. Characters the town can’t easily check are easier to bluff; an Outsider makes a handy fallback.',
     ],
   },
   {
     title: 'Before you save it',
     points: [
       'Ask yourself: how could good win, and how could evil? If either side has no real way, swap something.',
-      'Read up on what’s in the bag: "Tips for what’s in the bag" says what each one means for the game, and the guide’s Characters part has how to run each one. You only need to know the characters in play.',
+      'Read up on what’s in the bag: "Tips for what’s in the bag" says what each one means for the game, and the guide has how to run each one. You only need to know the characters in play.',
     ],
   },
 ];
@@ -151,6 +149,8 @@ export const SCRIPT_ADVICE: readonly ScriptAdvice[] = [
       'Good can trust most of their info most of the time, so misinformation is what keeps evil in it. A bag without the Poisoner, the Spy, the Drunk or the Recluse is a hard game for evil.',
       'Killing the Demon isn’t always the end: the Scarlet Woman can take over, and the Imp can kill itself to make a Minion the new Imp.',
       'The Soldier, the Monk and the Mayor make nights with no death, which give evil good cover stories.',
+      'The Drunk thinks they’re a Townsfolk of your choice (one not in play). An info character makes the most interesting confusion, since you decide what they learn.',
+      'The Fortune Teller’s red herring: a good player who’ll look like a Demon to them all game. One that can’t easily prove themself makes the most doubt.',
     ],
     examples: [
       {

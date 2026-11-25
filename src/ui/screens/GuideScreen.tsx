@@ -11,20 +11,25 @@ import {
 } from '../../data/guide/advice';
 import { CHARACTER_GUIDE, SCRIPT_TRAVELLERS } from '../../data/guide/characters';
 import { searchGuide, type GuideHit } from '../../data/guide/search';
-import { TERMS, TERM_GROUPS, type Term } from '../../data/guide/terms';
+import { TERMS, type Term } from '../../data/guide/terms';
 import type { Team } from '../../data/schema';
 import { getScript } from '../../data/scripts';
 import { CharacterToken } from '../components/CharacterToken';
+import { Sheet } from '../components/Sheet';
 
 const QUIZ_URL = 'https://quiz.bloodontheclocktower.com/';
 
+/** Searches to try, so it's clear what the search is for. */
+const TRY = ['dusk', 'drunk', 'register as', 'mad', 'execution', 'Poisoner'];
+
 /**
- * The Storyteller's guide: search, the words, every character (how to run it and its edge cases),
- * running a good game, and making a good bag with example bags for each script. It opens over the
- * screen it came from, and back goes straight there (in a game: back to the game).
+ * The Storyteller's guide: search first (every word, character, piece of advice and example bag),
+ * then the characters as pictures, running a good game, and making a good bag with example bags
+ * for each script. It opens over the screen it came from, and back goes straight there (in a
+ * game: back to the game).
  *
- * `open` opens one part: "words", "characters", "running", "bags", or a script's id (its bags).
- * `scriptId` puts that script's characters first (the game being played).
+ * `open` opens one part: "characters", "running", "bags", or a script's id (its bags).
+ * `scriptId` puts that script's characters first and open (the game being played).
  */
 export function GuideScreen({ open, scriptId }: { open?: string; scriptId?: string }) {
   const back = useNavigation((s) => s.back);
@@ -37,20 +42,49 @@ export function GuideScreen({ open, scriptId }: { open?: string; scriptId?: stri
         </button>
         <h1>Storyteller’s guide</h1>
       </header>
-      <input
-        type="search"
-        className="guide-search"
-        placeholder="Search: dusk, Sailor, mad, Poisoner…"
-        aria-label="Search the guide"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <section className="guide-search-card">
+        <label className="guide-search-box">
+          <SearchIcon />
+          <input
+            type="search"
+            placeholder="Search any word, character or rule"
+            aria-label="Search the guide"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        {!query && (
+          <div className="guide-search-try">
+            <span className="muted">Try</span>
+            {TRY.map((word) => (
+              <button key={word} className="chip" onClick={() => setQuery(word)}>
+                {word}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
       {query.trim() ? (
         <SearchResults query={query} />
       ) : (
         <GuideParts {...(open && { open })} {...(scriptId && { scriptId })} />
       )}
     </main>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      className="guide-search-icon"
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      aria-hidden="true"
+    >
+      <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -75,31 +109,17 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
       </section>
 
       <Fold
-        id="words"
-        title="Words you’ll see"
-        hint="Dusk, drunk, register as, mad, execution vs dying…"
-        startOpen={open === 'words'}
-      >
-        {TERM_GROUPS.map((group) => (
-          <section key={group.id}>
-            <h3 className="section-title">{group.title}</h3>
-            <Words terms={TERMS.filter((t) => t.group === group.id)} />
-          </section>
-        ))}
-      </Fold>
-
-      <Fold
         id="characters"
         title="Characters"
-        hint="How to run each one, and the tricky cases"
-        startOpen={open === 'characters'}
+        hint="Tap one for how to run it"
+        startOpen={open === 'characters' || scriptId !== undefined}
       >
         {scripts.map((advice) => (
           <Fold
             key={advice.scriptId}
             id={`characters-${advice.scriptId}`}
             title={getScript(advice.scriptId).name}
-            startOpen={false}
+            startOpen={advice.scriptId === scriptId}
             nested
           >
             <ScriptCharacters scriptId={advice.scriptId} />
@@ -110,7 +130,7 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
       <Fold
         id="running"
         title="Running a good game"
-        hint="A close finish, wrong info that fits, backing up bluffs, mistakes"
+        hint="A close finish, wrong info that fits, no tells, mistakes"
         startOpen={open === 'running'}
       >
         {RUNNING_A_GAME.map((section) => (
@@ -259,36 +279,42 @@ const TEAMS: ReadonlyArray<[Team, string]> = [
   ['demon', 'Demons'],
 ];
 
-/** A script's characters, then its Travellers, each opening to how to run it. */
+/** A script's characters and its Travellers, as pictures: tap one for how to run it. */
 function ScriptCharacters({ scriptId }: { scriptId: string }) {
+  const [reading, setReading] = useState<string | null>(null);
   const characters = getScript(scriptId).characterIds.map(getCharacter);
+  const groups: Array<[string, string[]]> = [
+    ...TEAMS.map(([team, heading]): [string, string[]] => [
+      heading,
+      characters.filter((c) => c.team === team).map((c) => c.id),
+    ]),
+    ['Travellers', [...(SCRIPT_TRAVELLERS[scriptId] ?? [])]],
+  ];
   return (
     <>
-      {TEAMS.map(([team, heading]) => (
-        <section key={team}>
+      {groups.map(([heading, ids]) => (
+        <section key={heading}>
           <h3 className="section-title">{heading}</h3>
-          <ul className="guide-characters">
-            {characters
-              .filter((c) => c.team === team)
-              .map((c) => (
-                <CharacterEntry key={c.id} id={c.id} startOpen={false} />
-              ))}
-          </ul>
+          <div className="character-grid guide-grid">
+            {ids.map((id) => (
+              <button key={id} className="character-tile" onClick={() => setReading(id)}>
+                <CharacterToken character={getCharacter(id)} size={46} />
+                <span>{getCharacter(id).name}</span>
+              </button>
+            ))}
+          </div>
         </section>
       ))}
-      <section>
-        <h3 className="section-title">Travellers</h3>
-        <ul className="guide-characters">
-          {(SCRIPT_TRAVELLERS[scriptId] ?? []).map((id) => (
-            <CharacterEntry key={id} id={id} startOpen={false} />
-          ))}
-        </ul>
-      </section>
+      {reading && (
+        <Sheet label={getCharacter(reading).name} onClose={() => setReading(null)}>
+          <CharacterDetails id={reading} header />
+        </Sheet>
+      )}
     </>
   );
 }
 
-/** A character: its token, name and what it means for the game; tap for the rest. */
+/** A character found by a search: its name and what it means; tap for the rest. */
 function CharacterEntry({ id, startOpen }: { id: string; startOpen: boolean }) {
   const [open, setOpen] = useState(startOpen);
   const character = getCharacter(id);
@@ -310,15 +336,25 @@ function CharacterEntry({ id, startOpen }: { id: string; startOpen: boolean }) {
   );
 }
 
-/** Everything the guide says about a character: its ability, how to run it, the tricky cases. */
-export function CharacterDetails({ id }: { id: string }) {
+/**
+ * Everything the guide says about a character: its ability, what it means for the game, how to
+ * run it and the tricky cases. `header` adds its token and name (in a pop-up).
+ */
+export function CharacterDetails({ id, header = false }: { id: string; header?: boolean }) {
   const character = getCharacter(id);
   const guide = CHARACTER_GUIDE[id];
   return (
-    <div className="guide-character-details">
+    <div className={`guide-character-details${header ? ' with-header' : ''}`}>
+      {header && (
+        <div className="guide-character-header">
+          <CharacterToken character={character} size={56} />
+          <h2>{character.name}</h2>
+        </div>
+      )}
       <p className="guide-ability">{character.ability}</p>
       {guide && (
         <>
+          {header && <p className="muted guide-tip">{guide.tip}</p>}
           <h4 className="section-title">How to run it</h4>
           <ul className="guide-points">
             {guide.run.map((line) => (
@@ -341,7 +377,10 @@ export function CharacterDetails({ id }: { id: string }) {
   );
 }
 
+/** An example bag: tap a character for what its sheet says it does. */
 function ExampleBagView({ example }: { example: ExampleBag }) {
+  const [reading, setReading] = useState<string | null>(null);
+  const shown = reading ? getCharacter(reading) : null;
   return (
     <div className="guide-example-bag">
       <div>
@@ -352,7 +391,7 @@ function ExampleBagView({ example }: { example: ExampleBag }) {
       </div>
       <div className="guide-bag">
         {example.characterIds.map((id) => (
-          <span key={id} className="guide-bag-token">
+          <button key={id} className="guide-bag-token" onClick={() => setReading(id)}>
             <CharacterToken character={getCharacter(id)} size={36} />
             <span>
               {getCharacter(id).name}
@@ -360,13 +399,24 @@ function ExampleBagView({ example }: { example: ExampleBag }) {
                 <span className="muted"> (thinks: {getCharacter(example.drunkBelieves).name})</span>
               )}
             </span>
-          </span>
+          </button>
         ))}
       </div>
       <p style={{ margin: 0 }}>{example.why}</p>
       <p className="muted" style={{ margin: 0 }}>
         <strong>Watch for:</strong> {example.watch}
       </p>
+      {shown && (
+        <Sheet label={shown.name} onClose={() => setReading(null)}>
+          <div className="guide-character-details with-header">
+            <div className="guide-character-header">
+              <CharacterToken character={shown} size={56} />
+              <h2>{shown.name}</h2>
+            </div>
+            <p className="guide-ability">{shown.ability}</p>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -393,8 +443,6 @@ function Fold({
   const [open, setOpen] = useState(startOpen);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    // Opened from elsewhere ("How to make a good bag"): start there. A part opened only because
-    // one inside it was asked for leaves the scrolling to that one.
     if (scrollTo) ref.current?.scrollIntoView({ block: 'start' });
   }, [scrollTo]);
   return (

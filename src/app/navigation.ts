@@ -17,8 +17,8 @@ export type Screen =
   | { name: 'bags'; scriptId: string }
   | { name: 'about' }
   /**
-   * The Storyteller's guide, opened at a part ("words", "characters", "running", "bags", or a
-   * script's id for its bags), with a script's characters first (the game being played).
+   * The Storyteller's guide, opened at a part ("characters", "running", "bags", or a script's id
+   * for its bags), with a script's characters first and open (the game being played).
    */
   | { name: 'guide'; open?: string; scriptId?: string }
   | { name: 'players' }

@@ -19,7 +19,7 @@ export function About() {
       <button className="list-button" onClick={() => navigate({ name: 'guide' })}>
         <span className="action-text">
           Storyteller’s guide
-          <span className="action-hint">Words, tips, and making a good bag</span>
+          <span className="action-hint">Look anything up, tips, and making a good bag</span>
         </span>
         <span aria-hidden="true">›</span>
       </button>

@@ -688,11 +688,13 @@ button:active {
   touch-action: none;
 }
 
+/* How far along the hold is: HoldButton draws it (from 0 to full) as it's held. */
 .hold-fill {
   position: absolute;
   inset: 0;
   background: var(--accent);
   opacity: 0.35;
+  transform: scaleX(0);
   transform-origin: left center;
   pointer-events: none;
 }

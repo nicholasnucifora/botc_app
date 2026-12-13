@@ -12,14 +12,48 @@ interface Props {
 /**
  * Must be pressed and held to trigger, so a stray tap by a player can't get back to the
  * Storyteller's screens. Completion uses a timer (not animation frames) so it still fires if
- * the browser throttles drawing. On a computer, where holding a button isn't something people
- * expect, it says "Press and hold", and a click that's too short says to keep holding.
+ * the browser throttles drawing. The fill is drawn frame by frame, not with a CSS transition, and
+ * the phone's own long press (selecting text, menus) never starts on the button: either could
+ * leave it looking like nothing's happening on Android. On a computer, where holding a button
+ * isn't something people expect, it says "Press and hold", and a click that's too short says to
+ * keep holding.
  */
 export function HoldButton({ label, onComplete, duration = 1200, className }: Props) {
   const [holding, setHolding] = useState(false);
   /** Let go too soon with a mouse: say to keep holding. */
   const [tooShort, setTooShort] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const button = useRef<HTMLButtonElement>(null);
+  const fill = useRef<HTMLSpanElement>(null);
+
+  // The phone's own long press would take the touch over. (React's touch handlers are passive,
+  // so they can't stop it: this one isn't.)
+  useEffect(() => {
+    const el = button.current;
+    if (!el) return;
+    const keepTheTouch = (e: TouchEvent) => e.preventDefault();
+    el.addEventListener('touchstart', keepTheTouch, { passive: false });
+    return () => el.removeEventListener('touchstart', keepTheTouch);
+  }, []);
+
+  // How far along the hold is.
+  useEffect(() => {
+    const el = fill.current;
+    if (!el) return;
+    if (!holding) {
+      el.style.transform = 'scaleX(0)';
+      return;
+    }
+    const started = performance.now();
+    let frame = 0;
+    const draw = () => {
+      const done = Math.min(1, (performance.now() - started) / duration);
+      el.style.transform = `scaleX(${done})`;
+      if (done < 1) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [holding, duration]);
 
   const stop = () => {
     window.clearTimeout(timer.current);
@@ -51,6 +85,7 @@ export function HoldButton({ label, onComplete, duration = 1200, className }: Pr
 
   return (
     <button
+      ref={button}
       type="button"
       className={`hold-button${className ? ` ${className}` : ''}`}
       onPointerDown={start}
@@ -61,13 +96,7 @@ export function HoldButton({ label, onComplete, duration = 1200, className }: Pr
       onContextMenu={(e) => e.preventDefault()}
       aria-label={`${label} (press and hold)`}
     >
-      <span
-        className="hold-fill"
-        style={{
-          transform: `scaleX(${holding ? 1 : 0})`,
-          transition: holding ? `transform ${duration}ms linear` : 'none',
-        }}
-      />
+      <span ref={fill} className="hold-fill" />
       <span className="hold-label">{label}</span>
       <span className={`hold-hint${tooShort ? ' too-short' : ''}`} aria-hidden="true">
         {tooShort ? 'Keep holding it down' : 'Press and hold'}

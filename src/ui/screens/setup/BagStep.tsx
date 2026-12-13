@@ -329,26 +329,28 @@ export function BagStep() {
           onClose={() => setChoosingStoryteller(false)}
         />
       )}
-      <div className="row">
-        <p className="grow" style={{ margin: 0 }}>
-          <strong>
-            {bag.characterIds.length}/{people}
-          </strong>{' '}
-          <span className="muted">
-            characters for {people} {people === 1 ? 'person' : 'people'}
-          </span>
-        </p>
-        {bag.characterIds.length > travellerIds.length && (
-          <button className="chip" onClick={clear}>
-            Clear
+      <div className="bag-counts-pinned">
+        <div className="row">
+          <p className="grow" style={{ margin: 0 }}>
+            <strong>
+              {bag.characterIds.length}/{people}
+            </strong>{' '}
+            <span className="muted">
+              characters for {people} {people === 1 ? 'person' : 'people'}
+            </span>
+          </p>
+          {bag.characterIds.length > travellerIds.length && (
+            <button className="chip" onClick={clear}>
+              Clear
+            </button>
+          )}
+          <button className="chip" onClick={randomise} disabled={counted < MIN_PLAYERS}>
+            Random legal bag
           </button>
-        )}
-        <button className="chip" onClick={randomise} disabled={counted < MIN_PLAYERS}>
-          Random legal bag
-        </button>
+        </div>
+        {problem && <p className="notice warning">{problem}</p>}
+        <TeamCountsBar actual={actual} expected={expected} />
       </div>
-      {problem && <p className="notice warning">{problem}</p>}
-      <TeamCountsBar actual={actual} expected={expected} />
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
         Tap the tokens you put in the bag. "Random legal bag" keeps the ones you tapped and fills
         the rest. They're dealt at random; you'll drag them to the right people next.

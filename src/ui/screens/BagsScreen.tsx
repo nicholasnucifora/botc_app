@@ -374,32 +374,34 @@ function BagEditor({
           +
         </button>
       </div>
-      <div className="row">
-        <p className="grow" style={{ margin: 0 }}>
-          <strong>
-            {ids.length}/{playerCount}
-          </strong>{' '}
-          <span className="muted">characters</span>
-        </p>
-        {ids.length > 0 && (
-          <button
-            className="chip"
-            onClick={() => {
-              setIds([]);
-              setPicks([]);
-              setDrunkBelieves(null);
-              setMessage(null);
-            }}
-          >
-            Clear
+      <div className="bag-counts-pinned">
+        <div className="row">
+          <p className="grow" style={{ margin: 0 }}>
+            <strong>
+              {ids.length}/{playerCount}
+            </strong>{' '}
+            <span className="muted">characters</span>
+          </p>
+          {ids.length > 0 && (
+            <button
+              className="chip"
+              onClick={() => {
+                setIds([]);
+                setPicks([]);
+                setDrunkBelieves(null);
+                setMessage(null);
+              }}
+            >
+              Clear
+            </button>
+          )}
+          <button className="chip" onClick={randomise}>
+            Random legal bag
           </button>
-        )}
-        <button className="chip" onClick={randomise}>
-          Random legal bag
-        </button>
+        </div>
+        {message && <p className="notice warning">{message}</p>}
+        <TeamCountsBar actual={actual} expected={expected} />
       </div>
-      {message && <p className="notice warning">{message}</p>}
-      <TeamCountsBar actual={actual} expected={expected} />
       <CharacterGrid
         choices={scriptCharacters.map((c) => ({
           character: c,

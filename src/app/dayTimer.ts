@@ -31,7 +31,12 @@ export interface DayTimer extends Countdown {
 /** A timed nomination: the accuser speaks, then the nominee defends. */
 export interface SpeechTimer extends Countdown {
   stage: 'accusation' | 'defence';
+  /** The day it's for (its game and dawn): ending the day leaves it behind. */
+  day: string;
 }
+
+/** Which day a timed nomination belongs to. */
+export const speechDay = (gameId: string, dawnSeq: number) => `${gameId}:${dawnSeq}`;
 
 /** Milliseconds left (negative once it's over time). */
 export function remaining(timer: Countdown, now: number): number {

@@ -245,7 +245,7 @@ export function DayScreen({ day }: { day: number }) {
       {open && (
         <>
           <VoteLine state={state} alive={aliveCount(state, { travellers: true })} block={block} />
-          <SpeechTimerPanel />
+          <SpeechTimerPanel gameId={state.id} dawnSeq={dawnSeq} />
         </>
       )}
       {revealed ? (

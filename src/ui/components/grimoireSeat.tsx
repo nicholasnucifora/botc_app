@@ -3,7 +3,33 @@ import type { GameState, PlayerState } from '../../engine/model/state';
 import { remindersOn } from '../../engine/selectors/status';
 import { alignmentOf, characterOf } from '../../engine/selectors/players';
 import { CharacterToken } from './CharacterToken';
-import type { SeatView } from './SeatCircle';
+import type { SeatReminder, SeatView } from './SeatCircle';
+
+/** Reminder tokens, like in a physical grimoire: what's affecting this player right now. */
+export function remindersFor(player: PlayerState, state: GameState): SeatReminder[] {
+  return [
+    ...remindersOn(state, player.id).map((r) => ({
+      key: r.id,
+      label: r.label,
+      characterId: r.sourceCharacterId,
+    })),
+    ...(state.redHerringId === player.id
+      ? [{ key: 'red-herring', label: 'Red herring', characterId: 'fortuneteller' }]
+      : []),
+    ...(state.goodTwinId === player.id
+      ? [{ key: 'twin', label: 'Twin', characterId: 'eviltwin' }]
+      : []),
+    ...(player.gainedAbility
+      ? [
+          {
+            key: 'gained',
+            label: `Is the ${findCharacter(player.gainedAbility)?.name ?? '?'}`,
+            characterId: 'philosopher',
+          },
+        ]
+      : []),
+  ];
+}
 
 /**
  * How a player looks in the Storyteller's grimoire. The Drunk shows the Townsfolk they believe
@@ -44,31 +70,7 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
     description = `${def?.name}, now ${alignment}`;
   }
 
-  // Reminder tokens, like in a physical grimoire: what's affecting this player right now.
-  const reminders = state
-    ? [
-        ...remindersOn(state, player.id).map((r) => ({
-          key: r.id,
-          label: r.label,
-          characterId: r.sourceCharacterId,
-        })),
-        ...(state.redHerringId === player.id
-          ? [{ key: 'red-herring', label: 'Red herring', characterId: 'fortuneteller' }]
-          : []),
-        ...(state.goodTwinId === player.id
-          ? [{ key: 'twin', label: 'Twin', characterId: 'eviltwin' }]
-          : []),
-        ...(player.gainedAbility
-          ? [
-              {
-                key: 'gained',
-                label: `Is the ${findCharacter(player.gainedAbility)?.name ?? '?'}`,
-                characterId: 'philosopher',
-              },
-            ]
-          : []),
-      ]
-    : [];
+  const reminders = state ? remindersFor(player, state) : [];
 
   return {
     key: player.id,

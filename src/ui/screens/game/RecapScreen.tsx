@@ -4,9 +4,11 @@ import { scriptName } from '../../../data/scripts';
 import { who } from '../../../engine/day/note';
 import type { RecapEntry } from '../../../engine/history/recap';
 import type { Phase } from '../../../engine/model/state';
+import { seatedPlayers } from '../../../engine/selectors/players';
 import { GrimoireView } from '../../components/GrimoireView';
 import { NoteParts } from '../../components/NoteParts';
 import { RecapBeat } from '../../components/RecapBeat';
+import { remindersFor } from '../../components/grimoireSeat';
 import { RecapPage } from './RecapPage';
 import { phaseLabel } from './phaseLabel';
 import { useRecap } from './useRecap';
@@ -81,13 +83,24 @@ export function RecapScreen({ gameId }: { gameId: string }) {
   );
 }
 
-/** Under the grimoire: what isn't in the circle. Whose prepared bag it was, who joined later. */
+/**
+ * Under the grimoire: what isn't in the circle. Who was the red herring (or the Evil Twin's twin),
+ * whose prepared bag it was, who joined later.
+ */
 function Aside({ entries, start }: { entries: readonly RecapEntry[]; start: RecapEntry }) {
   const bagBy = start.state.preparedBagBy?.name;
   const joined = entries.filter((e) => e.kind === 'joined');
-  if (!bagBy && joined.length === 0) return null;
+  const reminders = seatedPlayers(start.state).flatMap((player) =>
+    remindersFor(player, start.state).map((reminder) => ({ ...reminder, player })),
+  );
+  if (!bagBy && joined.length === 0 && reminders.length === 0) return null;
   return (
     <div className="recap-aside">
+      {reminders.map(({ key, label, player }) => (
+        <span key={`${player.id}-${key}`}>
+          {label}: <NoteParts parts={[who(player)]} state={start.state} />
+        </span>
+      ))}
       {bagBy && <span>The characters came from {bagBy}'s prepared bag</span>}
       {joined.length > 0 && (
         <span>

@@ -126,7 +126,7 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive, nominationsOpen, on
   return (
     <section className={`card timer-card${over ? ' over' : ''}`} aria-live="polite">
       <div className="row">
-        <span className="grow muted">
+        <span className="grow muted timer-label">
           {label}
           {paused && ' · paused'}
         </span>

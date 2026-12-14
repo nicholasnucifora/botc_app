@@ -270,7 +270,7 @@ export function DayScreen({ day }: { day: number }) {
         </>
       ) : (
         <section className="card hidden-grimoire">
-          <span className="grow">
+          <span>
             Grimoire hidden: safe to leave on the table as a timer.{' '}
             <span className="muted">
               Show it for the roles and reminders of what to watch for today.

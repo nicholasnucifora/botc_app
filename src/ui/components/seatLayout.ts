@@ -4,6 +4,90 @@ export function storytellerSlotFor(seatCount: number, slot: number | null | unde
   return slot === null || slot === undefined ? Math.floor(slots / 2) : slot % slots;
 }
 
+/** Where things go on the circle, in hundredths of its width (the heights too). */
+export interface CircleLayout {
+  slots: number;
+  /** How wide each token is. */
+  token: number;
+  radius: number;
+  height: number;
+  /** The middle of a slot (0 = top, clockwise), or a point on the same line nearer the centre. */
+  point: (slot: number, radius?: number) => { x: number; y: number };
+}
+
+/** The room two names take up under a token, the player's and then the character's. */
+const TWO_NAMES = 14;
+
+/**
+ * The circle for a number of slots. When it names the characters too it's an oval: tall enough
+ * that the seats down each side fit both names before the next token.
+ */
+export function circleLayout(slots: number, withRoles = false): CircleLayout {
+  const token = slots <= 7 ? 18 : slots <= 10 ? 16 : slots <= 13 ? 14 : slots <= 17 ? 12.5 : 11;
+  const radius = withRoles ? 38 : 50 - token / 2 - 5; // room for names under the bottom seats
+  const spacing = token + TWO_NAMES;
+  const tall = withRoles
+    ? Math.max((100 - spacing) / 2, (spacing * slots) / (2 * Math.PI))
+    : radius;
+  const middle = withRoles ? token / 2 + tall : 50;
+  return {
+    slots,
+    token,
+    radius,
+    height: withRoles ? 2 * tall + spacing : 100,
+    point: (slot, r = radius) => {
+      const angle = -Math.PI / 2 + (slot * 2 * Math.PI) / slots;
+      return {
+        x: 50 + r * Math.cos(angle),
+        y: middle + (r / radius) * tall * Math.sin(angle),
+      };
+    },
+  };
+}
+
+/** How far below a token each name is: as on a narrow phone, where they take up the most. */
+const NAMES_BELOW = {
+  player: { from: 0.6, to: 7 },
+  character: { from: 7.5, to: 11 },
+};
+
+/**
+ * How far a name can reach to each side of the seat it's under before it would run into another
+ * token: round the oval, the next one down is partly level with it. 100 if there's nothing in the
+ * way. The styles do the rest (see .with-roles).
+ */
+export function nameRoom(
+  { slots, token, point }: CircleLayout,
+  slot: number,
+  name: keyof typeof NAMES_BELOW,
+): { left: number; right: number } {
+  const seat = point(slot);
+  const below = ({ y }: { y: number }, of: keyof typeof NAMES_BELOW) => ({
+    top: y + token / 2 + NAMES_BELOW[of].from,
+    bottom: y + token / 2 + NAMES_BELOW[of].to,
+  });
+  const { top, bottom } = below(seat, name);
+  const reach = token / 2 + 0.6; // a little space around each token
+  let left = 100;
+  let right = 100;
+  for (let other = 0; other < slots; other++) {
+    if (other === slot) continue;
+    const { x, y } = point(other);
+    if (name === 'player' && y < seat.y) {
+      // Next to the top seat, the character's name there is level with this one. A name is better
+      // over the edge of a token than over another name, so it stays where it is.
+      const above = below({ y }, 'character');
+      if (above.bottom > top && above.top < bottom) return { left: 100, right: 100 };
+    }
+    const apart = Math.max(top - y, y - bottom, 0);
+    if (apart >= reach) continue;
+    const half = Math.sqrt(reach ** 2 - apart ** 2);
+    if (x > seat.x) right = Math.min(right, x - half - seat.x);
+    else left = Math.min(left, seat.x - x - half);
+  }
+  return { left, right };
+}
+
 /** A place at a table laid out on a grid: rows from 1, and columns from 1 in halves of a place. */
 export interface TableCell {
   row: number;

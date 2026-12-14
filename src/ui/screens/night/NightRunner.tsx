@@ -77,27 +77,35 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
 
   return (
     <main className="screen">
-      <header className="screen-header">
-        <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
-          ‹
-        </button>
-        <div className="grow">
-          <div className="muted" style={{ fontSize: '0.85rem' }}>
-            Night {night} · step {index + 1} of {plan.length}
+      <header className="night-header">
+        <div className="screen-header">
+          <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
+            ‹
+          </button>
+          <div className="grow">
+            <strong>Night {night}</strong>
+            <div className="muted" style={{ fontSize: '0.85rem' }}>
+              Step {index + 1} of {plan.length}
+            </div>
           </div>
-          <h1 style={{ fontSize: '1.4rem' }}>{stepTitle(step)}</h1>
+          <button
+            className="icon-button info-button"
+            onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}
+            aria-label="Storyteller’s guide"
+          >
+            ⓘ
+          </button>
+          <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
+            Undo
+          </button>
         </div>
-        <button onClick={() => setShowGrimoire(true)}>Grimoire</button>
-        <button
-          className="icon-button info-button"
-          onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}
-          aria-label="Storyteller’s guide"
-        >
-          ⓘ
-        </button>
-        <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
-          Undo
-        </button>
+        {/* On a line of its own: there isn't room for it up there on a narrow phone. */}
+        <div className="screen-header">
+          <h1 className="grow" style={{ fontSize: '1.4rem' }}>
+            {stepTitle(step)}
+          </h1>
+          <button onClick={() => setShowGrimoire(true)}>Grimoire</button>
+        </div>
       </header>
       <div className="progress-bar" aria-hidden="true">
         <span style={{ width: `${(index / Math.max(1, plan.length - 1)) * 100}%` }} />

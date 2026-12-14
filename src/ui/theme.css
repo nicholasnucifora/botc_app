@@ -110,6 +110,13 @@ button:active {
   line-height: 1.3;
 }
 
+/* At night: which step it is, then whose it is. */
+.night-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .back-button {
   min-width: 48px;
   padding: 8px 12px;
@@ -203,6 +210,15 @@ button:active {
   color: var(--accent);
   text-decoration: underline;
   font-size: 0.9rem;
+}
+
+/* The app's name, smaller when a long button beside it ("Set up a host") leaves less room. */
+.home-title {
+  container-type: inline-size;
+}
+
+.home-title h1 {
+  font-size: min(2em, 20.5cqw);
 }
 
 /* Switch, with a small "Log out" under it. */
@@ -445,6 +461,11 @@ button:active {
   max-width: 480px;
   aspect-ratio: 1;
   margin: 0 auto 12px;
+}
+
+/* Names know how much room they have as a share of the circle's width. */
+.seat-circle.with-roles {
+  container-type: inline-size;
 }
 
 .seat {
@@ -1041,6 +1062,16 @@ button:active {
   gap: 10px;
 }
 
+/* "Nominations timer · paused" has to fit beside two buttons on a narrow phone. */
+.timer-label {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.timer-card .chip {
+  padding: 6px 10px;
+}
+
 .timer-card.over {
   border-color: var(--evil);
   animation: timer-flash 1s steps(2, start) infinite;
@@ -1121,14 +1152,13 @@ button.timer-clock {
 /* The character's name, under the player's (see showRoles). */
 .seat-role {
   position: absolute;
-  transform: translate(-50%, 23px);
   z-index: 3;
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   color: var(--text);
-  /* A long name can reach over the next token: dark around the letters keeps it readable. */
+  /* Dark around the letters keeps it readable if it still meets something. */
   text-shadow:
     0 0 2px var(--bg),
     0 0 2px var(--bg),
@@ -1136,6 +1166,40 @@ button.timer-clock {
     0 0 4px var(--bg),
     0 0 6px var(--bg);
   pointer-events: none;
+}
+
+/*
+ * With both names, each is centred under its seat, or moved over just enough to miss the tokens
+ * beside it (--left and --right are how far off those are, see nameRoom), or sits midway if it
+ * can't miss both. Never off the screen, though.
+ */
+.with-roles .seat-label,
+.with-roles .seat-role {
+  --middle: calc((var(--right) - var(--left)) / 2);
+  --clear: clamp(
+    min(50% - var(--left), var(--middle)),
+    0px,
+    max(var(--right) - 50%, var(--middle))
+  );
+  --most: calc(100cqw - var(--x) + var(--gutter) - 2px - 50%);
+  --least: calc(50% - var(--x) - var(--gutter) + 2px);
+  transform: translate(
+    calc(-50% + clamp(var(--least), var(--clear), var(--most))),
+    var(--below, 2px)
+  );
+}
+
+.with-roles .seat-role {
+  --below: 23px;
+}
+
+/* Small enough to go between the tokens beside it, and whole: an older game just has "Storyteller". */
+.with-roles .storyteller-seat {
+  z-index: 4;
+  padding: 1px 6px;
+  background: var(--bg);
+  font-size: 0.68rem;
+  letter-spacing: 0;
 }
 
 .seat-role.good {
@@ -1692,9 +1756,8 @@ button.timer-clock {
 /* The Day screen with the grimoire hidden (the phone is the table's timer). */
 .hidden-grimoire {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
 /* "Hide grimoire" while it's shown on the Day screen. */

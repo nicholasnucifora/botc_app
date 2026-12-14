@@ -264,7 +264,7 @@ function HostHeader() {
     <>
       <header className="screen-header">
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
-        <div className="grow">
+        <div className="grow home-title">
           <h1>Storyteller</h1>
           <p className="muted" style={{ margin: 0 }}>
             {host?.name ?? (onThisPhoneOnly ? 'This phone only' : '')}

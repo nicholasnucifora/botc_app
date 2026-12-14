@@ -5,7 +5,7 @@ import { handoutFor, useHandout, type HandoutState } from '../../../app/handout'
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
-import { storytellerEvents, useStoryteller } from '../../../app/storyteller';
+import { storytellerEvents, useGameStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import {
@@ -72,7 +72,7 @@ function Handout({ gameId }: { gameId: string }) {
   const stored = useHandout((s) => s.progress);
   const save = useHandout((s) => s.set);
   const { replace, setLocked } = useNavigation();
-  const storyteller = useStoryteller();
+  const storyteller = useGameStoryteller(state);
   const storytellerName = storyteller?.name || 'the Storyteller';
   const revealStyle = useSettings((s) => s.revealStyle);
   const setRevealStyle = useSettings((s) => s.setRevealStyle);
@@ -454,7 +454,9 @@ function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () =
       <IssueList issues={others} />
       {fromBag && (
         <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-          Starting takes the prepared bag you picked off your saved bags.
+          Starting takes{' '}
+          {state.preparedBagBy ? `${state.preparedBagBy.name}'s bag` : 'the prepared bag'} off the
+          saved bags.
         </p>
       )}
       <button

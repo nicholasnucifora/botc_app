@@ -1,7 +1,10 @@
 import { findCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
+import type { GameEvent } from '../model/events';
+import type { Bag, GameState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { evilInfoWith } from '../selectors/storyteller';
+import { bagEvents, effectiveBag, randomBag, type RandomBagOptions } from './bag';
 import {
   EVIL_INFO_MIN_PLAYERS,
   legalTeamCounts,
@@ -10,6 +13,7 @@ import {
   sameCounts,
   type TeamCounts,
 } from './counts';
+import { shuffle } from './randomDeal';
 
 /**
  * A bag prepared ahead of time (in the Storyteller's free time) for a script and a number of
@@ -72,6 +76,167 @@ export function redHerringChoices(characterIds: readonly CharacterId[]): Charact
     const team = findCharacter(id)?.team;
     return team === 'townsfolk' || team === 'outsider';
   });
+}
+
+/** What goes with a bag's characters for night 1. */
+export type NightOneExtras = Pick<PreparedBagContents, 'bluffs' | 'redHerring'>;
+
+export const NO_EXTRAS: NightOneExtras = { bluffs: [], redHerring: null };
+
+/**
+ * What goes with a random bag, picked at random too, so it's ready to use: the Demon's 3 bluffs
+ * (if there'll be any), and the red herring if there's a real Fortune Teller. Like the characters,
+ * anything chosen by hand stays if it still fits, and what this picked last time is picked again.
+ * Everything can be changed after.
+ */
+export function randomExtras(
+  script: Script,
+  bag: Omit<PreparedBagContents, keyof NightOneExtras>,
+  {
+    now = NO_EXTRAS,
+    picked = NO_EXTRAS,
+    random = Math.random,
+  }: {
+    /** What's chosen so far. */
+    now?: NightOneExtras;
+    /** Which of those were picked here last time, not by hand (the last `picked`). */
+    picked?: NightOneExtras;
+    random?: () => number;
+  } = {},
+): { extras: NightOneExtras; picked: NightOneExtras } {
+  const { playerCount, characterIds, drunkBelieves, storytellerCharacters } = bag;
+
+  const canBluff = bagHasBluffs(playerCount, storytellerCharacters)
+    ? bluffChoices(script, characterIds)
+    : [];
+  const byHand = now.bluffs.filter((id) => canBluff.includes(id) && !picked.bluffs.includes(id));
+  // Never the Townsfolk the Drunk thinks they are: two players could end up claiming it.
+  const rest = canBluff.filter((id) => !byHand.includes(id) && id !== drunkBelieves);
+  const bluffs = shuffle(rest, random).slice(0, Math.max(0, 3 - byHand.length));
+
+  const canBeHerring = fortuneTellerIn(characterIds, drunkBelieves)
+    ? redHerringChoices(characterIds)
+    : [];
+  const herringByHand =
+    now.redHerring !== null &&
+    now.redHerring !== picked.redHerring &&
+    canBeHerring.includes(now.redHerring);
+  // With only a Drunk who thinks they're the Fortune Teller it's optional: left to be chosen.
+  const redHerring =
+    !herringByHand && characterIds.includes('fortuneteller')
+      ? (shuffle(canBeHerring, random)[0] ?? null)
+      : null;
+
+  return {
+    extras: {
+      bluffs: [...byHand, ...bluffs],
+      redHerring: herringByHand ? now.redHerring : redHerring,
+    },
+    picked: { bluffs, redHerring },
+  };
+}
+
+/**
+ * "Random legal bag": the characters, around the ones chosen by hand (`keep`), and what goes with
+ * them, so it's ready to use (see `randomExtras`). A bluff chosen by hand stays a bluff: it's kept
+ * out of the bag, unless there's no other character to use. Says why if it can't be done.
+ */
+export function randomReadyBag(
+  script: Script,
+  playerCount: number,
+  {
+    now = NO_EXTRAS,
+    picked = NO_EXTRAS,
+    storytellerCharacters = [],
+    random = Math.random,
+    ...options
+  }: Omit<RandomBagOptions, 'avoid'> & { now?: NightOneExtras; picked?: NightOneExtras },
+): { bag: Bag; extras: NightOneExtras; picked: NightOneExtras } | { problem: string } {
+  const result = randomBag(script, playerCount, {
+    ...options,
+    storytellerCharacters,
+    random,
+    avoid: now.bluffs.filter((id) => !picked.bluffs.includes(id)),
+  });
+  if ('problem' in result) return result;
+  const { characterIds, drunkBelieves } = result.bag;
+  const bag = {
+    playerCount,
+    characterIds,
+    drunkBelieves,
+    storytellerCharacters: [...storytellerCharacters],
+  };
+  return { bag: result.bag, ...randomExtras(script, bag, { now, picked, random }) };
+}
+
+/** The Fabled and Loric to add for a bag, and to take out again if the last bag brought them. */
+function fabledEvents(
+  state: GameState,
+  bag: readonly CharacterId[],
+  lastBag: readonly CharacterId[] = [],
+): GameEvent[] {
+  const inPlay = state.storytellerCharacters;
+  return [
+    ...lastBag
+      .filter((id) => inPlay.includes(id) && !bag.includes(id))
+      .map((id): GameEvent => ({ type: 'StorytellerCharacterRemoved', characterId: id })),
+    ...bag
+      .filter((id) => !inPlay.includes(id))
+      .map((id): GameEvent => ({ type: 'StorytellerCharacterAdded', characterId: id })),
+  ];
+}
+
+const travellersIn = (state: GameState) =>
+  effectiveBag(state).characterIds.filter((id) => findCharacter(id)?.team === 'traveller');
+
+/**
+ * Putting a prepared bag in a game: its characters (with any Travellers already chosen), and
+ * whatever else it holds, so it's ready for night 1. What the bag it's `replacing` brought goes
+ * out with it. Who made it is noted for the review.
+ */
+export function preparedBagEvents(
+  state: GameState,
+  bag: PreparedBagContents & { id: string; preparedBy: string | null },
+  { preparedByName, replacing }: { preparedByName: string; replacing?: PreparedBagContents },
+): GameEvent[] {
+  const characterIds = [...bag.characterIds, ...travellersIn(state)];
+  const events = bagEvents(state, {
+    characterIds,
+    drunkBelieves: bag.drunkBelieves,
+    pinned: [...bag.characterIds],
+  });
+  events.push(...fabledEvents(state, bag.storytellerCharacters, replacing?.storytellerCharacters));
+  const bluffs = bluffsFromBag(bag.bluffs, replacing ? [] : state.bluffs, characterIds);
+  if (bluffs.join() !== state.bluffs.join()) {
+    events.push({ type: 'BluffsSet', characterIds: bluffs });
+  }
+  if (bag.redHerring !== state.redHerringRole) {
+    events.push({ type: 'RedHerringRoleSet', characterId: bag.redHerring });
+  }
+  // Last: anything else that changes the bag means it isn't this one any more.
+  events.push({
+    type: 'PreparedBagChosen',
+    bagId: bag.id,
+    preparedBy: bag.preparedBy,
+    preparedByName,
+  });
+  return events;
+}
+
+/**
+ * Starting the characters again: everything comes out (bluffs and red herring too) but any
+ * Travellers, and whatever a prepared bag brought goes with it.
+ */
+export function emptyBagEvents(state: GameState, leaving?: PreparedBagContents): GameEvent[] {
+  const travellers = travellersIn(state);
+  const events = bagEvents(state, {
+    characterIds: travellers,
+    drunkBelieves: null,
+    pinned: effectiveBag(state).pinned.filter((id) => travellers.includes(id)),
+  });
+  events.push(...fabledEvents(state, [], leaving?.storytellerCharacters));
+  if (state.bluffs.length > 0) events.push({ type: 'BluffsSet', characterIds: [] });
+  return events;
 }
 
 /** How many of each character type (Travellers aren't in prepared bags). */

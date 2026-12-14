@@ -6,6 +6,7 @@ import {
   type PreparedBagContents,
 } from '../engine/setup/preparedBags';
 import type { GameState } from '../engine/model/state';
+import { MIN_PLAYERS } from '../engine/setup/counts';
 import { newId } from './ids';
 import {
   deletePreparedBag,
@@ -45,6 +46,14 @@ export function bagMakers(
   return sizes;
 }
 
+/** How many bags are ready for a script, whoever made them. */
+export function bagsReady(bags: readonly PreparedBag[] | null, scriptId: string): number {
+  let ready = 0;
+  for (const makers of bagMakers(bags, scriptId).values())
+    for (const n of makers.values()) ready += n;
+  return ready;
+}
+
 /**
  * Bags other people made for this script and number of players, by who made them, oldest first.
  * Another Storyteller can use one without seeing inside first (they see it once it's in their
@@ -69,6 +78,42 @@ export function othersBags(
   }));
 }
 
+/** Travellers are on top of the players, up to this many. */
+const MAX_TRAVELLERS = 5;
+
+/**
+ * The bags a game being set up could use, besides the one it's `using` already: the Storyteller's
+ * own (which they can see inside), and other people's (which they can't until it's in the game).
+ * `smaller` is the fewer players there are bags for: bags are for everyone but the Travellers, so
+ * choosing a Traveller would bring those into reach.
+ */
+export function bagsToOffer(
+  bags: readonly PreparedBag[] | null,
+  storytellerId: string | null | undefined,
+  game: { scriptId: string; playerCount: number; gameId: string; using?: string | undefined },
+): {
+  own: PreparedBag[];
+  others: Array<{ preparedBy: string; bags: PreparedBag[] }>;
+  smaller: number[];
+} {
+  const { scriptId, playerCount, gameId, using } = game;
+  const free = (bags ?? []).filter(
+    (b) =>
+      b.scriptId === scriptId &&
+      b.preparedBy !== null &&
+      b.id !== using &&
+      (b.usedBy === null || b.usedBy === gameId),
+  );
+  const fewest = Math.max(MIN_PLAYERS, playerCount - MAX_TRAVELLERS);
+  return {
+    own: bagsOf(free, storytellerId).filter((b) => b.playerCount === playerCount),
+    others: othersBags(free, storytellerId, { scriptId, playerCount, gameId }),
+    smaller: [...new Set(free.map((b) => b.playerCount))]
+      .filter((n) => n < playerCount && n >= fewest)
+      .sort((a, b) => a - b),
+  };
+}
+
 /**
  * The prepared bag this game's characters came from, while they still are its characters (or
  * the one already in use by it, for games set up before picking a bag stopped using it up).
@@ -88,8 +133,9 @@ export function bagForGame(
 }
 
 /**
- * Bags prepared ahead of time, kept on the device. Picking one for a game doesn't use it up:
- * starting that game does (`startedWith`), and it's removed once that game is over (see
+ * Bags prepared ahead of time, kept on the device and shared with the group's other phones, where
+ * people can be making bags and running games at the same time. Picking one for a game doesn't use
+ * it up: starting that game does (`startedWith`), and it's removed once that game is over (see
  * `settle`).
  */
 interface PreparedBagsStore {
@@ -97,7 +143,10 @@ interface PreparedBagsStore {
   bags: PreparedBag[] | null;
   error: string | null;
   load: () => Promise<void>;
-  /** Saves a new bag for this Storyteller, or changes an existing one (by id), which stays theirs. */
+  /**
+   * Saves a new bag for whoever made it, or changes an existing one (by id), which stays theirs.
+   * If a game has started with it in the meantime (on another phone), the changes are a new bag.
+   */
   save: (scriptId: string, contents: PreparedBagContents, preparedBy: string, id?: string) => void;
   remove: (id: string) => void;
   /** Someone's come off the friends list: nobody could reach their bags any more. */
@@ -107,10 +156,13 @@ interface PreparedBagsStore {
   /** This game has started: the prepared bag it was set up from is used up. */
   startedWith: (state: GameState) => void;
   /**
-   * Tidies up after games: bags whose game is over are removed; bags whose game was deleted or
-   * switched to other characters are free again.
+   * Tidies up after the games run on this phone: bags whose game is over are removed; bags whose
+   * game switched to other characters are free again. Any other game is left to the phone running
+   * it: this one might not have it yet, or not as it is now.
    */
   settle: (games: ReadonlyArray<{ id: string; state: GameState | null }>) => void;
+  /** This game has been deleted: if it was using a bag, the bag is free again. */
+  release: (gameId: string) => Promise<void>;
 }
 
 const newestFirst = (a: PreparedBag, b: PreparedBag) => b.createdAt.localeCompare(a.createdAt);
@@ -138,7 +190,7 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
       }
     },
     save: (scriptId, contents, preparedBy, id) => {
-      const existing = id ? get().bags?.find((b) => b.id === id) : undefined;
+      const existing = id ? get().bags?.find((b) => b.id === id && b.usedBy === null) : undefined;
       write({
         id: existing?.id ?? newId(),
         scriptId,
@@ -171,21 +223,28 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
     },
     settle: (games) => {
       for (const bag of get().bags ?? []) {
-        if (!bag.usedBy) continue;
-        const game = games.find((g) => g.id === bag.usedBy)?.state;
+        const game = games.find((g) => g.id === bag.usedBy);
+        if (!game) continue;
+        const { state } = game;
         const status = preparedBagStatus(
           bag,
-          game?.bag
+          state?.bag
             ? {
-                characterIds: game.bag.characterIds.filter(
+                characterIds: state.bag.characterIds.filter(
                   (id) => getCharacter(id).team !== 'traveller',
                 ),
-                finished: game.result !== null,
+                finished: state.result !== null,
               }
             : undefined,
         );
         if (status === 'used-up') drop(bag.id);
         else if (status === 'free') write({ ...bag, usedBy: null });
+      }
+    },
+    release: async (gameId) => {
+      if (get().bags === null) await get().load();
+      for (const bag of get().bags ?? []) {
+        if (bag.usedBy === gameId) write({ ...bag, usedBy: null });
       }
     },
   };

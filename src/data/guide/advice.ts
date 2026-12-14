@@ -83,7 +83,7 @@ export const MAKING_A_BAG: readonly AdviceSection[] = [
     points: [
       'Start with Trouble Brewing, and with 5 to 10 players. Bad Moon Rising and Sects & Violets come after, with 7 or more players: with fewer, some of their characters swing the game too much.',
       'Leave out Travellers and Fabled for your first game.',
-      'The app works out how many Townsfolk, Outsiders, Minions and Demons you need, including characters that change it. "Random legal bag" gives you a start; then swap characters in and out.',
+      'The app works out how many Townsfolk, Outsiders, Minions and Demons you need, including characters that change it. "Random legal bag" gives you a start, with the Demon’s bluffs picked too; then swap characters in and out.',
     ],
   },
   {

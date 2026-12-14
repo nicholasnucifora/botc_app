@@ -1,22 +1,25 @@
 import { useEffect, useState } from 'react';
+import { checkForChanges } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
 import { useNavigation } from '../../app/navigation';
 import type { Friend, PreparedBag } from '../../app/persistence/db';
 import { bagMakers, bagsOf, usePreparedBags } from '../../app/preparedBags';
-import { playingTonight, useMe, useStoryteller } from '../../app/storyteller';
+import { playingTonight, useStoryteller } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { CharacterDef } from '../../data/schema';
 import { getScript } from '../../data/scripts';
-import { randomBag } from '../../engine/setup/bag';
 import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts } from '../../engine/setup/counts';
 import {
   bagCounts,
   bagHasBluffs,
   bluffChoices,
   fortuneTellerIn,
+  NO_EXTRAS,
   noBluffsReason,
   preparedBagProblem,
+  randomReadyBag,
   redHerringChoices,
+  type NightOneExtras,
 } from '../../engine/setup/preparedBags';
 import { Avatar } from '../components/Avatar';
 import { BagExtras, BagTokens } from '../components/BagTokens';
@@ -30,12 +33,14 @@ import { FabledLoricPicker, FabledLoricRow } from './game/StorytellerCharactersP
 import { BagTips } from './BagTips';
 
 /**
- * Bags prepared ahead of time for a script, in the Storyteller's free time. Starting a game with
- * that many players offers them at the Characters step; once that game is over, the bag is gone.
+ * Bags prepared ahead of time for a script. Starting a game with that many players asks whether to
+ * use one; once that game is over, the bag is gone.
  *
- * Each Storyteller sees what's only in their own, since seeing inside anyone else's would spoil a
- * game they might play in. So nothing shows until they've said who they are, every time this
- * screen opens. Everyone can see who has bags ready for how many players, to spread the work out.
+ * Anyone can make one whenever they like, on any phone, whoever's storytelling: several people
+ * might be at it while someone else hosts a game. Each of them only sees what's in their own,
+ * since seeing inside anyone else's would spoil a game they might play in. So nothing shows until
+ * they've said who they are and held to confirm it, every time this screen opens. Everyone can see
+ * who has bags ready for how many players, to spread the work out.
  */
 export function BagsScreen({ scriptId }: { scriptId: string }) {
   const back = useNavigation((s) => s.back);
@@ -43,24 +48,21 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
   const { bags, load } = usePreparedBags();
   const friends = useFriends((s) => s.friends);
   const next = useStoryteller();
-  const remembered = useMe();
-  /** Who they said they are this time, after "No, I'm someone else". */
+  /** Who they've said they are: asked every time, and only their own bags are opened. */
   const [said, setSaid] = useState<string | null>(null);
-  // Whose bags to open: they're asked first if they're the next game's Storyteller (or, with
-  // nobody signed up yet, whoever last said they were using this phone), and only their own are
-  // opened, once they've said so.
-  const storyteller =
-    (said ? friends?.find((f) => f.id === said) : undefined) ?? next ?? remembered;
-  /** Asking them to confirm who they are, asking who they are instead, or they've said. */
-  const [gate, setGate] = useState<'confirm' | 'who' | 'open'>('confirm');
+  const me = (said && friends?.find((f) => f.id === said)) || null;
+  /** Asking who they are, then to confirm it with a hold, or they have. */
+  const [gate, setGate] = useState<'who' | 'confirm' | 'open'>('who');
   /** A bag being changed, or how many players a new one is for (null: the list). */
   const [editing, setEditing] = useState<PreparedBag | number | null>(null);
 
   useEffect(() => {
     if (bags === null) void load();
   }, [bags, load]);
+  // Other people might be making bags on their own phones right now.
+  useEffect(() => checkForChanges(), []);
 
-  if (gate !== 'open' || !storyteller) {
+  if (gate !== 'open' || !me) {
     return (
       <main className="screen">
         <header className="screen-header">
@@ -71,31 +73,28 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
         </header>
         {friends === null ? (
           <p className="muted">Loading…</p>
-        ) : storyteller && gate === 'confirm' ? (
+        ) : me && gate === 'confirm' ? (
           <section className="card bags-gate">
-            <Avatar
-              name={storyteller.name}
-              {...(storyteller.photo && { photo: storyteller.photo })}
-              size={72}
-            />
-            <h2>Are you {storyteller.name}?</h2>
+            <Avatar name={me.name} {...(me.photo && { photo: me.photo })} size={72} />
+            <h2>Are you {me.name}?</h2>
             <p className="muted" style={{ margin: 0 }}>
-              You're about to see inside the bags {storyteller.name} prepared. If that's not you,
-              say so now, so you don't get spoiled.
+              Only hold this if you are: you'll see what's in {me.name}'s bags, and any you make
+              will be {me.name}'s.
             </p>
             <HoldButton
               className="go"
-              label={`Yes, I'm ${storyteller.name}`}
+              label={`Yes, I'm ${me.name}`}
               onComplete={() => setGate('open')}
             />
-            <button onClick={() => setGate('who')}>No, I'm someone else</button>
+            <button onClick={() => setGate('who')}>Not {me.name}? Pick again</button>
           </section>
         ) : (
           <>
             <div>
               <h2>Who are you?</h2>
               <p className="muted" style={{ margin: 0 }}>
-                Each Storyteller only sees inside the bags they prepared.
+                You only see inside the bags you made. Anyone can make one, even while someone's
+                hosting a game: it doesn't change who's storytelling.
               </p>
             </div>
             {/* Then "Are you …?" again: a mis-tap here would show someone else's bags. */}
@@ -113,9 +112,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
   }
 
   // A bag in a game that's started is gone from here (it's back if that game is deleted).
-  const mine = bagsOf(bags, storyteller.id).filter(
-    (b) => b.scriptId === scriptId && b.usedBy === null,
-  );
+  const mine = bagsOf(bags, me.id).filter((b) => b.scriptId === scriptId && b.usedBy === null);
   const makers = bagMakers(bags, scriptId);
   // How many have said they're coming: the size most worth a bag.
   const coming = playingTonight(friends ?? [], next?.id).length;
@@ -124,7 +121,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
     return (
       <BagEditor
         scriptId={scriptId}
-        storyteller={storyteller}
+        me={me}
         bag={typeof editing === 'number' ? null : editing}
         defaultCount={typeof editing === 'number' ? editing : editing.playerCount}
         onDone={() => setEditing(null)}
@@ -141,12 +138,8 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
         <h1 className="grow">{script.name} bags</h1>
       </header>
       <div className="row">
-        <Avatar
-          name={storyteller.name}
-          {...(storyteller.photo && { photo: storyteller.photo })}
-          size={32}
-        />
-        <strong className="grow">You're {storyteller.name}</strong>
+        <Avatar name={me.name} {...(me.photo && { photo: me.photo })} size={32} />
+        <strong className="grow">You're {me.name}</strong>
         <button className="chip" onClick={() => setGate('who')}>
           Not you?
         </button>
@@ -166,7 +159,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             size={size}
             makers={makers.get(size)}
             friends={friends ?? []}
-            me={storyteller}
+            me={me}
             coming={size === coming ? coming : null}
             onPrepare={() => setEditing(size)}
           />
@@ -195,8 +188,8 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
         </section>
       ))}
       <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-        When you start a game with that many players, pick your bag at the Characters step. It comes
-        off this list once that game starts.
+        Starting a game with that many players asks if you want to use one. It comes off this list
+        once that game starts.
       </p>
     </main>
   );
@@ -261,13 +254,14 @@ function BagSizeRow({
  */
 function BagEditor({
   scriptId,
-  storyteller,
+  me,
   bag,
   defaultCount,
   onDone,
 }: {
   scriptId: string;
-  storyteller: Friend;
+  /** Whose bag it is. */
+  me: Friend;
   bag: PreparedBag | null;
   defaultCount: number;
   onDone: () => void;
@@ -282,10 +276,11 @@ function BagEditor({
   const [drunkBelieves, setDrunkBelieves] = useState<string | null>(bag?.drunkBelieves ?? null);
   const [fabled, setFabled] = useState<string[]>(bag?.storytellerCharacters ?? []);
   const [pickingFabled, setPickingFabled] = useState(false);
-  /** Optional: they can be chosen when the game starts instead. */
   const [bluffs, setBluffs] = useState<string[]>(bag?.bluffs ?? []);
-  /** Optional too: the Fortune Teller's red herring, as a character in the bag. */
+  /** The Fortune Teller's red herring, as a character in the bag. */
   const [redHerring, setRedHerring] = useState<string | null>(bag?.redHerring ?? null);
+  /** What "Random legal bag" picked of those, to pick again: anything chosen by hand stays. */
+  const [picked, setPicked] = useState<NightOneExtras>(NO_EXTRAS);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -324,18 +319,23 @@ function BagEditor({
     }
   };
   const randomise = () => {
-    const result = randomBag(script, playerCount, {
+    const random = randomReadyBag(script, playerCount, {
       keep: picks,
       drunkBelieves,
       storytellerCharacters: fabled,
+      now: { bluffs, redHerring },
+      picked,
     });
-    if ('problem' in result) {
-      setMessage(result.problem);
+    if ('problem' in random) {
+      setMessage(random.problem);
       return;
     }
     setMessage(null);
-    setIds(result.bag.characterIds);
-    setDrunkBelieves(result.bag.drunkBelieves);
+    setIds(random.bag.characterIds);
+    setDrunkBelieves(random.bag.drunkBelieves);
+    setBluffs(random.extras.bluffs);
+    setRedHerring(random.extras.redHerring);
+    setPicked(random.picked);
   };
   const changeCount = (n: number) => {
     setPlayerCount(Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, n)));
@@ -351,7 +351,7 @@ function BagEditor({
         <div className="grow">
           <h1>{bag ? 'Change bag' : 'New bag'}</h1>
           <p className="muted" style={{ margin: 0 }}>
-            {storyteller.name}'s bag
+            {me.name}'s bag
           </p>
         </div>
       </header>
@@ -388,6 +388,9 @@ function BagEditor({
               onClick={() => {
                 setIds([]);
                 setPicks([]);
+                setBluffs([]);
+                setRedHerring(null);
+                setPicked(NO_EXTRAS);
                 setDrunkBelieves(null);
                 setMessage(null);
               }}
@@ -463,7 +466,7 @@ function BagEditor({
           disabled={problem !== null}
           style={{ opacity: problem ? 0.5 : 1 }}
           onClick={() => {
-            save(scriptId, contents, storyteller.id, bag?.id);
+            save(scriptId, contents, me.id, bag?.id);
             onDone();
           }}
         >

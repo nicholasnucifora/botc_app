@@ -4,8 +4,9 @@ import type { GameState } from '../engine/model/state';
 import { applyEvent, replay } from '../engine/reducer';
 import { appendAction, canUndo, newGame, undoLastAction } from './gameLog';
 import { newId } from './ids';
-import { getGame, putGame, requestPersistentStorage } from './persistence/db';
+import { deleteGame, getGame, putGame, requestPersistentStorage } from './persistence/db';
 import type { SavedGame } from './persistence/saveFormat';
+import { usePreparedBags } from './preparedBags';
 
 /**
  * The open game: its event log (the source of truth) and the state derived from it. Every
@@ -80,6 +81,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
     save(updated);
   },
 }));
+
+/** Deletes a game for good. If it was using a prepared bag, that can be used again. */
+export async function deleteSavedGame(id: string): Promise<void> {
+  await deleteGame(id);
+  await usePreparedBags.getState().release(id);
+  if (useGameStore.getState().game?.id === id) useGameStore.getState().close();
+}
 
 export function useCanUndo(): boolean {
   return useGameStore((s) => (s.game ? canUndo(s.game) : false));

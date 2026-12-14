@@ -27,6 +27,16 @@ const OTHER_CHANGES_MS = 2_000;
 /** How often to look for other devices' changes while the app is on screen. */
 const CHECK_MS = 60_000;
 
+let running: Syncer | null = null;
+
+/**
+ * Looks for other devices' changes now, rather than within a minute: for screens that show what
+ * other people might have just done on their phones (a bag they've made).
+ */
+export function checkForChanges(): void {
+  running?.request();
+}
+
 /** Call once at startup: keeps the current host backed up, whenever there's a connection. */
 export function startBackgroundSync(): void {
   const hostId = currentHostId();
@@ -57,6 +67,7 @@ export function startBackgroundSync(): void {
     },
   });
 
+  running = syncer;
   store.onLocalChange = (soon) => syncer.request(soon ? OTHER_CHANGES_MS : GAME_IN_PLAY_MS);
   window.addEventListener('online', () => syncer.request());
   // Coming back to the app, or leaving it (the last chance to back up for a while).

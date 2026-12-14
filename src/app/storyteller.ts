@@ -3,29 +3,21 @@ import { create } from 'zustand';
 import type { GameEvent } from '../engine/model/events';
 import type { GameState } from '../engine/model/state';
 import { useFriends } from './friends';
-import { currentHostId, LOCAL_HOST, settingsKey, storytellerKey } from './hostSession';
+import { useGameStore } from './gameStore';
+import { currentHostId, LOCAL_HOST, meKey, settingsKey, storytellerKey } from './hostSession';
 import { store, type Friend } from './persistence/db';
 import { usePreparedBags } from './preparedBags';
 import { useSettings } from './settings';
 
-/**
- * Who's using this phone, for seeing inside their own prepared bags: someone on the friends list.
- * It's kept on this device, not backed up with the list, so someone saying who they are on their
- * own phone, to prepare a bag at home, changes nothing for anyone else. (Who's storytelling the
- * next game is shared with the group: see `useStoryteller`.)
- */
-interface StorytellerChoice {
-  id: string | null;
-  choose: (id: string) => void;
-}
-
-function readSaved(hostId: string | null): string | null {
+function readKey(key: string): string | null {
   try {
-    return localStorage.getItem(storytellerKey(hostId));
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
+
+const readSaved = (hostId: string | null) => readKey(storytellerKey(hostId));
 
 function save(hostId: string | null, id: string): void {
   try {
@@ -35,12 +27,12 @@ function save(hostId: string | null, id: string): void {
   }
 }
 
-export const useStorytellerChoice = create<StorytellerChoice>((set) => ({
+/**
+ * The Storyteller this phone had before who's storytelling was shared (see `useStoryteller`),
+ * which carries on until someone signs up.
+ */
+export const useStorytellerChoice = create<{ id: string | null }>(() => ({
   id: readSaved(currentHostId()) || null,
-  choose: (id) => {
-    save(currentHostId(), id);
-    set({ id });
-  },
 }));
 
 /**
@@ -60,20 +52,59 @@ export function useStoryteller(): Friend | null {
   return friends?.find((f) => f.id === id) ?? null;
 }
 
-/** Signs someone up to storytell the next game, or nobody (null). Everyone sees it. */
-export function chooseStoryteller(id: string | null): void {
-  useSettings.getState().setStoryteller(id);
+/**
+ * Who's storytelling this game: whoever it's noted for, from when it was made. Never just whoever's
+ * signed up for the `next` one, which someone can do on their own phone while this game is still
+ * being set up. (Games from before it was noted go by who's signed up.)
+ */
+export function storytellerOf(
+  { storyteller }: Pick<GameState, 'storyteller'>,
+  friends: readonly Friend[] | null,
+  next: Friend | null,
+): Friend | null {
+  if (!storyteller) return next;
+  return friends?.find((f) => f.id === storyteller.rosterId) ?? null;
+}
+
+export function useGameStoryteller(state: GameState): Friend | null {
+  const friends = useFriends((s) => s.friends);
+  return storytellerOf(state, friends, useStoryteller());
 }
 
 /**
- * Who's using this phone, to see inside their own prepared bags. Until they've said, it's taken
- * to be the next game's Storyteller (and they're asked "Are you …?" anyway).
+ * Who last said they were making bags on this phone: only to point them out in the list next time.
+ * It's kept on this device, never backed up, and has nothing to do with who's storytelling, so
+ * several people can make bags at once, on their own phones, even while someone's hosting.
  */
-export function useMe(): Friend | null {
-  const friends = useFriends((s) => s.friends);
-  const id = useStorytellerChoice((s) => s.id);
-  const storyteller = useStoryteller();
-  return friends?.find((f) => f.id === id) ?? storyteller;
+export const useMeChoice = create<{
+  id: string | null;
+  choose: (id: string) => void;
+}>((set) => ({
+  id: readKey(meKey(currentHostId())),
+  choose: (id) => {
+    try {
+      localStorage.setItem(meKey(currentHostId()), id);
+    } catch {
+      // Storage unavailable: they're just not pointed out next time.
+    }
+    set({ id });
+  },
+}));
+
+/**
+ * Signs someone up to storytell the next game, or nobody (null). Everyone sees it. If this phone
+ * is in the middle of setting a game up, that one's theirs too.
+ */
+export function chooseStoryteller(id: string | null): void {
+  useSettings.getState().setStoryteller(id);
+  const { state, dispatch } = useGameStore.getState();
+  if (state?.phase.kind !== 'setup') return;
+  dispatch(
+    ...storytellerEvents(
+      state,
+      useFriends.getState().friends?.find((f) => f.id === id),
+    ),
+  );
 }
 
 export function useStorytellerName(): string {
@@ -92,13 +123,11 @@ export function storytellerEvents(
 }
 
 /**
- * The Storyteller's name in a game's circle: whoever ran it, as noted when it started. While it's
- * being set up, whoever's storytelling on this phone. Older games didn't note it: a game still
- * going shows whoever's storytelling now, and a finished one just says "Storyteller".
+ * The Storyteller's name in a game's circle: whoever it's noted for. Older games didn't note it: a
+ * game still going shows whoever's storytelling now, and a finished one just says "Storyteller".
  */
 export function useGameStorytellerName(state: GameState): string {
   const current = useStorytellerName();
-  if (state.phase.kind === 'setup') return current;
   if (state.storyteller) return state.storyteller.name;
   return state.result ? '' : current;
 }

@@ -1906,6 +1906,19 @@ button.timer-clock {
   font-weight: 600;
 }
 
+.friend-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Who it was on this phone last time: pointed out, but not chosen. */
+.last-time {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 /* Who has bags ready for each number of players. */
 .bag-sizes {
   display: flex;
@@ -1937,6 +1950,13 @@ button.timer-clock {
   flex-wrap: wrap;
   gap: 4px 12px;
   font-size: 0.9rem;
+}
+
+/* "8 are coming", next to the number it's about. */
+.bag-size-people .recommended-pill {
+  align-self: center;
+  margin: 0;
+  font-size: 0.75rem;
 }
 
 .bag-person {
@@ -3012,4 +3032,47 @@ button.guide-bag-token {
   padding: 8px 0;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
+}
+
+/* Starting a game with a bag ready: asked outright, and every answer looks the same. */
+.bag-question {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bag-question .answer {
+  min-height: 56px;
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.bag-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.bag-travellers {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* The prepared bag this game's using, and whether it still fits. */
+.bag-in-use {
+  gap: 12px;
+  border-color: var(--good);
+}
+.bag-in-use strong {
+  color: var(--good);
+}
+.bag-in-use.misfit {
+  border-color: var(--warn);
+}
+.bag-in-use.misfit strong {
+  color: var(--warn);
 }

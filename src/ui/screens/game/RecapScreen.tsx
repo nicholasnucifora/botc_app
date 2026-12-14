@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { finishedGame } from '../../../app/gameLog';
-import { useGameStore } from '../../../app/gameStore';
+import { deleteSavedGame, useGameStore } from '../../../app/gameStore';
 import { viewingOnly } from '../../../app/hostSession';
 import { useNavigation } from '../../../app/navigation';
-import { deleteGame } from '../../../app/persistence/db';
 import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import { gameRecap, type RecapEntry } from '../../../engine/history/recap';
@@ -31,7 +30,6 @@ export function RecapScreen({ gameId }: { gameId: string }) {
   const [index, setIndex] = useState(0);
   const [list, setList] = useState(false);
   const [deleting, setDeleting] = useState<PlayedGame | null>(null);
-  const close = useGameStore((s) => s.close);
   const forgetGame = useNavigation((s) => s.forgetGame);
 
   useEffect(() => {
@@ -117,10 +115,7 @@ export function RecapScreen({ gameId }: { gameId: string }) {
             onClose={() => setDeleting(null)}
             onDelete={() => {
               setDeleting(null);
-              void deleteGame(gameId).then(() => {
-                close();
-                forgetGame(gameId);
-              });
+              void deleteSavedGame(gameId).then(() => forgetGame(gameId));
             }}
           />
         )}

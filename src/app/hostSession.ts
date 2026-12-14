@@ -48,3 +48,8 @@ export function settingsKey(hostId: string | null): string {
 export function storytellerKey(hostId: string | null): string {
   return `botc.storyteller.${hostId ?? LOCAL_HOST}`;
 }
+
+/** Who last said they were making bags on this device (never backed up). */
+export function meKey(hostId: string | null): string {
+  return `botc.me.${hostId ?? LOCAL_HOST}`;
+}

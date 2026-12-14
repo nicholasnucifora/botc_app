@@ -3,8 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { preparedBagSchema, type Friend, type PreparedBag } from './persistence/db';
 import type { GameEvent } from '../engine/model/events';
 import { buildGame, type SeatSpec } from '../engine/testing/builders';
+import { useFriends } from './friends';
+import { useGameStore } from './gameStore';
 import { bagForGame, bagMakers, bagsOf, othersBags, usePreparedBags } from './preparedBags';
-import { playingTonight } from './storyteller';
+import { useSettings } from './settings';
+import { chooseStoryteller, playingTonight, storytellerOf, useMeChoice } from './storyteller';
 
 const friend = (id: string, active = true): Friend => ({
   id,
@@ -46,6 +49,52 @@ describe('who gets a seat', () => {
   it('with nobody storytelling, everyone playing tonight does', () => {
     expect(playingTonight(friends, null).map((f) => f.id)).toEqual(['mia', 'josh']);
     expect(playingTonight(friends, undefined).map((f) => f.id)).toEqual(['mia', 'josh']);
+  });
+});
+
+describe('several people at once', () => {
+  const friends = [friend('nick'), friend('josh')];
+  const nick = friends[0]!;
+  const josh = friends[1]!;
+  const noted = () => useGameStore.getState().state!.storyteller?.rosterId;
+  beforeEach(() => {
+    useFriends.setState({ friends });
+    useSettings.setState({ storyteller: 'nick' });
+    useGameStore
+      .getState()
+      .create('trouble-brewing', [{ type: 'StorytellerSet', rosterId: 'nick', name: 'nick' }]);
+  });
+
+  it("saying who you are to make a bag doesn't change who's storytelling", () => {
+    useMeChoice.getState().choose('josh');
+    expect(useSettings.getState().storyteller).toBe('nick');
+    expect(noted()).toBe('nick');
+  });
+
+  it("someone signing up for the next game on their phone doesn't take over this one", () => {
+    useSettings.getState().applyRemote({ storyteller: 'josh' });
+    expect(useSettings.getState().storyteller).toBe('josh');
+    expect(storytellerOf(useGameStore.getState().state!, friends, josh)).toEqual(nick);
+  });
+
+  it('changing it on the phone setting the game up does', () => {
+    chooseStoryteller('josh');
+    expect(useSettings.getState().storyteller).toBe('josh');
+    expect(noted()).toBe('josh');
+    // Nobody signed up for the next one: someone's still running this one.
+    chooseStoryteller(null);
+    expect(noted()).toBe('josh');
+  });
+
+  it('a game that has started keeps whoever is running it', () => {
+    useGameStore.getState().dispatch({ type: 'NightStarted', night: 1 });
+    chooseStoryteller('josh');
+    expect(useSettings.getState().storyteller).toBe('josh');
+    expect(noted()).toBe('nick');
+  });
+
+  it('a game from before it was noted goes by who has signed up', () => {
+    expect(storytellerOf({ storyteller: null }, friends, josh)).toEqual(josh);
   });
 });
 

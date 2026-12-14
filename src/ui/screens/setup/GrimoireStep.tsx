@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { useHandout } from '../../../app/handout';
 import { useNavigation } from '../../../app/navigation';
-import { useStorytellerName } from '../../../app/storyteller';
+import { useGameStorytellerName } from '../../../app/storyteller';
 import type { GameEvent } from '../../../engine/model/events';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
@@ -55,7 +55,7 @@ function HandedOutGrimoire({ onNext }: { onNext: () => void }) {
 
 function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   const { state, issues, dispatch } = useSetup();
-  const storytellerName = useStorytellerName();
+  const storytellerName = useGameStorytellerName(state);
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [stage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
   const [mode, setMode] = useState<DragMode>('roles');

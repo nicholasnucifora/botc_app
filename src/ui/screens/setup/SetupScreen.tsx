@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation, type SetupStep } from '../../../app/navigation';
+import { effectiveBag } from '../../../engine/setup/bag';
 import type { SetupSection } from '../../../engine/setup/issues';
 import { BagStep } from './BagStep';
 import { GrimoireStep } from './GrimoireStep';
@@ -52,7 +53,7 @@ export function SetupScreen({ gameId, step }: { gameId: string; step: SetupStep 
 }
 
 function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
-  const { script, issues } = useSetup();
+  const { state, script, issues } = useSetup();
   const saveError = useGameStore((s) => s.saveError);
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
@@ -65,18 +66,32 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
       i.severity === 'error' &&
       (i.topic === 'bluffs' || i.topic === 'fortuneteller'),
   );
+  const charactersChosen = effectiveBag(state).characterIds.length >= state.seats.length;
   const stillToChoose =
     step !== 'bag' || needed.length === 0
       ? null
-      : needed.every((i) => i.topic === 'bluffs')
-        ? 'Choose the Demon bluffs first'
-        : needed.every((i) => i.topic === 'fortuneteller')
-          ? 'Choose the red herring first'
-          : 'Choose the bluffs and red herring first';
+      : !charactersChosen
+        ? 'Choose the characters first'
+        : needed.every((i) => i.topic === 'bluffs')
+          ? 'Choose the Demon bluffs first'
+          : needed.every((i) => i.topic === 'fortuneteller')
+            ? 'Choose the red herring first'
+            : 'Choose the bluffs and red herring first';
   const goTo = (next: SetupStep) => {
     replace({ name: 'setup', gameId, step: next });
     window.scrollTo(0, 0);
   };
+
+  const nextButton = index < STEPS.length - 1 && (
+    <button
+      className="primary"
+      disabled={stillToChoose !== null}
+      style={{ opacity: stillToChoose ? 0.5 : 1 }}
+      onClick={() => goTo(STEPS[index + 1]!.step)}
+    >
+      {stillToChoose ?? `Next: ${STEPS[index + 1]!.label}`}
+    </button>
+  );
 
   return (
     <main className="screen">
@@ -120,22 +135,14 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
         })}
       </nav>
 
-      {step === 'bag' && <BagStep />}
+      {step === 'bag' && <BagStep next={nextButton} />}
       {step === 'grimoire' && <GrimoireStep onNext={() => goTo('prep')} />}
       {step === 'prep' && <PrepStep />}
       {step === 'review' && <ReviewStep onGoTo={goTo} />}
 
-      {/* The Grimoire step has its own next steps (seat people, then the characters). */}
-      {index < STEPS.length - 1 && step !== 'grimoire' && (
-        <button
-          className="primary"
-          disabled={stillToChoose !== null}
-          style={{ opacity: stillToChoose ? 0.5 : 1 }}
-          onClick={() => goTo(STEPS[index + 1]!.step)}
-        >
-          {stillToChoose ?? `Next: ${STEPS[index + 1]!.label}`}
-        </button>
-      )}
+      {/* The Characters step shows it when it's ready (there may be a question first), and the
+          Grimoire step has its own next steps (seat people, then the characters). */}
+      {step !== 'bag' && step !== 'grimoire' && nextButton}
     </main>
   );
 }

@@ -30,8 +30,9 @@ export function randomDeal(
 
 /**
  * Like randomDeal, but always including the characters in `keep` (the ones the Storyteller
- * picked) and filling the rest at random. With the Sentinel, any of its Outsider counts can come
- * up. Says why when it can't be done, e.g. too many Minions picked.
+ * picked) and filling the rest at random, with the ones in `avoid` only if there's nothing else.
+ * With the Sentinel, any of its Outsider counts can come up. Says why when it can't be done, e.g.
+ * too many Minions picked.
  */
 export function randomDealAround(
   script: Script,
@@ -39,12 +40,13 @@ export function randomDealAround(
   keep: readonly CharacterId[],
   storytellerCharacters: readonly CharacterId[] = [],
   random: () => number = Math.random,
+  avoid: readonly CharacterId[] = [],
 ): { deal: DealtCharacter[] } | { problem: string } {
   // Some picks only fit with the right random Minion (e.g. 2 Outsiders need the Baron at 7
   // players), so try a few times before saying it can't be done.
   let first: { problem: string } | undefined;
   for (let attempt = 0; attempt < 50; attempt++) {
-    const result = dealAround(script, playerCount, keep, storytellerCharacters, random);
+    const result = dealAround(script, playerCount, keep, storytellerCharacters, random, avoid);
     if ('deal' in result) return result;
     first ??= result;
   }
@@ -57,16 +59,24 @@ function dealAround(
   keep: readonly CharacterId[],
   storytellerCharacters: readonly CharacterId[],
   random: () => number,
+  avoid: readonly CharacterId[],
 ): { deal: DealtCharacter[] } | { problem: string } {
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     return { problem: `${script.name} needs ${MIN_PLAYERS}–${MAX_PLAYERS} players.` };
   }
   const kept = [...new Set(keep)].filter((id) => script.characterIds.includes(id));
   const keptOf = (team: Team) => kept.filter((id) => getCharacter(id).team === team);
+  /** In random order, but the ones to avoid last. */
+  const shuffled = (ids: readonly CharacterId[]) => {
+    const order = shuffle(ids, random);
+    return [
+      ...order.filter((id) => !avoid.includes(id)),
+      ...order.filter((id) => avoid.includes(id)),
+    ];
+  };
   const pool = (team: Team) =>
-    shuffle(
+    shuffled(
       script.characterIds.filter((id) => getCharacter(id).team === team && !kept.includes(id)),
-      random,
     );
   // The picked ones of that type, topped up at random. Null if more were picked than allowed.
   const fill = (team: Team, n: number) => {
@@ -103,11 +113,10 @@ function dealAround(
   if (chosen.length !== playerCount) {
     return { problem: `${script.name} doesn't have enough characters for that.` };
   }
-  const unused = shuffle(
+  const unused = shuffled(
     script.characterIds.filter(
       (id) => getCharacter(id).team === 'townsfolk' && !chosen.includes(id),
     ),
-    random,
   );
   return {
     deal: shuffle(chosen, random).map((characterId) =>

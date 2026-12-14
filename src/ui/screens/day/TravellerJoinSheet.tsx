@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useFriends } from '../../../app/friends';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
-import { useStoryteller } from '../../../app/storyteller';
+import { useGameStoryteller } from '../../../app/storyteller';
 import { TRAVELLERS, getCharacter } from '../../../data/characters';
 import type { Alignment, CharacterId } from '../../../engine/model/types';
 import { evilTeam } from '../../../engine/night/plan';
@@ -23,7 +23,7 @@ const TB_TRAVELLERS = ['scapegoat', 'gunslinger', 'beggar', 'bureaucrat', 'thief
 export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useGame();
   const { friends, load } = useFriends();
-  const storyteller = useStoryteller();
+  const storyteller = useGameStoryteller(state);
   const setLocked = useNavigation((s) => s.setLocked);
   const [name, setName] = useState('');
   const [rosterId, setRosterId] = useState<string | null>(null);

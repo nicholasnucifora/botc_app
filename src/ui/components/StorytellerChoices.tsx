@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
 import { sameName } from '../../app/persistence/db';
-import { chooseStoryteller, useStoryteller, useStorytellerChoice } from '../../app/storyteller';
+import { chooseStoryteller, useMeChoice, useStoryteller } from '../../app/storyteller';
 import { Avatar } from './Avatar';
 import { Sheet } from './Sheet';
 
 /**
  * Everyone on the players list, and a way to add someone new. Tapping someone signs them up to
- * storytell the next game (everyone sees it), or with `me`, says that's who's using this phone
- * (for seeing inside their own bags, and only on this phone).
+ * storytell the next game (everyone sees it), or with `me`, says that's who's making bags on this
+ * phone (and changes nothing for anyone else).
  */
 export function StorytellerChoices({
   onChosen,
@@ -16,7 +16,7 @@ export function StorytellerChoices({
   allowUnknown = false,
 }: {
   onChosen: (id: string | null) => void;
-  /** Who's using this phone, rather than who's storytelling. */
+  /** Who's making bags on this phone, not who's storytelling: it never changes that. */
   me?: boolean;
   /** Offer "Unknown": nobody has signed up to storytell yet. */
   allowUnknown?: boolean;
@@ -24,9 +24,10 @@ export function StorytellerChoices({
   const friends = useFriends((s) => s.friends) ?? [];
   const add = useFriends((s) => s.add);
   const storyteller = useStoryteller();
-  const mine = useStorytellerChoice((s) => s.id);
-  const chooseMe = useStorytellerChoice((s) => s.choose);
-  const current = me ? mine : (storyteller?.id ?? null);
+  const lastTime = useMeChoice((s) => s.id);
+  const chooseMe = useMeChoice((s) => s.choose);
+  // Saying who you are starts with nobody chosen: whoever it was last time is only pointed out.
+  const current = me ? undefined : (storyteller?.id ?? null);
   const [name, setName] = useState('');
 
   const pick = (id: string | null) => {
@@ -63,7 +64,8 @@ export function StorytellerChoices({
               onClick={() => pick(f.id)}
             >
               <Avatar name={f.name} {...(f.photo && { photo: f.photo })} size={28} />
-              {f.name}
+              <span className="grow friend-name-text">{f.name}</span>
+              {me && f.id === lastTime && <span className="last-time">last time</span>}
             </button>
           ))}
         </div>

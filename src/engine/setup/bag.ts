@@ -91,6 +91,8 @@ export interface RandomBagOptions {
   drunkBelieves?: CharacterId | null;
   /** Fabled and Loric in play (the Sentinel allows other Outsider counts). */
   storytellerCharacters?: readonly CharacterId[];
+  /** Characters to leave out unless there's nothing else (bluffs already chosen). */
+  avoid?: readonly CharacterId[];
   random?: () => number;
 }
 
@@ -106,10 +108,11 @@ export function randomBag(
     keep = [],
     drunkBelieves = null,
     storytellerCharacters = [],
+    avoid = [],
     random = Math.random,
   }: RandomBagOptions = {},
 ): { bag: Bag } | { problem: string } {
-  const result = randomDealAround(script, playerCount, keep, storytellerCharacters, random);
+  const result = randomDealAround(script, playerCount, keep, storytellerCharacters, random, avoid);
   if ('problem' in result) return result;
   const ids = result.deal.map((d) => d.characterId);
   // The Drunk's token is kept only if the Drunk was one of the picks.

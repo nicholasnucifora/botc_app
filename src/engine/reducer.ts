@@ -2,7 +2,7 @@ import { findCharacter } from '../data/characters';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
 import type { DayFlags, DeathCause, GameState, Nomination, PlayerState } from './model/state';
-import { startingAlignment, type PlayerId } from './model/types';
+import { startingAlignment, type CharacterId, type PlayerId } from './model/types';
 import { canJuggleToday } from './selectors/juggler';
 import { alignmentOf, appearsAlive, characterOf } from './selectors/players';
 
@@ -39,6 +39,13 @@ function followRedHerring(state: GameState): GameState {
   return (holder ?? null) === state.redHerringId
     ? state
     : { ...state, redHerringId: holder ?? null };
+}
+
+/** The same characters, whatever Travellers come or go: they're never part of a prepared bag. */
+function sameButTravellers(a: readonly CharacterId[], b: readonly CharacterId[]): boolean {
+  const others = (ids: readonly CharacterId[]) =>
+    ids.filter((id) => findCharacter(id)?.team !== 'traveller').sort();
+  return others(a).join() === others(b).join();
 }
 
 function applyOne(state: GameState | null, event: GameEvent): GameState {
@@ -200,8 +207,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         // A different bag means handing out again, and it isn't a prepared bag any more (unless
         // that's what this is: PreparedBagChosen comes straight after).
         handedOut: false,
-        preparedBagId: null,
-        preparedBagBy: null,
+        ...(!sameButTravellers(state.bag?.characterIds ?? [], event.characterIds) && {
+          preparedBagId: null,
+          preparedBagBy: null,
+        }),
         bag: {
           characterIds: [...event.characterIds],
           drunkBelieves: event.drunkBelieves,

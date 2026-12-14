@@ -2,13 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
 import { finishedGame, formatDuration, gameDuration } from '../../app/gameLog';
-import { useGameStore } from '../../app/gameStore';
+import { deleteSavedGame, useGameStore } from '../../app/gameStore';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../../app/hostSession';
 import { currentHost, enterHost, leaveHost, logOut, reenterHost } from '../../app/hosts';
-import { bagsOf, usePreparedBags } from '../../app/preparedBags';
+import { bagsReady, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
-import { deleteGame, listGames, store, type GameListing } from '../../app/persistence/db';
+import { listGames, store, type GameListing } from '../../app/persistence/db';
 import { playingTonight, storytellerEvents, useStoryteller } from '../../app/storyteller';
 import { backupMessage } from '../../app/sync';
 import { getCharacter } from '../../data/characters';
@@ -20,6 +20,7 @@ import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
 import { CharacterToken } from '../components/CharacterToken';
 import { DeleteGameSheet } from '../components/DeleteGameSheet';
+import { HoldButton } from '../components/HoldButton';
 import { Sheet } from '../components/Sheet';
 import { KeepAwakeSheet } from '../components/KeepAwake';
 import { StorytellerSheet } from '../components/StorytellerChoices';
@@ -49,13 +50,15 @@ export function Home() {
     if (bags === null) void loadBags();
   }, [bags, loadBags]);
   // Prepared bags used in a game that's now over are used up (and freed if not used after all).
+  // Only for games run on this phone: the one running a game knows how it stands.
   useEffect(() => {
-    if (VIEWING) return;
-    if (loaded && bags !== null) settle(games.map((g) => ({ id: g.listing.id, state: g.state })));
-  }, [loaded, games, bags, settle]);
-  const bagsFor = (scriptId: string) =>
-    bagsOf(bags, storyteller?.id).filter((b) => b.scriptId === scriptId && b.usedBy === null)
-      .length;
+    if (VIEWING || !loaded || bags === null) return;
+    settle(
+      games
+        .filter((g) => !remoteGames.has(g.listing.id))
+        .map((g) => ({ id: g.listing.id, state: g.state })),
+    );
+  }, [loaded, games, remoteGames, bags, settle]);
 
   /**
    * A new game seats everyone playing tonight as they sat in the last game tonight (or at
@@ -141,8 +144,8 @@ export function Home() {
                       onClick={() => navigate({ name: 'bags', scriptId: listing.id })}
                       aria-label={`${listing.name} prepared bags`}
                     >
-                      {bagsFor(listing.id) > 0
-                        ? `Prepared bags (${bagsFor(listing.id)})`
+                      {bagsReady(bags, listing.id) > 0
+                        ? `Prepared bags (${bagsReady(bags, listing.id)})`
                         : 'Prepared bags'}
                     </button>
                   </div>
@@ -362,8 +365,6 @@ function lastSeating(games: readonly Saved[]): RememberedSeating | null {
 }
 
 function useSavedGames() {
-  const openGameId = useGameStore((s) => s.game?.id);
-  const close = useGameStore((s) => s.close);
   const revision = useBackgroundSync((s) => s.revision);
   const [games, setGames] = useState<Saved[] | null>(null);
   const [remoteGames, setRemoteGames] = useState<ReadonlySet<string>>(new Set());
@@ -381,8 +382,7 @@ function useSavedGames() {
   }, [revision]);
 
   const remove = async (id: string) => {
-    await deleteGame(id);
-    if (openGameId === id) close();
+    await deleteSavedGame(id);
     setGames((list) => list?.filter((g) => g.listing.id !== id) ?? null);
   };
 
@@ -402,6 +402,7 @@ function GamesInProgress({
   const open = useGameStore((s) => s.open);
   /** A game from another device, about to be opened here. */
   const [takingOver, setTakingOver] = useState<string | null>(null);
+  const takingOverFrom = games.find((g) => g.listing.id === takingOver)?.state?.storyteller?.name;
   const current = games.filter((g) => !g.state?.result);
   if (current.length === 0) return null;
 
@@ -445,8 +446,11 @@ function GamesInProgress({
         <Sheet label="Open this game here?" onClose={() => setTakingOver(null)}>
           <h2>Open this game here?</h2>
           <p style={{ margin: 0 }}>
-            It's being run on another device. Opening it here shows every player's character, so
-            only do this if you're taking over as Storyteller.
+            {takingOverFrom
+              ? `${takingOverFrom} is hosting it on another device.`
+              : "It's being run on another device."}{' '}
+            Opening it here shows every player's character, so only do this if you're taking over as
+            Storyteller.
           </p>
           <p className="muted" style={{ margin: 0 }}>
             Don't carry on with both: only one device's moves would be kept.
@@ -636,6 +640,7 @@ function GameRow({
 }) {
   const [confirming, setConfirming] = useState(false);
   const { listing } = saved;
+  const host = saved.state?.storyteller?.name;
   return (
     <li className="card" style={{ padding: 12 }}>
       <div className="row">
@@ -643,12 +648,28 @@ function GameRow({
           <div style={{ fontWeight: 600 }}>{describe(saved)}</div>
           <div className="muted" style={{ fontSize: '0.85rem' }}>
             {phaseLabel(saved)} · {new Date(listing.updatedAt).toLocaleString()}
-            {elsewhere && ' · on another device'}
+            {elsewhere &&
+              (host ? ` · ${host} is hosting it on another device` : ' · on another device')}
           </div>
         </div>
         {action}
       </div>
-      {confirming ? (
+      {confirming && elsewhere ? (
+        // Someone might be in the middle of running it: one tap too many would end it on them.
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+          <p className="notice warning">
+            {host ?? 'Someone'} is hosting this on another device. Deleting it ends it there too,
+            for good.
+          </p>
+          <button onClick={() => setConfirming(false)}>Keep it</button>
+          <HoldButton
+            className="danger"
+            label="Hold to delete it for everyone"
+            duration={2000}
+            onComplete={onDelete}
+          />
+        </div>
+      ) : confirming ? (
         <div className="row" style={{ marginTop: 8 }}>
           <span className="grow danger-text">Delete this game for good?</span>
           <button onClick={() => setConfirming(false)}>Keep</button>

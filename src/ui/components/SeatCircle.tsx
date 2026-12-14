@@ -1,7 +1,8 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { getCharacter } from '../../data/characters';
 import type { Alignment } from '../../engine/model/types';
 import { CharacterToken } from './CharacterToken';
+import { useDragAndDrop } from '../hooks/useDragAndDrop';
 import { storytellerSlotFor } from './seatLayout';
 
 export interface SeatView {
@@ -71,19 +72,8 @@ interface Props {
   gaps?: SeatGaps;
 }
 
-const DRAG_THRESHOLD = 10;
+/** What's being dragged. */
 type Source = { kind: 'seat'; index: number } | { kind: 'storyteller' };
-
-interface Drag {
-  source: Source;
-  startX: number;
-  startY: number;
-  x: number;
-  y: number;
-  active: boolean;
-  /** The slot under the finger. */
-  over: number | null;
-}
 
 /**
  * The table as the Storyteller sees it, with the Storyteller in their own slot. Seat 1 is the
@@ -101,8 +91,6 @@ export function SeatCircle({
   children,
   gaps,
 }: Props) {
-  const [drag, setDrag] = useState<Drag | null>(null);
-  const dragRef = useRef<Drag | null>(null);
   const n = seats.length;
   const slots = n + 1;
   const st = storytellerSlotFor(n, storytellerSlot);
@@ -131,71 +119,24 @@ export function SeatCircle({
   const reminderPct = tokenPct * 0.48;
   const stName = storytellerName?.trim() || 'Storyteller';
 
-  const update = (next: Drag | null) => {
-    dragRef.current = next;
-    setDrag(next);
-  };
-  const slotAt = (x: number, y: number): number | null => {
-    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-slot]');
-    return el ? Number(el.dataset.slot) : null;
-  };
-
-  const dragHandlers = (source: Source, onTap?: () => void) => ({
-    onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      try {
-        // Keeps move/up events coming to this element while the finger travels over others.
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // No capture available: dragging still works while the pointer stays over the page.
-      }
-      update({
-        source,
-        startX: e.clientX,
-        startY: e.clientY,
-        x: e.clientX,
-        y: e.clientY,
-        active: false,
-        over: null,
-      });
+  const { drag, handlers: dragHandlers } = useDragAndDrop<Source, number>({
+    // The slot under the finger.
+    targetAt: (x, y) => {
+      const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-slot]');
+      return el ? Number(el.dataset.slot) : null;
     },
-    onPointerMove: (e: PointerEvent<HTMLElement>) => {
-      const d = dragRef.current;
-      if (!d) return;
-      const moved = Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > DRAG_THRESHOLD;
-      if (!d.active && !moved) return;
-      update({
-        ...d,
-        active: true,
-        x: e.clientX,
-        y: e.clientY,
-        over: slotAt(e.clientX, e.clientY),
-      });
-    },
-    onPointerUp: () => {
-      const d = dragRef.current;
-      update(null);
-      if (!d) return;
-      if (!d.active) {
-        onTap?.();
+    onDrop: (source, slot) => {
+      if (source.kind === 'storyteller') {
+        if (slot !== st) onStorytellerDrop?.(slot);
         return;
       }
-      if (d.over === null) return;
-      if (d.source.kind === 'storyteller') {
-        if (d.over !== st) onStorytellerDrop?.(d.over);
-      } else {
-        const to = seatOfSlot(d.over);
-        if (to !== null && to !== d.source.index) onSeatDrop?.(d.source.index, to);
-      }
-    },
-    onPointerCancel: () => update(null),
-    // Keyboard activation (pointer taps are handled on pointer-up above).
-    onClick: (e: { detail: number }) => {
-      if (e.detail === 0) onTap?.();
+      const to = seatOfSlot(slot);
+      if (to !== null && to !== source.index) onSeatDrop?.(source.index, to);
     },
   });
 
-  const draggingSeat = drag?.active && drag.source.kind === 'seat' ? drag.source.index : null;
-  const draggingStoryteller = drag?.active && drag.source.kind === 'storyteller';
+  const draggingSeat = drag?.source.kind === 'seat' ? drag.source.index : null;
+  const draggingStoryteller = drag?.source.kind === 'storyteller';
   const ghostSeat = draggingSeat !== null ? seats[draggingSeat] : undefined;
 
   return (
@@ -226,7 +167,7 @@ export function SeatCircle({
         const label = seat.name
           ? `Seat ${seat.seatNumber}, ${seat.name}${seat.description ? `, ${seat.description}` : ''}${seat.dead ? ', dead' : ''}`
           : `Seat ${seat.seatNumber}, empty`;
-        const isDropTarget = drag?.active && drag.over === slot && draggingSeat !== i;
+        const isDropTarget = drag?.over === slot && draggingSeat !== i;
         const draggable = Boolean(onSeatDrop);
         const tap = seat.disabled ? undefined : onSeatTap;
         return (
@@ -337,7 +278,7 @@ export function SeatCircle({
           );
         })}
       {children && <div className="seat-circle-center">{children}</div>}
-      {drag?.active && (
+      {drag && (
         <div className="seat-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
           {draggingStoryteller ? (
             <span className="storyteller-seat" style={{ position: 'static', transform: 'none' }}>

@@ -73,12 +73,20 @@ function load(): Values {
   }
 }
 
-function saveLocally(saved: Saved): void {
+function saveLocally(saved: Saved, key = KEY): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(saved));
+    localStorage.setItem(key, JSON.stringify(saved));
   } catch {
     // Storage unavailable: the change lasts until the app closes.
   }
+}
+
+/**
+ * New settings for a host that isn't the one open, from another device: kept where they're read
+ * from when it's next opened.
+ */
+export function keepSettingsFor(hostId: string, saved: unknown): void {
+  saveLocally(fromSaved(saved as Saved), settingsKey(hostId));
 }
 
 function persist(): void {

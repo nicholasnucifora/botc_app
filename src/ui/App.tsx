@@ -14,6 +14,7 @@ import { StatsScreen } from './screens/StatsScreen';
 import { GameScreen } from './screens/game/GameScreen';
 import { RecapScreen } from './screens/game/RecapScreen';
 import { RecapStepsScreen } from './screens/game/RecapStepsScreen';
+import { MoveScreen } from './screens/move/MoveScreen';
 import { HandoutScreen } from './screens/handout/HandoutScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
 import { GuideScreen } from './screens/GuideScreen';
@@ -37,7 +38,7 @@ const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
  * keeps running, a half-made bag keeps its picks, and the list of previous games stays open where
  * it was. Back goes straight to it.
  */
-const OPENS_OVER: ReadonlySet<string> = new Set(['guide', 'recap', 'recapSteps']);
+const OPENS_OVER: ReadonlySet<string> = new Set(['guide', 'recap', 'recapSteps', 'move']);
 
 const HOME: Screen = { name: 'home' };
 
@@ -108,6 +109,14 @@ function screenFor(screen: Screen): ReactNode {
       return <RecapScreen key={screen.gameId} gameId={screen.gameId} />;
     case 'recapSteps':
       return <RecapStepsScreen key={screen.gameId} gameId={screen.gameId} />;
+    case 'move':
+      return (
+        <MoveScreen
+          key={`${screen.gameId} ${screen.hostId}`}
+          gameId={screen.gameId}
+          hostId={screen.hostId}
+        />
+      );
     case 'handout':
       return <HandoutScreen key={screen.gameId} gameId={screen.gameId} />;
     case 'guide':

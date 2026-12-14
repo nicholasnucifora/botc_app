@@ -3,7 +3,7 @@ import { timeUpAlert, unlockAudio } from '../../app/alerts';
 import { currentHost, leaveHost, rememberHost, updateHost, type KnownHost } from '../../app/hosts';
 import { useNavigation } from '../../app/navigation';
 import { useSettings } from '../../app/settings';
-import { ApiError } from '../../app/sync';
+import { problemWith } from '../../app/sync';
 import { discussionMs, formatClock, nominationsMs, type TimerSettings } from '../../app/timing';
 
 export function SettingsScreen() {
@@ -188,11 +188,7 @@ function EditHost({
       },
       (err: unknown) => {
         setBusy(false);
-        setProblem(
-          err instanceof ApiError
-            ? err.message
-            : "Can't reach the internet. Try again once you're online.",
-        );
+        setProblem(problemWith(err));
       },
     );
   };

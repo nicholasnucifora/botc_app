@@ -6,6 +6,7 @@ import {
   finishedGame,
   formatDuration,
   gameDuration,
+  gameStart,
   newGame,
   undoLastAction,
 } from './gameLog';
@@ -66,6 +67,15 @@ describe('game log', () => {
     expect(formatDuration(gameDuration(game, Date.parse('2026-10-06T00:00:00.000Z'))!)).toBe(
       '1h 05m',
     );
+  });
+
+  it('started when its first night did: not when it was set up, or at any night after', () => {
+    let game = newGame('g1', 'trouble-brewing', T);
+    expect(gameStart(game)).toBeNull();
+    game = appendAction(game, [{ type: 'NightStarted', night: 1 }], '2026-10-05T10:05:00.000Z');
+    game = appendAction(game, [{ type: 'DawnReached', night: 1 }], '2026-10-05T10:15:00.000Z');
+    game = appendAction(game, [{ type: 'NightStarted', night: 2 }], '2026-10-05T10:40:00.000Z');
+    expect(gameStart(game)).toBe(Date.parse('2026-10-05T10:05:00.000Z'));
   });
 
   it('sums up finished games, leaving out unfinished and damaged ones', () => {

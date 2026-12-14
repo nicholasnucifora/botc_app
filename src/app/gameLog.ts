@@ -41,15 +41,21 @@ export function undoLastAction(game: SavedGame, at: string): SavedGame {
   return { ...game, updatedAt: at, events: game.events.filter((e) => e.action !== lastAction) };
 }
 
+/** When the game started, as its first night began (ms since 1970). Null before that. */
+export function gameStart(game: SavedGame): number | null {
+  const start = game.events.find((e) => e.event.type === 'NightStarted')?.at;
+  return start ? Date.parse(start) : null;
+}
+
 /**
  * How long the game has been going: from the first night to the end (or `now`, while it's still
  * being played). Null before the first night.
  */
 export function gameDuration(game: SavedGame, now: number): number | null {
-  const start = game.events.find((e) => e.event.type === 'NightStarted')?.at;
-  if (!start) return null;
+  const start = gameStart(game);
+  if (start === null) return null;
   const end = game.events.find((e) => e.event.type === 'GameEnded')?.at;
-  return Math.max(0, (end ? Date.parse(end) : now) - Date.parse(start));
+  return Math.max(0, (end ? Date.parse(end) : now) - start);
 }
 
 /** A finished game, summed up. Null if it isn't over, or the save is damaged. */
@@ -67,6 +73,11 @@ export function finishedGame(game: SavedGame): PlayedGame | null {
   } catch {
     return null;
   }
+}
+
+/** A time of day, as the phone shows them: "7:42 pm". */
+export function formatTimeOfDay(ms: number): string {
+  return new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
 /** "47m", "1h 05m". */

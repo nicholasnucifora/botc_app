@@ -163,6 +163,8 @@ interface PreparedBagsStore {
   settle: (games: ReadonlyArray<{ id: string; state: GameState | null }>) => void;
   /** This game has been deleted: if it was using a bag, the bag is free again. */
   release: (gameId: string) => Promise<void>;
+  /** This game is over and has gone to another host: if it was using a bag, that's used up. */
+  movedOn: (gameId: string) => Promise<void>;
 }
 
 const newestFirst = (a: PreparedBag, b: PreparedBag) => b.createdAt.localeCompare(a.createdAt);
@@ -245,6 +247,12 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
       if (get().bags === null) await get().load();
       for (const bag of get().bags ?? []) {
         if (bag.usedBy === gameId) write({ ...bag, usedBy: null });
+      }
+    },
+    movedOn: async (gameId) => {
+      if (get().bags === null) await get().load();
+      for (const bag of get().bags ?? []) {
+        if (bag.usedBy === gameId) drop(bag.id);
       }
     },
   };

@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { formatDuration } from '../../app/gameLog';
-import { scriptName } from '../../data/scripts';
-import { ENDING_LABELS, type PlayedGame } from '../../engine/history/stats';
-import { BagTokens } from './BagTokens';
+import type { PlayedGame } from '../../engine/history/stats';
+import { GameSummary } from './GameSummary';
 import { HoldButton } from './HoldButton';
 import { Sheet } from './Sheet';
 
@@ -24,35 +22,10 @@ export function DeleteGameSheet({
   onClose: () => void;
 }) {
   const [sure, setSure] = useState(false);
-  const ended = new Date(game.endedAt).toLocaleString(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
   return (
     <Sheet label="Delete this game" onClose={onClose}>
       <h2>{sure ? 'Are you sure?' : 'Delete this game?'}</h2>
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <strong>{scriptName(game.scriptId)}</strong>
-        <span className="muted" style={{ fontSize: '0.9rem' }}>
-          {ended}
-          {game.duration !== null && ` · ${formatDuration(game.duration)}`}
-        </span>
-        <span>
-          <span className={game.winner === 'good' ? 'good-text' : 'evil-text'}>
-            {game.winner === 'good' ? 'Good' : 'Evil'} won
-          </span>
-          : {ENDING_LABELS[game.ending]}
-        </span>
-        <span className="muted" style={{ fontSize: '0.9rem' }}>
-          {game.players.map((p) => p.name).join(', ')}
-        </span>
-        <BagTokens characterIds={game.players.flatMap((p) => p.characterId ?? [])} />
-      </section>
+      <GameSummary game={game} />
       <p style={{ margin: 0 }}>
         {sure
           ? "Last check: this can't be undone. Hold the button down until it fills up."

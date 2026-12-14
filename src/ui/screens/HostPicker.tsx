@@ -13,7 +13,7 @@ import {
   viewHost,
   type LegacyData,
 } from '../../app/hosts';
-import { ApiError } from '../../app/sync';
+import { problemWith } from '../../app/sync';
 
 type View =
   | { name: 'list' }
@@ -168,13 +168,6 @@ function Page({
   );
 }
 
-/** What went wrong, in words: the server's own message, or the connection. */
-function problemWith(err: unknown): string {
-  return err instanceof ApiError
-    ? err.message
-    : "Can't reach the internet. Try again once you're online.";
-}
-
 /**
  * Opening a host: with the password, as its Storyteller. Or without, just to look at its past
  * games and stats.
@@ -207,9 +200,12 @@ function UnlockView({
 export function PasswordForm({
   host,
   onUnlocked,
+  action = 'Open',
 }: {
   host: HostInfo;
   onUnlocked: (key: string) => void;
+  /** What the button says. */
+  action?: string;
 }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -245,7 +241,7 @@ export function PasswordForm({
       </p>
       {problem && <p className="notice warning">{problem}</p>}
       <button className="primary" disabled={busy || !password.trim()}>
-        Open
+        {action}
       </button>
     </form>
   );

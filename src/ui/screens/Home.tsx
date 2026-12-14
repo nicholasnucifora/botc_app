@@ -1,7 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
-import { finishedGame, formatDuration, gameDuration } from '../../app/gameLog';
+import {
+  finishedGame,
+  formatDuration,
+  formatTimeOfDay,
+  gameDuration,
+  gameStart,
+} from '../../app/gameLog';
 import { deleteSavedGame, useGameStore } from '../../app/gameStore';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../../app/hostSession';
 import { currentHost, enterHost, leaveHost, logOut, reenterHost } from '../../app/hosts';
@@ -9,6 +15,7 @@ import { bagsReady, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { useNavigation } from '../../app/navigation';
 import { listGames, store, type GameListing } from '../../app/persistence/db';
+import type { SavedGame } from '../../app/persistence/saveFormat';
 import { playingTonight, storytellerEvents, useStoryteller } from '../../app/storyteller';
 import { backupMessage } from '../../app/sync';
 import { getCharacter } from '../../data/characters';
@@ -26,6 +33,8 @@ import { KeepAwakeSheet } from '../components/KeepAwake';
 import { StorytellerSheet } from '../components/StorytellerChoices';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 import { PasswordForm } from './HostPicker';
+import { MovedSheet } from './move/MovedSheet';
+import { MoveGameSheet } from './move/MoveGameSheet';
 import { needsKeepAwakeTip, thisPhone } from '../../app/keepAwake';
 import { useSettings } from '../../app/settings';
 
@@ -162,6 +171,7 @@ export function Home() {
       </section>
 
       <PastGames games={games} onDelete={remove} />
+      <MovedSheet />
 
       <GuideLink />
 
@@ -475,20 +485,21 @@ interface PastGame {
 /**
  * Finished games, tucked away: tap to see the days played, tap a day to see its games (latest
  * first), tap a game to review it. Each can be deleted, which takes some doing (see
- * DeleteGameSheet).
+ * DeleteGameSheet), or moved, if it was started with the wrong host (see MoveGameSheet).
  */
 function PastGames({
   games,
   onDelete,
 }: {
   games: Saved[];
-  /** Left out when just looking: then nothing can be deleted. */
+  /** Left out when just looking: then nothing can be deleted, or moved. */
   onDelete?: (id: string) => Promise<void>;
 }) {
   const navigate = useNavigation((s) => s.navigate);
   const [open, setOpen] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<PlayedGame | null>(null);
+  const [moving, setMoving] = useState<PlayedGame | null>(null);
   const days = pastGamesByDay(games);
   if (days.length === 0) return null;
   const total = days.reduce((n, d) => n + d.games.length, 0);
@@ -528,16 +539,12 @@ function PastGames({
                     onClick={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
                   >
                     <span className="row" style={{ width: '100%' }}>
-                      <strong className="grow">
-                        Game {g.number}
-                        {g.saved.listing.game &&
-                          gameDuration(g.saved.listing.game, Date.now()) !== null && (
-                            <span className="muted" style={{ fontWeight: 400 }}>
-                              {' '}
-                              · {formatDuration(gameDuration(g.saved.listing.game, Date.now())!)}
-                            </span>
-                          )}
-                      </strong>
+                      <span className="grow">
+                        <strong>Game {g.number}</strong>
+                        {g.saved.listing.game && (
+                          <WhenPlayed game={g.saved.listing.game} ended={g.endedAt.getTime()} />
+                        )}
+                      </span>
                       <span
                         className={
                           g.saved.state!.result!.winner === 'good' ? 'good-text' : 'evil-text'
@@ -549,13 +556,23 @@ function PastGames({
                     <TokenStrip state={g.saved.state!} />
                   </button>
                   {onDelete && (
-                    <button
-                      className="danger-text past-game-delete"
-                      aria-label={`Delete game ${g.number}`}
-                      onClick={() => setDeleting(finishedGame(g.saved.listing.game!))}
-                    >
-                      Delete
-                    </button>
+                    <div className="past-game-actions">
+                      <button
+                        className="danger-text past-game-delete"
+                        aria-label={`Delete game ${g.number}`}
+                        onClick={() => setDeleting(finishedGame(g.saved.listing.game!))}
+                      >
+                        Delete
+                      </button>
+                      {/* Small on purpose: only for a game started with the wrong host. */}
+                      <button
+                        className="quiet-link"
+                        aria-label={`Move game ${g.number} to another host`}
+                        onClick={() => setMoving(finishedGame(g.saved.listing.game!))}
+                      >
+                        Move
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -571,7 +588,19 @@ function PastGames({
           }}
         />
       )}
+      {moving && <MoveGameSheet game={moving} onClose={() => setMoving(null)} />}
     </section>
+  );
+}
+
+/** How long a game took, and the time of day it started. */
+function WhenPlayed({ game, ended }: { game: SavedGame; ended: number }) {
+  const start = gameStart(game);
+  if (start === null) return null;
+  return (
+    <span className="past-game-time">
+      {formatDuration(gameDuration(game, ended)!)} · started {formatTimeOfDay(start)}
+    </span>
   );
 }
 

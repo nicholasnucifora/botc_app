@@ -9,7 +9,7 @@ export function Avatar({
   size?: number;
 }) {
   return photo ? (
-    <img className="avatar" src={photo} alt="" width={size} height={size} />
+    <img className="avatar" src={photo} alt="" width={size} height={size} draggable={false} />
   ) : (
     <span
       className="avatar avatar-initial"

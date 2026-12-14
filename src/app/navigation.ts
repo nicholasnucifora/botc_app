@@ -31,6 +31,8 @@ export type Screen =
   | { name: 'recap'; gameId: string }
   /** The same, one thing at a time, with the grimoire as it was. */
   | { name: 'recapSteps'; gameId: string }
+  /** Moving a finished game to another host: finding its people on that host's players list. */
+  | { name: 'move'; gameId: string; hostId: string }
   /** Handing out characters on the phone, seat by seat. */
   | { name: 'handout'; gameId: string };
 
@@ -152,6 +154,8 @@ function isScreen(value: unknown): value is Screen {
     case 'recapSteps':
     case 'handout':
       return typeof v.gameId === 'string';
+    case 'move':
+      return typeof v.gameId === 'string' && typeof v.hostId === 'string';
     case 'setup':
       return (
         typeof v.gameId === 'string' &&

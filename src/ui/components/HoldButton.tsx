@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { swallowReleaseClick } from '../releaseClick';
 
 interface Props {
   label: string;
@@ -72,7 +73,9 @@ export function HoldButton({ label, onComplete, duration = 1200, className }: Pr
     setHolding(true);
     timer.current = window.setTimeout(() => {
       setHolding(false);
-      swallowTheReleaseClick();
+      // It finishes with the finger still down, and the next screen appears under it. Letting go
+      // would press whatever's there now (moving the night on a step too far).
+      swallowReleaseClick();
       onComplete();
     }, duration);
   };
@@ -103,34 +106,4 @@ export function HoldButton({ label, onComplete, duration = 1200, className }: Pr
       </span>
     </button>
   );
-}
-
-/**
- * A hold finishes while the finger is still down, and the next screen appears under it. Letting
- * go would then "click" whatever is there now (moving the night on a step too far), so the click
- * that comes with letting go is swallowed, wherever it lands.
- */
-function swallowTheReleaseClick(): void {
-  let afterRelease: number | undefined;
-  const swallow = (e: Event) => {
-    e.preventDefault();
-    e.stopPropagation();
-    done();
-  };
-  // The click comes straight after letting go: give it a moment, then stop listening.
-  const released = () => {
-    afterRelease = window.setTimeout(done, 500);
-  };
-  const done = () => {
-    window.clearTimeout(afterRelease);
-    window.clearTimeout(safety);
-    window.removeEventListener('click', swallow, true);
-    window.removeEventListener('pointerup', released, true);
-    window.removeEventListener('pointercancel', done, true);
-  };
-  // Never left waiting, even if the finger slides off and no click ever comes.
-  const safety = window.setTimeout(done, 10_000);
-  window.addEventListener('click', swallow, true);
-  window.addEventListener('pointerup', released, true);
-  window.addEventListener('pointercancel', done, true);
 }

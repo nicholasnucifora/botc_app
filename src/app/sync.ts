@@ -32,6 +32,17 @@ export class ApiError extends Error {
   }
 }
 
+/** What went wrong, in words: the server's own message, or the connection. */
+export function problemWith(err: unknown): string {
+  return err instanceof ApiError
+    ? err.message
+    : "Can't reach the internet. Try again once you're online.";
+}
+
+/** This device's password for a host isn't right any more: it's been changed. */
+export const passwordChanged = (err: unknown): boolean =>
+  err instanceof ApiError && err.status === 401;
+
 /** How the backing up is going, in words. It only warns about things that aren't backed up. */
 export function backupMessage({ state, pending, lastSyncedAt }: SyncStatus): string {
   if (state === 'offline' || state === 'error') {
@@ -60,6 +71,26 @@ export async function lookingSync(
   const players = request.changes.filter((c) => c.kind === 'friend' && !c.deleted);
   if (players.length > 0) await api.players({ device: request.device, changes: players });
   return api.view(request.since);
+}
+
+/**
+ * Sends what's changed on this device and takes in what's changed on others, until there's nothing
+ * left to do. Throws if it can't: `applied` still says what came in before that.
+ */
+export async function syncNow(
+  store: LocalStore,
+  send: (request: SyncRequest) => Promise<SyncResponse>,
+  applied: RemoteChanges = noRemoteChanges(),
+): Promise<void> {
+  const device = await store.deviceId();
+  let more = true;
+  while (more) {
+    const changes = await store.pending(MAX_DOCS_PER_SYNC, MAX_CHARS_PER_SYNC);
+    const response = await send({ device, since: await store.cursor(), changes });
+    await store.markSent(changes, response.rejected);
+    addChanges(applied, await store.applyRemote(response.changes, response.cursor));
+    more = response.hasMore || (await store.pendingCount()) > 0;
+  }
 }
 
 /** One failure could just be a blip: a phone takes a moment to reconnect when it wakes up. */
@@ -122,19 +153,7 @@ export class Syncer {
     // A problem stays on show until it's solved, not flickering back to "fine" with each try.
     if (this.reported === 'idle' || this.reported === 'syncing') await this.report('syncing');
     try {
-      const device = await this.store.deviceId();
-      let more = true;
-      while (more) {
-        const changes = await this.store.pending(MAX_DOCS_PER_SYNC, MAX_CHARS_PER_SYNC);
-        const response = await this.send({
-          device,
-          since: await this.store.cursor(),
-          changes,
-        });
-        await this.store.markSent(changes, response.rejected);
-        addChanges(applied, await this.store.applyRemote(response.changes, response.cursor));
-        more = response.hasMore || (await this.store.pendingCount()) > 0;
-      }
+      await syncNow(this.store, this.send, applied);
       this.failures = 0;
       this.lastSyncedAt = Date.now();
       await this.report('idle');

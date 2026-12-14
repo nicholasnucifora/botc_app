@@ -8,6 +8,7 @@ describe('reopening the app where it was', () => {
     const stacks: Screen[][] = [
       [{ name: 'home' }, { name: 'stats' }, { name: 'recap', gameId: 'g1' }],
       [{ name: 'home' }, { name: 'recap', gameId: 'g1' }, { name: 'recapSteps', gameId: 'g1' }],
+      [{ name: 'home' }, { name: 'move', gameId: 'g1', hostId: 'h2' }],
       [{ name: 'home' }, { name: 'guide' }],
       [
         { name: 'home' },
@@ -26,6 +27,7 @@ describe('reopening the app where it was', () => {
     expect(reopened([])).toEqual(home);
     expect(reopened([{ name: 'home' }, { name: 'somewhere else' }])).toEqual(home);
     expect(reopened([{ name: 'recap' }])).toEqual(home);
+    expect(reopened([{ name: 'move', gameId: 'g1' }])).toEqual(home);
     expect(reopened([{ name: 'guide', open: 3 }])).toEqual(home);
     expect(reopened([{ name: 'setup', gameId: 'g1', step: 'nowhere' }])).toEqual(home);
   });

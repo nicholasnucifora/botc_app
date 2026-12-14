@@ -112,10 +112,12 @@ describe('the bag', () => {
   });
 
   it('Travellers in the bag are not counted towards the setup numbers', () => {
-    const state = withBag(seated(8), {
-      ...SEVEN,
-      characterIds: [...SEVEN.characterIds, 'gunslinger'],
-    });
+    const state = withBag(
+      apply(seated(8), [
+        { type: 'TravellerPlanned', characterId: 'gunslinger', playerId: null, alignment: null },
+      ]),
+      { ...SEVEN, characterIds: [...SEVEN.characterIds, 'gunslinger'] },
+    );
     expect(bagIssues(state)).toEqual([]);
   });
 

@@ -42,6 +42,14 @@ export interface Bag {
   pinned: CharacterId[];
 }
 
+/** What the Storyteller said about a Traveller when adding it. */
+export interface TravellerPlan {
+  /** The person it's for, who has it already. Null: someone at random, drawn with the rest. */
+  playerId: PlayerId | null;
+  /** The side they've put them on, whoever gets it. Null: not decided yet. */
+  alignment: Alignment | null;
+}
+
 export type Phase =
   { kind: 'setup' } | { kind: 'night'; night: number } | { kind: 'day'; day: number };
 
@@ -214,6 +222,11 @@ export interface GameState {
    * the phone, if there's one left. Most games have none.
    */
   drawSide: Record<PlayerId, Alignment>;
+  /**
+   * Who each Traveller in the bag is for, until the game starts. One that isn't here hasn't been
+   * said yet: it was added before the app asked, or whoever it was for isn't playing any more.
+   */
+  travellerPlans: Record<CharacterId, TravellerPlan>;
   redHerringId: PlayerId | null;
   /**
    * The red herring chosen as a character (with the bag), before anyone has theirs. Until the

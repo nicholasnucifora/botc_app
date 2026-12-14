@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation, type SetupStep } from '../../../app/navigation';
+import type { GameState } from '../../../engine/model/state';
 import { effectiveBag } from '../../../engine/setup/bag';
-import type { SetupSection } from '../../../engine/setup/issues';
+import type { SetupIssue, SetupSection } from '../../../engine/setup/issues';
+import { travellersInBag } from '../../../engine/setup/travellers';
 import { BagStep } from './BagStep';
 import { GrimoireStep } from './GrimoireStep';
 import { PrepStep } from './PrepStep';
@@ -15,6 +17,30 @@ const STEPS: ReadonlyArray<{ step: SetupStep; label: string; section?: SetupSect
   { step: 'prep', label: 'Night 1', section: 'prep' },
   { step: 'review', label: 'Review' },
 ];
+
+/**
+ * What's left to choose on the Characters step before going on, in order: who each Traveller's
+ * for, the characters, then what's chosen with them (the Demon's bluffs and the red herring).
+ */
+function stillToChoose(state: GameState, issues: readonly SetupIssue[]): string | null {
+  const needed = (topic: SetupIssue['topic']) =>
+    issues.some((i) => i.section === 'bag' && i.severity === 'error' && i.topic === topic);
+  if (needed('travellers')) {
+    const unsaid = travellersInBag(state).filter((t) => !state.travellerPlans[t.id]);
+    return unsaid.length === 1
+      ? `First: who's the ${unsaid[0]!.name} for?`
+      : 'First: who are the Travellers for?';
+  }
+  if (effectiveBag(state).characterIds.length < state.seats.length) {
+    return 'Choose the characters first';
+  }
+  if (needed('bluffs')) {
+    return needed('fortuneteller')
+      ? 'Choose the bluffs and red herring first'
+      : 'Choose the Demon bluffs first';
+  }
+  return needed('fortuneteller') ? 'Choose the red herring first' : null;
+}
 
 /** Loads the game (e.g. after a reload), then shows the setup step. */
 export function SetupScreen({ gameId, step }: { gameId: string; step: SetupStep }) {
@@ -59,24 +85,7 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
   const canUndo = useCanUndo();
   const { replace, reset, navigate } = useNavigation();
   const index = STEPS.findIndex((s) => s.step === step);
-  // Chosen with the characters, before going on: the Demon's bluffs and the red herring.
-  const needed = issues.filter(
-    (i) =>
-      i.section === 'bag' &&
-      i.severity === 'error' &&
-      (i.topic === 'bluffs' || i.topic === 'fortuneteller'),
-  );
-  const charactersChosen = effectiveBag(state).characterIds.length >= state.seats.length;
-  const stillToChoose =
-    step !== 'bag' || needed.length === 0
-      ? null
-      : !charactersChosen
-        ? 'Choose the characters first'
-        : needed.every((i) => i.topic === 'bluffs')
-          ? 'Choose the Demon bluffs first'
-          : needed.every((i) => i.topic === 'fortuneteller')
-            ? 'Choose the red herring first'
-            : 'Choose the bluffs and red herring first';
+  const toChoose = step === 'bag' ? stillToChoose(state, issues) : null;
   const goTo = (next: SetupStep) => {
     replace({ name: 'setup', gameId, step: next });
     window.scrollTo(0, 0);
@@ -85,11 +94,11 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
   const nextButton = index < STEPS.length - 1 && (
     <button
       className="primary"
-      disabled={stillToChoose !== null}
-      style={{ opacity: stillToChoose ? 0.5 : 1 }}
+      disabled={toChoose !== null}
+      style={{ opacity: toChoose ? 0.5 : 1 }}
       onClick={() => goTo(STEPS[index + 1]!.step)}
     >
-      {stillToChoose ?? `Next: ${STEPS[index + 1]!.label}`}
+      {toChoose ?? `Next: ${STEPS[index + 1]!.label}`}
     </button>
   );
 

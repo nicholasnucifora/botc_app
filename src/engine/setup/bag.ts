@@ -25,7 +25,8 @@ export function effectiveBag(state: GameState): Bag {
 /**
  * Changes the bag and keeps the grimoire matching it: players whose character is still in the
  * bag keep it, characters taken out are cleared, and characters put in go to players without
- * one, at random. So swapping one token for another gives the new one to the same player.
+ * one, at random. So swapping one token for another gives the new one to the same player. A
+ * Traveller that's for someone in particular goes to them, whatever they had before.
  * A Demon bluff that's now in the bag stops being one, and a red herring chosen as a character
  * that isn't goes too.
  */
@@ -39,26 +40,48 @@ export function bagEvents(
   const kept = new Set<string>();
   const roleless: PlayerId[] = [];
   let drunkPlayer: PlayerState | undefined;
+  /** Travellers that are for someone in particular, by whose they are. */
+  const given = new Map<PlayerId, CharacterId>();
+  for (const [characterId, { playerId }] of Object.entries(state.travellerPlans)) {
+    if (playerId && inBag.has(characterId)) given.set(playerId, characterId);
+  }
+  const isGiven = (characterId: CharacterId) => [...given.values()].includes(characterId);
+  const deal = (playerId: PlayerId, characterId: CharacterId) => {
+    events.push({ type: 'CharacterAssigned', playerId, characterId });
+    // A Traveller's side goes with it, if it's been decided.
+    const alignment = state.travellerPlans[characterId]?.alignment;
+    if (alignment) events.push({ type: 'TravellerAlignmentSet', playerId, alignment });
+  };
 
   for (const p of seatedPlayers(state)) {
-    if (p.characterId && inBag.has(p.characterId) && !kept.has(p.characterId)) {
-      kept.add(p.characterId);
+    const theirs = given.get(p.id);
+    const keeps = theirs
+      ? p.characterId === theirs
+      : p.characterId !== null &&
+        inBag.has(p.characterId) &&
+        !kept.has(p.characterId) &&
+        !isGiven(p.characterId);
+    if (keeps) {
+      kept.add(p.characterId!);
       if (p.characterId === 'drunk') drunkPlayer = p;
     } else {
       if (p.characterId) events.push({ type: 'CharacterCleared', playerId: p.id });
-      roleless.push(p.id);
+      if (!theirs) roleless.push(p.id);
     }
+  }
+  for (const [playerId, characterId] of given) {
+    if (!kept.has(characterId)) deal(playerId, characterId);
   }
 
   const toDeal = shuffle(
-    next.characterIds.filter((id) => !kept.has(id)),
+    next.characterIds.filter((id) => !kept.has(id) && !isGiven(id)),
     random,
   );
   const takers = shuffle(roleless, random);
   toDeal.forEach((characterId, i) => {
     const playerId = takers[i];
     if (!playerId) return; // more characters than players: validation reports it
-    events.push({ type: 'CharacterAssigned', playerId, characterId });
+    deal(playerId, characterId);
     if (characterId === 'drunk') {
       drunkPlayer = { ...state.players[playerId]!, believedCharacterId: null };
     }
@@ -160,8 +183,19 @@ export function validateBag(state: GameState, script: Script): SetupIssue[] {
     }
   }
 
-  const travellers = defs.filter((d) => d.team === 'traveller').length;
-  const counted = people - travellers;
+  const travellers = defs.filter((d) => d.team === 'traveller');
+  // Asked as each one's added. Games from before that have whoever they were handed to.
+  for (const def of state.handedOut ? [] : travellers) {
+    if (state.travellerPlans[def.id]) continue;
+    issues.push({
+      severity: 'error',
+      section: 'bag',
+      topic: 'travellers',
+      message: `Who's the ${def.name}? Choose someone, or someone at random.`,
+    });
+  }
+
+  const counted = people - travellers.length;
   if (counted < MIN_PLAYERS || counted > MAX_PLAYERS) {
     error(
       `${script.name} needs ${MIN_PLAYERS}–${MAX_PLAYERS} players, not counting Travellers. There are ${counted}.`,

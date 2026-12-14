@@ -1,7 +1,14 @@
 import { findCharacter } from '../data/characters';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
-import type { DayFlags, DeathCause, GameState, Nomination, PlayerState } from './model/state';
+import type {
+  DayFlags,
+  DeathCause,
+  GameState,
+  Nomination,
+  PlayerState,
+  TravellerPlan,
+} from './model/state';
 import { startingAlignment, type CharacterId, type PlayerId } from './model/types';
 import { canJuggleToday } from './selectors/juggler';
 import { alignmentOf, appearsAlive, characterOf } from './selectors/players';
@@ -48,6 +55,15 @@ function sameButTravellers(a: readonly CharacterId[], b: readonly CharacterId[])
   return others(a).join() === others(b).join();
 }
 
+type TravellerPlans = GameState['travellerPlans'];
+
+/** The plans that pass, the rest forgotten. */
+const plansWhere = (
+  plans: TravellerPlans,
+  keep: (characterId: CharacterId, plan: TravellerPlan) => boolean,
+): TravellerPlans =>
+  Object.fromEntries(Object.entries(plans).filter(([id, plan]) => keep(id, plan)));
+
 function applyOne(state: GameState | null, event: GameEvent): GameState {
   if (event.type === 'GameCreated') {
     if (state) throw new InvalidEventError(event, 'game already exists');
@@ -66,6 +82,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       handedOut: false,
       rerollsAllowed: {},
       drawSide: {},
+      travellerPlans: {},
       redHerringId: null,
       redHerringRole: null,
       bluffs: [],
@@ -145,6 +162,15 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         gainedAbility: p.gainedAbility,
         registersDead: p.registersDead,
       });
+      // A Traveller meant for one of them is the other's now: it was moved by hand.
+      const travellerPlans = { ...state.travellerPlans };
+      for (const [from, to] of [
+        [a!, b!],
+        [b!, a!],
+      ] as const) {
+        const plan = from.characterId ? travellerPlans[from.characterId] : undefined;
+        if (plan?.playerId) travellerPlans[from.characterId!] = { ...plan, playerId: to.id };
+      }
       return {
         ...state,
         players: {
@@ -152,6 +178,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           [a!.id]: { ...a!, ...roleOf(b!) },
           [b!.id]: { ...b!, ...roleOf(a!) },
         },
+        travellerPlans,
       };
     }
     case 'PlayerRenamed':
@@ -216,6 +243,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           drunkBelieves: event.drunkBelieves,
           pinned: [...(event.pinned ?? [])],
         },
+        travellerPlans: plansWhere(state.travellerPlans, (id) => event.characterIds.includes(id)),
       };
     case 'DrunkCharacterChosen':
       // The Drunk (a Townsfolk) and the Lunatic (a Demon) believe they're someone else.
@@ -224,8 +252,41 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           throw new InvalidEventError(event, 'player is not the Drunk or the Lunatic');
         return { ...p, believedCharacterId: event.believedCharacterId };
       });
-    case 'TravellerAlignmentSet':
-      return updatePlayer(state, event, (p) => ({ ...p, travellerAlignment: event.alignment }));
+    case 'TravellerAlignmentSet': {
+      const next = updatePlayer(state, event, (p) => ({
+        ...p,
+        travellerAlignment: event.alignment,
+      }));
+      // The plan keeps up, so it's still right if the Traveller goes to someone else.
+      const characterId = state.players[event.playerId]?.characterId;
+      const plan = characterId ? state.travellerPlans[characterId] : undefined;
+      return plan
+        ? {
+            ...next,
+            travellerPlans: {
+              ...state.travellerPlans,
+              [characterId!]: { ...plan, alignment: event.alignment },
+            },
+          }
+        : next;
+    }
+    case 'TravellerPlanned': {
+      if (state.phase.kind !== 'setup') throw new InvalidEventError(event, 'the game has started');
+      if (findCharacter(event.characterId)?.team !== 'traveller') {
+        throw new InvalidEventError(event, `${event.characterId} isn't a Traveller`);
+      }
+      const { characterId, playerId, alignment } = event;
+      if (playerId !== null) requirePlayer(state, event, playerId);
+      // Nobody plays two: another one that was theirs has to be given to someone again.
+      const others = plansWhere(
+        state.travellerPlans,
+        (id, plan) => id !== characterId && (playerId === null || plan.playerId !== playerId),
+      );
+      return {
+        ...state,
+        travellerPlans: { ...others, [characterId]: { playerId, alignment } },
+      };
+    }
     case 'RerollsAllowed': {
       requirePlayer(state, event, event.playerId);
       const rerollsAllowed = { ...state.rerollsAllowed, [event.playerId]: event.rerolls };
@@ -699,6 +760,8 @@ function withoutPlayer(
   delete rerollsAllowed[playerId];
   const drawSide = { ...state.drawSide };
   delete drawSide[playerId];
+  // A Traveller that was for them has to be given to someone else.
+  const travellerPlans = plansWhere(state.travellerPlans, (_, plan) => plan.playerId !== playerId);
   const startingInfo = Object.fromEntries(
     Object.entries(state.startingInfo).map(([k, info]) => [
       k,
@@ -711,6 +774,7 @@ function withoutPlayer(
       players,
       rerollsAllowed,
       drawSide,
+      travellerPlans,
       redHerringId: state.redHerringId === playerId ? null : state.redHerringId,
       startingInfo,
       reminders: state.reminders.filter((r) => r.playerId !== playerId),

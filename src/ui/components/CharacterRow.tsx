@@ -11,11 +11,21 @@ interface Props {
   /** Advice on the character, under its ability (the script's character list). */
   tip?: string;
   selected?: boolean;
+  /** Not allowed here: greyed out and can't be picked. */
+  disabled?: boolean;
   onClick?: () => void;
 }
 
 /** A character with its token, name and ability. A button when `onClick` is given. */
-export function CharacterRow({ character, alignment, note, tip, selected, onClick }: Props) {
+export function CharacterRow({
+  character,
+  alignment,
+  note,
+  tip,
+  selected,
+  disabled,
+  onClick,
+}: Props) {
   const content = (
     <>
       <CharacterToken character={character} alignment={alignment} size={52} />
@@ -35,7 +45,7 @@ export function CharacterRow({ character, alignment, note, tip, selected, onClic
   );
   const className = `character-row${selected ? ' selected' : ''}`;
   return onClick ? (
-    <button type="button" className={className} onClick={onClick}>
+    <button type="button" className={className} disabled={disabled} onClick={onClick}>
       {content}
     </button>
   ) : (

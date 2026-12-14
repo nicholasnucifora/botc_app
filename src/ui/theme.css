@@ -391,6 +391,12 @@ button:active {
   gap: 20px;
 }
 
+/* A pop-up scrolls when there's too much for it, so nothing in it is squashed (or a button's
+   second line would spill out of it). */
+:where(.overlay-body, .sheet) > * {
+  flex-shrink: 0;
+}
+
 /* --- Character tokens ----------------------------------------------------------------- */
 
 .token {
@@ -424,6 +430,10 @@ button:active {
 
 .character-row.selected {
   border-color: var(--accent);
+}
+
+.character-row:disabled {
+  opacity: 0.45;
 }
 
 .character-row .ability {
@@ -544,6 +554,24 @@ button:active {
 .seat-badge.evil {
   background: var(--evil);
   color: #2c0b07;
+}
+
+/* "Bone Collector" goes on two lines, and they're smaller on a crowded circle, so they don't
+   cover the people either side. */
+.seat-badge.traveller {
+  width: min-content;
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+  border-radius: 8px;
+  background: var(--text);
+  color: #1a140c;
+}
+
+.seat-badge.traveller.small {
+  font-size: 0.5rem;
+  letter-spacing: 0;
+  padding: 1px 4px;
 }
 
 .seat-badge.reroll {
@@ -3334,9 +3362,135 @@ button.guide-bag-token {
   border-radius: var(--radius);
 }
 
-.bag-travellers {
-  margin: 0;
+/* Travellers, at the top of the Characters step: which ones, and who each is for. */
+.travellers-none {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+.travellers-none .chip {
+  flex: none;
+}
+
+.travellers-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.traveller-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.traveller-answers {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.traveller-answers strong {
+  flex: 0 0 100%;
+}
+
+.traveller-answers button {
+  min-height: 44px;
+  padding: 6px 8px;
   font-size: 0.9rem;
+}
+
+/* Who it's for gets any room to spare. If a long name needs the whole line, the side fills the
+   next one. */
+.traveller-answers .who {
+  flex: 1000 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.traveller-answers .side {
+  flex: 1 1 auto;
+}
+
+.traveller-answers .who.unanswered {
+  justify-content: center;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.traveller-answers .side.good-text,
+.traveller-answers .side.evil-text {
+  font-weight: 700;
+}
+
+/* Who it's for: someone at random gets as much say as anyone in the list under it. */
+.traveller-random {
+  white-space: normal;
+  border-color: var(--border);
+}
+
+.friend-name:disabled {
+  opacity: 0.45;
+}
+
+/* Who has a Traveller (or will), beside the good or evil switch. */
+.traveller-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.traveller-who > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.traveller-who + .segmented {
+  flex: none;
+}
+
+.traveller-who + .segmented button {
+  min-height: 40px;
+}
+
+/* On the player's own screen, with their character. */
+.traveller-told {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+  font-size: 0.95rem;
+}
+
+.traveller-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.traveller-sides button {
+  min-height: 60px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.traveller-sides button.selected {
+  border-color: var(--accent);
+  border-width: 2px;
 }
 
 /* The prepared bag this game's using, and whether it still fits. */

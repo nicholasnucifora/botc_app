@@ -3,8 +3,8 @@ import { CharacterGrid } from './CharacterGrid';
 import { CharacterToken } from './CharacterToken';
 
 /**
- * Choosing some extra characters (Travellers, Fabled & Loric) in a pop-up: tap to add or remove,
- * then Done. Abilities stay hidden unless asked for ("Show abilities").
+ * Choosing some extra characters (Fabled & Loric) in a pop-up: tap to add or remove, then Done.
+ * Abilities stay hidden unless asked for ("Show abilities").
  */
 export function CharactersPicker({
   title,

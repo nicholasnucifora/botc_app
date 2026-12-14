@@ -224,6 +224,9 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 **Traveller rules**
 
 - They can join or leave at any time and are seated into the circle. The ST chooses their alignment ★ and tells them privately. **Evil Travellers learn who the Demon is.**
+- **Who gets one**: the player chooses to be a Traveller, and which. They're for someone who arrives late, or who has to leave early: a game can carry on when a Traveller leaves, but not when its Demon does (wiki, Travellers). With more than 15 people, the rest have to be Travellers. The app asks who each one's for ★.
+- **A Traveller for someone at random** (it goes in the bag, and whoever draws it plays it) is a **house rule** the user's group plays with. The official rules don't mention it.
+- **Everyone's told** which player is which Traveller, and what they do, but never which side they're on (wiki, Travellers). The app reminds the ST, and tells the player on their own screen.
 - They don't count for: setup counts, the Scarlet Woman's 5-alive check, or evil's "2 alive" win.
 - They **do** count for: the Mayor's 3-alive win, and Chef/Empath neighbours.
 - They are removed by **exile**, and an exiled Traveller dies (Glossary: exile is "the group decision to kill a Traveller"). Exile is not an execution: any number per day is allowed, it can't be affected by abilities, and it doesn't trigger the Undertaker, Saint or Virgin.
@@ -300,5 +303,5 @@ The app never ends the game silently: the confirm step of the action that causes
 - Official wiki character pages (Summary, How to Run, Examples): Imp, Scarlet Woman, Fortune Teller, Drunk, Spy, Recluse, Chef, Empath, Mayor, Virgin, Slayer, Monk, Poisoner, Ravenkeeper, Undertaker, Librarian, Butler, at `https://wiki.bloodontheclocktower.com/<Name>`.
 - Official wiki Glossary (alive/dead, neighbour, Minion/Demon Info 7+, win conditions, exile, execution): <https://wiki.bloodontheclocktower.com/Glossary>
 - Official wiki Professor page ("How to Run"): deaths in the night are declared at dawn. <https://wiki.bloodontheclocktower.com/Professor>
-- Official wiki Travellers and Fabled pages.
+- Official wiki Travellers page (who plays one, what everyone's told, more than 15 people): <https://wiki.bloodontheclocktower.com/Travellers>. And the Fabled page.
 - Minion/Demon Info wording cross-checked against the community Town Square grimoire (bra1n/townsquare).

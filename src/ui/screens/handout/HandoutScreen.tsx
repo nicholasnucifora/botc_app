@@ -8,14 +8,15 @@ import { useSettings } from '../../../app/settings';
 import { storytellerEvents, useGameStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
+import type { Alignment } from '../../../engine/model/types';
 import {
   canReroll,
   handOutDraw,
   handOutReroll,
-  handOutTraveller,
   rerollsLeft,
-  travellerTokensLeft,
+  shownTo,
 } from '../../../engine/setup/handout';
+import { travellerGivenTo, travellersInBag } from '../../../engine/setup/travellers';
 import { Avatar } from '../../components/Avatar';
 import { CharacterToken } from '../../components/CharacterToken';
 import { HoldButton } from '../../components/HoldButton';
@@ -24,14 +25,14 @@ import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { PrepStep } from '../setup/PrepStep';
-import { TravellerAlignments } from '../setup/TravellerAlignments';
+import { TravellersToCome } from '../setup/TravellerAlignments';
 import { useSetup } from '../setup/useSetup';
 import { RoleSpinner } from './RoleSpinner';
 
 /**
  * Handing out characters on the phone: players come up clockwise from the Storyteller, each taps
- * to see a character drawn from those left, hides it and hands the phone back. Optional: the
- * physical bag works just as well.
+ * to see a character drawn from those left (or the Traveller that's for them), hides it and hands
+ * the phone back. Optional: the physical bag works just as well.
  */
 export function HandoutScreen({ gameId }: { gameId: string }) {
   const loadedId = useGameStore((s) => s.state?.id);
@@ -90,15 +91,26 @@ function Handout({ gameId }: { gameId: string }) {
   const set = (patch: Partial<HandoutState>) => save({ ...progress, ...patch });
   /** What each player has put back by re-rolling (a house rule), this time round. */
   const putBack = progress.putBack ?? {};
+  /** What each player has seen, with what the one in this seat has now (just drawn). */
+  const shownSoFar = (): Pick<HandoutState, 'shown'> => {
+    const now = useGameStore.getState().state ?? state;
+    const id = now.seats[seat];
+    const showing = shownTo(now, seat);
+    if (!progress.shown || !id || !showing) return {};
+    return { shown: { ...progress.shown, [id]: showing } };
+  };
 
-  // Every character on the script except the Drunk and the Lunatic (whom nobody is ever
-  // shown), in or out of play, so the spinner gives nothing away.
+  // Every character on the script except the Drunk and the Lunatic (whom nobody is ever shown),
+  // in or out of play, and any Traveller that's for whoever draws it: the same for everyone, so
+  // the spinner gives nothing away.
   const spinChoices = useMemo(
-    () =>
-      getScript(state.scriptId)
+    () => [
+      ...getScript(state.scriptId)
         .characterIds.filter((id) => id !== 'drunk' && id !== 'lunatic')
         .map(getCharacter),
-    [state.scriptId],
+      ...travellersInBag(state).filter((t) => !state.travellerPlans[t.id]?.playerId),
+    ],
+    [state],
   );
 
   const locked = stage !== 'menu' && stage !== 'done';
@@ -141,7 +153,7 @@ function Handout({ gameId }: { gameId: string }) {
       if (events.length > 0) dispatch(...events);
     }
     setSpun(false);
-    set({ stage: 'shown' });
+    set({ stage: 'shown', ...shownSoFar() });
   };
 
   if (state.phase.kind !== 'setup') {
@@ -187,8 +199,7 @@ function Handout({ gameId }: { gameId: string }) {
         />
         <div className="muted" style={{ fontSize: '0.95rem', maxWidth: 360 }}>
           Only {player ? player.name : `the player in seat ${seat + 1}`}: hold the button for a
-          second. Keep the screen hidden from everyone else. A Traveller gives the phone to the
-          Storyteller instead.
+          second. Keep the screen hidden from everyone else.
         </div>
       </PlayerMode>
     );
@@ -208,7 +219,10 @@ function Handout({ gameId }: { gameId: string }) {
   if (stage === 'shown' && player?.believedCharacterId) {
     // The Drunk sees the Townsfolk they think they are.
     const character = getCharacter(player.believedCharacterId);
-    const instant = revealStyle === 'instant' || progress.again;
+    const isTraveller = character.team === 'traveller';
+    const given = travellerGivenTo(state, player.id) === character.id;
+    // No wheel for a Traveller that was given to them: it's not a draw.
+    const instant = revealStyle === 'instant' || progress.again || given;
     const ready = instant || spun;
     // Re-rolls (a house rule): put this one back and draw one they haven't had.
     const mine = putBack[player.id] ?? [];
@@ -221,7 +235,7 @@ function Handout({ gameId }: { gameId: string }) {
       dispatch(...events);
       setSpun(false);
       // A new draw, so it spins again (even if this was being shown again).
-      set({ again: false, putBack: { ...putBack, [player.id]: had } });
+      set({ again: false, putBack: { ...putBack, [player.id]: had }, ...shownSoFar() });
     };
     return (
       <PlayerMode
@@ -257,8 +271,18 @@ function Handout({ gameId }: { gameId: string }) {
             onDone={() => setSpun(true)}
           />
         )}
+        {ready && isTraveller && (
+          <TravellerSide
+            name={character.name}
+            side={player.travellerAlignment}
+            storytellerName={storyteller?.name || 'The Storyteller'}
+          />
+        )}
         {ready && (
-          <div className="player-message" style={{ fontSize: '1.05rem', maxWidth: 420 }}>
+          <div
+            className="player-message"
+            style={{ fontSize: isTraveller ? '0.95rem' : '1.05rem', maxWidth: 420 }}
+          >
             {character.ability}
           </div>
         )}
@@ -299,10 +323,9 @@ function Handout({ gameId }: { gameId: string }) {
   }
 
   // The Storyteller's options for the next seat.
-  const travellersLeft = travellerTokensLeft(state, seat);
   const sided = seats.slice(seat).flatMap((id) => {
     const p = id ? state.players[id] : undefined;
-    const side = p ? state.drawSide[p.id] : undefined;
+    const side = p && !travellerGivenTo(state, p.id) ? state.drawSide[p.id] : undefined;
     return p && side ? [`${p.name} (${side})`] : [];
   });
   const rerollers = seats.slice(seat).flatMap((id) => {
@@ -369,6 +392,7 @@ function Handout({ gameId }: { gameId: string }) {
           </span>
         )}
       </section>
+      <TravellersToCome from={seat} />
       <div className="section-title" style={{ margin: 0 }}>
         After each player
       </div>
@@ -398,18 +422,6 @@ function Handout({ gameId }: { gameId: string }) {
       >
         Hand the phone to {who}
       </button>
-      {travellersLeft > 0 && (
-        <button
-          onClick={() => {
-            const events = handOutTraveller(state, seat);
-            if (events.length > 0) dispatch(...events);
-            if (seat + 1 < seats.length) set({ seat: seat + 1, stage: 'menu', again: false });
-            else finish();
-          }}
-        >
-          A Traveller sits here: skip (they choose a Traveller)
-        </button>
-      )}
       {seat > 0 && (
         <button onClick={() => set({ seat: seat - 1, stage: 'reveal', again: true })}>
           Show seat {seat} their character again
@@ -417,6 +429,36 @@ function Handout({ gameId }: { gameId: string }) {
       )}
       <button onClick={toGrimoire}>Stop for now</button>
     </main>
+  );
+}
+
+/**
+ * What else a Traveller needs to know: which side they're on (if that's been decided), and that
+ * it's their secret, though everyone's told which Traveller they are.
+ */
+function TravellerSide({
+  name,
+  side,
+  storytellerName,
+}: {
+  name: string;
+  side: Alignment | null;
+  storytellerName: string;
+}) {
+  return (
+    <div className="traveller-told">
+      {side && (
+        <div className={`player-message ${side}-text`}>
+          You are {side} {side === 'good' ? '👍' : '👎'}
+        </div>
+      )}
+      <div className="muted">
+        Everyone will know you're the {name}
+        {side ? `, but not that you're ${side}.` : '.'}
+        {side === 'evil' && " You'll see who the Demon is tonight."}
+        {!side && ` ${storytellerName} will tell you in private if you're good or evil.`}
+      </div>
+    </div>
   );
 }
 
@@ -449,7 +491,6 @@ function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () =
         Everyone has their character, at the right seat. Here's the grimoire.
       </p>
       <GrimoireView state={state} bluffs="none" />
-      <TravellerAlignments />
       <PrepStep />
       <IssueList issues={others} />
       {fromBag && (

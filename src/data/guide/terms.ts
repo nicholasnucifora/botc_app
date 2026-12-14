@@ -159,7 +159,9 @@ export const TERMS: readonly Term[] = [
     word: 'Traveller',
     group: 'teams',
     means:
-      'For people who arrive late or leave early. They pick their own character, you pick their team, and they’re exiled rather than executed. Evil Travellers learn who the Demon is.',
+      'For people who arrive late or have to leave early: the game can go on without a Traveller, but not without its Demon. They usually pick their own character, and everyone knows which one it is. You pick their team, and only tell them. They’re exiled rather than executed, and evil ones learn who the Demon is.',
+    example:
+      'Someone has to go after an hour? Make them a Traveller when you choose the characters: "Add a Traveller" asks who it’s for.',
   },
   {
     id: 'fabled',

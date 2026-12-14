@@ -15,8 +15,11 @@ export interface SetupIssue {
   message: string;
   /** Players the issue is about, for highlighting. */
   playerIds?: PlayerId[];
-  /** The prep item the issue is about (a character id like "washerwoman", or "bluffs"). */
-  topic?: CharacterId | 'bluffs';
+  /**
+   * What the issue is about: a character id like "washerwoman", "bluffs", or "travellers" (who
+   * one is for).
+   */
+  topic?: CharacterId | 'bluffs' | 'travellers';
 }
 
 /** What character modules get when validating setup. */

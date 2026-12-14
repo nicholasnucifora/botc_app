@@ -4,7 +4,7 @@ import { useFriends } from '../../../app/friends';
 import type { PreparedBag } from '../../../app/persistence/db';
 import { bagForGame, bagsToOffer, usePreparedBags } from '../../../app/preparedBags';
 import { useGameStoryteller } from '../../../app/storyteller';
-import { getCharacter, TRAVELLERS } from '../../../data/characters';
+import { getCharacter } from '../../../data/characters';
 import type { CharacterDef } from '../../../data/schema';
 import type { Bag } from '../../../engine/model/state';
 import { seatedPlayers } from '../../../engine/selectors/players';
@@ -24,10 +24,8 @@ import {
   randomReadyBag,
   type NightOneExtras,
 } from '../../../engine/setup/preparedBags';
-import { andList } from '../../andList';
 import { Avatar } from '../../components/Avatar';
 import { CharacterGrid } from '../../components/CharacterGrid';
-import { CharactersPicker, ChosenCharacters } from '../../components/CharactersPicker';
 import { IssueList } from '../../components/IssueList';
 import { TeamCountsBar } from '../../components/TeamCountsBar';
 import {
@@ -37,12 +35,8 @@ import {
 import { BagQuestion } from './BagQuestion';
 import { GameBluffs } from './Bluffs';
 import { GameRedHerring } from './RedHerring';
+import { TravellersCard } from './Travellers';
 import { useSetup } from './useSetup';
-
-/** Trouble Brewing's own first, then the rest by name. */
-const TRAVELLER_CHOICES = [...TRAVELLERS].sort(
-  (a, b) => Number(b.edition === 'tb') - Number(a.edition === 'tb') || a.name.localeCompare(b.name),
-);
 
 /** What's been said at this step. Remembered per game while the app is open. */
 interface Said {
@@ -54,10 +48,11 @@ interface Said {
 const saidByGame = new Map<string, Said>();
 
 /**
- * The characters in play. If there's a prepared bag for this many players, whether to use it
- * comes first. Otherwise (or after "No") tap the tokens that went in the bag, plus any
- * Travellers. The grimoire always matches: new characters are dealt to whoever doesn't have one
- * yet. `next` goes on to the next step, once there's nothing left to answer.
+ * The characters in play. Travellers are at the top, each with who it's for, since they change how
+ * many characters everyone else needs. Then, if there's a prepared bag for this many players,
+ * whether to use it. Otherwise (or after "No") tap the tokens that went in the bag. The grimoire
+ * always matches: new characters are dealt to whoever doesn't have one yet. `next` goes on to the
+ * next step, once there's nothing left to answer.
  */
 export function BagStep({ next }: { next: ReactNode }) {
   const { state, script, issues, dispatch } = useSetup();
@@ -69,7 +64,6 @@ export function BagStep({ next }: { next: ReactNode }) {
   const travellerIds = travellers.map((d) => d.id);
   const [problem, setProblem] = useState<string | null>(null);
   const [pickingFabled, setPickingFabled] = useState(false);
-  const [pickingTravellers, setPickingTravellers] = useState(false);
   const prepared = usePreparedBags((s) => s.bags);
   const loadPrepared = usePreparedBags((s) => s.load);
   const friends = useFriends((s) => s.friends);
@@ -204,17 +198,7 @@ export function BagStep({ next }: { next: ReactNode }) {
           Grimoire step to replace or remove them.
         </p>
       )}
-      {pickingTravellers && (
-        <CharactersPicker
-          title="Travellers"
-          hint="They come on top of everyone else's characters. Tap to add or remove."
-          characters={TRAVELLER_CHOICES}
-          chosen={travellerIds}
-          chosenNote="In play"
-          onToggle={toggle}
-          onClose={() => setPickingTravellers(false)}
-        />
-      )}
+      <TravellersCard smallerBags={!using && !ready && empty ? smaller : []} />
       {asking ? (
         <BagQuestion
           playerCount={counted}
@@ -224,11 +208,9 @@ export function BagStep({ next }: { next: ReactNode }) {
           using={using}
           friends={friends ?? []}
           isPlaying={(id) => seatedPlayers(state).some((p) => p.rosterId === id)}
-          travellers={travellers}
           onUse={takeBag}
           onKeep={() => answered({ noFor: counted })}
           onNone={takeNoBag}
-          onTravellers={() => setPickingTravellers(true)}
         />
       ) : (
         <>
@@ -269,15 +251,6 @@ export function BagStep({ next }: { next: ReactNode }) {
             >
               Use a prepared bag instead
             </button>
-          )}
-          {!using && !ready && empty && smaller.length > 0 && (
-            <p className="card" style={{ margin: 0 }}>
-              There are bags ready for {andList(smaller)} players. Is anyone playing a Traveller?{' '}
-              <button className="link-button" onClick={() => setPickingTravellers(true)}>
-                Choose them first
-              </button>
-              : bags are for everyone else.
-            </p>
           )}
           <div className="bag-counts-pinned">
             <div className="row">
@@ -334,12 +307,6 @@ export function BagStep({ next }: { next: ReactNode }) {
             </section>
           )}
 
-          <ChosenCharacters
-            title="Travellers"
-            hint="Anyone coming and going, or joining late. They're not counted in the bag."
-            chosen={travellers}
-            onEdit={() => setPickingTravellers(true)}
-          />
           <StorytellerCharactersRow onEdit={() => setPickingFabled(true)} />
           {pickingFabled && <StorytellerCharactersPicker onClose={() => setPickingFabled(false)} />}
 

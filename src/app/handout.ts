@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { CharacterId, PlayerId } from '../engine/model/types';
+import type { Shown } from '../engine/setup/handout';
 
 /**
  * Progress through handing out characters on the phone (see engine/setup/handout.ts). Saved so a
@@ -27,6 +28,12 @@ export interface HandoutState {
    * here so a reload can't give the re-rolls back; starting the hand-out again does.
    */
   putBack?: Record<PlayerId, CharacterId[]>;
+  /**
+   * What each player has been shown, this time round: to notice if the characters are changed
+   * after someone's seen theirs, and to know which side a Traveller was told they're on. Missing
+   * if this was started before it was kept.
+   */
+  shown?: Record<PlayerId, Shown>;
 }
 
 const KEY = 'botc.handout';
@@ -48,21 +55,44 @@ export const useHandout = create<HandoutStore>(() => ({
   },
 }));
 
+/** Handing out from the start: nobody's seen anything. */
+export const newHandout = (gameId: string): HandoutState => ({
+  gameId,
+  seat: 0,
+  stage: 'menu',
+  again: false,
+  shown: {},
+});
+
 /** Progress for this game, starting at seat 1 if there's none. */
 export function handoutFor(progress: HandoutState | null, gameId: string): HandoutState {
-  return progress?.gameId === gameId ? progress : { gameId, seat: 0, stage: 'menu', again: false };
+  return progress?.gameId === gameId ? progress : newHandout(gameId);
 }
 
 function load(): HandoutState | null {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as HandoutState | null;
     if (!saved || typeof saved.gameId !== 'string') return null;
-    const checked = { ...saved, putBack: validPutBack(saved.putBack) ?? {} };
+    const { shown, ...rest } = saved;
+    const checked: HandoutState = {
+      ...rest,
+      putBack: validPutBack(saved.putBack) ?? {},
+      ...(validShown(shown) && { shown }),
+    };
     // Reloaded while a character was on screen: never show it again to whoever has the phone.
     return checked.stage === 'shown' ? { ...checked, stage: 'handback' } : checked;
   } catch {
     return null;
   }
+}
+
+function validShown(value: unknown): value is Record<PlayerId, Shown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Object.values(value).every(
+    (s: Partial<Shown> | null) =>
+      typeof s?.characterId === 'string' &&
+      (s.alignment === 'good' || s.alignment === 'evil' || s.alignment === null),
+  );
 }
 
 /** Re-rolls used so far, if what was saved has the right shape. */

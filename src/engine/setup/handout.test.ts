@@ -5,14 +5,17 @@ import type { GameState } from '../model/state';
 import { startingAlignment, type Alignment } from '../model/types';
 import { apply, buildGame, type SeatSpec } from '../testing/builders';
 import {
+  canCarryOn,
   canReroll,
   handOutDraw,
   handOutReroll,
-  handOutTraveller,
   rerollsLeft,
   shownCharacter,
-  travellerTokensLeft,
+  shownTo,
+  travellersLeft,
+  type Shown,
 } from './handout';
+import { travellerEvents } from './travellers';
 
 const GAME: SeatSpec[] = [
   ['Zoe', 'imp'],
@@ -24,53 +27,100 @@ const GAME: SeatSpec[] = [
   ['Lee', 'empath'],
 ];
 
-/** Hands out every seat in order, skipping the given seats as Travellers. */
-function handOutAll(state: GameState, travellerSeats: number[], random: () => number) {
+/** Who a Traveller is for: someone, or null for anyone at random. */
+const traveller = (
+  characterId: string,
+  playerId: string | null,
+  alignment: Alignment | null = null,
+): GameEvent => ({ type: 'TravellerPlanned', characterId, playerId, alignment });
+/** Tom has to leave early, so the Gunslinger's for him. */
+const TOMS = traveller('gunslinger', 'tom', 'evil');
+
+/** Hands out every seat in order. */
+function handOutAll(state: GameState, random: () => number = Math.random) {
   let next = state;
   for (let seat = 0; seat < next.seats.length; seat++) {
-    const events = travellerSeats.includes(seat)
-      ? handOutTraveller(next, seat)
-      : handOutDraw(next, seat, random);
-    next = apply(next, ...events);
+    next = apply(next, ...handOutDraw(next, seat, random));
   }
   return next;
 }
 
 const characters = (state: GameState) =>
   state.seats.map((id) => state.players[id!]!.characterId).sort();
+const whoHas = (state: GameState, characterId: string) =>
+  Object.values(state.players).find((p) => p.characterId === characterId)!;
 
 describe('handing out characters on the phone', () => {
-  it('hands out exactly the bag, one seat at a time, and never draws a Traveller', () => {
-    const start = buildGame(GAME);
+  it('hands out exactly the bag, one seat at a time', () => {
+    const start = buildGame(GAME, [TOMS]);
     for (let run = 0; run < 30; run++) {
-      const done = handOutAll(start, [2], Math.random);
-      expect(characters(done)).toEqual(characters(start));
-      // Seat 3 (index 2) is the Traveller's.
-      expect(done.players[done.seats[2]!]!.characterId).toBe('gunslinger');
+      expect(characters(handOutAll(start))).toEqual(characters(start));
     }
   });
 
   it('keeps the Drunk and the Townsfolk they think they are together', () => {
-    const done = handOutAll(buildGame(GAME), [5], () => 0);
-    const drunk = Object.values(done.players).find((p) => p.characterId === 'drunk')!;
-    expect(drunk.believedCharacterId).toBe('monk');
+    const done = handOutAll(buildGame(GAME, [TOMS]), () => 0);
+    expect(whoHas(done, 'drunk').believedCharacterId).toBe('monk');
   });
 
-  it('draws at random from what is left', () => {
+  it('draws at random from what is left, never a Traveller that is for someone else', () => {
     const seen = new Set<string>();
+    const start = buildGame(GAME, [TOMS]);
     for (let run = 0; run < 200; run++) {
-      const state = apply(buildGame(GAME), ...handOutDraw(buildGame(GAME), 0));
-      seen.add(state.players[state.seats[0]!]!.characterId!);
+      const state = apply(start, ...handOutDraw(start, 0));
+      seen.add(state.players.zoe!.characterId!);
     }
-    // Every non-Traveller character can come out first.
     expect([...seen].sort()).toEqual(['chef', 'drunk', 'empath', 'imp', 'poisoner', 'saint']);
   });
 
-  it('counts the Traveller tokens still to hand out', () => {
-    const state = buildGame(GAME);
-    expect(travellerTokensLeft(state, 0)).toBe(1);
-    const skipped = apply(state, ...handOutTraveller(state, 0));
-    expect(travellerTokensLeft(skipped, 1)).toBe(0);
+  it('gives a Traveller that is for someone to them, wherever they sit', () => {
+    for (const name of ['zoe', 'mia', 'lee']) {
+      const start = apply(
+        buildGame(GAME),
+        { type: 'CharactersSwapped', playerIds: ['tom', name] },
+        traveller('gunslinger', name, 'good'),
+      );
+      for (let run = 0; run < 20; run++) {
+        expect(whoHas(handOutAll(start), 'gunslinger').id).toBe(name);
+      }
+    }
+  });
+
+  it('gives one that is for someone at random to whoever draws it, anyone as likely', () => {
+    const start = buildGame(GAME, [traveller('gunslinger', null, 'evil')]);
+    const times: Record<string, number> = {};
+    for (let run = 0; run < 1400; run++) {
+      const drew = whoHas(handOutAll(start), 'gunslinger');
+      // The side you put it on goes with it.
+      expect(drew.travellerAlignment).toBe('evil');
+      times[drew.id] = (times[drew.id] ?? 0) + 1;
+    }
+    expect(Object.keys(times)).toHaveLength(7);
+    // 200 each, give or take.
+    for (const n of Object.values(times)) expect(Math.abs(n - 200)).toBeLessThan(80);
+  });
+
+  it('can do both at once: one for someone, and one for anyone else', () => {
+    const start = buildGame(
+      [...GAME, ['Kit', 'thief', 'good']],
+      [TOMS, traveller('thief', null, 'good')],
+    );
+    const drew = new Set<string>();
+    for (let run = 0; run < 300; run++) {
+      const done = handOutAll(start);
+      expect(done.players.tom!.characterId).toBe('gunslinger');
+      expect(done.players.tom!.travellerAlignment).toBe('evil');
+      drew.add(whoHas(done, 'thief').id);
+    }
+    expect([...drew].sort()).toEqual(['ben', 'kit', 'lee', 'mia', 'pat', 'sam', 'zoe']);
+  });
+
+  it('knows which Travellers are still to come', () => {
+    const start = buildGame(GAME, [TOMS]);
+    // Tom is in seat 6.
+    expect(travellersLeft(start, 0)).toEqual(['gunslinger']);
+    expect(travellersLeft(start, 5)).toEqual(['gunslinger']);
+    expect(travellersLeft(start, 6)).toEqual([]);
   });
 
   it('locks seats and characters once handed out, until the bag changes', () => {
@@ -82,6 +132,74 @@ describe('handing out characters on the phone', () => {
       drunkBelieves: 'monk',
     });
     expect(rebagged.handedOut).toBe(false);
+  });
+});
+
+describe('changing something part-way through handing out', () => {
+  /** The first `count` seats handed out, with what each of those people was shown. */
+  function handOut(start: GameState, count: number) {
+    let state = start;
+    const shown: Record<string, Shown> = {};
+    for (let seat = 0; seat < count; seat++) {
+      state = apply(state, ...handOutDraw(state, seat));
+      shown[state.seats[seat]!] = shownTo(state, seat)!;
+    }
+    return { state, shown };
+  }
+
+  it('remembers what each person was shown, and the side a Traveller was told', () => {
+    const start = buildGame(GAME, [TOMS]);
+    const { state, shown } = handOut(start, 7);
+    expect(shown.tom).toEqual({ characterId: 'gunslinger', alignment: 'evil' });
+    // The Drunk's shown the Monk, so that's what's remembered.
+    const drunk = whoHas(state, 'drunk').id;
+    expect(shown[drunk]).toEqual({ characterId: 'monk', alignment: null });
+    expect(shownTo(buildGame([['Zoe', '']]), 0)).toBeNull();
+  });
+
+  it('carries on while everyone who has seen theirs still has it', () => {
+    const start = buildGame(GAME, [TOMS]);
+    for (let count = 0; count <= 7; count++) {
+      const { state, shown } = handOut(start, count);
+      expect(canCarryOn(state, count, shown)).toBe(true);
+      // Deciding a Traveller's side, or who can re-roll, changes nobody's character.
+      const decided = apply(
+        state,
+        { type: 'TravellerAlignmentSet', playerId: 'tom', alignment: 'good' },
+        { type: 'RerollsAllowed', playerId: 'lee', rerolls: 1 },
+      );
+      expect(canCarryOn(decided, count, shown)).toBe(true);
+    }
+  });
+
+  it('starts again when someone who has seen theirs has a different one now', () => {
+    const { state, shown } = handOut(buildGame(GAME, [TOMS]), 3);
+    // Zoe was shown a character, and then she's the one who has to leave early.
+    const given = apply(
+      state,
+      ...travellerEvents(state, 'scapegoat', { playerId: 'zoe', alignment: 'good' }),
+    );
+    expect(canCarryOn(given, 3, shown)).toBe(false);
+    // Nor when they've gone, or someone who hasn't seen one has their seat.
+    expect(canCarryOn(apply(state, { type: 'PlayerRemoved', playerId: 'zoe' }), 2, shown)).toBe(
+      false,
+    );
+    const [zoe, pat, mia, ben, ...rest] = state.seats;
+    const moved = apply(state, {
+      type: 'SeatsArranged',
+      seats: [ben!, pat!, mia!, zoe!, ...rest],
+    });
+    expect(canCarryOn(moved, 3, shown)).toBe(false);
+  });
+
+  it('carries on when only people who are still to come are changed', () => {
+    const { state, shown } = handOut(buildGame(GAME, [TOMS]), 3);
+    // Tom's Gunslinger is Lee's instead: neither of them has had the phone yet.
+    const given = apply(
+      state,
+      ...travellerEvents(state, 'gunslinger', { playerId: 'lee', alignment: 'evil' }),
+    );
+    expect(canCarryOn(given, 3, shown)).toBe(true);
   });
 });
 
@@ -120,8 +238,8 @@ describe('re-rolls (a house rule, not in the official rules)', () => {
     expect(rerollsLeft(state, 'zoe', [])).toBe(0);
   });
 
-  it('draws a different character from those still to hand out, never a Traveller', () => {
-    const start = buildGame(GAME, [allow('mia', 1)]);
+  it("draws a different character from those still to hand out, never someone's Traveller", () => {
+    const start = buildGame(GAME, [TOMS, allow('mia', 1)]);
     const seen = new Set<string>();
     for (let run = 0; run < 200; run++) {
       const after = apply(start, ...handOutReroll(start, MIA, ['chef']));
@@ -133,7 +251,7 @@ describe('re-rolls (a house rule, not in the official rules)', () => {
   });
 
   it('never gives back one they put back, and goes by what they see (the Drunk sees the Monk)', () => {
-    const start = buildGame(GAME, [allow('mia', 2)]);
+    const start = buildGame(GAME, [TOMS, allow('mia', 2)]);
     for (let run = 0; run < 100; run++) {
       const once = apply(start, ...handOutReroll(start, MIA, ['chef', 'monk']));
       const second = shownCharacter(once.players.mia!)!;
@@ -145,14 +263,33 @@ describe('re-rolls (a house rule, not in the official rules)', () => {
     }
   });
 
-  it("has nothing to draw when everything left is a Traveller or one they've had", () => {
-    const start = buildGame(GAME, [allow('lee', 1), allow('sam', 1)]);
+  it("has nothing to draw when everything left is someone's Traveller or one they've had", () => {
+    const start = buildGame(GAME, [TOMS, allow('lee', 1), allow('sam', 1)]);
     // Lee is last.
     expect(canReroll(start, 6, ['empath'])).toBe(false);
     expect(handOutReroll(start, 6, ['empath'])).toEqual([]);
-    // After Sam: Tom (a Traveller) and Lee (the Empath).
+    // After Sam: Tom (given his Traveller) and Lee (the Empath).
     expect(canReroll(start, 4, ['saint'])).toBe(true);
     expect(canReroll(start, 4, ['saint', 'empath'])).toBe(false);
+  });
+
+  it('can draw a Traveller that is for anyone, and put it back', () => {
+    const start = buildGame(GAME, [traveller('gunslinger', null), allow('mia', 1)]);
+    const seen = new Set<string>();
+    for (let run = 0; run < 200; run++) {
+      const after = apply(start, ...handOutReroll(start, MIA, ['chef']));
+      seen.add(after.players.mia!.characterId!);
+    }
+    expect([...seen].sort()).toEqual(['drunk', 'empath', 'gunslinger', 'saint']);
+    const holding = apply(start, { type: 'CharactersSwapped', playerIds: ['mia', 'tom'] });
+    expect(canReroll(holding, MIA, ['gunslinger'])).toBe(true);
+  });
+
+  it("isn't for someone who was given a Traveller: it's theirs", () => {
+    const start = buildGame(GAME, [TOMS, allow('tom', 2)]);
+    expect(rerollsLeft(start, 'tom', [])).toBe(0);
+    expect(canReroll(start, 5, ['gunslinger'])).toBe(false);
+    expect(handOutReroll(start, 5, ['gunslinger'])).toEqual([]);
   });
 });
 
@@ -183,6 +320,14 @@ describe('drawing a side (a house rule, not in the official rules)', () => {
     expect([...seen].sort()).toEqual(['chef', 'drunk', 'empath', 'saint']);
   });
 
+  it('never draws a Traveller while there is one from their side', () => {
+    const start = buildGame(GAME, [traveller('gunslinger', null, 'good'), side('zoe', 'good')]);
+    for (let run = 0; run < 200; run++) {
+      const after = apply(start, ...handOutDraw(start, 0));
+      expect(after.players.zoe!.characterId).not.toBe('gunslinger');
+    }
+  });
+
   it('someone set to evil draws an evil one', () => {
     for (let run = 0; run < 100; run++) {
       const start = buildGame(GAME, [side('zoe', 'evil')]);
@@ -192,9 +337,11 @@ describe('drawing a side (a house rule, not in the official rules)', () => {
 
   it('if their side has all been handed out, they get whatever is left', () => {
     // From seat 3 on, nothing evil is left (the Imp and the Poisoner are in seats 1 and 2).
-    const start = buildGame(GAME, [side('mia', 'evil')]);
-    const after = apply(start, ...handOutDraw(start, 2));
-    expect(sideOf(after, 'mia')).toBe('good');
+    const start = buildGame(GAME, [TOMS, side('mia', 'evil')]);
+    for (let run = 0; run < 100; run++) {
+      const after = apply(start, ...handOutDraw(start, 2));
+      expect(sideOf(after, 'mia')).toBe('good');
+    }
   });
 
   it('a re-roll stays on their side too', () => {

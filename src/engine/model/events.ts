@@ -101,6 +101,17 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('DrunkCharacterChosen'), playerId: id, believedCharacterId: id }),
   z.object({ type: z.literal('TravellerAlignmentSet'), playerId: id, alignment }),
   /**
+   * Who a Traveller in the bag is for, as the Storyteller said when adding it: one person (say,
+   * someone who has to leave early), or null for someone at random, drawn like everyone else's
+   * character. With the side they're putting them on, if they've decided. Setup only.
+   */
+  z.object({
+    type: z.literal('TravellerPlanned'),
+    characterId: id,
+    playerId: id.nullable(),
+    alignment: alignment.nullable(),
+  }),
+  /**
    * A house rule some groups play with, not in the official rules: when characters are handed
    * out on the phone, this player may put theirs back and draw a different one, this many times
    * (0 takes it away again).

@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
-import { useHandout } from '../../../app/handout';
+import { newHandout, useHandout } from '../../../app/handout';
 import { useNavigation } from '../../../app/navigation';
 import { useGameStorytellerName } from '../../../app/storyteller';
+import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../../engine/model/events';
+import { seatedPlayers } from '../../../engine/selectors/players';
+import { canCarryOn } from '../../../engine/setup/handout';
+import { travellerGivenTo } from '../../../engine/setup/travellers';
+import { andList } from '../../andList';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
 import { SeatCircle, type SeatView } from '../../components/SeatCircle';
@@ -82,7 +87,9 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
       const next = [...seats];
       [next[from], next[to]] = [b ?? null, a];
       events.push({ type: 'SeatsArranged', seats: next });
-      if (b) events.push({ type: 'CharactersSwapped', playerIds: [a, b] });
+      // A Traveller that was given to someone is theirs wherever they sit, so it goes with them.
+      const theirs = travellerGivenTo(state, a) ?? (b && travellerGivenTo(state, b));
+      if (b && !theirs) events.push({ type: 'CharactersSwapped', playerIds: [a, b] });
     } else if (b) {
       events.push({ type: 'CharactersSwapped', playerIds: [a, b] });
     }
@@ -110,29 +117,39 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
 
   const views: SeatView[] = seats.map((id, i) => {
     if (!id) return { key: `empty-${i}`, seatNumber: i + 1 };
-    // Seating people: names (and photos) only, no characters yet. And who can re-roll when
-    // they're handed out (a house rule).
+    // Seating people: names (and photos) only, no characters yet, but for a Traveller that's been
+    // given to someone (everyone will know that anyway). And who can re-roll when they're handed
+    // out (a house rule).
+    const traveller = travellerGivenTo(state, id);
     const rerolls = state.rerollsAllowed[id] ?? 0;
     const side = state.drawSide[id];
     const houseRules = [
       side?.toUpperCase(),
       rerolls > 0 && `RE-ROLL${rerolls > 1 ? ` ×${rerolls}` : ''}`,
     ].filter(Boolean);
+    const badge = traveller ? (
+      <span className={`seat-badge traveller${seats.length > 12 ? ' small' : ''}`}>
+        {getCharacter(traveller).name.toUpperCase()}
+      </span>
+    ) : houseRules.length > 0 ? (
+      <span className={`seat-badge ${side ?? 'reroll'}`}>{houseRules.join(' · ')}</span>
+    ) : null;
     return stage === 'seats'
       ? {
           key: id,
           name: state.players[id]!.name,
           seatNumber: i + 1,
           ...(photos[id] && { photo: photos[id] }),
-          ...(houseRules.length > 0 && {
-            badge: (
-              <span className={`seat-badge ${side ?? 'reroll'}`}>{houseRules.join(' · ')}</span>
-            ),
-          }),
+          ...(badge && { badge }),
         }
       : grimoireSeat(state.players[id]!, i, state);
   });
   const draggingPeople = stage === 'seats' || mode === 'people';
+  /** "Mia (the Scapegoat)": people whose Traveller goes wherever they do. */
+  const keeping = seatedPlayers(state).flatMap((p) => {
+    const traveller = travellerGivenTo(state, p.id);
+    return traveller ? [`${p.name} (the ${getCharacter(traveller).name})`] : [];
+  });
 
   return (
     <>
@@ -196,6 +213,9 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
         <>
           <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
             Tap a seat to see the role, set a Traveller's alignment, or replace the person.
+            {mode === 'people' &&
+              keeping.length > 0 &&
+              ` Wherever you move ${andList(keeping)}, their token goes too.`}
           </p>
           <IssueList issues={issues.filter((i) => i.section === 'grimoire')} />
           <button className="primary" onClick={onNext}>
@@ -204,7 +224,13 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
         </>
       )}
 
-      {sheetFor !== null && <SeatSheet startIndex={sheetFor} onClose={() => setSheetFor(null)} />}
+      {sheetFor !== null && (
+        <SeatSheet
+          startIndex={sheetFor}
+          placing={stage === 'roles'}
+          onClose={() => setSheetFor(null)}
+        />
+      )}
     </>
   );
 }
@@ -215,16 +241,20 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
  */
 function HandoutCard() {
   const { state, issues } = useSetup();
-  const navigate = useNavigation((s) => s.navigate);
+  const { navigate, replace } = useNavigation();
   const progress = useHandout((s) => s.progress);
   const save = useHandout((s) => s.set);
+  const problem = issues.find((i) => i.section === 'bag' && i.severity === 'error');
   const ready =
     !state.seats.includes(null) &&
     state.seating.every((id) => state.players[id]?.characterId) &&
-    !issues.some((i) => i.section === 'bag' && i.severity === 'error');
-  const inProgress = progress?.gameId === state.id && progress.stage !== 'done';
+    !problem;
+  const started = progress?.gameId === state.id;
+  // Someone who's seen theirs has a different one now (who a Traveller's for was changed, say).
+  const changed = started && !!progress.shown && !canCarryOn(state, progress.seat, progress.shown);
+  const inProgress = started && progress.stage !== 'done';
   const start = (fresh: boolean) => {
-    if (fresh) save({ gameId: state.id, seat: 0, stage: 'menu', again: false });
+    if (fresh) save(newHandout(state.id));
     navigate({ name: 'handout', gameId: state.id });
   };
 
@@ -236,12 +266,26 @@ function HandoutCard() {
         character lands at the right seat. Or use the bag and place them yourself.
       </span>
       {!ready && (
-        <span className="muted" style={{ fontSize: '0.85rem' }}>
-          Finish choosing the characters first (Characters step).
+        <span style={{ fontSize: '0.9rem', color: 'var(--warn)' }}>
+          {problem?.message ?? 'Finish choosing the characters first.'}{' '}
+          <button
+            className="link-button"
+            onClick={() => {
+              replace({ name: 'setup', gameId: state.id, step: 'bag' });
+              window.scrollTo(0, 0);
+            }}
+          >
+            Go to Characters
+          </button>
+        </span>
+      )}
+      {ready && changed && (
+        <span style={{ fontSize: '0.9rem', color: 'var(--warn)' }}>
+          Something's changed since some people saw their character, so hand them all out again.
         </span>
       )}
       <div className="row">
-        {inProgress ? (
+        {inProgress && !changed ? (
           <>
             <button className="grow primary" disabled={!ready} onClick={() => start(false)}>
               Continue (seat {progress.seat + 1})
@@ -257,7 +301,7 @@ function HandoutCard() {
             style={{ opacity: ready ? 1 : 0.5 }}
             onClick={() => start(true)}
           >
-            Hand out characters
+            {changed ? 'Hand them out again' : 'Hand out characters'}
           </button>
         )}
       </div>

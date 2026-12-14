@@ -1,8 +1,5 @@
 import { useState } from 'react';
 import type { Friend, PreparedBag } from '../../../app/persistence/db';
-import type { CharacterDef } from '../../../data/schema';
-import { MIN_PLAYERS } from '../../../engine/setup/counts';
-import { andList } from '../../andList';
 import { Avatar } from '../../components/Avatar';
 import { BagExtras, BagTokens } from '../../components/BagTokens';
 import { HoldButton } from '../../components/HoldButton';
@@ -24,11 +21,9 @@ export function BagQuestion({
   using,
   friends,
   isPlaying,
-  travellers,
   onUse,
   onKeep,
   onNone,
-  onTravellers,
 }: {
   /** Not counting Travellers. */
   playerCount: number;
@@ -39,13 +34,11 @@ export function BagQuestion({
   using: PreparedBag | undefined;
   friends: readonly Friend[];
   isPlaying: (friendId: string) => boolean;
-  travellers: readonly CharacterDef[];
   onUse: (bag: PreparedBag) => void;
   /** Carry on as it is: with no bag, or the one it has. */
   onKeep: () => void;
   /** Take out the one it has, and choose the characters instead. */
   onNone: () => void;
-  onTravellers: () => void;
 }) {
   /** Who they've said they are, so that person's bags (and nobody else's) can show. */
   const [opened, setOpened] = useState<string | null>(null);
@@ -158,27 +151,6 @@ export function BagQuestion({
         <button className="answer" onClick={onKeep}>
           No, I'll choose the characters
         </button>
-      )}
-
-      {(travellers.length > 0 || playerCount > MIN_PLAYERS) && (
-        <p className="muted bag-travellers">
-          {travellers.length > 0 ? (
-            <>
-              Not counting the {andList(travellers.map((t) => t.name))}.{' '}
-              <button className="link-button" onClick={onTravellers}>
-                Change Travellers
-              </button>
-            </>
-          ) : (
-            <>
-              Is anyone playing a Traveller?{' '}
-              <button className="link-button" onClick={onTravellers}>
-                Choose them first
-              </button>
-              : bags are for everyone else.
-            </>
-          )}
-        </p>
       )}
 
       {choosing && (

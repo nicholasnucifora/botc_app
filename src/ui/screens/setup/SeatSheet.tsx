@@ -5,22 +5,41 @@ import { useGameStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../../engine/model/events';
 import type { GameState, PlayerState } from '../../../engine/model/state';
-import type { Alignment } from '../../../engine/model/types';
+import type { Alignment, CharacterId } from '../../../engine/model/types';
 import { seatedPlayers } from '../../../engine/selectors/players';
+import { removePlayerEvents, travellerGivenTo } from '../../../engine/setup/travellers';
 import { CharacterToken } from '../../components/CharacterToken';
+import { TravellerPicker, TravellerSheet } from './Travellers';
 import { useSetup } from './useSetup';
 
 /**
  * One seat: the role's details for reference, a Traveller's alignment, and changing who sits
- * here. Roles come from the bag, so they're moved by dragging, not picked here.
+ * here. Roles come from the bag, so they're moved by dragging, not picked here, except for giving
+ * this person a Traveller (they have to leave early, say).
+ *
+ * While people are being seated (`placing` is off), nobody has a character yet, whatever's been
+ * dealt to them for now, except for a Traveller that was given to them.
  */
-export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose: () => void }) {
+export function SeatSheet({
+  startIndex,
+  placing,
+  onClose,
+}: {
+  startIndex: number;
+  placing: boolean;
+  onClose: () => void;
+}) {
   const { state, dispatch } = useSetup();
   const playerId = state.seats[startIndex] ?? null;
   const player = playerId ? state.players[playerId] : undefined;
   const [choosingPerson, setChoosingPerson] = useState(!player);
+  /** Choosing which Traveller they are, or who gets the one they've been given (its id). */
+  const [asking, setAsking] = useState<{ move: CharacterId } | 'which' | null>(null);
+  /** The Traveller they've been given, if they have. */
+  const given = playerId ? travellerGivenTo(state, playerId) : null;
 
-  const character = player?.characterId ? getCharacter(player.characterId) : undefined;
+  const theirs = placing || given !== null;
+  const character = theirs && player?.characterId ? getCharacter(player.characterId) : undefined;
   const believed = player?.believedCharacterId
     ? getCharacter(player.believedCharacterId)
     : undefined;
@@ -37,7 +56,7 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
       rosterId,
       seatIndex: startIndex,
     });
-    if (player) events.push(...roleEvents(player, newPlayerId));
+    if (player) events.push(...roleEvents(player, newPlayerId, given !== null));
     dispatch(...events);
     onClose();
   };
@@ -51,7 +70,8 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
       <>
         {player && (
           <p className="muted" style={{ margin: 0 }}>
-            They take over this seat and its token.
+            They take over this seat
+            {given ? `, and they're the ${getCharacter(given).name}` : placing && ' and its token'}.
           </p>
         )}
         <WhoSitsHere state={state} onPick={seatPerson} />
@@ -78,9 +98,11 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
             </div>
           </div>
         ) : (
-          <p className="issue warning">
-            No role yet: add one on the Characters step, then drag it here.
-          </p>
+          placing && (
+            <p className="issue warning">
+              No role yet: add one on the Characters step, then drag it here.
+            </p>
+          )
         )}
 
         {character?.team === 'traveller' && (
@@ -103,10 +125,25 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
           </div>
         )}
 
-        <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-          To change which roles are in play, go to the Characters step. To give this role to someone
-          else, drag it on the circle.
-        </p>
+        {placing && !given && (
+          <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+            To change which roles are in play, go to the Characters step. To give this role to
+            someone else, drag it on the circle.
+          </p>
+        )}
+        {given ? (
+          <button onClick={() => setAsking({ move: given })}>
+            Change who the {getCharacter(given).name} is
+          </button>
+        ) : (
+          player &&
+          character?.team !== 'traveller' && (
+            <button onClick={() => setAsking('which')}>
+              Make them a Traveller
+              <span className="action-hint">If they have to leave early, say</span>
+            </button>
+          )
+        )}
 
         <div className="row">
           <button className="grow" onClick={() => setChoosingPerson(true)}>
@@ -116,7 +153,7 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
             <button
               className="grow danger-text"
               onClick={() => {
-                dispatch({ type: 'PlayerRemoved', playerId });
+                dispatch(...removePlayerEvents(state, playerId));
                 onClose();
               }}
             >
@@ -124,8 +161,9 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
             </button>
           )}
         </div>
-        {player && <RerollSetting player={player} />}
-        {player && <SideSetting player={player} />}
+        {/* Someone who's been given a Traveller doesn't draw a character. */}
+        {player && !given && <RerollSetting player={player} />}
+        {player && !given && <SideSetting player={player} />}
       </>
     );
   }
@@ -137,18 +175,31 @@ export function SeatSheet({ startIndex, onClose }: { startIndex: number; onClose
     : (player?.name ?? 'Empty seat');
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="overlay-header">
-        <div className="grow">
-          <div className="muted" style={{ fontSize: '0.85rem' }}>
-            Seat {startIndex + 1}
+    <>
+      <div className="overlay" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="overlay-header">
+          <div className="grow">
+            <div className="muted" style={{ fontSize: '0.85rem' }}>
+              Seat {startIndex + 1}
+            </div>
+            <div style={{ fontWeight: 600 }}>{title}</div>
           </div>
-          <div style={{ fontWeight: 600 }}>{title}</div>
+          <button onClick={onClose}>Done</button>
         </div>
-        <button onClick={onClose}>Done</button>
+        <div className="overlay-body">{body}</div>
       </div>
-      <div className="overlay-body">{body}</div>
-    </div>
+      {asking === 'which' && player && (
+        <TravellerPicker forPlayer={player} onClose={() => setAsking(null)} />
+      )}
+      {asking !== null && asking !== 'which' && (
+        <TravellerSheet
+          characterId={asking.move}
+          about="who"
+          onClose={() => setAsking(null)}
+          onDone={() => setAsking(null)}
+        />
+      )}
+    </>
   );
 }
 
@@ -239,8 +290,11 @@ function SideSetting({ player }: { player: PlayerState }) {
   );
 }
 
-/** Events that give a new player the same role as an old one. */
-function roleEvents(from: PlayerState, toId: string): GameEvent[] {
+/**
+ * Events that give a new player the same role as an old one. If it was a Traveller given to them
+ * (`given`), it's for the new player now.
+ */
+function roleEvents(from: PlayerState, toId: string, given: boolean): GameEvent[] {
   if (!from.characterId) return [];
   const events: GameEvent[] = [
     { type: 'CharacterAssigned', playerId: toId, characterId: from.characterId },
@@ -255,6 +309,14 @@ function roleEvents(from: PlayerState, toId: string): GameEvent[] {
   if (from.travellerAlignment) {
     events.push({
       type: 'TravellerAlignmentSet',
+      playerId: toId,
+      alignment: from.travellerAlignment,
+    });
+  }
+  if (given) {
+    events.push({
+      type: 'TravellerPlanned',
+      characterId: from.characterId,
       playerId: toId,
       alignment: from.travellerAlignment,
     });

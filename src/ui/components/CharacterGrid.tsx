@@ -69,8 +69,9 @@ export function CharacterGrid({
                     key={c.character.id}
                     character={c.character}
                     selected={c.selected}
+                    disabled={c.disabled}
                     {...(c.note && { note: c.note })}
-                    onClick={() => !c.disabled && onPick(c.character)}
+                    onClick={() => onPick(c.character)}
                   />
                 ))}
             </div>

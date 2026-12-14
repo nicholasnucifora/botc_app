@@ -1,6 +1,6 @@
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
-import type { PlayerId } from '../model/types';
+import type { CharacterId, PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
 import { aliveNeighbours } from '../selectors/seating';
 import {
@@ -28,6 +28,8 @@ export interface KillResolution {
 
 /** Why a player can't die right now, and anything that uses up (the Fool), or null. */
 interface Saved {
+  /** Whose ability saves them. */
+  characterId: CharacterId;
   by: string;
   events: GameEvent[];
 }
@@ -82,10 +84,10 @@ function protection(
   if (cause === 'assassin') return null;
   const night = state.phase.kind === 'night';
   if (cause === 'demon' && monkProtected(state, player.id)) {
-    return { by: 'the Monk protects them', events: [] };
+    return { characterId: 'monk', by: 'the Monk protects them', events: [] };
   }
   if (cause === 'demon' && soberSoldier(state, player)) {
-    return { by: "they're the Soldier", events: [] };
+    return { characterId: 'soldier', by: "they're the Soldier", events: [] };
   }
   if (
     night &&
@@ -93,17 +95,22 @@ function protection(
       (r) => r.label === 'Safe' && r.sourceCharacterId === 'innkeeper',
     )
   ) {
-    return { by: 'the Innkeeper protects them tonight', events: [] };
+    return { characterId: 'innkeeper', by: 'the Innkeeper protects them tonight', events: [] };
   }
   const lady = teaLadyFor(state, player.id);
   if (lady) {
     return {
+      characterId: 'tealady',
       by: `the Tea Lady (${lady.name}) protects them: both her alive neighbours are good`,
       events: [],
     };
   }
   if (player.characterId === 'sailor' && abilityWorks(state, player.id)) {
-    return { by: "they're the Sailor (sober, so they can't die)", events: [] };
+    return {
+      characterId: 'sailor',
+      by: "they're the Sailor (sober, so they can't die)",
+      events: [],
+    };
   }
   if (
     cause === 'execution' &&
@@ -111,7 +118,7 @@ function protection(
       (r) => r.label === 'Survives Execution' && r.sourceCharacterId === 'devilsadvocate',
     )
   ) {
-    return { by: "the Devil's Advocate chose them", events: [] };
+    return { characterId: 'devilsadvocate', by: "the Devil's Advocate chose them", events: [] };
   }
   if (
     player.characterId === 'fool' &&
@@ -119,11 +126,23 @@ function protection(
     !abilityUsed(state, player.id, 'fool')
   ) {
     return {
+      characterId: 'fool',
       by: "they're the Fool: the first time they die, they don't (now used up)",
       events: [noAbility(newId(), player.id, 'fool')],
     };
   }
   return null;
+}
+
+/** Whose ability stops this player dying right now, or null if nothing does. */
+export function savedBy(
+  state: GameState,
+  playerId: PlayerId,
+  cause: KillCause | 'execution',
+): CharacterId | null {
+  const player = state.players[playerId];
+  if (!player?.alive) return null;
+  return protection(state, player, cause, () => 'unused')?.characterId ?? null;
 }
 
 /**

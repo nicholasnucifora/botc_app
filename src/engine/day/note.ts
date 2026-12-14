@@ -1,6 +1,6 @@
 import { getCharacter } from '../../data/characters';
 import type { GameState } from '../model/state';
-import type { CharacterId, PlayerId } from '../model/types';
+import type { Alignment, CharacterId, PlayerId } from '../model/types';
 
 /**
  * A bit of a note: words, a player (the app shows their character's icon, their name and photo),
@@ -9,17 +9,32 @@ import type { CharacterId, PlayerId } from '../model/types';
  */
 export type NotePart =
   | string
-  /** `role`: show their character's icon too (default: wherever the note is shown decides). */
-  | { player: PlayerId; role?: boolean }
-  | { character: CharacterId }
+  /**
+   * `role`: show their character's icon too (default: wherever the note is shown decides). `as`:
+   * who they were at the time, when the note is about something that's over (the game review).
+   */
+  | { player: PlayerId; role?: boolean; as?: AsThen }
+  /** `named`: its name by the icon too (default: just the icon). */
+  | { character: CharacterId; named?: boolean }
   /** Picked out to skim, in bold and colour: see `Emphasis`. */
   | { em: readonly NotePart[]; tone: Emphasis };
+
+/** Who a player was at some moment in the game: they may have become someone else since. */
+export interface AsThen {
+  characterId: CharacterId | null;
+  alignment: Alignment | null;
+}
 
 /**
  * What picked-out words are: "continues", the game carries on (green); "ends", the game ends
  * (red); "strong", something else that matters a lot, like "they die" (amber).
+ *
+ * The game review says how things turned out: "positive" (green: yes, right, they lived),
+ * "negative" (red: no, wrong, they died), a side in its own colour, and "info", what someone was
+ * told (just bold).
  */
-export type Emphasis = 'continues' | 'ends' | 'strong';
+export type Emphasis =
+  'continues' | 'ends' | 'strong' | 'positive' | 'negative' | 'info' | Alignment;
 
 /** Words that say the game carries on: continues('the game continues and ', who(heir), …). */
 export const continues = (...parts: NotePart[]): NotePart => ({ em: parts, tone: 'continues' });
@@ -37,6 +52,12 @@ export const who = (player: PlayerId | { id: PlayerId }): NotePart => ({
 
 /** A character in a note, as its icon. */
 export const role = (characterId: CharacterId): NotePart => ({ character: characterId });
+
+/** A character in a note, as its icon and its name. */
+export const named = (characterId: CharacterId): NotePart => ({
+  character: characterId,
+  named: true,
+});
 
 /** Players in a note: "Ann and Ben", "Ann, Ben and Cat" (or "Ann or Ben"). */
 export function listOf(

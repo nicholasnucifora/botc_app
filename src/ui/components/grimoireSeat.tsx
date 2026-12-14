@@ -81,5 +81,6 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
     ) : undefined,
     badge,
     ...(description !== undefined && { description }),
+    ...(shown && { role: { name: shown.name, alignment } }),
   };
 }

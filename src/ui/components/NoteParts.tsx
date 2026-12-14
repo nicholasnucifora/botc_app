@@ -34,25 +34,26 @@ export function NoteParts({
         );
       }
       if ('character' in part) {
+        const character = getCharacter(part.character);
         return (
-          <span key={i} className="note-icon">
-            <CharacterToken character={getCharacter(part.character)} size={24} tight />
+          <span key={i} className={part.named ? 'note-player' : 'note-icon'}>
+            <CharacterToken character={character} size={24} tight />
+            {part.named && <strong>{character.name}</strong>}
           </span>
         );
       }
       const player = state.players[part.player];
       if (!player) return <Fragment key={i}>?</Fragment>;
-      const icon = (part.role ?? roleIcons) && player.characterId;
+      const { characterId, alignment } = part.as ?? {
+        characterId: player.characterId,
+        alignment: alignmentOf(player),
+      };
+      const icon = (part.role ?? roleIcons) && characterId;
       const photo = photos[player.id];
       return (
         <span key={i} className="note-player">
           {icon && (
-            <CharacterToken
-              character={getCharacter(player.characterId!)}
-              alignment={alignmentOf(player)}
-              size={24}
-              tight
-            />
+            <CharacterToken character={getCharacter(icon)} alignment={alignment} size={24} tight />
           )}
           {/* Without the icon, a face (or initial) makes them easy to spot. */}
           {!icon && <Avatar name={player.name} {...(photo && { photo })} size={24} />}

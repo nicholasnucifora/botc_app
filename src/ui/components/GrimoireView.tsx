@@ -28,8 +28,11 @@ export function GrimoireView({
   gaps,
   legend,
   storytellerName,
+  showRoles = false,
 }: {
   state: GameState;
+  /** Names each character under its player, as a real token does, for reading them out. */
+  showRoles?: boolean;
   /** Whose name goes in the Storyteller's place (default: this game's Storyteller). */
   storytellerName?: string;
   /** "none" leaves the bluffs out (e.g. when just picking a player, or by day). */
@@ -58,6 +61,7 @@ export function GrimoireView({
       <SeatCircle
         storytellerSlot={state.storytellerSlot}
         storytellerName={storytellerName ?? gameStoryteller}
+        showRoles={showRoles}
         seats={players.map((p, i) => ({ ...grimoireSeat(p, i, state), ...seat?.(p) }))}
         {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
         {...(gaps && { gaps })}

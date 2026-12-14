@@ -29,9 +29,7 @@ export function CharacterRow({ character, alignment, note, tip, selected, onClic
         <span className="ability" style={{ display: 'block' }}>
           {character.ability}
         </span>
-        {tip && (
-          <span className="character-tip">{tip}</span>
-        )}
+        {tip && <span className="character-tip">{tip}</span>}
       </span>
     </>
   );

@@ -1,39 +1,32 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { useNavigation, type Screen } from './navigation';
+import { describe, expect, it } from 'vitest';
+import { savedStack, type Screen } from './navigation';
 
-const stackAfterForgetting = (stack: Screen[], gameId: string) => {
-  useNavigation.setState({ stack });
-  useNavigation.getState().forgetGame(gameId);
-  return useNavigation.getState().stack;
-};
+const reopened = (stack: unknown) => savedStack(JSON.stringify(stack));
 
-describe('forgetting a deleted game', () => {
-  beforeEach(() => useNavigation.setState({ stack: [{ name: 'home' }] }));
-
-  it('goes back to the stats if that is where the review was opened from', () => {
-    expect(
-      stackAfterForgetting(
-        [{ name: 'home' }, { name: 'stats' }, { name: 'recap', gameId: 'g1' }],
-        'g1',
-      ),
-    ).toEqual([{ name: 'home' }, { name: 'stats' }]);
+describe('reopening the app where it was', () => {
+  it('goes back to the screens that were open, the guide over a game included', () => {
+    const stacks: Screen[][] = [
+      [{ name: 'home' }, { name: 'stats' }, { name: 'recap', gameId: 'g1' }],
+      [{ name: 'home' }, { name: 'recap', gameId: 'g1' }, { name: 'recapSteps', gameId: 'g1' }],
+      [{ name: 'home' }, { name: 'guide' }],
+      [
+        { name: 'home' },
+        { name: 'game', gameId: 'g1' },
+        { name: 'guide', open: 'characters', scriptId: 'trouble-brewing' },
+      ],
+      [{ name: 'home' }, { name: 'setup', gameId: 'g1', step: 'grimoire' }],
+    ];
+    for (const stack of stacks) expect(reopened(stack)).toEqual(stack);
   });
 
-  it('takes out every screen of that game, and only that game', () => {
-    expect(
-      stackAfterForgetting(
-        [{ name: 'home' }, { name: 'game', gameId: 'g1' }, { name: 'recap', gameId: 'g1' }],
-        'g1',
-      ),
-    ).toEqual([{ name: 'home' }]);
-    expect(
-      stackAfterForgetting([{ name: 'home' }, { name: 'recap', gameId: 'other' }], 'g1'),
-    ).toEqual([{ name: 'home' }, { name: 'recap', gameId: 'other' }]);
-  });
-
-  it('always leaves somewhere to be', () => {
-    expect(stackAfterForgetting([{ name: 'recap', gameId: 'g1' }], 'g1')).toEqual([
-      { name: 'home' },
-    ]);
+  it('starts at home if what was saved makes no sense', () => {
+    const home = [{ name: 'home' }];
+    expect(savedStack(null)).toEqual(home);
+    expect(savedStack('not json')).toEqual(home);
+    expect(reopened([])).toEqual(home);
+    expect(reopened([{ name: 'home' }, { name: 'somewhere else' }])).toEqual(home);
+    expect(reopened([{ name: 'recap' }])).toEqual(home);
+    expect(reopened([{ name: 'guide', open: 3 }])).toEqual(home);
+    expect(reopened([{ name: 'setup', gameId: 'g1', step: 'nowhere' }])).toEqual(home);
   });
 });

@@ -7,6 +7,7 @@ import type { GameEvent, LoggedEvent } from '../model/events';
 import type { GameState } from '../model/state';
 import { nightContext } from '../night/brief';
 import { apply, buildGame, until, type SeatSpec } from '../testing/builders';
+import { noteText } from './note';
 import {
   canBeNominated,
   canNominate,
@@ -570,21 +571,21 @@ describe('The recap of a day', () => {
       { type: 'NightStarted', night: 2 },
     ];
     const recap = gameRecap(log(events), getScript('sects-and-violets'));
-    const titled = (title: string) => recap.filter((e) => e.title === title);
-    expect(titled('Nominations')[0]?.lines).toEqual([
-      'Cat (Witch) nominated Ben (Town Crier): 1 vote.',
+    /** What each beat with this title says, line by line. */
+    const told = (title: string) =>
+      recap
+        .filter((e) => e.title === title)
+        .map((e) => e.lines.map((line) => noteText(line, e.state)));
+    expect(told('Nominations')).toEqual([['Cat nominated Ben: 1 vote']]);
+    expect(recap.find((e) => e.title === 'Nominations')?.phase).toEqual({ kind: 'day', day: 1 });
+    expect(told('Savant')).toEqual([['Eve was told:', 'True: So true.', 'False: So false.']]);
+    expect(told('Juggler')).toEqual([
+      ['Fin guessed 1 of 1 right:', 'Cat as the Witch: right'],
+      // A fake-out: they weren't really the Juggler.
+      ['Ann pretended to be the Juggler:', 'Dan as the Sage: wrong'],
     ]);
-    expect(titled('Nominations')[0]?.phase).toEqual({ kind: 'day', day: 1 });
-    expect(titled('Savant')[0]?.lines).toEqual([
-      'Eve (Savant) was told:',
-      '✓ So true.',
-      '✗ So false.',
-    ]);
-    expect(titled('Juggler').map((e) => e.lines[1])).toEqual([
-      '1 of 1 correct.',
-      'A fake-out: they weren’t really juggling.',
-    ]);
-    expect(titled('Artist')[0]?.lines[0]).toContain('"I don’t know"');
+    // Older games note the answer.
+    expect(told('Artist')).toEqual([["Ann asked a question: I don't know"]]);
   });
 
   it('tells them even if the game ended during the day', () => {

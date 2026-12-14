@@ -27,8 +27,10 @@ export type Screen =
   | { name: 'stats' }
   | { name: 'setup'; gameId: string; step: SetupStep }
   | { name: 'game'; gameId: string }
-  /** A finished game, told step by step. */
+  /** A finished game, looked back over: who was who, and everything that happened. */
   | { name: 'recap'; gameId: string }
+  /** The same, one thing at a time, with the grimoire as it was. */
+  | { name: 'recapSteps'; gameId: string }
   /** Handing out characters on the phone, seat by seat. */
   | { name: 'handout'; gameId: string };
 
@@ -48,15 +50,13 @@ interface NavigationState {
   reset: (screen: Screen) => void;
   /** Go back one screen (same as the Android back gesture). */
   back: () => void;
-  /** Takes a deleted game's screens out of the stack, leaving whatever led to them. */
-  forgetGame: (gameId: string) => void;
 }
 
 const STORAGE_KEY = 'botc.navigation';
 const HOME: Screen = { name: 'home' };
 
 export const useNavigation = create<NavigationState>(() => ({
-  stack: loadStack(),
+  stack: savedStack(readSaved()),
   locked: false,
   setLocked: (locked) => {
     if (locked === useNavigation.getState().locked) return;
@@ -76,11 +76,6 @@ export const useNavigation = create<NavigationState>(() => ({
     const { stack, locked } = useNavigation.getState();
     if (stack.length > 1 && !locked) history.back();
   },
-  forgetGame: (gameId) =>
-    setStack((s) => {
-      const kept = s.filter((screen) => !('gameId' in screen && screen.gameId === gameId));
-      return kept.length > 0 ? kept : [HOME];
-    }),
 }));
 
 /** Forgets where the app was, ready for another host's screens. */
@@ -90,10 +85,6 @@ export function clearSavedNavigation(): void {
   } catch {
     // Storage unavailable: nothing was saved.
   }
-}
-
-export function useCurrentScreen(): Screen {
-  return useNavigation((s) => s.stack[s.stack.length - 1]!);
 }
 
 /** Call once at startup. */
@@ -122,10 +113,19 @@ function setStack(update: (stack: Screen[]) => Screen[]): void {
   }
 }
 
-function loadStack(): Screen[] {
+function readSaved(): string | null {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (Array.isArray(saved) && saved.length > 0 && saved.every(isScreen)) return saved;
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** The screens that were open, from how they were saved: home if that can't be made out. */
+export function savedStack(saved: string | null): Screen[] {
+  try {
+    const stack: unknown = JSON.parse(saved ?? 'null');
+    if (Array.isArray(stack) && stack.length > 0 && stack.every(isScreen)) return stack;
   } catch {
     // Fall through to the home screen.
   }
@@ -145,8 +145,11 @@ function isScreen(value: unknown): value is Screen {
     case 'script':
     case 'bags':
       return typeof v.scriptId === 'string';
+    case 'guide':
+      return [v.open, v.scriptId].every((id) => id === undefined || typeof id === 'string');
     case 'game':
     case 'recap':
+    case 'recapSteps':
     case 'handout':
       return typeof v.gameId === 'string';
     case 'setup':

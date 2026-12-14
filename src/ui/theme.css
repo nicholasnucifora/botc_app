@@ -1118,6 +1118,34 @@ button.timer-clock {
   cursor: default;
 }
 
+/* The character's name, under the player's (see showRoles). */
+.seat-role {
+  position: absolute;
+  transform: translate(-50%, 23px);
+  z-index: 3;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--text);
+  /* A long name can reach over the next token: dark around the letters keeps it readable. */
+  text-shadow:
+    0 0 2px var(--bg),
+    0 0 2px var(--bg),
+    0 0 3px var(--bg),
+    0 0 4px var(--bg),
+    0 0 6px var(--bg);
+  pointer-events: none;
+}
+
+.seat-role.good {
+  color: var(--good);
+}
+
+.seat-role.evil {
+  color: var(--evil);
+}
+
 .seat.highlight + .seat-label,
 .seat-label.selected {
   border-color: var(--accent);
@@ -1762,6 +1790,23 @@ button.timer-clock {
 
 .note-em.strong {
   color: var(--warn);
+}
+
+/* The game review: how things turned out. What someone was told (.info) is just bold. */
+.note-em.positive {
+  color: #5fd38a;
+}
+
+.note-em.negative {
+  color: #ff6f61;
+}
+
+.note-em.good {
+  color: var(--good);
+}
+
+.note-em.evil {
+  color: var(--evil);
 }
 
 /* A warning's words are amber already: there, what matters stands out in white. */
@@ -2776,7 +2821,157 @@ button.timer-clock {
   gap: 8px;
 }
 
-/* The screen the guide opened over: kept as it was, out of sight. */
+/* --- Looking back over a game ------------------------------------------------------------ */
+
+.recap-grimoire {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* What isn't in the circle: whose bag it was, who joined later. */
+.recap-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.recap-aside strong {
+  color: var(--text);
+}
+
+.recap-phase {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Which night or day it is: stays at the top while its things scroll past. */
+.recap-heading {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 8px var(--gutter);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 1.2rem;
+}
+
+.recap-heading.night {
+  color: #b8a9ea;
+}
+
+.recap-heading.day {
+  color: var(--accent);
+}
+
+.phase-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.phase-icon .rays {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* One thing that happened: its token, then what happened in words. */
+.recap-beat {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.recap-beat + .recap-beat {
+  border-top: 1px solid var(--surface-2);
+}
+
+.recap-token {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* How they died: a shroud at the token's edge, so it's still clear who they were. */
+.recap-token .seat-shroud {
+  top: -12%;
+  left: 90%;
+  width: 42%;
+  height: 68%;
+}
+
+.recap-hand {
+  width: 60%;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.recap-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.recap-title {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+/* "1 vote", "2 of 3": never split over two lines. */
+.recap-words .note-em.info {
+  white-space: nowrap;
+}
+
+/* Why it might not mean what it says. */
+.recap-flaw {
+  font-size: 0.9rem;
+  color: var(--warn);
+}
+
+.recap-beat.large {
+  padding: 0;
+}
+
+.recap-beat.large .recap-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.recap-ending {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.recap-winner {
+  font-size: 1.4rem;
+}
+
+.recap-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+/* A screen that another opened over (the guide, a game's review): kept as it was, out of sight. */
 .screen-keep {
   display: contents;
 }

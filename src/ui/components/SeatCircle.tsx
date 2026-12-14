@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { getCharacter } from '../../data/characters';
+import type { Alignment } from '../../engine/model/types';
 import { CharacterToken } from './CharacterToken';
 import { storytellerSlotFor } from './seatLayout';
 
@@ -27,6 +28,8 @@ export interface SeatView {
   ring?: RingTone;
   /** Read out by screen readers, e.g. "Chef". */
   description?: string;
+  /** The character on the token, for under their name (see `showRoles`). */
+  role?: { name: string; alignment: Alignment | null };
   /** Reminder tokens on this player, shown towards the middle of the circle. */
   reminders?: ReadonlyArray<{ key: string; label: string; characterId: string }>;
 }
@@ -61,6 +64,8 @@ interface Props {
   dragGhost?: 'token' | 'name';
   /** The Storyteller's name, shown at their place in the circle. */
   storytellerName?: string;
+  /** Names each character under its player, as a real token does. Makes the circle taller. */
+  showRoles?: boolean;
   /** Shown in the middle of the circle. */
   children?: ReactNode;
   gaps?: SeatGaps;
@@ -92,6 +97,7 @@ export function SeatCircle({
   onStorytellerDrop,
   dragGhost = 'token',
   storytellerName,
+  showRoles = false,
   children,
   gaps,
 }: Props) {
@@ -104,10 +110,19 @@ export function SeatCircle({
   const seatOfSlot = (slot: number) => (slot === st ? null : (slot - st - 1 + slots) % slots);
 
   const tokenPct = slots <= 7 ? 18 : slots <= 10 ? 16 : slots <= 13 ? 14 : slots <= 17 ? 12.5 : 11;
-  const radius = 50 - tokenPct / 2 - 5; // leave room for names under the bottom seats
+  const radius = showRoles ? 38 : 50 - tokenPct / 2 - 5; // room for names under the bottom seats
+  // With the characters' names it's an oval, tall enough that the seats down each side fit both
+  // names before the next token. Everything's in hundredths of the width, `height` included.
+  const names = 11;
+  const down = ((tokenPct + names) * slots) / (2 * Math.PI);
+  const height = showRoles ? Math.max(100, 2 * down + tokenPct + names) : 100;
+  const angleOf = (slot: number) => -Math.PI / 2 + (slot * 2 * Math.PI) / slots; // 0: the top
   const point = (slot: number, r = radius) => {
-    const angle = -Math.PI / 2 + (slot * 2 * Math.PI) / slots; // slot 0 at the top, clockwise
-    return { x: 50 + r * Math.cos(angle), y: 50 + r * Math.sin(angle) };
+    const x = 50 + r * Math.cos(angleOf(slot));
+    if (!showRoles) return { x, y: 50 + r * Math.sin(angleOf(slot)) };
+    const tall = (height - tokenPct - names) / 2;
+    const y = tokenPct / 2 + tall * (1 + (r / radius) * Math.sin(angleOf(slot)));
+    return { x, y: (y / height) * 100 };
   };
   const position = (slot: number, r = radius) => {
     const { x, y } = point(slot, r);
@@ -184,7 +199,7 @@ export function SeatCircle({
   const ghostSeat = draggingSeat !== null ? seats[draggingSeat] : undefined;
 
   return (
-    <div className="seat-circle">
+    <div className="seat-circle" style={{ aspectRatio: 100 / height }}>
       {onStorytellerDrop ? (
         <button
           type="button"
@@ -251,11 +266,18 @@ export function SeatCircle({
           // Each reminder sits further towards the middle of the circle.
           // A small gap from the seat token, and room for each label under the reminder.
           const r = radius - tokenPct / 2 - reminderPct / 2 - 1.5 - k * (reminderPct + 4.5);
+          const { x, y } = point(slotOfSeat(i), r);
+          // The two names under a seat near the top would be in the way: it goes past those.
+          const past = showRoles ? Math.max(0, -Math.sin(angleOf(slotOfSeat(i)))) * 8 : 0;
           return (
             <div
               key={`${seat.key}-${reminder.key}`}
               className="reminder-token"
-              style={{ ...position(slotOfSeat(i), r), width: `${reminderPct}%` }}
+              style={{
+                left: `${x}%`,
+                top: `${y + (past / height) * 100}%`,
+                width: `${reminderPct}%`,
+              }}
               title={`${reminder.label} (${getCharacter(reminder.characterId).name})`}
             >
               <CharacterToken character={getCharacter(reminder.characterId)} size="100%" />
@@ -271,13 +293,27 @@ export function SeatCircle({
           <span
             key={`${seat.key}-name`}
             className={`seat-label${seat.highlight ? ' selected' : ''}${seat.disabled ? ' disabled' : ''}`}
-            style={{ left: `${x}%`, top: `${y + tokenPct / 2}%` }}
+            style={{ left: `${x}%`, top: `${y + (tokenPct / 2 / height) * 100}%` }}
             onClick={!onSeatDrop && onSeatTap && !seat.disabled ? () => onSeatTap(i) : undefined}
           >
             {seat.name}
           </span>
         );
       })}
+      {showRoles &&
+        seats.map((seat, i) => {
+          if (!seat.role) return null;
+          const { x, y } = point(slotOfSeat(i));
+          return (
+            <span
+              key={`${seat.key}-role`}
+              className={`seat-role ${seat.role.alignment ?? ''}`}
+              style={{ left: `${x}%`, top: `${y + (tokenPct / 2 / height) * 100}%` }}
+            >
+              {seat.role.name}
+            </span>
+          );
+        })}
       {gaps &&
         Array.from({ length: n + 1 }, (_, k) => {
           // Halfway between the seat before and the seat after (the Storyteller at either end),
@@ -322,7 +358,7 @@ export function SeatCircle({
  * The shroud laid over a dead player's token, like in a physical grimoire: a dark banner
  * hanging from the top (the token underneath is greyed out too).
  */
-function Shroud() {
+export function Shroud() {
   return (
     <svg className="seat-shroud" viewBox="0 0 40 64" aria-hidden="true">
       <path d="M4 0 H36 V58 L20 46 L4 58 Z" />

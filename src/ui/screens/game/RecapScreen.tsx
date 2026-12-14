@@ -1,194 +1,151 @@
-import { useEffect, useMemo, useState } from 'react';
-import { finishedGame } from '../../../app/gameLog';
-import { deleteSavedGame, useGameStore } from '../../../app/gameStore';
-import { viewingOnly } from '../../../app/hostSession';
+import { Fragment } from 'react';
 import { useNavigation } from '../../../app/navigation';
-import { getCharacter } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
-import { gameRecap, type RecapEntry } from '../../../engine/history/recap';
-import type { PlayedGame } from '../../../engine/history/stats';
+import { scriptName } from '../../../data/scripts';
+import { who } from '../../../engine/day/note';
+import type { RecapEntry } from '../../../engine/history/recap';
 import type { Phase } from '../../../engine/model/state';
-import { CharacterToken } from '../../components/CharacterToken';
-import { DeleteGameSheet } from '../../components/DeleteGameSheet';
 import { GrimoireView } from '../../components/GrimoireView';
-import { RichText } from '../../components/RichText';
+import { NoteParts } from '../../components/NoteParts';
+import { RecapBeat } from '../../components/RecapBeat';
+import { RecapPage } from './RecapPage';
+import { phaseLabel } from './phaseLabel';
+import { useRecap } from './useRecap';
 
 /**
- * A finished game, step by step: each night's wake-ups and what they chose or learned, the
- * deaths, the days. With the grimoire as it was at that moment, so the Storyteller can walk the
- * table through what really happened.
+ * Looking back over a finished game: the grimoire as it began, to tell everyone who was who, then
+ * everything that happened, night by night and day by day, to skim for the good bits. Stepping
+ * through it one thing at a time is there at the end, for whoever wants it.
  */
 export function RecapScreen({ gameId }: { gameId: string }) {
-  const game = useGameStore((s) => (s.game?.id === gameId ? s.game : null));
-  // Who ran it, on every step (older games didn't note it, so just "Storyteller").
-  const storytellerName = useGameStore((s) =>
-    s.state?.id === gameId ? (s.state.storyteller?.name ?? '') : '',
-  );
-  const open = useGameStore((s) => s.open);
-  const back = useNavigation((s) => s.back);
-  const [missing, setMissing] = useState(false);
-  const [index, setIndex] = useState(0);
-  const [list, setList] = useState(false);
-  const [deleting, setDeleting] = useState<PlayedGame | null>(null);
-  const forgetGame = useNavigation((s) => s.forgetGame);
+  const navigate = useNavigation((s) => s.navigate);
+  const recap = useRecap(gameId);
+  const { game, entries, storytellerName } = recap;
+  const winner = entries.at(-1)?.winner;
 
-  useEffect(() => {
-    if (game) return;
-    let cancelled = false;
-    void open(gameId).then((found) => {
-      if (!cancelled && !found) setMissing(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [game, gameId, open]);
-
-  const recap = useMemo(
-    () => (game ? gameRecap(game.events, getScript(game.scriptId)) : []),
-    [game],
-  );
-
-  const header = (
-    <header className="screen-header">
-      <button className="back-button" onClick={back} aria-label="Back">
-        ‹
-      </button>
-      <h1 className="grow">Game review</h1>
-      {recap.length > 0 && (
-        <button onClick={() => setList((v) => !v)}>{list ? 'Step' : 'List'}</button>
-      )}
-    </header>
-  );
-
-  if (missing || (game && recap.length === 0)) {
-    return (
-      <main className="screen">
-        {header}
-        <p className="card">
-          {missing ? "This game isn't on this device any more." : 'Nothing to review yet.'}
-        </p>
-      </main>
-    );
-  }
-  if (!game) {
-    return (
-      <main className="screen">
-        {header}
-        <p className="muted">Loading…</p>
-      </main>
-    );
-  }
-
-  if (list) {
-    return (
-      <main className="screen">
-        {header}
-        {recap.map((entry, i) => (
-          <div key={i}>
-            {(i === 0 || phaseLabel(recap[i - 1]!.phase) !== phaseLabel(entry.phase)) && (
-              <h2 className="section-title">{phaseLabel(entry.phase)}</h2>
+  return (
+    <RecapPage
+      title="Game review"
+      recap={recap}
+      {...(game && {
+        under: (
+          <>
+            {scriptName(game.scriptId)}
+            {winner && (
+              <>
+                {' · '}
+                <span className={winner === 'good' ? 'good-text' : 'evil-text'}>
+                  {winner === 'good' ? 'Good' : 'Evil'} won
+                </span>
+              </>
             )}
-            <button
-              className="list-button card"
-              style={{ textAlign: 'left', alignItems: 'flex-start', fontWeight: 400 }}
-              onClick={() => {
-                setIndex(i);
-                setList(false);
-              }}
-            >
-              <span className="action-text">
-                <strong>{entry.title}</strong>
-                <span>{entry.lines.join(' ')}</span>
-              </span>
-            </button>
-          </div>
-        ))}
-        {/* Just looking (no password): nothing can be deleted. */}
-        {!viewingOnly() && (
-          <button className="danger-text" onClick={() => setDeleting(finishedGame(game))}>
-            Delete this game
+          </>
+        ),
+      })}
+    >
+      {(start) => (
+        <>
+          <section className="recap-grimoire">
+            <GrimoireView
+              state={start.state}
+              storytellerName={storytellerName}
+              bluffs="show"
+              showRoles
+            />
+            <Aside entries={entries} start={start} />
+          </section>
+          {byPhase(entries.slice(1)).map(({ phase, entries: beats }) => (
+            <section key={phaseLabel(phase)} className="recap-phase">
+              <h2 className={`recap-heading ${phase.kind}`}>
+                <PhaseIcon kind={phase.kind} />
+                {phaseLabel(phase)}
+              </h2>
+              {beats.map((entry, i) =>
+                entry.kind === 'over' ? (
+                  <Ending key={i} entry={entry} />
+                ) : (
+                  <RecapBeat key={i} entry={entry} />
+                ),
+              )}
+            </section>
+          ))}
+          <button className="list-button" onClick={() => navigate({ name: 'recapSteps', gameId })}>
+            <span className="action-text">
+              Step through it
+              <span className="action-hint">One thing at a time, with the grimoire as it was</span>
+            </span>
+            <span aria-hidden="true">›</span>
           </button>
-        )}
-        {deleting && (
-          <DeleteGameSheet
-            game={deleting}
-            onClose={() => setDeleting(null)}
-            onDelete={() => {
-              setDeleting(null);
-              void deleteSavedGame(gameId).then(() => forgetGame(gameId));
-            }}
-          />
-        )}
-      </main>
-    );
-  }
-
-  const current = Math.min(index, recap.length - 1);
-  const entry = recap[current]!;
-  return (
-    <main className="screen">
-      {header}
-      <div className="muted" style={{ fontSize: '0.9rem' }}>
-        {phaseLabel(entry.phase)} · {current + 1} of {recap.length}
-      </div>
-      <div className="progress-bar" aria-hidden="true">
-        <span style={{ width: `${((current + 1) / recap.length) * 100}%` }} />
-      </div>
-      <EntryCard entry={entry} />
-      <GrimoireView
-        state={entry.state}
-        storytellerName={storytellerName}
-        bluffs={entry.title === 'The grimoire' ? 'show' : 'none'}
-        seat={(p) => (entry.playerIds.includes(p.id) ? { ring: 'actor' } : {})}
-      />
-      <div className="sticky-actions" style={{ flexDirection: 'row' }}>
-        <button
-          className="grow"
-          onClick={() => setIndex(current - 1)}
-          disabled={current === 0}
-          style={{ opacity: current === 0 ? 0.4 : 1 }}
-        >
-          Back
-        </button>
-        <button
-          className="grow primary"
-          onClick={() => setIndex(current + 1)}
-          disabled={current === recap.length - 1}
-          style={{ opacity: current === recap.length - 1 ? 0.4 : 1 }}
-        >
-          Next
-        </button>
-      </div>
-    </main>
-  );
-}
-
-function EntryCard({ entry }: { entry: RecapEntry }) {
-  return (
-    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="row">
-        {entry.characterId && (
-          <CharacterToken character={getCharacter(entry.characterId)} size={44} />
-        )}
-        <h2 className="grow" style={{ fontSize: '1.2rem' }}>
-          {entry.title}
-        </h2>
-      </div>
-      {entry.lines.map((line, i) => (
-        <p key={i} style={{ margin: 0 }}>
-          <RichText text={line} state={entry.state} />
-        </p>
-      ))}
-      {entry.note && (
-        <p className="notice warning">
-          <RichText text={entry.note} state={entry.state} />
-        </p>
+        </>
       )}
-    </section>
+    </RecapPage>
   );
 }
 
-function phaseLabel(phase: Phase): string {
-  if (phase.kind === 'setup') return 'Setup';
-  return phase.kind === 'night' ? `Night ${phase.night}` : `Day ${phase.day}`;
+/** Under the grimoire: what isn't in the circle. Whose prepared bag it was, who joined later. */
+function Aside({ entries, start }: { entries: readonly RecapEntry[]; start: RecapEntry }) {
+  const bagBy = start.state.preparedBagBy?.name;
+  const joined = entries.filter((e) => e.kind === 'joined');
+  if (!bagBy && joined.length === 0) return null;
+  return (
+    <div className="recap-aside">
+      {bagBy && <span>The characters came from {bagBy}'s prepared bag</span>}
+      {joined.length > 0 && (
+        <span>
+          Joined later:{' '}
+          {joined.map((entry, i) => (
+            <Fragment key={i}>
+              {i > 0 && ', '}
+              <NoteParts parts={entry.playerIds.map((id) => who(id))} state={entry.state} />
+            </Fragment>
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Who won, and how. */
+function Ending({ entry: { winner, lines, state } }: { entry: RecapEntry }) {
+  const [result, ...how] = lines;
+  return (
+    <div className={`card win-card recap-ending ${winner}`}>
+      <strong className="recap-winner">
+        <NoteParts parts={result!} state={state} />
+      </strong>
+      {how.map((line, i) => (
+        <span key={i}>
+          <NoteParts parts={line} state={state} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function PhaseIcon({ kind }: { kind: Phase['kind'] }) {
+  return (
+    <svg className="phase-icon" viewBox="0 0 24 24" aria-hidden="true">
+      {kind === 'night' ? (
+        <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+      ) : (
+        <>
+          <circle cx="12" cy="12" r="4.5" />
+          <path
+            className="rays"
+            d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** The story in its nights and days. */
+function byPhase(entries: readonly RecapEntry[]): Array<{ phase: Phase; entries: RecapEntry[] }> {
+  const sections: Array<{ phase: Phase; entries: RecapEntry[] }> = [];
+  for (const entry of entries) {
+    const last = sections[sections.length - 1];
+    if (last && phaseLabel(last.phase) === phaseLabel(entry.phase)) last.entries.push(entry);
+    else sections.push({ phase: entry.phase, entries: [entry] });
+  }
+  return sections;
 }

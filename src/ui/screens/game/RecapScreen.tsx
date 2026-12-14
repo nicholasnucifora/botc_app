@@ -1,10 +1,12 @@
 import { Fragment } from 'react';
+import { usePlayerPhotos } from '../../../app/friends';
 import { useNavigation } from '../../../app/navigation';
 import { scriptName } from '../../../data/scripts';
 import { who } from '../../../engine/day/note';
 import type { RecapEntry } from '../../../engine/history/recap';
 import type { Phase } from '../../../engine/model/state';
 import { seatedPlayers } from '../../../engine/selectors/players';
+import { Avatar } from '../../components/Avatar';
 import { GrimoireView } from '../../components/GrimoireView';
 import { NoteParts } from '../../components/NoteParts';
 import { RecapBeat } from '../../components/RecapBeat';
@@ -85,15 +87,18 @@ export function RecapScreen({ gameId }: { gameId: string }) {
 
 /**
  * Under the grimoire: what isn't in the circle. Who was the red herring (or the Evil Twin's twin),
- * whose prepared bag it was, who joined later.
+ * who made the prepared bag, who joined later.
  */
 function Aside({ entries, start }: { entries: readonly RecapEntry[]; start: RecapEntry }) {
-  const bagBy = start.state.preparedBagBy?.name;
+  const maker = start.state.preparedBagBy;
+  const { maker: photo } = usePlayerPhotos(
+    maker ? [{ id: 'maker', rosterId: maker.rosterId }] : [],
+  );
   const joined = entries.filter((e) => e.kind === 'joined');
   const reminders = seatedPlayers(start.state).flatMap((player) =>
     remindersFor(player, start.state).map((reminder) => ({ ...reminder, player })),
   );
-  if (!bagBy && joined.length === 0 && reminders.length === 0) return null;
+  if (!maker && joined.length === 0 && reminders.length === 0) return null;
   return (
     <div className="recap-aside">
       {reminders.map(({ key, label, player }) => (
@@ -101,7 +106,15 @@ function Aside({ entries, start }: { entries: readonly RecapEntry[]; start: Reca
           {label}: <NoteParts parts={[who(player)]} state={start.state} />
         </span>
       ))}
-      {bagBy && <span>The characters came from {bagBy}'s prepared bag</span>}
+      {maker && (
+        <span>
+          Bag made by:{' '}
+          <span className="note-player">
+            <Avatar name={maker.name} {...(photo && { photo })} size={24} />
+            <strong>{maker.name}</strong>
+          </span>
+        </span>
+      )}
       {joined.length > 0 && (
         <span>
           Joined later:{' '}

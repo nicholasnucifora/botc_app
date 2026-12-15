@@ -257,6 +257,11 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('AbilityGained'), playerId: id, characterId: id, cause: id }),
   /** A correction: a player marked dead by mistake is alive again. */
   z.object({ type: z.literal('PlayerRevived'), playerId: id }),
+  /**
+   * The Matron had 2 players swap seats (by day). Their neighbours change from now on, for every
+   * ability.
+   */
+  z.object({ type: z.literal('SeatsSwapped'), playerIds: z.tuple([id, id]) }),
   /** The Slayer used their once-per-game shot (whatever it did). */
   z.object({ type: z.literal('SlayerShot'), slayerId: id, targetId: id }),
   /** The Virgin was nominated for the first time (whatever it did). */

@@ -11,7 +11,7 @@ import { useGame } from '../../useGame';
 import { PhoneHolders } from './phoneHolders';
 import { LeaveView } from './LeaveView';
 import { WakeBar } from './WakeBar';
-import { ChoiceHandBack, PlayerStage } from './PlayerStage';
+import { AskedPlayer, ChoiceHandBack, PlayerStage } from './PlayerStage';
 import { StepBrief } from './StepBrief';
 import { StepResultView } from './StepResult';
 import type { StepEnv } from './stepEnv';
@@ -32,7 +32,8 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const plan = useMemo(() => buildNightPlan(state, script, night), [state, script, night]);
   const step = currentStep(state, plan, night) ?? plan[plan.length - 1]!;
   const runner = runnerFor(stored, gameId, night, step.id);
-  const locked = runner.stage === 'player' || runner.stage === 'handback';
+  const locked =
+    runner.stage === 'player' || runner.stage === 'handback' || runner.stage === 'asked';
 
   useWakeLock(true);
   useEffect(() => {
@@ -63,6 +64,9 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         <PlayerStage env={env} />
       </PhoneHolders.Provider>
     );
+  }
+  if (runner.stage === 'asked') {
+    return <AskedPlayer env={env} />;
   }
   if (runner.stage === 'handback') {
     return (

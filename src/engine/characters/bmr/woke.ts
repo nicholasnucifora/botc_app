@@ -1,13 +1,13 @@
 import { findCharacter } from '../../../data/characters';
 import type { GameState, PlayerState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
-import { seatedPlayers } from '../../selectors/players';
+import { seatedPlayers, stepCharacterId, TWICE } from '../../selectors/players';
 import { nightBehaviour } from '../registry';
 
 /** Who woke for a night step with their own ability: e.g. "dreamer-philosopher" → the Philosopher. */
 export function stepActor(state: GameState, stepId: string): PlayerState | undefined {
-  const gained = /-(philosopher|apprentice)$/.exec(stepId);
-  const characterId = stepId.replace(/-(philosopher|apprentice)$/, '');
+  const gained = /-(philosopher|apprentice)$/.exec(stepId.replace(TWICE, ''));
+  const characterId = stepCharacterId(stepId);
   return seatedPlayers(state).find((p) =>
     gained
       ? p.gainedAbility === characterId && p.characterId === gained[1]
@@ -29,7 +29,7 @@ export function wokeTonight(state: GameState, night: number): Set<PlayerId> {
   for (const step of state.completedSteps) {
     if (step.night !== night || step.result.kind === 'done') continue;
     if (step.stepId === 'barber') continue;
-    const characterId = step.stepId.replace(/-(philosopher|apprentice)$/, '');
+    const characterId = stepCharacterId(step.stepId);
     if (!findCharacter(characterId)) continue;
     if (nightBehaviour(characterId, night)?.kind === 'decide') continue;
     const actor = stepActor(state, step.stepId);

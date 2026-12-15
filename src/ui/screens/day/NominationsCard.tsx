@@ -1,4 +1,11 @@
-import { canNominate, nominationsOn, theBlock } from '../../../engine/day/nominations';
+import {
+  canNominate,
+  nominationsOn,
+  theBlock,
+  voteCount,
+  votesWeighted,
+  workingVoudon,
+} from '../../../engine/day/nominations';
 import { votesToPutOnBlock } from '../../../engine/day/votes';
 import type { GameState, Nomination } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
@@ -73,9 +80,7 @@ export function NominationList({
               {block?.nomineeId === n.nomineeId && (
                 <span className="nomination-block">On the block</span>
               )}
-              <span className="muted">
-                {n.voterIds.length} {n.voterIds.length === 1 ? 'vote' : 'votes'}
-              </span>
+              <span className="muted">{plural(voteCount(state, n), 'vote')}</span>
             </button>
           </li>
         );
@@ -117,12 +122,17 @@ export function NominationBanner({
   }
   const nomination = state.nominations.find((n) => n.id === nominating.nominationId);
   if (!nomination) return null;
+  // Counting the Bureaucrat's or Thief's player differently as their hand goes up would show
+  // who they chose: hands now, votes once it's done.
+  const hands = votesWeighted(state);
   return (
     <div className="pick-banner vote-banner">
       <div className="grow">
         Voting on {name(nomination.nomineeId)}:{' '}
         <strong className="vote-count">
-          {nomination.voterIds.length} {nomination.voterIds.length === 1 ? 'vote' : 'votes'}
+          {hands
+            ? plural(nomination.voterIds.length, 'hand')
+            : plural(voteCount(state, nomination), 'vote')}
         </strong>
         <span className="action-hint">{voteHint(state, day, nomination)}</span>
       </div>
@@ -147,9 +157,16 @@ function voteHint(state: GameState, day: number, nomination: Nomination): string
   };
   const block = theBlock(others, day);
   const need = !block
-    ? `${votesToPutOnBlock(state)} to go on the block.`
+    ? `${workingVoudon(state) ? 1 : votesToPutOnBlock(state)} to go on the block.`
     : block.nomineeId
       ? `${block.votes + 1} to replace ${name(block.nomineeId)}, ${block.votes} ties.`
       : `${block.votes} are tied: ${block.votes + 1} to go on the block.`;
-  return `Tap each hand that goes up. ${need}`;
+  const weighted = votesWeighted(state)
+    ? ' The Bureaucrat’s and Thief’s players’ votes count as theirs do once you tap Done.'
+    : '';
+  return `Tap each hand that goes up. ${need}${weighted}`;
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${count === 1 || count === -1 ? word : `${word}s`}`;
 }

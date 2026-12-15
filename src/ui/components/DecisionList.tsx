@@ -13,11 +13,14 @@ export function DecisionList({
   decisions,
   answers,
   onAnswer,
+  onAsk,
 }: {
   state: GameState;
   decisions: readonly Decision[];
   answers: Answers;
   onAnswer: (id: string, value: string) => void;
+  /** Hand the phone to the player a question is for (the Harlot's chosen player). */
+  onAsk?: (decision: Decision) => void;
 }) {
   return (
     <>
@@ -35,6 +38,11 @@ export function DecisionList({
             <strong>
               <RichText text={d.question} state={state} />
             </strong>
+            {d.ask && onAsk && (
+              <button className={answer ? '' : 'primary'} onClick={() => onAsk(d)}>
+                Hand the phone to {state.players[d.ask.playerId]?.name ?? '?'}
+              </button>
+            )}
             {onCircle.length > 0 && (
               <>
                 <GrimoireView
@@ -60,7 +68,9 @@ export function DecisionList({
                     aria-pressed={answer === o.value}
                     onClick={() => onAnswer(d.id, o.value)}
                   >
-                    <RichText text={o.label} state={state} />
+                    <span>
+                      <RichText text={o.label} state={state} />
+                    </span>
                   </button>
                 ))}
               </div>

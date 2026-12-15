@@ -52,11 +52,20 @@ export function stepIdOf(player: PlayerState, characterId: CharacterId): string 
     : characterId;
 }
 
-/** A step for this character's ability: their own ("exorcist") or gained ("exorcist-apprentice"). */
+/**
+ * A step for this character's ability: their own ("exorcist"), gained ("exorcist-apprentice"), or
+ * a second go at either, when the Barista made it work twice ("exorcist-twice").
+ */
 export function isStepOf(stepId: string, characterId: CharacterId): boolean {
-  return (
-    stepId === characterId || /^(.*)-(philosopher|apprentice)$/.exec(stepId)?.[1] === characterId
-  );
+  return stepCharacterId(stepId) === characterId;
+}
+
+/** A second go at a step: the Barista made their ability work twice ("dreamer-twice"). */
+export const TWICE = '-twice';
+
+/** The character whose ability a step is: "dreamer" for "dreamer-philosopher-twice". */
+export function stepCharacterId(stepId: string): string {
+  return stepId.replace(/-twice$/, '').replace(/-(philosopher|apprentice)$/, '');
 }
 
 /**

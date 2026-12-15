@@ -10,7 +10,14 @@ import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
 import { PlayerPicker } from '../../components/PlayerPicker';
-import { believedTitle, completeChoiceStep, completeShownStep, type StepEnv } from './stepEnv';
+import {
+  believedTitle,
+  choiceQuestions,
+  completeChoiceStep,
+  completeShownStep,
+  type StepEnv,
+} from './stepEnv';
+import { PhoneHolders } from './phoneHolders';
 import { PlayerMode } from './PlayerMode';
 import {
   CharacterReveal,
@@ -343,6 +350,62 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
  * photos, and a big Change for a slip. Handing the phone back means they're happy; only the
  * Storyteller's hold moves on.
  */
+/**
+ * A player answers a question themself (the Harlot's chosen player): the token and the question,
+ * then their answer, with a big Change for a slip, until they hand the phone back. Never who
+ * asked.
+ */
+export function AskedPlayer({ env }: { env: StepEnv }) {
+  const { runner, state } = env;
+  const questions = choiceQuestions(env);
+  const decision = questions.find((d) => d.id === runner.asking);
+  const back = () => env.set({ stage: 'result', asking: null });
+  const holder = decision?.ask ? state.players[decision.ask.playerId] : undefined;
+  if (!decision?.ask) return <PlayerMode onStorytellerUnlock={back} />;
+  const { ask } = decision;
+  // Answers to anything asked after this one depended on it: they're asked again.
+  const answer = (value: string | null) => {
+    const before = questions.slice(0, questions.indexOf(decision)).map((d) => d.id);
+    const kept = Object.fromEntries(
+      Object.entries(runner.decisions).filter(([id]) => before.includes(id)),
+    );
+    env.set({ decisions: value === null ? kept : { ...kept, [decision.id]: value } });
+  };
+  const given = decision.options.find((o) => o.value === runner.decisions[decision.id]);
+  return (
+    <PhoneHolders.Provider value={holder ? [holder] : []}>
+      {given ? (
+        <PlayerMode title="You answered" onStorytellerUnlock={back}>
+          <div className="player-name-big">{given.label}</div>
+          <button className="change-choice" onClick={() => answer(null)}>
+            Change
+          </button>
+          <div className="player-message" style={{ color: 'var(--text-muted)' }}>
+            Hand the phone back to the Storyteller.
+          </div>
+        </PlayerMode>
+      ) : (
+        <PlayerMode
+          onStorytellerUnlock={back}
+          footer={decision.options.map((o, i) => (
+            <button
+              key={o.value}
+              className={i === 0 ? 'primary' : ''}
+              style={{ minHeight: 56, fontSize: '1.1rem' }}
+              onClick={() => answer(o.value)}
+            >
+              {o.label}
+            </button>
+          ))}
+        >
+          <CharacterReveal characterId={ask.characterId} caption={ask.caption} />
+          <div className="player-message">{ask.question}</div>
+        </PlayerMode>
+      )}
+    </PhoneHolders.Provider>
+  );
+}
+
 export function ChoiceHandBack({ env }: { env: StepEnv }) {
   const { state, runner } = env;
   const players = runner.choices.flatMap((id) => (state.players[id] ? [state.players[id]] : []));

@@ -1,5 +1,5 @@
 import { seatedPlayers } from '../../selectors/players';
-import { abilityUsed, abilityWorks } from '../../selectors/status';
+import { abilityUsed, abilityWorks, usesLeft } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { note, who } from '../../day/note';
 import { whatHappens } from '../../day/outcome';
@@ -40,7 +40,7 @@ export const slayer: CharacterModule = {
     return [
       {
         tone: 'info',
-        parts: note`${ctx.subject} can shoot once.${shots.flat()}`,
+        parts: note`${ctx.subject} can shoot ${usesLeft(ctx.state, ctx.player.id, 'slayer') > 1 ? 'twice today (the Barista)' : 'once'}.${shots.flat()}`,
         act,
       },
     ];

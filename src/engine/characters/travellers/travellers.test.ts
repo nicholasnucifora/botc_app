@@ -1,0 +1,376 @@
+import { describe, expect, it } from 'vitest';
+import { TROUBLE_BREWING } from '../../../data/scripts';
+import { dayActors, dayIsOver, matronSwapsLeft, proposeDayAction } from '../../day/actions';
+import type { DayAction } from '../../day/actions';
+import { canNominate, canVote, theBlock, voteCount } from '../../day/nominations';
+import { dayNotices } from '../../day/notices';
+import type { GameEvent } from '../../model/events';
+import type { GameState } from '../../model/state';
+import type { NightBehaviour } from '../../night/behaviour';
+import { nightContext } from '../../night/brief';
+import { buildNightPlan, stepBehaviour, stepTitle } from '../../night/plan';
+import type { Answers } from '../../resolution/decisions';
+import { abilityStatus, abilityWorks, hasAbility, usesLeft } from '../../selectors/status';
+import { apply, buildGame, until, type SeatSpec } from '../../testing/builders';
+import { characterModule } from '../registry';
+
+let ids = 0;
+const newId = () => `r${++ids}`;
+
+/** Trouble Brewing, clockwise from Ann, with Travellers added per test (they're always allowed). */
+const SEATS: SeatSpec[] = [
+  ['Ann', 'slayer'],
+  ['Ben', 'fortuneteller'],
+  ['Cat', 'empath'],
+  ['Dan', 'poisoner'],
+  ['Eve', 'imp'],
+  ['Fin', 'washerwoman'],
+  ['Gus', 'spy'],
+];
+
+const game = (travellers: SeatSpec[], events: GameEvent[]) =>
+  buildGame([...SEATS, ...travellers], events);
+
+const night = (state: GameState) => (state.phase.kind === 'night' ? state.phase.night : 1);
+const plan = (state: GameState) => buildNightPlan(state, TROUBLE_BREWING, night(state));
+const planIds = (state: GameState) => plan(state).map((s) => s.id);
+const ctxFor = (state: GameState, playerId: string) =>
+  nightContext(state, night(state), state.players[playerId]!, newId);
+const act = (state: GameState, action: DayAction, answers: Answers = {}) =>
+  proposeDayAction(state, action, answers, newId);
+const texts = (lines: ReadonlyArray<{ text: string }>) => lines.map((l) => l.text).join(' ');
+
+function behaviour<K extends NightBehaviour['kind']>(id: string, kind: K) {
+  const b = characterModule(id).night;
+  if (b?.kind !== kind) throw new Error(`${id} isn't ${kind}`);
+  return b as Extract<NightBehaviour, { kind: K }>;
+}
+
+/** A night step done, with its effects first (as the app records it). */
+function complete(state: GameState, stepId: string, effects: GameEvent[] = []) {
+  return apply(state, ...effects, {
+    type: 'NightStepCompleted',
+    night: night(state),
+    stepId,
+    result: { kind: 'done' },
+  });
+}
+
+const died = (playerId: string): GameEvent => ({ type: 'PlayerDied', playerId, cause: 'other' });
+const reminder = (
+  playerId: string,
+  label: string,
+  sourceCharacterId: string,
+  sourcePlayerId: string | null,
+  expires: 'dusk' | 'never' = 'dusk',
+): GameEvent => ({
+  type: 'ReminderAdded',
+  reminderId: newId(),
+  playerId,
+  label,
+  sourceCharacterId,
+  sourcePlayerId,
+  expires,
+});
+const usedUp = (playerId: string, characterId: string) =>
+  reminder(playerId, 'No Ability', characterId, null, 'never');
+
+describe('Barista: their ability works twice', () => {
+  const barista = (state: GameState, who: string, what: 'twice' | 'sober') =>
+    behaviour('barista', 'decide').resolve(ctxFor(state, 'kim'), { who, what });
+
+  it('wakes them again straight after, for a second go', () => {
+    const start = game([['Kim', 'barista', 'good']], until({ kind: 'night', night: 2 }));
+    const state = complete(start, 'barista', barista(start, 'ben', 'twice').events);
+    const ids = planIds(state);
+    expect(ids.indexOf('fortuneteller-twice')).toBe(ids.indexOf('fortuneteller') + 1);
+    const again = plan(state).find((s) => s.id === 'fortuneteller-twice')!;
+    expect(stepTitle(again)).toBe('Fortune Teller again');
+    expect(stepBehaviour(again, 2)?.kind).toBe('choose');
+    // Done steps keep their place.
+    const done = complete(complete(upTo(state, 'fortuneteller'), 'fortuneteller'), again.id);
+    const after = planIds(done);
+    expect(after.indexOf('fortuneteller-twice')).toBe(after.indexOf('fortuneteller') + 1);
+  });
+
+  it('only for the one they chose, and not with "sober and healthy"', () => {
+    const start = game([['Kim', 'barista', 'good']], until({ kind: 'night', night: 2 }));
+    const state = complete(start, 'barista', barista(start, 'ben', 'sober').events);
+    expect(planIds(state).some((id) => id.endsWith('-twice'))).toBe(false);
+  });
+
+  it('a once-per-game ability not used yet works twice; one used before, once more', () => {
+    const day2 = (before: GameEvent[]) =>
+      game(
+        [['Kim', 'barista', 'good']],
+        [
+          ...until({ kind: 'day', day: 1 }),
+          ...before,
+          { type: 'NightStarted', night: 2 },
+          reminder('ann', 'Acts Twice', 'barista', 'kim'),
+          { type: 'DawnReached', night: 2 },
+        ],
+      );
+    let state = day2([]);
+    expect(usesLeft(state, 'ann', 'slayer')).toBe(2);
+    const first = act(state, { kind: 'slayer', slayerId: 'ann', targetId: 'ben' });
+    expect(texts(first.lines)).toContain('they can shoot once more today');
+    state = apply(state, ...first.events);
+    expect(dayActors(state).slayer?.id).toBe('ann');
+    state = apply(
+      state,
+      ...act(state, { kind: 'slayer', slayerId: 'ann', targetId: 'cat' }).events,
+    );
+    expect(dayActors(state).slayer).toBeNull();
+
+    const usedBefore = day2([usedUp('ann', 'slayer')]);
+    expect(usesLeft(usedBefore, 'ann', 'slayer')).toBe(1);
+  });
+});
+
+/** Runs tonight's steps up to (not including) this one, as if each was skipped. */
+function upTo(state: GameState, stepId: string): GameState {
+  for (const step of plan(state)) {
+    if (step.id === stepId || step.kind === 'dawn') return state;
+    if (!state.completedSteps.some((s) => s.night === night(state) && s.stepId === step.id)) {
+      state = complete(state, step.id);
+    }
+  }
+  return state;
+}
+
+describe('Bone Collector', () => {
+  const collect = (state: GameState, chosen: string) =>
+    complete(
+      upTo(state, 'bonecollector'),
+      'bonecollector',
+      behaviour('bonecollector', 'choose').resolve(ctxFor(state, 'kim'), [chosen], {}, null).events,
+    );
+  const night2 = (before: GameEvent[], travellers: SeatSpec[] = []) =>
+    game(
+      [['Kim', 'bonecollector', 'good'], ...travellers],
+      [...until({ kind: 'day', day: 1 }), ...before, { type: 'NightStarted', night: 2 }],
+    );
+
+  it('gives a dead player their ability back, and they wake at their usual time', () => {
+    const state = collect(night2([died('ben')]), 'ben');
+    expect(hasAbility(state, 'ben')).toBe(true);
+    const ids = planIds(state);
+    expect(ids.indexOf('fortuneteller')).toBeGreaterThan(ids.indexOf('bonecollector'));
+  });
+
+  it('they lose it if the Bone Collector dies', () => {
+    const state = apply(collect(night2([died('ben')]), 'ben'), died('kim'));
+    expect(hasAbility(state, 'ben')).toBe(false);
+    expect(planIds(state)).not.toContain('fortuneteller');
+  });
+
+  it('what they started knowing, they learn again, straight after the Bone Collector', () => {
+    const state = collect(night2([died('fin')]), 'fin');
+    const ids = planIds(state);
+    expect(ids.indexOf('washerwoman')).toBe(ids.indexOf('bonecollector') + 1);
+    const step = plan(state).find((s) => s.id === 'washerwoman')!;
+    expect(step.first).toBe(true);
+    expect(stepBehaviour(step, 2)?.kind).toBe('oneOfTwo');
+  });
+
+  it("doesn't wake anyone whose turn has already passed tonight", () => {
+    const state = collect(night2([died('lou')], [['Lou', 'harlot', 'good']]), 'lou');
+    expect(hasAbility(state, 'lou')).toBe(true);
+    expect(planIds(state)).not.toContain('harlot');
+  });
+
+  it('one they had used can be used again: a dead Slayer shoots again by day', () => {
+    let state = collect(night2([usedUp('ann', 'slayer'), died('ann')]), 'ann');
+    state = apply(state, { type: 'DawnReached', night: 2 });
+    expect(dayActors(state).slayer?.id).toBe('ann');
+    expect(dayNotices(state).some((n) => n.characterId === 'slayer')).toBe(true);
+    state = apply(
+      state,
+      ...act(state, { kind: 'slayer', slayerId: 'ann', targetId: 'ben' }).events,
+    );
+    expect(dayActors(state).slayer).toBeNull();
+  });
+});
+
+describe('Harlot', () => {
+  it("asks the chosen player on the phone, with the Harlot's token, never who chose them", () => {
+    const state = game([['Kim', 'harlot', 'good']], until({ kind: 'night', night: 2 }));
+    const harlot = behaviour('harlot', 'choose');
+    const [agree] = harlot.decisions!(ctxFor(state, 'kim'), ['ben'], {}, null);
+    expect(agree?.ask).toMatchObject({
+      playerId: 'ben',
+      characterId: 'harlot',
+      caption: 'This character selected you',
+    });
+    expect(agree?.ask?.question).not.toContain('Kim');
+    // Then the Storyteller decides whether they both die.
+    const next = harlot.decisions!(ctxFor(state, 'kim'), ['ben'], { agree: 'yes' }, null);
+    expect(next.map((d) => d.id)).toEqual(['agree', 'die']);
+  });
+});
+
+describe('Matron', () => {
+  const day = (before: GameEvent[] = []) =>
+    game([['Mia', 'matron', 'good']], [...until({ kind: 'day', day: 1 }), ...before]);
+  const swap = (state: GameState, a: string, b: string) =>
+    act(state, { kind: 'matron', matronId: 'mia', playerIds: [a, b] });
+
+  it('swaps 2 players’ seats, so their neighbours change', () => {
+    const state = apply(day(), ...swap(day(), 'ann', 'cat').events);
+    expect(state.seating.slice(0, 3)).toEqual(['cat', 'ben', 'ann']);
+  });
+
+  it('up to 3 pairs a day, and 3 more the next day', () => {
+    let state = day();
+    for (const [a, b] of [
+      ['ann', 'cat'],
+      ['ben', 'dan'],
+      ['eve', 'fin'],
+    ] as const) {
+      state = apply(state, ...swap(state, a, b).events);
+    }
+    expect(matronSwapsLeft(state, 'mia')).toBe(0);
+    expect(dayActors(state).matron).toBeNull();
+    expect(swap(state, 'ann', 'gus').blocked).toBeTruthy();
+    state = apply(state, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 });
+    expect(matronSwapsLeft(state, 'mia')).toBe(3);
+  });
+
+  it('a poisoned Matron: nothing happens', () => {
+    const state = day([reminder('mia', 'Poisoned', 'poisoner', 'dan')]);
+    expect(swap(state, 'ann', 'cat').events).toEqual([]);
+  });
+});
+
+describe('Judge', () => {
+  const day = () =>
+    game(
+      [['Jon', 'judge', 'good']],
+      [...until({ kind: 'day', day: 1 }), { type: 'NominationsOpened' }],
+    );
+  const rule = (verdict: string) =>
+    act(day(), { kind: 'judge', judgeId: 'jon', playerId: 'ben' }, { verdict });
+
+  it('pass: the nominee is executed now, and the day ends', () => {
+    const state = apply(day(), ...rule('pass').events);
+    expect(state.executions.map((e) => e.playerId)).toEqual(['ben']);
+    expect(dayIsOver(state)).toBe(true);
+    expect(dayActors(state).judge).toBeNull();
+  });
+
+  it('fail: nobody is executed, and it’s used up', () => {
+    const state = apply(day(), ...rule('fail').events);
+    expect(state.executions).toEqual([]);
+    expect(dayActors(state).judge).toBeNull();
+    expect(dayNotices(state).some((n) => n.characterId === 'judge')).toBe(false);
+  });
+
+  it('only when someone else nominated, not on their own nomination', () => {
+    const nominated = (nominatorId: string) =>
+      apply(day(), { type: 'NominationMade', nominationId: 'n1', nominatorId, nomineeId: 'ben' });
+    const judge: DayAction = { kind: 'judge', judgeId: 'jon', playerId: 'ben' };
+    expect(act(nominated('jon'), judge).blocked).toContain('someone else nominates');
+    expect(act(nominated('ann'), judge).blocked).toBeUndefined();
+  });
+});
+
+describe('Gunslinger', () => {
+  it('shoots once a day', () => {
+    let state = game([['Kit', 'gunslinger', 'evil']], until({ kind: 'day', day: 1 }));
+    state = apply(
+      state,
+      ...act(state, { kind: 'gunslinger', gunslingerId: 'kit', targetId: 'ben' }).events,
+    );
+    expect(state.players.ben?.alive).toBe(false);
+    expect(dayActors(state).gunslinger).toBeNull();
+    expect(
+      act(state, { kind: 'gunslinger', gunslingerId: 'kit', targetId: 'cat' }).blocked,
+    ).toBeTruthy();
+    state = apply(state, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 });
+    expect(dayActors(state).gunslinger?.id).toBe('kit');
+  });
+});
+
+describe('Beggar', () => {
+  it('is sober and healthy, even when poisoned', () => {
+    const state = game(
+      [['Bea', 'beggar', 'good']],
+      [...until({ kind: 'day', day: 1 }), reminder('bea', 'Poisoned', 'poisoner', 'dan')],
+    );
+    expect(abilityWorks(state, 'bea')).toBe(true);
+    expect(abilityStatus(state, 'bea').soberAndHealthy).toBe(true);
+  });
+});
+
+describe('Scapegoat', () => {
+  const day = game(
+    [['Sam', 'scapegoat', 'good']],
+    [...until({ kind: 'day', day: 1 }), { type: 'NominationsOpened' }],
+  );
+  const asked = (playerId: string) =>
+    act(day, { kind: 'execute', playerId }).decisions.find((d) => d.id === 'scapegoat');
+
+  it('a player on their side: might be executed instead', () => {
+    expect(asked('ben')?.question).toContain('on the same side as Ben');
+  });
+
+  it('the Spy might register as good, so it counts for a good Scapegoat too', () => {
+    expect(asked('gus')?.question).toContain('might register as good');
+  });
+
+  it('not for a player on the other side who can’t register as theirs', () => {
+    expect(asked('eve')).toBeUndefined();
+  });
+});
+
+describe('votes', () => {
+  const day = (travellers: SeatSpec[], before: GameEvent[] = []) =>
+    game(travellers, [...until({ kind: 'day', day: 1 }), ...before, { type: 'NominationsOpened' }]);
+  const nominate = (nominatorId: string, nomineeId: string): GameEvent => ({
+    type: 'NominationMade',
+    nominationId: 'n1',
+    nominatorId,
+    nomineeId,
+  });
+  const vote = (voterId: string): GameEvent => ({
+    type: 'VoteRecorded',
+    nominationId: 'n1',
+    voterId,
+    voted: true,
+  });
+  const count = (state: GameState) => voteCount(state, state.nominations[0]!);
+
+  it("the Bureaucrat's player's vote counts as 3, the Thief's as -1, and both as -3", () => {
+    const travellers: SeatSpec[] = [
+      ['Bob', 'bureaucrat', 'good'],
+      ['Tia', 'thief', 'evil'],
+    ];
+    const votes = [nominate('ben', 'cat'), vote('ann'), vote('ben')];
+    const bureaucrat = reminder('ann', '3 Votes', 'bureaucrat', 'bob');
+    const thief = (on: string) => reminder(on, 'Negative Vote', 'thief', 'tia');
+    expect(count(day(travellers, [bureaucrat, ...votes]))).toBe(4);
+    expect(count(day(travellers, [bureaucrat, thief('ben'), ...votes]))).toBe(2);
+    expect(count(day(travellers, [bureaucrat, thief('ann'), ...votes]))).toBe(-2);
+  });
+
+  it('with the Voudon, only they and the dead vote, freely, and no majority is needed', () => {
+    let state = day([['Vic', 'voudon', 'evil']], [died('fin'), nominate('ben', 'cat')]);
+    const nomination = state.nominations[0]!;
+    expect(canVote(state, nomination, 'ann')).toBe(false);
+    expect(canVote(state, nomination, 'vic')).toBe(true);
+    expect(canVote(state, nomination, 'fin')).toBe(true);
+    state = apply(state, vote('fin'));
+    // Their ghost vote isn't used up.
+    expect(state.nominations[0]!.ghostVoterIds).toEqual([]);
+    expect(theBlock(state, 1)).toEqual({ nomineeId: 'cat', votes: 1 });
+  });
+
+  it('with the Bishop, only the Storyteller nominates, recorded as the Bishop', () => {
+    let state = day([['Bo', 'bishop', 'good']]);
+    expect(canNominate(state, 'ann', 1)).toBe(false);
+    expect(canNominate(state, 'bo', 1)).toBe(true);
+    state = apply(state, nominate('bo', 'cat'));
+    expect(canNominate(state, 'bo', 1)).toBe(true);
+  });
+});

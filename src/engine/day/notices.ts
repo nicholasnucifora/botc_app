@@ -3,7 +3,7 @@ import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { aliveCount, executionOn } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
-import { abilityStatus, impairment } from '../selectors/status';
+import { abilityStatus, hasAbility, impairment } from '../selectors/status';
 import type { DayAction } from './actions';
 import { role, who, type NotePart } from './note';
 
@@ -64,14 +64,15 @@ export interface NoteAct {
  * about drunk or poisoned players say what that changes.
  */
 export function dayNotices(state: GameState): DayNotice[] {
-  const alive = seatedPlayers(state).filter((p) => p.alive);
+  // The living, and the dead who have their ability (the Bone Collector gave it back).
+  const able = seatedPlayers(state).filter((p) => hasAbility(state, p.id));
   const aliveNonTravellers = aliveCount(state, { travellers: false });
   const executionToday =
     state.phase.kind === 'day' && executionOn(state, state.phase.day) !== undefined;
   const stage: DayStage = state.nominationsOpen ? 'nominations' : 'discussion';
   const notices: DayNotice[] = [];
 
-  for (const player of alive) {
+  for (const player of able) {
     // A Philosopher acts as what they gained. The Lunatic only thinks they're the Demon: their
     // notes are the Lunatic's.
     const characterId =

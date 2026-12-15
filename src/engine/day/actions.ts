@@ -13,7 +13,8 @@ import {
   type Proposal,
 } from '../resolution/decisions';
 import { detectWin, executionWin, klutzResult } from '../resolution/wins';
-import { executionOn, deathsDuring } from '../selectors/life';
+import { executionOn, samePhase } from '../selectors/life';
+import { nominationsOn } from './nominations';
 import {
   actsAs,
   alignmentOf,
@@ -22,11 +23,13 @@ import {
   playerLabel,
   seatedPlayers,
 } from '../selectors/players';
-import { registersAs, registersAsTeam } from '../selectors/registration';
+import { possibleAlignments, registersAs, registersAsTeam } from '../selectors/registration';
 import {
   abilityOf,
   abilityUsed,
   abilityWorks,
+  actsTwice,
+  hasAbility,
   impairment,
   remindersOn,
   witchCurse,
@@ -50,6 +53,10 @@ export type DayAction =
   | { kind: 'leave'; playerId: PlayerId }
   /** The dead Moonchild publicly chose a player (if good, they die tonight). */
   | { kind: 'moonchild'; moonchildId: PlayerId; chosenId: PlayerId }
+  /** The Matron had 2 players swap seats. */
+  | { kind: 'matron'; matronId: PlayerId; playerIds: [PlayerId, PlayerId] }
+  /** The Judge made the vote on someone's nomination pass or fail. */
+  | { kind: 'judge'; judgeId: PlayerId; playerId: PlayerId }
   | { kind: 'death'; playerId: PlayerId };
 
 /** Who can do what today, so the Day screen only offers actions that make sense. */
@@ -58,6 +65,7 @@ export interface DayActors {
   slayer: PlayerState | null;
   /** Whoever thinks they're the Virgin and hasn't been nominated yet. */
   virgin: PlayerState | null;
+  /** The Gunslinger, if they haven't shot anyone today. */
   gunslinger: PlayerState | null;
   /** Living Travellers, who can be exiled. */
   travellers: PlayerState[];
@@ -72,19 +80,27 @@ export interface DayActors {
   klutz: PlayerState | null;
   /** A dead Moonchild who hasn't chosen yet. */
   moonchild: PlayerState | null;
+  /** The Matron, if they can swap more seats today. */
+  matron: PlayerState | null;
+  /** The Judge, if they haven't used their ability. */
+  judge: PlayerState | null;
   /** Today's execution, if there's been one. */
   execution: Execution | undefined;
 }
 
 export function dayActors(state: GameState): DayActors {
   const alive = seatedPlayers(state).filter((p) => p.alive);
+  // The living, and the dead who have their ability (the Bone Collector gave it back).
+  const able = seatedPlayers(state).filter((p) => hasAbility(state, p.id));
   // As the character they think they are, or whose ability they gained (an Apprentice's).
   const believes = (id: CharacterId) =>
-    alive.find((p) => actsAs(p) === id && !abilityUsed(state, p.id, id)) ?? null;
+    able.find((p) => actsAs(p) === id && !abilityUsed(state, p.id, id)) ?? null;
   return {
     slayer: believes('slayer'),
     virgin: believes('virgin'),
-    gunslinger: alive.find((p) => p.characterId === 'gunslinger') ?? null,
+    gunslinger:
+      able.find((p) => p.characterId === 'gunslinger' && !abilityUsed(state, p.id, 'gunslinger')) ??
+      null,
     travellers: alive.filter(isTraveller),
     cursed: alive.filter((p) => witchCurse(state, p.id)),
     mad: alive.filter(
@@ -103,8 +119,18 @@ export function dayActors(state: GameState): DayActors {
           actsAs(p) === 'moonchild' &&
           !state.moonchildChoices.some((c) => c.moonchildId === p.id),
       ) ?? null,
+    matron:
+      able.find((p) => p.characterId === 'matron' && matronSwapsLeft(state, p.id) > 0) ?? null,
+    judge:
+      able.find((p) => p.characterId === 'judge' && !abilityUsed(state, p.id, 'judge')) ?? null,
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,
   };
+}
+
+/** How many more pairs the Matron can swap today: 3 a day (6 with the Barista's "works twice"). */
+export function matronSwapsLeft(state: GameState, matronId: PlayerId): number {
+  const today = state.seatSwaps.filter((s) => samePhase(s.phase, state.phase)).length;
+  return Math.max(0, (actsTwice(state, matronId) ? 6 : 3) - today);
 }
 
 /** A living Butcher whose ability works: one more nomination after the day's first execution. */
@@ -157,22 +183,25 @@ export function proposeDayAction(
         );
       }
 
-      // "If a player of your alignment is executed, you might be executed instead."
-      const scapegoat = seatedPlayers(state).find(
-        (p) =>
-          p.alive &&
-          p.characterId === 'scapegoat' &&
-          p.id !== target.id &&
-          abilityWorks(state, p.id) &&
-          alignmentOf(p) !== null &&
-          alignmentOf(p) === alignmentOf(target),
-      );
+      // "If a player of your alignment is executed, you might be executed instead." The alignment
+      // they register as counts: a Spy might be good, a Recluse evil.
+      const scapegoat = seatedPlayers(state).find((p) => {
+        if (!p.alive || p.characterId !== 'scapegoat' || p.id === target.id) return false;
+        const side = alignmentOf(p);
+        return (
+          abilityWorks(state, p.id) && !!side && possibleAlignments(state, target).includes(side)
+        );
+      });
+      const side = scapegoat ? alignmentOf(scapegoat) : null;
       const lines0: Line[] = [];
       const decisions: Decision[] = scapegoat
         ? [
             {
               id: 'scapegoat',
-              question: `${label(scapegoat.id)} is the Scapegoat, on the same side as ${target.name}. Are they executed instead?`,
+              question:
+                side === alignmentOf(target)
+                  ? `${label(scapegoat.id)} is the Scapegoat, on the same side as ${target.name}. Are they executed instead?`
+                  : `${label(scapegoat.id)} is the Scapegoat (${side}). ${target.name}, the ${characterSummary(target)}, might register as ${side}. Are they executed instead?`,
               options: [
                 { value: 'no', label: `No: ${target.name} is executed` },
                 { value: 'yes', label: `Yes: ${scapegoat.name} is executed instead` },
@@ -258,7 +287,12 @@ export function proposeDayAction(
         { type: 'SlayerShot', slayerId: slayer.id, targetId: target.id },
         noAbility(newId(), slayer.id, 'slayer'),
       ];
-      const usedUp = { tone: 'info' as const, text: "The Slayer's shot is used up." };
+      const usedUp = {
+        tone: 'info' as const,
+        text: stillHas(state, used, slayer.id, 'slayer')
+          ? 'The Barista made their ability work twice: they can shoot once more today.'
+          : "The Slayer's shot is used up.",
+      };
 
       if (!abilityWorks(state, slayer.id)) {
         return finish(state, [], used, [
@@ -347,7 +381,9 @@ export function proposeDayAction(
       ];
       const carryOn = {
         tone: 'info' as const,
-        text: "The Virgin's ability is used up. Carry on with the vote as normal.",
+        text: stillHas(state, used, virgin.id, 'virgin')
+          ? "The Barista made their ability work twice: it works the next time they're nominated today, too. Carry on with the vote as normal."
+          : "The Virgin's ability is used up. Carry on with the vote as normal.",
       };
       if (!abilityWorks(state, virgin.id)) {
         return finish(state, [], used, [
@@ -416,41 +452,35 @@ export function proposeDayAction(
     case 'gunslinger': {
       const gunslinger = player(action.gunslingerId);
       const target = player(action.targetId);
+      if (abilityUsed(state, gunslinger.id, 'gunslinger')) {
+        return blocked(`${label(gunslinger.id)} has already shot someone today.`);
+      }
       const lines: Line[] = [
         { tone: 'info', text: 'Check: it must be someone who voted in the first vote today.' },
       ];
-      if (deathsDuring(state, state.phase).some((d) => d.cause === 'gunslinger')) {
-        lines.push({ tone: 'warning', text: 'The Gunslinger has already shot someone today.' });
-      }
+      // Once a day, whatever happens (twice, with the Barista).
+      const used: GameEvent[] = [
+        { ...noAbility(newId(), gunslinger.id, 'gunslinger'), expires: 'dusk' },
+      ];
       if (!abilityWorks(state, gunslinger.id)) {
-        return finish(
-          state,
-          [],
-          [],
-          [
-            ...lines,
-            {
-              tone: 'warning',
-              text: `${label(gunslinger.id)} is the Gunslinger, but ${impairment(state, gunslinger.id)}: nothing happens.`,
-            },
-          ],
-        );
+        return finish(state, [], used, [
+          ...lines,
+          {
+            tone: 'warning',
+            text: `${label(gunslinger.id)} is the Gunslinger, but ${impairment(state, gunslinger.id)}: nothing happens.`,
+          },
+        ]);
       }
       if (!target.alive) {
-        return finish(
-          state,
-          [],
-          [],
-          [
-            ...lines,
-            { tone: 'info', text: `${label(target.id)} is already dead: nothing happens.` },
-          ],
-        );
+        return finish(state, [], used, [
+          ...lines,
+          { tone: 'info', text: `${label(target.id)} is already dead: nothing happens.` },
+        ]);
       }
       return killedBy(
         state,
         [],
-        [],
+        used,
         target,
         'gunslinger',
         [...lines, { tone: 'info', text: `${label(target.id)} is shot by the Gunslinger.` }],
@@ -547,6 +577,117 @@ export function proposeDayAction(
       );
     }
 
+    case 'matron': {
+      const matron = player(action.matronId);
+      const [a, b] = action.playerIds.map(player) as [PlayerState, PlayerState];
+      if (a.id === b.id) return blocked('Pick 2 different players.');
+      const left = matronSwapsLeft(state, matron.id);
+      if (left === 0) return blocked(`${label(matron.id)} has already swapped 3 pairs today.`);
+      if (!abilityWorks(state, matron.id)) {
+        return finish(
+          state,
+          [],
+          [],
+          [
+            {
+              tone: 'warning',
+              text: `${label(matron.id)} is the Matron, but ${impairment(state, matron.id)}: nothing happens, so nobody moves.`,
+            },
+          ],
+        );
+      }
+      const more = left - 1;
+      return finish(
+        state,
+        [],
+        [{ type: 'SeatsSwapped', playerIds: [a.id, b.id] }],
+        [
+          {
+            tone: 'info',
+            text: `${label(a.id)} and ${label(b.id)} swap seats: their neighbours change, for every ability from now on.${more > 0 ? ` ${matron.name} can swap ${more} more pair${more === 1 ? '' : 's'} today.` : ''}`,
+          },
+        ],
+      );
+    }
+
+    case 'judge': {
+      const judge = player(action.judgeId);
+      const nominee = player(action.playerId);
+      if (abilityUsed(state, judge.id, 'judge')) {
+        return blocked(`${label(judge.id)} has already used the Judge's ability.`);
+      }
+      if (isTraveller(nominee)) {
+        return blocked(
+          `${label(nominee.id)} is a Traveller: they're exiled, and the Judge's ability is only about nominations.`,
+        );
+      }
+      const today = state.phase.kind === 'day' ? nominationsOn(state, state.phase.day) : [];
+      if (today.findLast((n) => n.nomineeId === nominee.id)?.nominatorId === judge.id) {
+        return blocked(
+          `${label(judge.id)} nominated ${nominee.name} themself: the Judge's ability only works when someone else nominates.`,
+        );
+      }
+      const decisions: Decision[] = [
+        {
+          id: 'verdict',
+          question: `What does ${label(judge.id)} (Judge) make the vote on ${nominee.name} do?`,
+          options: [
+            { value: 'pass', label: `Pass: ${nominee.name} is executed now` },
+            { value: 'fail', label: `Fail: ${nominee.name} isn't executed` },
+          ],
+        },
+      ];
+      if (!allAnswered(decisions, answers)) return pending(decisions);
+      const used = noAbility(newId(), judge.id, 'judge');
+      if (!abilityWorks(state, judge.id)) {
+        return finish(
+          state,
+          decisions,
+          [used],
+          [
+            {
+              tone: 'warning',
+              text: `${label(judge.id)} is the Judge, but ${impairment(state, judge.id)}: nothing happens, and it's used up. The vote goes ahead as normal.`,
+            },
+          ],
+        );
+      }
+      if (answers.verdict === 'fail') {
+        return finish(
+          state,
+          decisions,
+          [used],
+          [
+            {
+              tone: 'info',
+              text: `The vote on ${label(nominee.id)} fails, as if nobody voted: they aren't executed. Nominations carry on.`,
+            },
+          ],
+        );
+      }
+      const execution = proposeDayAction(
+        state,
+        { kind: 'execute', playerId: nominee.id },
+        answers,
+        newId,
+      );
+      if (execution.blocked) return execution;
+      const all = [...decisions, ...execution.decisions];
+      if (!allAnswered(all, answers)) return pending(all);
+      return {
+        ...execution,
+        decisions: all,
+        events: [used, ...execution.events],
+        lines: [
+          {
+            tone: 'warning',
+            text: `The vote on ${label(nominee.id)} passes, however many voted: they're executed now, and the day ends.`,
+          },
+          ...execution.lines,
+        ],
+      };
+    }
+
     case 'death': {
       const target = player(action.playerId);
       if (!target.alive) return blocked(`${label(target.id)} is already dead.`);
@@ -563,7 +704,21 @@ function demonIdInPlay(state: GameState): CharacterId {
   return seatedPlayers(state).find(isDemon)?.characterId ?? 'imp';
 }
 
-function noAbility(reminderId: string, playerId: PlayerId, characterId: CharacterId): GameEvent {
+/** They can use it again after this (the Barista made it work twice). */
+function stillHas(
+  state: GameState,
+  used: GameEvent[],
+  playerId: PlayerId,
+  characterId: CharacterId,
+): boolean {
+  return !abilityUsed(used.reduce(applyEvent, state), playerId, characterId);
+}
+
+function noAbility(
+  reminderId: string,
+  playerId: PlayerId,
+  characterId: CharacterId,
+): GameEvent & { type: 'ReminderAdded' } {
   // No source player: it marks the ability as used up even if they're the Drunk.
   return {
     type: 'ReminderAdded',

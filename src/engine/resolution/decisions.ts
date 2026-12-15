@@ -14,6 +14,21 @@ export interface Decision {
    * out); any other options are shown as buttons.
    */
   pick?: 'player';
+  /**
+   * The player answers it themself, on the phone (the Harlot's chosen player). The Storyteller
+   * can still answer it for them, if they nodded or shook their head.
+   */
+  ask?: PlayerQuestion;
+}
+
+/** A question put to a player on the phone: a character's token, and what it asks. */
+export interface PlayerQuestion {
+  playerId: string;
+  /** The token they're shown, e.g. the Harlot's. */
+  characterId: string;
+  /** Under the token, e.g. "This character selected you". */
+  caption: string;
+  question: string;
 }
 
 export interface DecisionOption {

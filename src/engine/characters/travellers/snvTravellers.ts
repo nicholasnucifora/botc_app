@@ -44,7 +44,7 @@ export const barista: CharacterModule = {
       const twice = answers.what === 'twice';
       return {
         summary: twice
-          ? `${ctx.label(who)}'s ability works twice until dusk (run it twice). They're told next.`
+          ? `${ctx.label(who)}'s ability works twice until dusk: if it acts at night, they're woken again for a second go. They're told next.`
           : `${ctx.label(who)} is sober and healthy and gets true info until dusk. They're told next.`,
         events: [
           {
@@ -80,8 +80,15 @@ export const harlot: CharacterModule = {
       const asked: Decision[] = [
         {
           id: 'agree',
-          question: `Wake ${name}: do they agree to show the Harlot their character?`,
+          question: `Does ${name} agree to show the Harlot their character?`,
           options: YES_NO,
+          // They're shown the Harlot's token, never who the Harlot is.
+          ask: {
+            playerId: target!,
+            characterId: 'harlot',
+            caption: 'This character selected you',
+            question: 'Will you let them learn your character? If you do, you might both die.',
+          },
         },
       ];
       if (!allAnswered(asked, answers) || answers.agree !== 'yes') return asked;
@@ -132,7 +139,8 @@ function bothDie(
 
 /**
  * "Once per game, at night*, choose a dead player: they regain their ability until dusk." If
- * it acts at night, they wake at their usual time.
+ * it acts at night, they wake at their usual time (one they "start knowing" is run again, straight
+ * after). One they've used can be used again. If the Bone Collector dies, it's gone.
  */
 export const bonecollector: CharacterModule = {
   id: 'bonecollector',
@@ -160,17 +168,18 @@ export const bonecollector: CharacterModule = {
         },
       ];
       if (!ctx.sober) return { summary: `${noEffect(ctx)} It's used up.`, events };
+      // Theirs until dusk, or until the Bone Collector dies.
       events.push({
         type: 'ReminderAdded',
         reminderId: ctx.newId(),
         playerId: target.id,
         label: 'Has Ability',
         sourceCharacterId: 'bonecollector',
-        sourcePlayerId: null,
+        sourcePlayerId: ctx.actor.id,
         expires: 'dusk',
       });
       return {
-        summary: `${ctx.label(target.id)}, the ${characterSummary(target)}, has their ability until dusk (they wake at their usual time if it acts at night).`,
+        summary: `${ctx.label(target.id)}, the ${characterSummary(target)}, has their ability until dusk, even if they've used it before (they wake later tonight if it acts at night). If the Bone Collector dies, they lose it.`,
         events,
       };
     },

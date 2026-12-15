@@ -12,9 +12,11 @@ import {
   isStepOf,
   isTraveller,
   seatedPlayers,
+  stepCharacterId,
   stepIdOf,
+  TWICE,
 } from '../selectors/players';
-import { abilityOf, abilityWorks, hasAbility } from '../selectors/status';
+import { abilityOf, abilityWorks, actsTwice, hasAbility, remindersOn } from '../selectors/status';
 import { startingEvilInfo } from '../selectors/storyteller';
 import type { NightBehaviour } from './behaviour';
 import { masterNightOrder, type NightKind } from './nightOrder';
@@ -66,6 +68,8 @@ export interface NightStep {
    * later): it works as it does on the first night (the Godfather learns the Outsiders).
    */
   first?: boolean;
+  /** Their second go: the Barista made their ability work twice ("Fortune Teller again"). */
+  twice?: boolean;
 }
 
 /** A gained ability's step id ends with whoever gained it: "dreamer-philosopher". */
@@ -124,22 +128,36 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     // has no reason to wake.
     if (player.gainedAbility && !module.night && !module.firstNight) continue;
     const actorIds = module.actors?.(ctx) ?? [player.id];
-    const step: NightStep = { id: wakesAs, kind: 'character', characterId: wakesAs, actorIds };
+    let step: NightStep = { id: wakesAs, kind: 'character', characterId: wakesAs, actorIds };
+    let slot: string;
     if (player.gainedAbility && player.characterId) {
       // The Philosopher (or Apprentice) wakes when that character would; it may be in play too.
-      add(
-        {
-          ...step,
-          id: stepIdOf(player, wakesAs),
-          holder: player.characterId,
-          ...(night > 1 && night === firstNightWith(player) && { first: true }),
-        },
-        gainedSlot(order, firstOrder, night, player),
-      );
+      step = {
+        ...step,
+        id: stepIdOf(player, wakesAs),
+        holder: player.characterId,
+        ...(night > 1 && night === firstNightWith(player) && { first: true }),
+      };
+      slot = gainedSlot(order, firstOrder, night, player);
     } else {
       // Their first night in play, with no slot on tonight's sheet (an Apprentice who joined
       // later): straight after dusk.
-      add(step, module.wakesOnArrival && !order.includes(wakesAs) ? 'dusk' : wakesAs);
+      slot = module.wakesOnArrival && !order.includes(wakesAs) ? 'dusk' : wakesAs;
+    }
+    // Dead, but the Bone Collector gave them their ability back tonight: they wake at their usual
+    // time if it's still to come. What they "start knowing" they learn again, straight after.
+    if (!player.alive && regained(state, player.id)) {
+      if (!order.includes(slot) && firstOrder.includes(wakesAs)) {
+        step = { ...step, first: true };
+        slot = 'bonecollector';
+      }
+      if (order.indexOf(slot) < order.indexOf('bonecollector')) continue;
+    }
+    add(step, slot);
+    // The Barista made their ability work twice: they wake again straight after. Only from the
+    // Barista's slot on (anyone before has had their turn).
+    if (actsTwice(state, player.id) && order.indexOf(slot) > order.indexOf('barista')) {
+      add({ ...step, id: `${step.id}${TWICE}`, twice: true }, slot);
     }
   }
 
@@ -177,8 +195,17 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   for (const { stepId } of done) {
     const slot = doneSlot(stepId, order);
     if (slot) {
-      const characterId = stepId.replace(GAINED, '');
-      add({ id: stepId, kind: 'character', characterId, actorIds: [] }, slot);
+      const characterId = stepCharacterId(stepId);
+      add(
+        {
+          id: stepId,
+          kind: 'character',
+          characterId,
+          actorIds: [],
+          ...(stepId.endsWith(TWICE) && { twice: true }),
+        },
+        slot,
+      );
     }
   }
   const doneOrder = new Map(done.map((s, i) => [s.stepId, i]));
@@ -253,10 +280,18 @@ function gainedSlot(
  * for a gained ability. Null if it isn't a character's: those are worked out again anyway.
  */
 function doneSlot(stepId: string, order: readonly string[]): string | null {
-  const characterId = stepId.replace(GAINED, '');
+  const first = stepId.replace(TWICE, '');
+  const characterId = stepCharacterId(stepId);
   if (!findCharacter(characterId)) return null;
-  const holder = GAINED.exec(stepId)?.[1];
-  return [stepId, characterId, holder].find((slot) => slot && order.includes(slot)) ?? 'dusk';
+  const holder = GAINED.exec(first)?.[1];
+  return [first, characterId, holder].find((slot) => slot && order.includes(slot)) ?? 'dusk';
+}
+
+/** The Bone Collector gave this (dead) player their ability back, and it's still working. */
+export function regained(state: GameState, playerId: PlayerId): boolean {
+  return remindersOn(state, playerId).some(
+    (r) => r.sourceCharacterId === 'bonecollector' && r.label === 'Has Ability',
+  );
 }
 
 /** Who the Exorcist (with their ability working) chose tonight, if it's a Demon. */
@@ -465,7 +500,8 @@ export function stepTitle(step: NightStep): string {
     case 'character':
     case 'storyteller': {
       const name = getCharacter(step.characterId!).name;
-      return step.holder ? `${name} (${getCharacter(step.holder).name})` : name;
+      const title = step.holder ? `${name} (${getCharacter(step.holder).name})` : name;
+      return step.twice ? `${title} again` : title;
     }
     case 'youare':
       return `New ${getCharacter(step.characterId!).name}`;

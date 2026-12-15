@@ -4,7 +4,8 @@ import type { GameEvent } from '../../model/events';
 import type { CharacterId } from '../../model/types';
 import type { Decision } from '../../resolution/decisions';
 import { alignmentOf, seatedPlayers } from '../../selectors/players';
-import { hasAbility } from '../../selectors/status';
+import { abilityUsed, hasAbility } from '../../selectors/status';
+import { matronSwapsLeft } from '../../day/actions';
 import type { DayStage } from '../../day/notices';
 import type { CharacterModule } from '../types';
 import { note, who } from '../../day/note';
@@ -116,29 +117,59 @@ export const apprentice: CharacterModule = {
   },
 };
 
-/** Day-only Travellers about seats, nominations and votes: a reminder, you run them. */
+/** Day-only Travellers about nominations and votes: a reminder, you run them. */
 const rule = (id: string, text: string, when?: DayStage): CharacterModule => ({
   id,
   ...(when && { dayNoticesWhen: when }),
   dayNotices: (ctx) => [{ tone: 'info', parts: note`${who(ctx.player)}: ${text}` }],
 });
 
-export const matron = rule(
-  'matron',
-  'each day they may swap up to 3 pairs of players’ seats, and players may not leave their seats to talk in private.',
-);
-export const judge = rule(
-  'judge',
-  'once per game, after someone else nominates, they may force that execution to pass or fail (record a forced execution with Execution).',
-  'nominations',
-);
+/**
+ * "Each day, you may choose up to 3 sets of 2 players to swap seats. Players may not leave their
+ * seats to talk in private." Swapped on the Day screen, so neighbours are right from then on.
+ */
+export const matron: CharacterModule = {
+  id: 'matron',
+  dayNotices: (ctx) => {
+    const left = matronSwapsLeft(ctx.state, ctx.player.id);
+    return [
+      {
+        tone: 'info',
+        parts: note`${who(ctx.player)} may have ${left === 3 ? 'up to 3 pairs of players' : `${left} more pair${left === 1 ? '' : 's'}`} swap seats today. Players may not leave their seats to talk in private.`,
+        ...(left > 0 && {
+          act: { label: 'Matron swaps seats', kind: 'matron' as const, actorId: ctx.player.id },
+        }),
+      },
+    ];
+  },
+};
+
+/**
+ * "Once per game, if another player nominated, you may choose to force the current execution to
+ * pass or fail." Recorded on the Day screen, so it's used up.
+ */
+export const judge: CharacterModule = {
+  id: 'judge',
+  dayNoticesWhen: 'nominations',
+  dayNotices: (ctx) =>
+    abilityUsed(ctx.state, ctx.player.id, 'judge')
+      ? []
+      : [
+          {
+            tone: 'info',
+            parts: note`Once per game, when someone else nominates, ${who(ctx.player)} may make the vote pass or fail, however many vote.`,
+            act: { label: 'Judge rules on a vote', kind: 'judge' as const, actorId: ctx.player.id },
+          },
+        ],
+};
+
 export const bishop = rule(
   'bishop',
-  'only you (the Storyteller) can nominate, and at least 1 opposing player must be nominated each day.',
+  'only you (the Storyteller) can nominate, and at least 1 opposing player must be nominated each day. To record one of your nominations, tap the Bishop as who nominated.',
   'nominations',
 );
 export const voudon = rule(
   'voudon',
-  "only they and the dead can vote (no vote tokens needed), and a 50% majority isn't required.",
+  "only they and the dead can vote (the dead as often as they like), and a 50% majority isn't required: whoever has the most votes is executed.",
   'nominations',
 );

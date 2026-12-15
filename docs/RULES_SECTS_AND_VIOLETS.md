@@ -19,12 +19,13 @@ A player's alignment can differ from their character's team, and it changes only
 
 ### 1.2 Abilities: who has one, and when effects stop ⚠
 
-- A player **has an ability** while alive, and also when dead if: killed by the **Vigormortis** as a Minion ("Minions you kill keep their ability", while the Vigormortis lives), or chosen by the **Bone Collector** (until dusk).
+- A player **has an ability** while alive, and also when dead if: killed by the **Vigormortis** as a Minion ("Minions you kill keep their ability", while the Vigormortis lives), or chosen by the **Bone Collector** (until dusk, and only while the Bone Collector lives: "If the Bone Collector dies, that player no longer has the ability they regained"). ⚠
 - An ability **works** if the player has it and is sober and healthy.
 - **Ongoing effects end when their source loses its ability**: dies, becomes drunk or poisoned, or changes character. (Philosopher: "If the Philosopher dies, the player made drunk by the Philosopher becomes sober … would also become sober if the Philosopher became drunk.") Exceptions, which last regardless:
   - **Sweetheart**: "1 player is drunk from now on" (it triggers on the Sweetheart's death).
   - **Snake Charmer** poison on the old Demon (it lasts the rest of the game, so the two can't simply swap back).
-- **Barista** "Sober & Healthy" overrides any drunkenness, poison and the Vortox for that player until dusk ("is sober and healthy (even if they're also marked DRUNK or POISONED) and always gets true information").
+- **Barista** "Sober & Healthy" overrides any drunkenness, poison and the Vortox for that player until dusk ("is sober and healthy (even if they're also marked DRUNK or POISONED) and always gets true information"). The **Beggar** is always sober and healthy ("You are sober & healthy").
+- **Once-per-game abilities used again** ⚠: the Bone Collector's chosen player may use theirs again even if they already had (the Bone Collector page). The Barista's "works twice": a once-per-game ability not used yet "may use it twice before dusk"; one already used, "they may use that ability again", which the app takes as once more (the Barista page doesn't give a number for that case).
 
 ### 1.3 Poison and drunkenness sources
 
@@ -110,10 +111,10 @@ All: each night* choose a player: they die. Choosing a dead player does nothing;
 
 ### Travellers (S&V set)
 
-- **Barista** ★ (each night): you choose a player and either make them sober, healthy and give them true info until dusk (1.2), or make their ability work twice. They're told which.
-- **Harlot** ★ (night*): chooses a living player; if that player agrees, the Harlot learns their character, and you may have both die.
+- **Barista** ★ (each night): you choose a player and either make them sober, healthy and give them true info until dusk (1.2), or make their ability work twice. They're told which. Works twice ⚠: a player whose ability acts at night is woken, acts, goes back to sleep, then is woken and acts again ("wake them, let them act, put them to sleep, then wake them again"); the app adds the second step straight after the first, for anyone whose turn comes after the Barista's. By day, a once-per-game ability works twice (1.2).
+- **Harlot** ★ (night*): chooses a living player. That player is woken and shown "This character selected you" and the Harlot token (never who the Harlot is), and agrees or not. If they agree, the Harlot learns their character, and you may have both die. The app hands the phone to the chosen player to answer (or you can mark their nod or shake).
 - **Butcher** (day): after the day's first execution, may nominate again.
-- **Bone Collector** (once, night*): may choose a dead player: they regain their ability until dusk (they wake if it acts at night).
+- **Bone Collector** (once, night*) ⚠: may choose a dead player: they regain their ability until dusk, or until the Bone Collector dies (1.2). They wake at their usual time if it acts at night and that's still to come tonight; what they "start knowing" they learn again, straight after the Bone Collector (app choice: there's no slot for it later in the night). A day ability (the Slayer's) can be used, even if it was used before.
 - **Deviant** (day): if they were funny today, they can't die by exile.
 
 ---
@@ -142,7 +143,7 @@ All: each night* choose a player: they die. Choosing a dead player does nothing;
 - **Choosing someone who died tonight**: the phone shows a player the circle as it was at dusk, since deaths are only declared at dawn. If an ability that needs a living player (Snake Charmer, Harlot) or a dead one (Bone Collector) picks someone who changed earlier tonight, they choose again (BMR rules 1.3a).
 - **Madness** (Cerenovus, Mutant): reminders only. To execute a mad player, use Execution (it counts as the day's execution). It's on offer before nominations start too, since breaking madness can happen any time.
 
-Scenario tests: `src/engine/characters/snv/snv.test.ts` (every ⚠ above), `src/engine/day/savant.test.ts` and `src/engine/day/nominations.test.ts`.
+Scenario tests: `src/engine/characters/snv/snv.test.ts` (every ⚠ above), `src/engine/characters/travellers/travellers.test.ts` (the Travellers), `src/engine/day/savant.test.ts` and `src/engine/day/nominations.test.ts`.
 
 ---
 

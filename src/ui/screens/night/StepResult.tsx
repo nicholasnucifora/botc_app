@@ -137,6 +137,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
         decisions={decisions}
         answers={answers}
         onAnswer={(id, value) => env.set({ decisions: { ...answers, [id]: value } })}
+        onAsk={(d) => env.set({ stage: 'asked', asking: d.id })}
       />
       {preview.summary && (answered || decisions.length === 0) && (
         <p className="notice info">

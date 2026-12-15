@@ -11,14 +11,20 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: [
       'When someone on the Scapegoat’s team is executed, decide whether the Scapegoat goes instead (the app asks).',
     ],
-    edge: ['It’s still the day’s one execution, whoever dies.'],
+    edge: [
+      'It’s still the day’s one execution, whoever dies.',
+      'What someone registers as counts: a Spy might count as good, a Recluse as evil (the app asks for them too).',
+    ],
   },
   gunslinger: {
     tip: 'Each day, after the first vote, may shoot a player who voted: they die.',
     run: [
       'Each day, after the first vote is counted, they may choose a player who voted: that player dies. Record it with "Gunslinger shot".',
     ],
-    edge: ['It’s a death, not an execution: a Saint shot this way doesn’t lose the game.'],
+    edge: [
+      'It’s a death, not an execution: a Saint shot this way doesn’t lose the game.',
+      'Once a day, even if the shot does nothing.',
+    ],
   },
   beggar: {
     tip: 'Needs someone’s vote token to vote; learns the alignment of dead players who give theirs.',
@@ -29,8 +35,13 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   },
   bureaucrat: {
     tip: 'Each night, picks a player whose vote counts 3 times tomorrow.',
-    run: ['Each night: they choose a player (not themself), whose vote counts as 3 tomorrow.'],
-    edge: ['Drunk or poisoned: the vote counts as 1.'],
+    run: [
+      'Each night: they choose a player (not themself), whose vote counts as 3 tomorrow. Where the app records votes, it counts it that way once the hands are in.',
+    ],
+    edge: [
+      'Drunk or poisoned: the vote counts as 1.',
+      'Chosen by the Thief too: that vote counts as minus 3.',
+    ],
   },
   thief: {
     tip: 'Each night, picks a player whose vote counts against tomorrow.',
@@ -58,22 +69,28 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'Each day, may swap up to 3 pairs of players’ seats, and nobody may leave their seat to talk in private.',
     run: [
       'By day: they may swap up to 3 pairs of players’ seats. While they’re in play, nobody may leave their seat to talk in private.',
+      'Record each swap with "Matron swaps seats", tapping the 2 players, so the app’s circle matches the table.',
     ],
     edge: [
-      'Moving seats moves neighbours: the Empath, the Tea Lady and others go by the new seating.',
+      'Moving seats moves neighbours: the Empath, the Tea Lady and others go by the new seating, from the swap on.',
+      'Drunk or poisoned: nobody moves.',
     ],
   },
   judge: {
     tip: 'Once a game, after someone else nominates, may make that execution pass or fail.',
     run: [
-      'Once a game, after another player nominates, they may say the execution passes or fails, whatever the votes. Record a forced execution with Execution.',
+      'Once a game, after another player nominates, they may say the vote passes or fails, whatever the votes. Record it with "Judge rules on a vote": a pass executes the nominee now, and the day ends.',
     ],
-    edge: ['Drunk or poisoned: the vote counts as normal, and it’s still used up.'],
+    edge: [
+      'Drunk or poisoned: the vote counts as normal, and it’s still used up.',
+      'Not on their own nomination.',
+    ],
   },
   bishop: {
     tip: 'Only you can nominate, and you must nominate at least 1 player of the other team each day.',
     run: [
       'While they’re in play, only you nominate. Each day, at least one of your nominations must be a player whose team is opposite to the Bishop’s.',
+      'Where the app records nominations, record yours as the Bishop’s: tap the Bishop as who nominated.',
     ],
     edge: ['Use it to keep days moving with a group that won’t nominate.'],
   },
@@ -82,7 +99,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: [
       'While they’re alive, only the Voudon and dead players vote (the dead without using up their vote), and the most votes is enough: no half of the living needed.',
     ],
-    edge: ['A big shake-up: the dead decide executions.'],
+    edge: ['A big shake-up: the dead decide executions.', 'A tie still means nobody is executed.'],
   },
 
   // ---- Sects & Violets ----
@@ -91,14 +108,21 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: [
       'Each night: choose a player and either make them sober and healthy with true info until dusk, or make their ability work twice. Tell them which (the app adds a step).',
     ],
-    edge: ['Sober and healthy beats even the Vortox: that player gets true info.'],
+    edge: [
+      'Sober and healthy beats even the Vortox: that player gets true info.',
+      'Working twice at night: wake them, let them act, put them back to sleep, then wake them again for a second go (the app adds the step).',
+      'Working twice by day: a once-a-game ability not used yet can be used twice before dusk; one already used, once more.',
+    ],
   },
   harlot: {
     tip: 'Each night, may visit a player: if they agree, the Harlot learns their character, and you may have both die.',
     run: [
-      'Each night after the first: they choose a living player and you ask that player. If they agree, show the Harlot their character, and decide whether both die.',
+      'Each night after the first: they choose a living player. Hand that player the phone: it shows them the Harlot’s token and asks if they’ll let the Harlot learn their character. If they agree, show the Harlot their character, and decide whether both die.',
     ],
-    edge: ['If the player says no, nothing happens.'],
+    edge: [
+      'If the player says no, nothing happens.',
+      'The chosen player learns that the Harlot chose them, never who the Harlot is.',
+    ],
   },
   butcher: {
     tip: 'Each day, after the first execution, may nominate again.',
@@ -112,7 +136,12 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: [
       'Once a game, at night (not the first): they may choose a dead player, who has their ability again until dusk, and wakes tonight if it acts at night.',
     ],
-    edge: ['Used up once chosen.'],
+    edge: [
+      'Used up once chosen.',
+      'If the Bone Collector dies, the player loses the ability again.',
+      'A once-a-game ability can be used again, even if it was: a dead Slayer gets another shot tomorrow.',
+      'What they started knowing, they learn again tonight. An ability that acted earlier in the night has had its turn.',
+    ],
   },
   deviant: {
     tip: 'If they were funny today, they can’t die by exile.',

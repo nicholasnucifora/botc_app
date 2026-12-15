@@ -2,7 +2,7 @@ import { findCharacter } from '../../../data/characters';
 import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
 import type { NightContext } from '../../night/behaviour';
-import { playerLabel, seatedPlayers } from '../../selectors/players';
+import { playerLabel, seatedPlayers, stepCharacterId, TWICE } from '../../selectors/players';
 import { abilityOf, abilityWorks, impairment, vortoxWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
@@ -31,8 +31,8 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
       continue;
     }
     // A gained ability's step: "dreamer-philosopher", "monk-apprentice".
-    const gained = /-(philosopher|apprentice)$/.test(step.stepId);
-    const characterId = step.stepId.replace(/-(philosopher|apprentice)$/, '');
+    const gained = /-(philosopher|apprentice)$/.test(step.stepId.replace(TWICE, ''));
+    const characterId = stepCharacterId(step.stepId);
     const actor = seatedPlayers(state).find((p) =>
       gained
         ? p.gainedAbility === characterId

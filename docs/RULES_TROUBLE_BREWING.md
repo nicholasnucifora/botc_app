@@ -231,8 +231,10 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 - They **do** count for: the Mayor's 3-alive win, and Chef/Empath neighbours.
 - They are removed by **exile**, and an exiled Traveller dies (Glossary: exile is "the group decision to kill a Traveller"). Exile is not an execution: any number per day is allowed, abilities about executions don't affect it, and it doesn't trigger the Undertaker, Saint or Virgin. An ability that means they can't die still stops it: a good Apprentice with the Fool's ability survives their first exile (wiki, Apprentice: Examples), and so does a funny Deviant.
 - Travellers can't be executed: an execution is "the group decision to kill a player other than a Traveller" (Glossary). At most one execution a day.
-- Scapegoat ★: when a player of the Scapegoat's alignment is executed, the app asks whether the Scapegoat is executed instead (it uses true alignments).
-- Gunslinger: the app doesn't track votes, so any player can be picked; it reminds the Storyteller that it must be someone who voted in the first vote, and warns if the Gunslinger already shot someone today.
+- Scapegoat ★ ⚠: when a player of the Scapegoat's alignment is executed, the app asks whether the Scapegoat is executed instead. The alignment they register as counts (wiki, Scapegoat: the Spy example), so it's asked for a Spy with a good Scapegoat, or a Recluse with an evil one.
+- Gunslinger ⚠: once a day ("Each day, after the 1st vote has been tallied"), so the app only offers it once a day, even if the shot does nothing. The app doesn't always track votes, so any player can be picked; it reminds the Storyteller that it must be someone who voted in the first vote.
+- Beggar: "You are sober & healthy", so nothing makes their ability stop working.
+- Bureaucrat and Thief ⚠: where votes are recorded, the Bureaucrat's chosen player's vote counts as 3, the Thief's as negative, and both on the same player as -3 (wiki, Bureaucrat and Thief), while the Traveller's ability works. While hands go up the count shows hands, so it doesn't show whose vote counts differently, and the votes once they're all in.
 
 ---
 
@@ -300,7 +302,7 @@ The app never ends the game silently: the confirm step of the action that causes
 ## 5. Sources
 
 - Official character data, night order and jinxes, published by The Pandemonium Institute for toolmakers: <https://github.com/ThePandemoniumInstitute/botc-release/tree/main/resources/data> (`roles.json`, `nightsheet.json`, `jinxes.json`). Character icons are under `resources/characters/tb/`. Use is subject to the [Community Created Content Policy](https://bloodontheclocktower.com/pages/community-created-content-policy).
-- Official wiki character pages (Summary, How to Run, Examples): Imp, Scarlet Woman, Fortune Teller, Drunk, Spy, Recluse, Chef, Empath, Mayor, Virgin, Slayer, Monk, Poisoner, Ravenkeeper, Undertaker, Librarian, Butler, at `https://wiki.bloodontheclocktower.com/<Name>`.
+- Official wiki character pages (Summary, How to Run, Examples): Imp, Scarlet Woman, Fortune Teller, Drunk, Spy, Recluse, Chef, Empath, Mayor, Virgin, Slayer, Monk, Poisoner, Ravenkeeper, Undertaker, Librarian, Butler, Scapegoat, Gunslinger, Beggar, Bureaucrat, Thief, at `https://wiki.bloodontheclocktower.com/<Name>`.
 - Official wiki Glossary (alive/dead, neighbour, Minion/Demon Info 7+, win conditions, exile, execution): <https://wiki.bloodontheclocktower.com/Glossary>
 - Official wiki Professor page ("How to Run"): deaths in the night are declared at dawn. <https://wiki.bloodontheclocktower.com/Professor>
 - Official wiki Travellers page (who plays one, what everyone's told, more than 15 people): <https://wiki.bloodontheclocktower.com/Travellers>. And the Fabled page.

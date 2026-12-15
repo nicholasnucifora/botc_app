@@ -286,4 +286,6 @@ export interface GameState {
   mastermind: { day: number } | null;
   /** Players brought back to life (Professor, Shabaloth), to announce at dawn. */
   resurrections: Array<{ playerId: PlayerId; cause: CharacterId; phase: Phase }>;
+  /** Seats the Matron swapped, oldest first (up to 3 pairs a day). */
+  seatSwaps: Array<{ playerIds: [PlayerId, PlayerId]; phase: Phase }>;
 }

@@ -13,7 +13,7 @@ import {
 } from '../selectors/status';
 import { noteText, playerMark, playersIn, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
-import { evilTeam, stepBehaviour, type NightStep } from './plan';
+import { evilTeam, regained, stepBehaviour, type NightStep } from './plan';
 
 export function nightContext(
   state: GameState,
@@ -252,7 +252,21 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
           : behaviour !== undefined && !['grimoire', 'decide', 'gain'].includes(behaviour.kind);
       // The Lunatic has no ability to be drunk or poisoned out of.
       const status = actor.characterId === 'lunatic' ? [] : statusNotices(state, actor, info);
+      const again: Notice[] = [];
+      if (!actor.alive && regained(state, actor.id)) {
+        again.push({
+          tone: 'warning',
+          text: `${label(actor.id)} is dead, but the Bone Collector gave them their ability back until dusk${step.first ? ': they learn what they started knowing, again' : ''}.`,
+        });
+      }
+      if (step.twice) {
+        again.push({
+          tone: 'warning',
+          text: `The Barista made ${label(actor.id)}'s ability work twice: wake them again, for their second go.`,
+        });
+      }
       return [
+        ...again,
         ...status,
         ...registrationNotices(ctx, behaviour),
         ...(behaviour?.notices?.(ctx) ?? []),

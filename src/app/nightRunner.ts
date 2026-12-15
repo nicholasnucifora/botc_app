@@ -10,7 +10,12 @@ import type { PlayerId } from '../engine/model/types';
  * - handback: the player has finished; locked until the Storyteller holds to unlock.
  * - result: back with the Storyteller, to see the outcome and move on.
  */
-export type RunnerStage = 'brief' | 'player' | 'handback' | 'result';
+/**
+ * Where the step is: the Storyteller's brief, the phone with the waking player, back to hand it
+ * to the Storyteller, the result, or the phone with a player answering a question themself (the
+ * Harlot's chosen player).
+ */
+export type RunnerStage = 'brief' | 'player' | 'handback' | 'result' | 'asked';
 
 /** What the player screen is showing: their prompt, or a result being shown afterwards. */
 export type PlayerView = 'prompt' | 'answer';
@@ -40,6 +45,8 @@ export interface RunnerState {
    * back to life) earlier tonight, so had to choose again. Their phone shows them as they are.
    */
   toldAbout: PlayerId[];
+  /** The question a player is answering on the phone (stage "asked"). */
+  asking: string | null;
 }
 
 const STORAGE_KEY = 'botc.nightRunner';
@@ -76,6 +83,7 @@ export function runnerFor(
       picked: runner.picked ?? null,
       declined: runner.declined ?? false,
       toldAbout: runner.toldAbout ?? [],
+      asking: runner.asking ?? null,
     };
   }
   return {
@@ -90,6 +98,7 @@ export function runnerFor(
     picked: null,
     declined: false,
     toldAbout: [],
+    asking: null,
   };
 }
 

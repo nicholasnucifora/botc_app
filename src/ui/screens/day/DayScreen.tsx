@@ -9,6 +9,7 @@ import {
   canVote,
   ghostVoteUsed,
   theBlock,
+  workingVoudon,
 } from '../../../engine/day/nominations';
 import type { DeathCause, GameState, PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
@@ -38,7 +39,7 @@ import { SavantCard, SavantSheet } from './SavantTool';
 import { SpeechTimerPanel } from './SpeechTimerPanel';
 import { TownSquare } from './TownSquare';
 import { TravellerJoinSheet } from './TravellerJoinSheet';
-import { pickPrompt, preview, type ActionStart } from './dayActions';
+import { pickPrompt, picksFirst, preview, type ActionStart } from './dayActions';
 import { dayToolsOnScript, tracksNominations, DAY_TOOLS, type DayTool } from './dayAbilities';
 import { DayFlagsCard, JugglerSheet } from './SnvDayTools';
 import { RichText } from '../../components/RichText';
@@ -202,8 +203,18 @@ export function DayScreen({ day }: { day: number }) {
     }
     // Anyone can claim to be using one, and greying anyone out here could give someone away.
     if (toolPick) return badge;
-    if (picking) return { ...badge, disabled: Boolean(preview(state, action, p.id).blocked) };
-    return { ...badge, highlight: p.id === seat || p.id === action?.playerId };
+    if (picking && picksFirst(action)) return badge;
+    if (picking) {
+      return {
+        ...badge,
+        disabled: Boolean(preview(state, action, p.id).blocked),
+        highlight: p.id === action.firstId,
+      };
+    }
+    return {
+      ...badge,
+      highlight: p.id === seat || p.id === action?.playerId || p.id === action?.firstId,
+    };
   };
   const block = tracking ? theBlock(state, day) : null;
 
@@ -326,8 +337,11 @@ export function DayScreen({ day }: { day: number }) {
               else if (toolPick) {
                 setTool({ kind: toolPick, playerId: id });
                 setToolPick(null);
-              } else if (picking) setAction({ ...action, playerId: id });
-              else setSeat(id);
+              } else if (picking) {
+                setAction(
+                  picksFirst(action) ? { ...action, firstId: id } : { ...action, playerId: id },
+                );
+              } else setSeat(id);
             }}
             seat={seatLook}
           />
@@ -479,6 +493,14 @@ function VoteLine({
       </p>
     );
   }
+  if (workingVoudon(state)) {
+    return (
+      <p className="vote-line">
+        <strong>The Voudon: only they and the dead vote</strong>, and no majority is needed. The
+        most votes goes on the block; the same count ties (no execution).
+      </p>
+    );
+  }
   return (
     <p className="vote-line">
       {alive} alive: <strong>{votesToPutOnBlock(state)} votes</strong> to put someone on the block.
@@ -588,6 +610,16 @@ function DayActions({
         {actors.klutz && (
           <button onClick={() => onAction({ kind: 'klutz', actorId: actors.klutz!.id })}>
             Klutz chooses ({actors.klutz.name})
+          </button>
+        )}
+        {actors.matron && (
+          <button onClick={() => onAction({ kind: 'matron', actorId: actors.matron!.id })}>
+            Matron swaps seats
+          </button>
+        )}
+        {open && actors.judge && (
+          <button onClick={() => onAction({ kind: 'judge', actorId: actors.judge!.id })}>
+            Judge rules on a vote
           </button>
         )}
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>

@@ -1,4 +1,5 @@
 import { findCharacter } from '../data/characters';
+import { workingVoudon } from './day/nominations';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
 import {
@@ -105,6 +106,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       moonchildChoices: [],
       mastermind: null,
       resurrections: [],
+      seatSwaps: [],
     };
   }
   if (!state) throw new InvalidEventError(event, 'no GameCreated event first');
@@ -503,6 +505,16 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         deaths: state.deaths.filter((_, i) => i !== last),
       };
     }
+    case 'SeatsSwapped': {
+      const a = requirePlayer(state, event, event.playerIds[0]);
+      const b = requirePlayer(state, event, event.playerIds[1]);
+      if (a.id === b.id) throw new InvalidEventError(event, 'a player swaps with someone else');
+      const seats = state.seats.map((id) => (id === a.id ? b.id : id === b.id ? a.id : id));
+      return {
+        ...withSeats(state, seats),
+        seatSwaps: [...state.seatSwaps, { playerIds: [a.id, b.id], phase: state.phase }],
+      };
+    }
     case 'SlayerShot':
       // Recorded for the game history. Its effects (death, No Ability) are separate events.
       requirePlayer(state, event, event.slayerId);
@@ -597,9 +609,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             votesNeeded: votesToPutOnBlock(state),
             voterIds: [...without(nomination.voterIds), voter.id],
             demonVoterIds: [...without(nomination.demonVoterIds), ...(isDemon ? [voter.id] : [])],
+            // With the Voudon, the dead vote without using up their ghost vote.
             ghostVoterIds: [
               ...without(nomination.ghostVoterIds),
-              ...(appearsAlive(voter) ? [] : [voter.id]),
+              ...(appearsAlive(voter) || workingVoudon(state) ? [] : [voter.id]),
             ],
           }
         : {

@@ -22,7 +22,10 @@ export interface AbilityStatus {
   drunkBy: Reminder | null;
   /** The reminder poisoning them, if any. */
   poisonedBy: Reminder | null;
-  /** The Barista made them sober & healthy: nothing else applies, and their info is true. */
+  /**
+   * The Barista made them sober & healthy, or they're the Beggar ("You are sober & healthy"):
+   * nothing else applies, and their info is true.
+   */
   soberAndHealthy: boolean;
 }
 
@@ -58,7 +61,7 @@ function computed(state: GameState): Computed {
 
 function soberAndHealthy(player: PlayerState, active: readonly Reminder[]): boolean {
   const on = active.filter((r) => r.playerId === player.id);
-  if (on.some(isBaristaSober)) return true;
+  if (on.some(isBaristaSober) || player.characterId === 'beggar') return true;
   if (player.characterId === 'drunk') return false;
   if (minstrelDrunk(player, active)) return false;
   return !on.some((r) => r.label === 'Drunk' || r.label === 'Poisoned');
@@ -109,7 +112,8 @@ function keepsAbility(
   if (player.alive) return true;
   return state.reminders.some((r) => {
     if (r.playerId !== player.id || r.label !== 'Has Ability') return false;
-    if (!r.sourcePlayerId) return true; // Bone Collector: until dusk, whatever happens
+    // The Bone Collector's, in a game saved before it ended when the Bone Collector dies.
+    if (!r.sourcePlayerId) return true;
     const source = state.players[r.sourcePlayerId];
     return (
       !!source &&
@@ -163,7 +167,7 @@ export function abilityStatus(state: GameState, playerId: PlayerId): AbilityStat
   const player = state.players[playerId];
   const active = computed(state).active;
   const on = active.filter((r) => r.playerId === playerId);
-  const soberAndHealthy = on.some(isBaristaSober);
+  const soberAndHealthy = on.some(isBaristaSober) || player?.characterId === 'beggar';
   const isTheDrunk = player?.characterId === 'drunk';
   const drunkBy = soberAndHealthy
     ? null
@@ -234,9 +238,39 @@ export function abilityUsed(
   playerId: PlayerId,
   characterId: CharacterId,
 ): boolean {
-  return remindersOn(state, playerId).some(
-    (r) => r.sourceCharacterId === characterId && r.label === 'No Ability',
+  return usesLeft(state, playerId, characterId) === 0;
+}
+
+/**
+ * How many more times a once-per-game ability can be used: 1 if it hasn't been, else 0. Until
+ * dusk, two things change that. The Bone Collector gives a dead player their ability back, and
+ * one they've used can be used again. The Barista's "works twice" means one that hasn't been used
+ * can be used twice, and one that has, once more. See docs/RULES_SECTS_AND_VIOLETS.md §4.
+ */
+export function usesLeft(state: GameState, playerId: PlayerId, characterId: CharacterId): number {
+  const on = remindersOn(state, playerId);
+  let uses = on.filter((r) => r.sourceCharacterId === characterId && r.label === 'No Ability');
+  // The Philosopher's means they chose while drunk or poisoned, so gained nothing.
+  if (characterId === 'philosopher') return uses.length > 0 ? 0 : 1;
+  const at = (r: Reminder) => state.reminders.indexOf(r);
+  const regained = on.find(
+    (r) => r.sourceCharacterId === 'bonecollector' && r.label === 'Has Ability',
   );
+  if (regained) uses = uses.filter((r) => at(r) > at(regained));
+  const twice = on.find(isActsTwice);
+  if (!twice) return uses.length > 0 ? 0 : 1;
+  const before = uses.filter((r) => at(r) < at(twice)).length;
+  return Math.max(0, (before > 0 ? 1 : 2) - (uses.length - before));
+}
+
+/** The Barista made their ability work twice, until dusk. */
+export function isActsTwice(r: Reminder): boolean {
+  return r.sourceCharacterId === 'barista' && r.label === 'Acts Twice';
+}
+
+/** Their ability works twice right now (the Barista's, with the Barista's ability working). */
+export function actsTwice(state: GameState, playerId: PlayerId): boolean {
+  return remindersOn(state, playerId).some(isActsTwice);
 }
 
 /** The Vortox is alive with its ability working: Townsfolk info is false. */

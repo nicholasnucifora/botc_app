@@ -118,7 +118,10 @@ No BMR Demon starpasses: a Demon choosing themself dies.
 ### Travellers (BMR set)
 
 - **Apprentice** ★ ⚠: on their first night (night 1, or the night they arrive), you choose a Townsfolk ability (if good) or a Minion ability (if evil) from the script; one not in play is almost always best. They're woken and shown it ("You are", then its token) before they use it, and use it that night if it acts then. An ability that only works on the first night works on theirs (wiki, Apprentice: How to Run). They're still a Traveller: exiled, not executed, and not counted where Travellers aren't. With the Fool's ability, being exiled doesn't kill them the first time (wiki, Apprentice: Examples); the Virgin's and the Baron's do nothing for them. Any Traveller can join any script, so the Apprentice can be on Trouble Brewing or Sects & Violets too, with that script's abilities.
-- **Matron**, **Judge**, **Bishop**, **Voudon**: about seating, nominations and votes. The app shows reminders; you run them.
+- **Matron** ⚠ (day): up to 3 pairs of players swap seats each day ("The new seating order is permanent"). Recorded on the Day screen, so neighbours are right for every ability from then on (the wiki doesn't say when a swap counts for neighbour abilities; the app counts it straight away). A drunk or poisoned Matron's swap does nothing.
+- **Judge** ⚠ (day, once): when someone else nominates, they may make the vote pass (the nominee is executed now, and the day ends) or fail (as if nobody voted). Recorded on the Day screen, so it's used up, drunk or poisoned or not.
+- **Bishop** ⚠ (day): only the Storyteller nominates, and at least 1 opposing player must be nominated each day. Where nominations are recorded, the Storyteller's are recorded as the Bishop's, as many as they like, and nobody else can nominate.
+- **Voudon** ⚠ (day): only the Voudon and the dead vote, the dead without needing their vote token, and no majority is needed: the most votes goes on the block (ties still mean nobody). Where votes are recorded, the app greys out everyone else and doesn't use up the dead's ghost votes.
 
 ---
 
@@ -137,12 +140,12 @@ No BMR Demon starpasses: a Demon choosing themself dies.
 - **Day screen**: "The Gossip's statement was true" toggle, "Moonchild chooses", Pacifist and Devil's Advocate at execution, "executed but survives".
 - **The Apprentice**: at their step, the script's Townsfolk (or Minions) are tokens to pick from, marked where it matters (in play, a bluff, does nothing for a Traveller), then the Fortune Teller's red herring or the Evil Twin's twin if it needs one. Their phone shows the token. A gained ability works as the character's own: its step in its place (titled "Washerwoman (Apprentice)"), its own Washerwoman, Librarian or Investigator info, protection (the Soldier, the Monk, the Sailor, the Tea Lady, the Fool, exile included), the Mayor, the Scarlet Woman, the Spy's registration, and the Vortox's false info for a Townsfolk ability. One who arrives later is woken straight after dusk.
 
-Scenario tests: `src/engine/characters/bmr/bmr.test.ts`, `src/engine/characters/travellers/apprentice.test.ts`.
+Scenario tests: `src/engine/characters/bmr/bmr.test.ts`, `src/engine/characters/travellers/apprentice.test.ts`, `src/engine/characters/travellers/travellers.test.ts`.
 
 ---
 
 ## 6. Sources
 
-Official character pages on the wiki ("How to Run", "Examples", "Tips & Tricks"): Lunatic, Zombuul, Pukka, Shabaloth, Po, Goon, Mastermind, Professor, Courtier, Exorcist, Innkeeper, Sailor, Tea Lady, Fool, Pacifist, Grandmother, Gambler, Gossip, Chambermaid, Moonchild, Tinker, Godfather, Devil's Advocate, Assassin, Minstrel, Apprentice, Judge: `https://wiki.bloodontheclocktower.com/<Name>`. Ability text, reminders and night order: The Pandemonium Institute's `roles.json` and `nightsheet.json`.
+Official character pages on the wiki ("How to Run", "Examples", "Tips & Tricks"): Lunatic, Zombuul, Pukka, Shabaloth, Po, Goon, Mastermind, Professor, Courtier, Exorcist, Innkeeper, Sailor, Tea Lady, Fool, Pacifist, Grandmother, Gambler, Gossip, Chambermaid, Moonchild, Tinker, Godfather, Devil's Advocate, Assassin, Minstrel, Apprentice, Judge, Matron, Bishop, Voudon: `https://wiki.bloodontheclocktower.com/<Name>`. Ability text, reminders and night order: The Pandemonium Institute's `roles.json` and `nightsheet.json`.
 
 App choices (the wiki doesn't say; flagged for playtesting): a drunk or poisoned Goon does nothing; the Assassin used up while drunk; the Zombuul's first death applies against the Assassin; the Courtier affects the true character's holder (not a Drunk who believes it); the Po's 3 choices are 3 different players.

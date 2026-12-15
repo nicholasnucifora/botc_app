@@ -47,11 +47,13 @@ export function validateSetup(state: GameState, script: Script): SetupIssue[] {
     ...checkBluffs(ctx),
   ];
 
-  // Character-specific checks, for every character someone has or believes they have.
+  // Character-specific checks, for every character someone has, believes they have, or whose
+  // ability they gained (an Apprentice's Washerwoman info).
   const involved = new Set<CharacterId>();
   for (const p of players) {
     if (p.characterId) involved.add(p.characterId);
     if (p.believedCharacterId) involved.add(p.believedCharacterId);
+    if (p.gainedAbility) involved.add(p.gainedAbility);
   }
   for (const id of involved) issues.push(...(characterModule(id).validateSetup?.(ctx) ?? []));
 

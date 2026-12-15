@@ -1,12 +1,14 @@
 import { getCharacter } from '../../../data/characters';
 import {
+  infoKeyFor,
   oneOfTwoComplete,
   suggestOneOfTwo,
   type OneOfTwoRules,
 } from '../../../engine/characters/tb/oneOfTwo';
-import type { GameEvent } from '../../../engine/model/events';
-import { playerLabel, seatedPlayers } from '../../../engine/selectors/players';
+import type { PlayerState } from '../../../engine/model/state';
+import { playerLabel } from '../../../engine/selectors/players';
 import { abilityWorks } from '../../../engine/selectors/status';
+import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
@@ -15,26 +17,31 @@ import { useSetup } from './useSetup';
 /**
  * "1 of 2 players is a particular X" info, chosen at the holder's night step (after the
  * Poisoner has acted, so it's known whether they're poisoned). The character and the players
- * can be picked in either order.
+ * can be picked in either order. Someone who gained the ability (an Apprentice) has their own.
  */
-export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
+export function StartingInfoEditor({
+  rules,
+  holder,
+}: {
+  rules: OneOfTwoRules;
+  holder: PlayerState;
+}) {
   const { state, script, issues, dispatch } = useSetup();
-  const players = seatedPlayers(state);
-  const holder = players.find((p) => p.believedCharacterId === rules.holderId);
-  if (!holder) return null;
-
   const def = getCharacter(rules.holderId);
   const isDrunk = holder.characterId === 'drunk';
   const sober = abilityWorks(state, holder.id);
-  const info = state.startingInfo[rules.holderId];
+  const key = infoKeyFor(holder, rules.holderId);
+  const gained = holder.gainedAbility === rules.holderId;
+  const info = state.startingInfo[key];
   const shownId = info?.shownCharacterId;
   const isZero = info !== undefined && shownId === null && info.playerIds.length === 0;
   const picked = info?.playerIds ?? [];
   const options = script.characterIds.map(getCharacter).filter((c) => c.team === rules.team);
   const shown = shownId ? getCharacter(shownId) : undefined;
+  const whose = { characterId: rules.holderId, ...(gained && { playerId: holder.id }) };
 
   const set = (shownCharacterId: string | null, playerIds: string[]) =>
-    dispatch({ type: 'StartingInfoSet', characterId: rules.holderId, shownCharacterId, playerIds });
+    dispatch({ type: 'StartingInfoSet', ...whose, shownCharacterId, playerIds });
 
   // Tapping a third player swaps out the earliest pick.
   const togglePlayer = (id: string) => {
@@ -49,14 +56,8 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
   };
 
   const suggest = () => {
-    const suggestion = suggestOneOfTwo(state, rules);
-    if (!suggestion) return;
-    const event: GameEvent = {
-      type: 'StartingInfoSet',
-      characterId: rules.holderId,
-      ...suggestion,
-    };
-    dispatch(event);
+    const suggestion = suggestOneOfTwo(state, rules, holder);
+    if (suggestion) dispatch({ type: 'StartingInfoSet', ...whose, ...suggestion });
   };
 
   return (
@@ -80,42 +81,33 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
 
       <div>
         <div className="section-title">Character shown</div>
-        <div className="token-grid">
+        <CharacterGrid
+          choices={options.map((c) => ({ character: c, selected: shownId === c.id }))}
+          onPick={(c) => set(c.id, isZero ? [] : picked)}
+        >
           {rules.allowsZero && (
-            <button
-              className={`token-choice${isZero ? ' selected' : ''}`}
-              aria-pressed={isZero}
-              onClick={() => set(null, [])}
-            >
-              <span
-                className="token fallback"
-                style={{
-                  width: 48,
-                  height: 48,
-                  background: 'var(--surface-2)',
-                  color: 'var(--text)',
-                }}
-              >
-                0
-              </span>
-              No Outsiders
-            </button>
-          )}
-          {options.map((c) => {
-            const selected = shownId === c.id;
-            return (
+            <div className="character-grid">
               <button
-                key={c.id}
-                className={`token-choice${selected ? ' selected' : ''}`}
-                aria-pressed={selected}
-                onClick={() => set(c.id, isZero ? [] : picked)}
+                className={`character-tile${isZero ? ' selected' : ''}`}
+                aria-pressed={isZero}
+                onClick={() => set(null, [])}
               >
-                <CharacterToken character={c} size={48} />
-                {c.name}
+                <span
+                  className="token fallback"
+                  style={{
+                    width: 52,
+                    height: 52,
+                    background: 'var(--surface-2)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  0
+                </span>
+                <span>No Outsiders</span>
               </button>
-            );
-          })}
-        </div>
+            </div>
+          )}
+        </CharacterGrid>
       </div>
 
       {!isZero && (
@@ -155,14 +147,14 @@ export function StartingInfoEditor({ rules }: { rules: OneOfTwoRules }) {
         {info && (
           <button
             className="grow"
-            onClick={() => dispatch({ type: 'StartingInfoCleared', characterId: rules.holderId })}
+            onClick={() => dispatch({ type: 'StartingInfoCleared', ...whose })}
           >
             Clear
           </button>
         )}
       </div>
 
-      <IssueList issues={issues.filter((i) => i.topic === rules.holderId)} />
+      <IssueList issues={issues.filter((i) => i.topic === key)} />
     </section>
   );
 }

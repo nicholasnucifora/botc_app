@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getCharacter } from '../../../data/characters';
 import { evilInfoCard, officialReminder } from '../../../engine/night/brief';
 import type { Notice } from '../../../engine/night/behaviour';
 import { allAnswered } from '../../../engine/resolution/decisions';
@@ -8,12 +9,13 @@ import { useGame } from '../../useGame';
 import { DecisionList } from '../../components/DecisionList';
 import { NoteParts } from '../../components/NoteParts';
 import { AnswerPicker } from './AnswerPicker';
-import { decideOutcome, type StepEnv } from './stepEnv';
+import { decideOutcome, gainOutcome, type StepEnv } from './stepEnv';
 import { EvilInfoView, PeopleView, TokensView } from './PlayerCards';
 import { FakeDemonInfo } from './FakeDemonInfo';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { BriefGrimoire } from './BriefGrimoire';
-import { oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
+import { infoKeyFor, oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
+import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { WinCard } from '../game/WinCard';
 import { RichText } from '../../components/RichText';
@@ -239,6 +241,46 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           enabled: outcome !== null,
           onClick: () => outcome && env.complete(outcome.result, outcome.outcome.events),
         };
+      } else if (behaviour.kind === 'gain') {
+        const picked = runner.picked;
+        const decisions = picked ? behaviour.questions(ctx, picked, runner.decisions) : [];
+        const gained = gainOutcome(env);
+        body = (
+          <>
+            <section className="card">
+              <div className="section-title">Which ability do they gain?</div>
+              <CharacterGrid
+                choices={behaviour.choices(ctx).map((c) => ({
+                  character: getCharacter(c.characterId),
+                  selected: c.characterId === picked,
+                  ...(c.note && { note: c.note }),
+                  ...(c.disabled && { disabled: true }),
+                }))}
+                onPick={(c) => env.set({ picked: c.id, decisions: {} })}
+              />
+            </section>
+            {decisions.length > 0 && (
+              <DecisionList
+                state={env.state}
+                decisions={decisions}
+                answers={runner.decisions}
+                onAnswer={(id, value) =>
+                  env.set({ decisions: { ...runner.decisions, [id]: value } })
+                }
+              />
+            )}
+            {gained?.outcome.summary && (
+              <p className="notice info">
+                <RichText text={gained.outcome.summary} />
+              </p>
+            )}
+          </>
+        );
+        primary = {
+          label: `Show ${actorName} their ability`,
+          enabled: gained !== null,
+          onClick: () => env.set({ stage: 'player' }),
+        };
       } else if (behaviour.kind === 'fakeDemonInfo') {
         const count = behaviour.minions(ctx);
         const picked = Array.isArray(runner.answer) ? runner.answer : [];
@@ -287,13 +329,14 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         );
         primary = { label: 'Show to them', onClick: () => env.set({ stage: 'player' }) };
       } else if (behaviour.kind === 'oneOfTwo') {
+        const key = infoKeyFor(ctx.actor, behaviour.rules.holderId);
         body = <OneOfTwoBrief env={env} />;
         primary = {
           label: `Show ${actorName} their info`,
           onClick: () => env.set({ stage: 'player' }),
           enabled:
-            oneOfTwoComplete(env.state.startingInfo[behaviour.rules.holderId], behaviour.rules) &&
-            !hasBlockingIssues(issues.filter((i) => i.topic === behaviour.rules.holderId)),
+            oneOfTwoComplete(env.state.startingInfo[key], behaviour.rules) &&
+            !hasBlockingIssues(issues.filter((i) => i.topic === key)),
         };
       } else if (behaviour.kind === 'character') {
         const answer = behaviour.answer(ctx);
@@ -394,12 +437,13 @@ function OfficialReminder({
 /** Washerwoman / Librarian / Investigator: the info prepared at setup, editable here. */
 function OneOfTwoBrief({ env }: { env: StepEnv }) {
   const { issues } = useSetup();
-  const behaviour = env.behaviour;
-  if (behaviour?.kind !== 'oneOfTwo') return null;
-  const topicIssues = issues.filter((i) => i.topic === behaviour.rules.holderId);
+  const { behaviour, ctx } = env;
+  if (behaviour?.kind !== 'oneOfTwo' || !ctx) return null;
+  const key = infoKeyFor(ctx.actor, behaviour.rules.holderId);
+  const topicIssues = issues.filter((i) => i.topic === key);
   return (
     <>
-      <StartingInfoEditor rules={behaviour.rules} />
+      <StartingInfoEditor rules={behaviour.rules} holder={ctx.actor} />
       {hasBlockingIssues(topicIssues) && (
         <p className="notice warning">Fix the info above before showing it.</p>
       )}

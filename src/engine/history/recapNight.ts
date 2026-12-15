@@ -277,6 +277,7 @@ const CHOICES: Partial<Record<CharacterId, (s: StepScene) => NotePart[][]>> = {
   // Travellers
   bureaucrat: ({ me, them }) => [note`${me} gave ${them} ${info('3 votes')}`],
   thief: ({ me, them }) => [note`${me} gave ${them} a ${info('negative vote')}`],
+  // Games saved before the Apprentice was shown their ability at their own step.
   apprentice: (s) =>
     s.take('AbilityGained').map((e) => note`${s.me} gained the ${named(e.characterId)}'s ability`),
   barista: (s) => {
@@ -423,6 +424,12 @@ function picked(s: StepScene, characterId: CharacterId, pick: CharacterId): Note
     case 'philosopher':
       s.take('PhilosopherChose');
       return [note`${me} ${s.sober ? 'gained' : 'chose'} the ${it}'s ability`];
+    case 'apprentice':
+      // The Storyteller gave it, and they were shown it (with the twin or red herring it needed).
+      s.take('AbilityGained');
+      s.take('TwinChosen');
+      s.take('RedHerringSet');
+      return [note`${me} gained the ${it}'s ability`];
     case 'gambler': {
       const guess = note`${me} guessed ${chosen[0] === s.actor.id ? "they're" : note`${them} is`} the ${it}`;
       if (!s.sober) return [guess];

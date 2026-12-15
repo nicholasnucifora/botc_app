@@ -49,6 +49,11 @@ export interface CharacterModule {
    * execution death.
    */
   wakes?(ctx: WakeContext): boolean;
+  /**
+   * Their first night is whichever night they arrive (the Apprentice): one who joins later, on a
+   * night with no slot for them on the sheet, wakes straight after dusk.
+   */
+  wakesOnArrival?: boolean;
   /** Who is woken for this character's step (default: the player). The Evil Twin's twin too. */
   actors?(ctx: WakeContext): PlayerId[];
   /** Things to watch during the day (nominations, votes, executions). */

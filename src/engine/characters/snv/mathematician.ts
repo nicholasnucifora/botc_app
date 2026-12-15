@@ -3,7 +3,7 @@ import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
 import type { NightContext } from '../../night/behaviour';
 import { playerLabel, seatedPlayers } from '../../selectors/players';
-import { abilityWorks, impairment, vortoxWorks } from '../../selectors/status';
+import { abilityOf, abilityWorks, impairment, vortoxWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
 /** A player whose ability may have worked abnormally since dawn, and why. */
@@ -54,7 +54,7 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
   }
   // Abilities that stopped something happening tonight (a Demon kill that failed).
   for (const p of seatedPlayers(state)) {
-    if (p.characterId === 'soldier' && p.alive && abilityWorks(state, p.id)) {
+    if (abilityOf(state, p) === 'soldier' && p.alive && abilityWorks(state, p.id)) {
       const attacked = state.completedSteps.some(
         (s) =>
           s.night === night &&

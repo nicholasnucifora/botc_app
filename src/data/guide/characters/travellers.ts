@@ -44,9 +44,15 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   apprentice: {
     tip: 'On their first night, gains a Townsfolk ability (if good) or a Minion ability (if evil).',
     run: [
-      'Their first night: choose a Townsfolk ability (if they’re good) or a Minion ability (if evil) from the script, and tell them. They act as it from then on.',
+      'Their first night (night 1, or the night they join): at their step, pick a Townsfolk’s ability for a good Apprentice, or a Minion’s for an evil one. Wake them and show them its token, so they know it before they use it.',
+      'If it acts that night, they use it then, in its own place in the night. From then on they wake whenever that character would.',
     ],
-    edge: ['One not in play makes for the least confusion.'],
+    edge: [
+      'One not in play makes for the least confusion.',
+      'An ability that only works on the first night works on their first night, even if they joined late.',
+      'They’re still a Traveller: exiled, never executed. With the Fool’s ability, their first exile doesn’t kill them. The Virgin’s does nothing for them (Travellers aren’t nominated), and neither does the Baron’s.',
+      'A Washerwoman’s, Librarian’s or Investigator’s ability gets its own info, apart from the real one’s.',
+    ],
   },
   matron: {
     tip: 'Each day, may swap up to 3 pairs of players’ seats, and nobody may leave their seat to talk in private.',

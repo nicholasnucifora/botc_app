@@ -1,6 +1,7 @@
 import { newId } from '../../../app/ids';
 import type { RunnerState } from '../../../app/nightRunner';
 import { getCharacter } from '../../../data/characters';
+import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
 import type { GameEvent, StepResult } from '../../../engine/model/events';
 import type { GameResult, GameState } from '../../../engine/model/state';
 import { nightContext } from '../../../engine/night/brief';
@@ -50,13 +51,17 @@ export function completeShownStep(env: StepEnv): void {
       playerIds: picked.filter((id) => state.players[id]),
       characterIds: picked.filter((id) => !state.players[id]),
     });
-  } else if (behaviour?.kind === 'oneOfTwo') {
-    const info = state.startingInfo[behaviour.rules.holderId];
+  } else if (behaviour?.kind === 'oneOfTwo' && ctx) {
+    const info = state.startingInfo[infoKeyFor(ctx.actor, behaviour.rules.holderId)];
     env.complete(
       info
         ? { kind: 'oneOfTwo', shownCharacterId: info.shownCharacterId, playerIds: info.playerIds }
         : { kind: 'done' },
     );
+  } else if (behaviour?.kind === 'gain') {
+    const gained = gainOutcome(env);
+    if (gained) env.complete(gained.result, gained.outcome.events);
+    else env.set({ stage: 'brief' });
   } else if (behaviour?.kind === 'character' && ctx && typeof runner.answer === 'string') {
     const subject = behaviour.subject(ctx);
     env.complete({
@@ -156,6 +161,24 @@ export function decideOutcome(env: StepEnv): { result: StepResult; outcome: Choi
   const outcome = behaviour.resolve(nightContext(state, night, ctx.actor, newId), runner.decisions);
   const playerIds = Object.values(runner.decisions).filter((v) => state.players[v]);
   return { result: { kind: 'choice', playerIds }, outcome };
+}
+
+/**
+ * The ability the Storyteller gives them (the Apprentice): what showing it records. Null until
+ * it's picked and any questions that come with it are answered.
+ */
+export function gainOutcome(env: StepEnv): { result: StepResult; outcome: ChoiceOutcome } | null {
+  const { behaviour, runner, state, ctx, night } = env;
+  if (behaviour?.kind !== 'gain' || !ctx || !runner.picked) return null;
+  const decisions = behaviour.questions(ctx, runner.picked, runner.decisions);
+  if (!allAnswered(decisions, runner.decisions)) return null;
+  const outcome = behaviour.outcome(
+    nightContext(state, night, ctx.actor, newId),
+    runner.picked,
+    runner.decisions,
+  );
+  // Nobody was chosen: the Savant's "how many were chosen" doesn't count it.
+  return { result: { kind: 'picked', playerIds: [], characterId: runner.picked }, outcome };
 }
 
 /** "You are the Monk": the character the player believes they are (or gained). */

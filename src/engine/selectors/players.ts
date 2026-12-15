@@ -2,7 +2,7 @@ import { findCharacter } from '../../data/characters';
 import type { CharacterDef } from '../../data/schema';
 import type { GameState, PlayerState } from '../model/state';
 import type { TeamCounts } from '../setup/counts';
-import { startingAlignment, type Alignment, type PlayerId } from '../model/types';
+import { startingAlignment, type Alignment, type CharacterId, type PlayerId } from '../model/types';
 
 /** Players in seat order (seat 1 first, clockwise). */
 export function seatedPlayers(state: GameState): PlayerState[] {
@@ -15,6 +15,56 @@ export function characterOf(player: PlayerState): CharacterDef | undefined {
 
 export function isTraveller(player: PlayerState): boolean {
   return characterOf(player)?.team === 'traveller';
+}
+
+/**
+ * The character whose ability a player acts as, as far as they know: one they gained (the
+ * Philosopher's choice, the Apprentice's), else the character they think they are (the Drunk's
+ * Townsfolk). The Lunatic acts as the Lunatic. See `abilityOf` for the one they really have.
+ */
+export function actsAs(player: PlayerState): CharacterId | null {
+  return (
+    player.gainedAbility ??
+    (player.characterId === 'lunatic' ? 'lunatic' : player.believedCharacterId)
+  );
+}
+
+/**
+ * "is the Soldier", or for an ability they gained (the Apprentice's), "has the Soldier's ability".
+ */
+export function isThe(player: PlayerState, characterId: CharacterId): string {
+  const name = findCharacter(characterId)?.name ?? characterId;
+  return player.gainedAbility === characterId ? `has the ${name}'s ability` : `is the ${name}`;
+}
+
+/** "they're the Soldier", or "they have the Soldier's ability". */
+export function theyAre(player: PlayerState, characterId: CharacterId): string {
+  const name = findCharacter(characterId)?.name ?? characterId;
+  return player.gainedAbility === characterId
+    ? `they have the ${name}'s ability`
+    : `they're the ${name}`;
+}
+
+/** The id of a player's step for an ability: "monk", or "monk-apprentice" for one they gained. */
+export function stepIdOf(player: PlayerState, characterId: CharacterId): string {
+  return player.gainedAbility === characterId && player.characterId
+    ? `${characterId}-${player.characterId}`
+    : characterId;
+}
+
+/** A step for this character's ability: their own ("exorcist") or gained ("exorcist-apprentice"). */
+export function isStepOf(stepId: string, characterId: CharacterId): boolean {
+  return (
+    stepId === characterId || /^(.*)-(philosopher|apprentice)$/.exec(stepId)?.[1] === characterId
+  );
+}
+
+/**
+ * Their first night with the ability they act as: night 1, or the night they gained it (an
+ * Apprentice who joined later). Abilities that only work on the first night work then.
+ */
+export function firstNightWith(player: PlayerState): number {
+  return (player.gainedAbility && player.gainedNight) || 1;
 }
 
 /**
@@ -72,11 +122,10 @@ export function characterSummary(player: PlayerState): string {
     const believed = player.believedCharacterId && findCharacter(player.believedCharacterId);
     return believed ? `${def.name} (thinks they're the ${believed.name})` : def.name;
   }
-  if (def.team === 'traveller') {
-    return `${def.name} (${player.travellerAlignment ?? 'alignment not set'} Traveller)`;
-  }
   const extra = [
-    player.alignmentOverride && player.alignmentOverride,
+    def.team === 'traveller'
+      ? `${player.travellerAlignment ?? 'alignment not set'} Traveller`
+      : player.alignmentOverride,
     player.gainedAbility && `with the ${findCharacter(player.gainedAbility)?.name} ability`,
   ].filter(Boolean);
   return extra.length > 0 ? `${def.name} (${extra.join(', ')})` : def.name;

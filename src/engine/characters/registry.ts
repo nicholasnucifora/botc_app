@@ -163,8 +163,15 @@ export function characterModule(id: CharacterId): CharacterModule {
   return MODULES.get(id) ?? { id };
 }
 
-/** What a character does when they wake on this night (some differ on the first night). */
-export function nightBehaviour(id: CharacterId, night: number): NightBehaviour | undefined {
+/**
+ * What a character does when they wake on this night. Some differ on the first night: the
+ * game's, or (`first`) someone's first night with an ability they gained.
+ */
+export function nightBehaviour(
+  id: CharacterId,
+  night: number,
+  first = night === 1,
+): NightBehaviour | undefined {
   const module = characterModule(id);
-  return night === 1 && module.firstNight ? module.firstNight : module.night;
+  return first && module.firstNight ? module.firstNight : module.night;
 }

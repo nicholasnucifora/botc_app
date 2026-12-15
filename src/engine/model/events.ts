@@ -175,8 +175,14 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     characterId: id,
     shownCharacterId: id.nullable(),
     playerIds: z.array(id),
+    /** Whose it is, when they gained the ability (an Apprentice): kept apart from anyone else's. */
+    playerId: id.optional(),
   }),
-  z.object({ type: z.literal('StartingInfoCleared'), characterId: id }),
+  z.object({
+    type: z.literal('StartingInfoCleared'),
+    characterId: id,
+    playerId: id.optional(),
+  }),
 
   // --- Nights ------------------------------------------------------------------------------
   /** Dusk: a night begins. Reminders that last "until dusk" (e.g. Poisoned) come off. */
@@ -221,7 +227,12 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     survived: z.boolean().optional(),
   }),
   /** A Traveller is exiled, and dies. Exile is not an execution. */
-  z.object({ type: z.literal('Exiled'), playerId: id }),
+  z.object({
+    type: z.literal('Exiled'),
+    playerId: id,
+    /** They were exiled but didn't die (the Fool, the Sailor, the Tea Lady, a funny Deviant). */
+    survived: z.boolean().optional(),
+  }),
   /** A player dies other than by execution or exile. */
   z.object({
     type: z.literal('PlayerDied'),

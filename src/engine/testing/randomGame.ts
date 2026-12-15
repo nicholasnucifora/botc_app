@@ -1,6 +1,6 @@
 import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
-import { nightBehaviour } from '../characters/registry';
+import { infoKeyFor } from '../characters/tb/oneOfTwo';
 import { dayActors, dayIsOver, proposeDayAction, type DayAction } from '../day/actions';
 import { canBeNominated, canNominate, canVote } from '../day/nominations';
 import type { GameEvent, LoggedEvent, StepResult } from '../model/events';
@@ -9,7 +9,7 @@ import { startingAlignment, type Alignment, type CharacterId } from '../model/ty
 import { chooseCount, chooseOptional, type Answer } from '../night/behaviour';
 import { nightContext } from '../night/brief';
 import { choiceDecisions, resolveChoice } from '../night/choice';
-import { buildNightPlan, currentStep, type NightStep } from '../night/plan';
+import { buildNightPlan, currentStep, stepBehaviour, type NightStep } from '../night/plan';
 import { applyEvent } from '../reducer';
 import { allAnswered, type Answers, type Decision } from '../resolution/decisions';
 import { detectWin, duskWin } from '../resolution/wins';
@@ -23,10 +23,11 @@ const NAMES = [
   ...['Kim', 'Lou', 'Max', 'Nat', 'Oli', 'Pip', 'Quin', 'Ray', 'Sky', 'Tam'],
 ];
 
+// Any Traveller can join any script: the Apprentice gains an ability from whichever it is.
 const TRAVELLERS: Record<string, CharacterId[]> = {
-  'trouble-brewing': ['beggar', 'bureaucrat', 'gunslinger', 'scapegoat', 'thief'],
+  'trouble-brewing': ['apprentice', 'beggar', 'bureaucrat', 'gunslinger', 'scapegoat', 'thief'],
   'bad-moon-rising': ['apprentice', 'matron', 'judge', 'bishop', 'voudon'],
-  'sects-and-violets': ['barista', 'harlot', 'butcher', 'bonecollector', 'deviant'],
+  'sects-and-violets': ['apprentice', 'barista', 'harlot', 'butcher', 'bonecollector', 'deviant'],
 };
 
 /** Random numbers that come out the same for the same seed, so a game can be played again. */
@@ -142,8 +143,7 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
     const complete = (result: StepResult, effects: GameEvent[] = [], then: GameEvent[] = []) =>
       record(...effects, { type: 'NightStepCompleted', night, stepId: step.id, result }, ...then);
     const actor = state.players[step.actorIds[0] ?? ''];
-    const behaviour =
-      step.kind === 'character' ? nightBehaviour(step.characterId!, night) : undefined;
+    const behaviour = step.kind === 'character' ? stepBehaviour(step, night) : undefined;
     // Sometimes a step is skipped.
     if (!behaviour || !actor || chance(0.03)) return complete({ kind: 'done' });
     const ctx = nightContext(state, night, actor, newId);
@@ -200,6 +200,16 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
         const playerIds = Object.values(given).filter((v) => state.players[v]);
         return complete({ kind: 'choice', playerIds }, behaviour.resolve(ctx, given).events);
       }
+      case 'gain': {
+        const options = behaviour.choices(ctx).filter((c) => !c.disabled);
+        if (options.length === 0) return complete({ kind: 'done' });
+        const { characterId } = pick(options);
+        const given = answers((a) => behaviour.questions(ctx, characterId, a));
+        return complete(
+          { kind: 'picked', playerIds: [], characterId },
+          behaviour.outcome(ctx, characterId, given).events,
+        );
+      }
       case 'number':
         return complete({ kind: 'number', value: told(behaviour.answer(ctx), [0, 1, 2]) });
       case 'yesno':
@@ -227,7 +237,23 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
           characterIds: sample(ofSide('good'), 3),
         });
       case 'oneOfTwo': {
-        const info = state.startingInfo[behaviour.rules.holderId]!;
+        const { holderId, team } = behaviour.rules;
+        const key = infoKeyFor(actor, holderId);
+        // An Apprentice's own info, made up now: setup only made the real one's.
+        if (!state.startingInfo[key]) {
+          const right = seatedPlayers(state).filter(
+            (p) => p.id !== actor.id && characterOf(p)?.team === team,
+          );
+          const one = right.length > 0 ? pick(right) : null;
+          record({
+            type: 'StartingInfoSet',
+            characterId: holderId,
+            playerId: actor.id,
+            shownCharacterId: one?.characterId ?? null,
+            playerIds: one ? [one.id, pick(everyone().filter((id) => id !== one.id))] : [],
+          });
+        }
+        const info = state.startingInfo[key]!;
         return complete({
           kind: 'oneOfTwo',
           shownCharacterId: info.shownCharacterId,

@@ -3,7 +3,7 @@ import type { GameResult, GameState, PlayerState } from '../model/state';
 import type { Alignment, PlayerId } from '../model/types';
 import { aliveCount, executionOn } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityWorks, vortoxWorks } from '../selectors/status';
+import { abilityOf, abilityWorks, vortoxWorks } from '../selectors/status';
 import { isDemon } from './death';
 
 /**
@@ -55,7 +55,8 @@ function teamWins(state: GameState, winner: Alignment, reason: string): GameResu
 
 /** The Evil Twin and the opposing player chosen as their twin. */
 export function twins(state: GameState): { evilTwin: PlayerState; twin: PlayerState } | null {
-  const evilTwin = seatedPlayers(state).find((p) => p.characterId === 'eviltwin');
+  // The Evil Twin, or an Apprentice with the Evil Twin's ability.
+  const evilTwin = seatedPlayers(state).find((p) => abilityOf(state, p) === 'eviltwin');
   const twin = state.goodTwinId ? state.players[state.goodTwinId] : undefined;
   return evilTwin && twin ? { evilTwin, twin } : null;
 }
@@ -99,7 +100,7 @@ function mastermindExecution(before: GameState, executedId: PlayerId): GameResul
 /** "If you die by execution, your team loses." Pass the state before the execution. */
 export function saintLoss(before: GameState, executedId: PlayerId): GameResult | null {
   const player = before.players[executedId];
-  if (!player?.alive || player.characterId !== 'saint' || !abilityWorks(before, player.id)) {
+  if (!player?.alive || abilityOf(before, player) !== 'saint' || !abilityWorks(before, player.id)) {
     return null;
   }
   const loser = alignmentOf(player) ?? 'good';
@@ -135,7 +136,7 @@ export function klutzResult(
 ): GameResult | null {
   const klutz = state.players[klutzId];
   const chosen = state.players[chosenId];
-  if (!klutz || !chosen || klutz.characterId !== 'klutz' || !abilityWorks(state, klutz.id)) {
+  if (!klutz || !chosen || abilityOf(state, klutz) !== 'klutz' || !abilityWorks(state, klutz.id)) {
     return null;
   }
   if (alignmentOf(chosen) !== 'evil') return null;
@@ -169,7 +170,7 @@ export function mayorWin(state: GameState, day: number): GameResult | null {
   if (state.result || executionOn(state, day)) return null;
   if (aliveCount(state, { travellers: true }) !== 3) return null;
   const mayor = seatedPlayers(state).find(
-    (p) => p.alive && p.characterId === 'mayor' && abilityWorks(state, p.id),
+    (p) => p.alive && abilityOf(state, p) === 'mayor' && abilityWorks(state, p.id),
   );
   if (!mayor) return null;
   return goodWins(

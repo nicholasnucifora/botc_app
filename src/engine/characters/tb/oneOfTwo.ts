@@ -1,6 +1,6 @@
 import { findCharacter, getCharacter } from '../../../data/characters';
 import type { Team } from '../../../data/schema';
-import type { GameState, PlayerState, StartingInfo } from '../../model/state';
+import { infoKey, type GameState, type PlayerState, type StartingInfo } from '../../model/state';
 import type { CharacterId } from '../../model/types';
 import { isTraveller, seatedPlayers } from '../../selectors/players';
 import { abilityWorks } from '../../selectors/status';
@@ -16,6 +16,26 @@ export interface OneOfTwoRules {
   team: Extract<Team, 'townsfolk' | 'outsider' | 'minion'>;
   /** Librarian only: may learn "0" when no characters of that type are in play. */
   allowsZero: boolean;
+}
+
+/**
+ * Where a player's info for this character is kept: under the character, or their own if they
+ * gained its ability (an Apprentice), so it's never mixed up with the real one's.
+ */
+export function infoKeyFor(player: PlayerState, holderId: CharacterId): string {
+  return infoKey(holderId, player.gainedAbility === holderId ? player.id : null);
+}
+
+/**
+ * Everyone who gets this info: whoever thinks they're the character (the Drunk might), and anyone
+ * who gained its ability (an Apprentice), each with their own.
+ */
+export function oneOfTwoHolders(
+  players: readonly PlayerState[],
+  holderId: CharacterId,
+): PlayerState[] {
+  const believer = players.find((p) => p.believedCharacterId === holderId);
+  return [...(believer ? [believer] : []), ...players.filter((p) => p.gainedAbility === holderId)];
 }
 
 const TEAM_WORDS: Record<OneOfTwoRules['team'], { one: string; many: string }> = {
@@ -35,14 +55,24 @@ export function oneOfTwoComplete(info: StartingInfo | undefined, rules: OneOfTwo
 }
 
 export function validateOneOfTwo(ctx: SetupContext, rules: OneOfTwoRules): SetupIssue[] {
-  const holders = ctx.believing(rules.holderId);
-  if (holders.length === 0) return [];
+  return oneOfTwoHolders(ctx.players, rules.holderId).flatMap((holder) =>
+    validateHolder(ctx, rules, holder),
+  );
+}
+
+/** One holder's info. Its issues' topic is where the info is kept (`infoKeyFor`). */
+function validateHolder(
+  ctx: SetupContext,
+  rules: OneOfTwoRules,
+  holder: PlayerState,
+): SetupIssue[] {
   const holderName = getCharacter(rules.holderId).name;
-  const info = ctx.state.startingInfo[rules.holderId];
+  const key = infoKeyFor(holder, rules.holderId);
+  const info = ctx.state.startingInfo[key];
   const issue = (severity: SetupIssue['severity'], message: string, playerIds?: string[]) => ({
     severity,
     section: 'prep' as const,
-    topic: rules.holderId,
+    topic: key,
     message,
     ...(playerIds && { playerIds }),
   });
@@ -51,7 +81,6 @@ export function validateOneOfTwo(ctx: SetupContext, rules: OneOfTwoRules): Setup
   if (!info || !oneOfTwoComplete(info, rules)) return [];
 
   const issues: SetupIssue[] = [];
-  const holder = holders[0]!;
   // Drunk or poisoned (poisoning happens on night 1, after setup): any info is the ST's call.
   const isDrunk = holder.characterId === 'drunk';
   const sober = !isDrunk && abilityWorks(ctx.state, holder.id);
@@ -135,17 +164,18 @@ function findTeam(player: PlayerState): Team | undefined {
 }
 
 /**
- * A random piece of true info for a sober, healthy holder: a player of the right type plus a
- * random other player. Returns null if there's no holder or they're the Drunk (whose info is
- * entirely the Storyteller's call, so the app never makes it up).
+ * A random piece of true info for a sober, healthy holder (whoever thinks they're the character,
+ * unless another is given): a player of the right type plus a random other player. Returns null
+ * if there's no holder or they're the Drunk (whose info is entirely the Storyteller's call, so
+ * the app never makes it up).
  */
 export function suggestOneOfTwo(
   state: GameState,
   rules: OneOfTwoRules,
+  holder = seatedPlayers(state).find((p) => p.believedCharacterId === rules.holderId),
   random: () => number = Math.random,
 ): StartingInfo | null {
   const players = seatedPlayers(state);
-  const holder = players.find((p) => p.believedCharacterId === rules.holderId);
   if (!holder || !abilityWorks(state, holder.id)) return null;
 
   const others = players.filter((p) => p.id !== holder.id);

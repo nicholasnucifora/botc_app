@@ -3,8 +3,8 @@ import type { Highlight, NightBehaviour, NightContext, Notice } from '../night/b
 import { arbitraryDeathsTonight, monkProtected, resolveDemonKill } from '../resolution/demonKill';
 import { noEffect } from '../night/effects';
 import { alivePlayers } from '../selectors/life';
-import { characterOf, isTraveller, seatedPlayers } from '../selectors/players';
-import { abilityWorks } from '../selectors/status';
+import { characterOf, isThe, isTraveller, seatedPlayers } from '../selectors/players';
+import { abilityOf, abilityWorks } from '../selectors/status';
 import { hasStorytellerCharacter } from '../selectors/storyteller';
 import { aftermathOf, whatHappens } from '../day/outcome';
 import { ends, listOf, note, who, wins } from '../day/note';
@@ -43,20 +43,23 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
             text: `${ctx.label(p.id)} is protected by the Monk tonight.`,
           });
         }
-        if (p.characterId === 'soldier') {
+        if (abilityOf(state, p) === 'soldier') {
           notices.push(
             abilityWorks(state, p.id)
-              ? { tone: 'info', text: `${ctx.label(p.id)} is the Soldier: safe from the Demon.` }
+              ? {
+                  tone: 'info',
+                  text: `${ctx.label(p.id)} ${isThe(p, 'soldier')}: safe from the Demon.`,
+                }
               : {
                   tone: 'info',
-                  text: `${ctx.label(p.id)} is the Soldier, but drunk or poisoned: they can die.`,
+                  text: `${ctx.label(p.id)} ${isThe(p, 'soldier')}, but drunk or poisoned: they can die.`,
                 },
           );
         }
-        if (p.characterId === 'mayor' && abilityWorks(state, p.id)) {
+        if (abilityOf(state, p) === 'mayor' && abilityWorks(state, p.id)) {
           notices.push({
             tone: 'info',
-            text: `${ctx.label(p.id)} is the Mayor: if attacked, you may choose someone else to die instead.`,
+            text: `${ctx.label(p.id)} ${isThe(p, 'mayor')}: if attacked, you may choose someone else to die instead.`,
           });
         }
       }
@@ -76,10 +79,10 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
         if (monkProtected(state, p.id)) {
           return [{ playerId: p.id, tone: 'protected', label: 'Protected by the Monk' }];
         }
-        if (p.characterId === 'soldier' && abilityWorks(state, p.id)) {
+        if (abilityOf(state, p) === 'soldier' && abilityWorks(state, p.id)) {
           return [{ playerId: p.id, tone: 'protected', label: 'Soldier' }];
         }
-        if (p.characterId === 'mayor' && abilityWorks(state, p.id)) {
+        if (abilityOf(state, p) === 'mayor' && abilityWorks(state, p.id)) {
           return [{ playerId: p.id, tone: 'info', label: 'Mayor (you may bounce)' }];
         }
         if (characterOf(p)?.team === 'minion') {

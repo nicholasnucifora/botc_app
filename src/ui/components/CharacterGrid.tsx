@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CharacterDef, Team } from '../../data/schema';
 import { CharacterRow } from './CharacterRow';
 import { CharacterToken } from './CharacterToken';
@@ -30,15 +30,19 @@ const HEADINGS: Partial<Record<Team, string>> = {
  *
  * `tight` is for a choice made by a player or in front of the table: everyone has a character
  * sheet, so it's just the tokens, small enough to see them all at once.
+ *
+ * `children` go before the characters: a choice that isn't one (the Librarian's "0").
  */
 export function CharacterGrid({
   choices,
   onPick,
   tight = false,
+  children,
 }: {
   choices: readonly CharacterChoice[];
   onPick: (character: CharacterDef) => void;
   tight?: boolean;
+  children?: ReactNode;
 }) {
   const [showAbilities, setShowAbilities] = useState(false);
   const teams = [...new Set(choices.map((c) => c.character.team))];
@@ -57,6 +61,7 @@ export function CharacterGrid({
           {showAbilities ? 'Hide abilities' : 'Show abilities'}
         </button>
       )}
+      {children}
       {teams.map((team) => (
         <section key={team}>
           <h3 className="section-title">{HEADINGS[team] ?? team}</h3>

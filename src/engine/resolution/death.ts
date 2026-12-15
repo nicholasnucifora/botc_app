@@ -3,8 +3,15 @@ import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
 import { aliveCount } from '../selectors/life';
-import { characterOf, characterSummary, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityWorks } from '../selectors/status';
+import {
+  actsAs,
+  characterOf,
+  characterSummary,
+  isThe,
+  playerLabel,
+  seatedPlayers,
+} from '../selectors/players';
+import { abilityOf, abilityWorks } from '../selectors/status';
 import type { Answers, Decision, Line } from './decisions';
 
 /** The Scarlet Woman needs this many living players (not Travellers) when the Demon dies. */
@@ -26,7 +33,7 @@ export function scarletWomanHeir(before: GameState, demonId: PlayerId): PlayerSt
       (p) =>
         p.id !== demonId &&
         p.alive &&
-        p.characterId === 'scarletwoman' &&
+        abilityOf(before, p) === 'scarletwoman' &&
         abilityWorks(before, p.id),
     ) ?? null
   );
@@ -58,11 +65,12 @@ export function deathAftermath(
   const result = isDemon(dying) ? demonDeath(before, dying) : none;
   const works = abilityWorks(before, dying.id);
 
-  if (dying.characterId === 'sweetheart' && works) {
+  const ability = abilityOf(before, dying);
+  if (ability === 'sweetheart' && works) {
     const decision: Decision = {
       id: 'sweetheart',
       pick: 'player',
-      question: `${dying.name} is the Sweetheart: who is drunk from now on? (Any player: usually a Townsfolk.)`,
+      question: `${dying.name} ${isThe(dying, 'sweetheart')}: who is drunk from now on? (Any player: usually a Townsfolk.)`,
       options: seatedPlayers(before)
         .filter((p) => p.id !== dying.id)
         .map((p) => ({ value: p.id, label: `${p.name} (${characterSummary(p)})` })),
@@ -86,16 +94,16 @@ export function deathAftermath(
       });
     }
   }
-  if (dying.characterId === 'barber' && works) {
+  if (ability === 'barber' && works) {
     result.lines.push({
       tone: 'info',
       text: 'The Barber died: tonight the Demon may choose 2 players to swap characters.',
     });
   }
-  if (dying.believedCharacterId === 'klutz') {
+  if (actsAs(dying) === 'klutz') {
     result.lines.push({
       tone: 'info',
-      text: `${dying.name} ${dying.characterId === 'klutz' ? 'is' : "thinks they're"} the Klutz: when they learn they died, they must publicly choose an alive player. Record it on the Day screen.`,
+      text: `${dying.name} ${ability === 'klutz' ? isThe(dying, 'klutz') : "thinks they're the Klutz"}: when they learn they died, they must publicly choose an alive player. Record it on the Day screen.`,
     });
   }
   return result;
@@ -120,13 +128,13 @@ function demonDeath(before: GameState, dying: PlayerState): Aftermath {
     });
     result.lines.push({
       tone: 'warning',
-      text: `${label(heir.id)}, the Scarlet Woman, becomes the ${demonName} (${alive} players were alive, not counting Travellers). The game goes on: they're told tonight.`,
+      text: `${label(heir.id)}, ${heir.gainedAbility === 'scarletwoman' ? "with the Scarlet Woman's ability" : 'the Scarlet Woman'}, becomes the ${demonName} (${alive} players were alive, not counting Travellers). The game goes on: they're told tonight.`,
     });
     return result;
   }
 
   const scarletWoman = seatedPlayers(before).find(
-    (p) => p.alive && p.characterId === 'scarletwoman',
+    (p) => p.alive && abilityOf(before, p) === 'scarletwoman',
   );
   if (scarletWoman) {
     result.lines.push({

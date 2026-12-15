@@ -3,6 +3,7 @@ import { useStorytellerName } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
 import { evilInfoCard } from '../../../engine/night/brief';
+import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
 import { asSeenBy } from '../../../engine/selectors/life';
 import { alignmentOf, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
@@ -57,6 +58,14 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           caption="You are"
           alignment={player ? alignmentOf(player) : null}
         />
+      </PlayerMode>
+    );
+  }
+  if (step.kind === 'told' && step.characterId === 'apprentice' && step.shownCharacterId) {
+    // A game saved before the Apprentice was shown their ability at their own step.
+    return (
+      <PlayerMode title="You are the Apprentice" onStorytellerUnlock={toResult}>
+        <CharacterReveal characterId={step.shownCharacterId} caption={GAINED_CAPTION} />
       </PlayerMode>
     );
   }
@@ -184,7 +193,7 @@ export function PlayerStage({ env }: { env: StepEnv }) {
       );
     }
     case 'oneOfTwo': {
-      const info = state.startingInfo[behaviour.rules.holderId];
+      const info = state.startingInfo[infoKeyFor(ctx.actor, behaviour.rules.holderId)];
       return (
         <PlayerMode title={title} onStorytellerUnlock={toResult}>
           {info && <OneOfTwoView state={state} info={info} />}
@@ -206,8 +215,19 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     case 'decide':
       // The Storyteller decides: nothing to show on the phone.
       return <PlayerMode onStorytellerUnlock={() => env.set({ stage: 'brief' })} />;
+    case 'gain':
+      // Told before they use it: "You are the Apprentice", and the token whose ability it is.
+      return (
+        <PlayerMode title={title} onStorytellerUnlock={toResult}>
+          {runner.picked && (
+            <CharacterReveal characterId={runner.picked} caption={GAINED_CAPTION} />
+          )}
+        </PlayerMode>
+      );
   }
 }
+
+const GAINED_CAPTION = "You have this character's ability";
 
 /**
  * The player picks players (and/or a character). Their last pick goes straight to what they

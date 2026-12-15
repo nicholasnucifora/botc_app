@@ -111,6 +111,15 @@ export interface ShowCard {
   message?: string;
 }
 
+/** A character whose ability can be given (the Apprentice's), as a token to pick. */
+export interface GainChoice {
+  characterId: CharacterId;
+  /** A word on the token where it matters, e.g. "In play", "Does nothing". */
+  note?: string;
+  /** Can't be given here: greyed out (the notices say why). */
+  disabled?: boolean;
+}
+
 /** What happens at a Demon's step when it doesn't wake (the Exorcist chose it). */
 export interface AsleepBehaviour {
   decisions?(ctx: NightContext, answers: Answers): Decision[];
@@ -126,6 +135,7 @@ export interface AsleepBehaviour {
  * - yesno: the Storyteller confirms a yes or no, then the player is shown it (Flowergirl).
  * - players: the Storyteller points out players (Sage).
  * - decide: the Storyteller makes the choices (Barista).
+ * - gain: the Storyteller picks a character whose ability they gain, then shows it (Apprentice).
  * - show: the player is shown something fixed (Evil Twin).
  * - grimoire: the player looks at the grimoire (Spy).
  */
@@ -222,6 +232,18 @@ export type NightBehaviour = {
       kind: 'decide';
       decisions(ctx: NightContext, answers: Answers): Decision[];
       resolve(ctx: NightContext, answers: Answers): ChoiceOutcome;
+    }
+  | {
+      /**
+       * The Storyteller picks a character (★) whose ability the player gains, from tokens; the
+       * player is then shown it, before using it (the Apprentice).
+       */
+      kind: 'gain';
+      choices(ctx: NightContext): GainChoice[];
+      /** Questions that come with the one picked (★), e.g. the Fortune Teller's red herring. */
+      questions(ctx: NightContext, characterId: CharacterId, answers: Answers): Decision[];
+      /** What giving them it does. */
+      outcome(ctx: NightContext, characterId: CharacterId, answers: Answers): ChoiceOutcome;
     }
   | { kind: 'show'; card(ctx: NightContext): ShowCard }
   | { kind: 'oneOfTwo'; rules: OneOfTwoRules }

@@ -1,13 +1,14 @@
 import { findCharacter } from '../data/characters';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
-import type {
-  DayFlags,
-  DeathCause,
-  GameState,
-  Nomination,
-  PlayerState,
-  TravellerPlan,
+import {
+  infoKey,
+  type DayFlags,
+  type DeathCause,
+  type GameState,
+  type Nomination,
+  type PlayerState,
+  type TravellerPlan,
 } from './model/state';
 import { startingAlignment, type CharacterId, type PlayerId } from './model/types';
 import { canJuggleToday } from './selectors/juggler';
@@ -160,6 +161,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         travellerAlignment: p.travellerAlignment,
         alignmentOverride: p.alignmentOverride,
         gainedAbility: p.gainedAbility,
+        gainedBy: p.gainedBy,
+        gainedNight: p.gainedNight,
         registersDead: p.registersDead,
       });
       // A Traveller meant for one of them is the other's now: it was moved by hand.
@@ -227,6 +230,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         travellerAlignment: null,
         alignmentOverride: null,
         gainedAbility: null,
+        gainedBy: null,
+        gainedNight: null,
       }));
     case 'BagChosen':
       return {
@@ -330,7 +335,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...state,
         startingInfo: {
           ...state.startingInfo,
-          [event.characterId]: {
+          [infoKey(event.characterId, event.playerId)]: {
             shownCharacterId: event.shownCharacterId,
             playerIds: [...event.playerIds],
           },
@@ -338,7 +343,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       };
     case 'StartingInfoCleared': {
       const startingInfo = { ...state.startingInfo };
-      delete startingInfo[event.characterId];
+      delete startingInfo[infoKey(event.characterId, event.playerId)];
       return { ...state, startingInfo };
     }
     case 'NightStarted': {
@@ -416,7 +421,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       if (!requirePlayer(state, event, event.playerId).alive) {
         throw new InvalidEventError(event, 'player is already dead');
       }
-      return kill(state, event.playerId, 'exile');
+      return event.survived ? state : kill(state, event.playerId, 'exile');
     }
     case 'PlayerDied': {
       if (!requirePlayer(state, event, event.playerId).alive) {
@@ -468,7 +473,12 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       }));
     }
     case 'AbilityGained':
-      return updatePlayer(state, event, (p) => ({ ...p, gainedAbility: event.characterId }));
+      return updatePlayer(state, event, (p) => ({
+        ...p,
+        gainedAbility: event.characterId,
+        gainedBy: event.cause,
+        gainedNight: state.phase.kind === 'night' ? state.phase.night : null,
+      }));
     case 'MoonchildChose': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
       requirePlayer(state, event, event.moonchildId);
@@ -524,9 +534,18 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             ...player,
             characterId: event.characterId,
             believedCharacterId: event.characterId === 'drunk' ? null : event.characterId,
-            alignmentOverride: alignment && natural && alignment !== natural ? alignment : null,
+            // A Traveller's side is their own (a Demon swapped into the Apprentice by the Snake
+            // Charmer, say): anyone else's is their character's, unless it's been changed.
+            ...(team === 'traveller'
+              ? { travellerAlignment: alignment, alignmentOverride: null }
+              : {
+                  alignmentOverride:
+                    alignment && natural && alignment !== natural ? alignment : null,
+                }),
             // A new character means a new ability: a Philosopher's gained one is gone.
             gainedAbility: null,
+            gainedBy: null,
+            gainedNight: null,
           },
         },
         characterChanges: [...state.characterChanges, change],
@@ -613,7 +632,12 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       });
     }
     case 'PhilosopherChose':
-      return updatePlayer(state, event, (p) => ({ ...p, gainedAbility: event.characterId }));
+      return updatePlayer(state, event, (p) => ({
+        ...p,
+        gainedAbility: event.characterId,
+        gainedBy: 'philosopher',
+        gainedNight: state.phase.kind === 'night' ? state.phase.night : null,
+      }));
     case 'JugglerGuessed': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
       requirePlayer(state, event, event.jugglerId);
@@ -738,6 +762,8 @@ function newPlayer(id: PlayerId, name: string, rosterId: string | null): PlayerS
     travellerAlignment: null,
     alignmentOverride: null,
     gainedAbility: null,
+    gainedBy: null,
+    gainedNight: null,
     alive: true,
     registersDead: false,
   };
@@ -763,10 +789,13 @@ function withoutPlayer(
   // A Traveller that was for them has to be given to someone else.
   const travellerPlans = plansWhere(state.travellerPlans, (_, plan) => plan.playerId !== playerId);
   const startingInfo = Object.fromEntries(
-    Object.entries(state.startingInfo).map(([k, info]) => [
-      k,
-      { ...info, playerIds: info.playerIds.filter((id) => id !== playerId) },
-    ]),
+    Object.entries(state.startingInfo)
+      // Their own info (for an ability they gained) goes with them.
+      .filter(([k]) => !k.endsWith(`@${playerId}`))
+      .map(([k, info]) => [
+        k,
+        { ...info, playerIds: info.playerIds.filter((id) => id !== playerId) },
+      ]),
   );
   return withSeats(
     {

@@ -90,8 +90,11 @@ function effectOn(state: GameState, r: Reminder, works: ReadonlyMap<PlayerId, bo
   if (!r.sourcePlayerId) return true;
   const source = state.players[r.sourcePlayerId];
   if (!source) return false;
+  // Theirs, or one they gained: an Apprentice who's the Philosopher still makes someone drunk.
   const sameCharacter =
-    source.characterId === r.sourceCharacterId || source.gainedAbility === r.sourceCharacterId;
+    source.characterId === r.sourceCharacterId ||
+    source.gainedAbility === r.sourceCharacterId ||
+    source.gainedBy === r.sourceCharacterId;
   if (!sameCharacter || !keepsAbility(state, source, works)) return false;
   // A player's effect on themself doesn't switch itself off (a self-poisoning Poisoner).
   return r.playerId === source.id || works.get(source.id) === true;
@@ -211,6 +214,18 @@ export function reminderActive(state: GameState, reminder: Reminder): boolean {
 /** Reminders in effect on a player, including worked-out ones (the No Dashii's poison). */
 export function remindersOn(state: GameState, playerId: PlayerId): Reminder[] {
   return computed(state).active.filter((r) => r.playerId === playerId);
+}
+
+/**
+ * The character whose ability a player really has: one they gained (the Philosopher's choice,
+ * the Apprentice's), else their own. The Drunk has the Drunk's, not the Townsfolk they think
+ * they are. A Philosopher who chose while drunk or poisoned only thinks they gained one. Whether
+ * it works right now is `abilityWorks`. See `actsAs` for what they think they have.
+ */
+export function abilityOf(state: GameState, player: PlayerState): CharacterId | null {
+  return player.gainedAbility && !abilityUsed(state, player.id, 'philosopher')
+    ? player.gainedAbility
+    : player.characterId;
 }
 
 /** A once-per-game ability (Slayer, Virgin) is marked used with that character's "No Ability" reminder. */

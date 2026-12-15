@@ -4,8 +4,15 @@ import type { GameState, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
 import { alivePlayers, samePhase } from '../selectors/life';
-import { characterOf, characterSummary, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityWorks, impairment } from '../selectors/status';
+import {
+  actsAs,
+  characterOf,
+  characterSummary,
+  isThe,
+  playerLabel,
+  seatedPlayers,
+} from '../selectors/players';
+import { abilityOf, abilityWorks, impairment } from '../selectors/status';
 import { deathAftermath, scarletWomanHeir } from './death';
 import { killPlayer, monkProtected, soberSoldier } from './kill';
 import { allAnswered, YES_NO, type Answers, type Decision, type Line } from './decisions';
@@ -88,16 +95,18 @@ export function resolveDemonKill(
         : dies(state, demon, answers, newId);
     return { ...self, decisions: [...asked, ...self.decisions] };
   }
-  if (soberSoldier(state, target)) return nobody(`${label(target.id)} is the Soldier.`, asked);
+  if (soberSoldier(state, target)) {
+    return nobody(`${label(target.id)} ${isThe(target, 'soldier')}.`, asked);
+  }
 
-  if (target.characterId === 'mayor' && abilityWorks(state, target.id)) {
+  if (abilityOf(state, target) === 'mayor' && abilityWorks(state, target.id)) {
     const others = seatedPlayers(state).filter((p) => p.id !== target.id);
     const cantDie = (p: PlayerState) =>
       !p.alive || monkProtected(state, p.id) || soberSoldier(state, p);
     const decision: Decision = {
       id: 'mayor',
       pick: 'player',
-      question: `${label(target.id)} is the Mayor: you may have someone else die instead. Who dies?`,
+      question: `${label(target.id)} ${isThe(target, 'mayor')}: you may have someone else die instead. Who dies?`,
       options: [
         { value: target.id, label: `${target.name} (the Mayor) dies` },
         ...others
@@ -159,14 +168,16 @@ function dies(
     ravenkeeper: 'to choose a player',
     sage: 'to learn that the Demon is 1 of 2 players',
   };
-  const wakes = player.believedCharacterId && wakesTonight[player.believedCharacterId];
-  if (wakes) {
-    const name = getCharacter(player.believedCharacterId!).name;
+  // As the character they think they are, or whose ability they gained (an Apprentice's).
+  const as = actsAs(player);
+  const wakes = as && wakesTonight[as];
+  if (as && wakes) {
+    const name = getCharacter(as).name;
     lines.push({
       tone: 'info',
       text:
-        player.characterId === player.believedCharacterId
-          ? `They are the ${name}, so they wake tonight ${wakes}.`
+        abilityOf(state, player) === as
+          ? `They ${player.gainedAbility === as ? `have the ${name}'s ability` : `are the ${name}`}, so they wake tonight ${wakes}.`
           : `They think they're the ${name}, so they still wake tonight ${wakes} (any info is your call).`,
     });
   }

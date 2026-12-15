@@ -10,7 +10,13 @@ import { noEffect, reminderFromActor } from '../../night/effects';
 import { YES_NO, allAnswered } from '../../resolution/decisions';
 import { killPlayer, teaLadyFor } from '../../resolution/kill';
 import { alivePlayers } from '../../selectors/life';
-import { alignmentOf, characterOf, characterSummary, seatedPlayers } from '../../selectors/players';
+import {
+  alignmentOf,
+  characterOf,
+  characterSummary,
+  firstNightWith,
+  seatedPlayers,
+} from '../../selectors/players';
 import { registersAs, registersAsTeam } from '../../selectors/registration';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
@@ -44,7 +50,8 @@ export function chosenLastNight(state: GameState, stepId: string, night: number)
  */
 export const grandmother: CharacterModule = {
   id: 'grandmother',
-  wakes: ({ state, player, night }) => night === 1 && hasAbility(state, player.id),
+  wakes: ({ state, player, night }) =>
+    night === firstNightWith(player) && hasAbility(state, player.id),
   firstNight: {
     kind: 'players',
     prompt: 'This is your grandchild',

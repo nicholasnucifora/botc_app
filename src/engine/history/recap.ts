@@ -8,7 +8,7 @@ import { buildNightPlan } from '../night/plan';
 import { applyEvent } from '../reducer';
 import { savedBy } from '../resolution/kill';
 import { alignmentOf, seatedPlayers } from '../selectors/players';
-import { abilityWorks } from '../selectors/status';
+import { abilityOf, abilityWorks } from '../selectors/status';
 import { tellStep } from './recapNight';
 import {
   died,
@@ -348,7 +348,7 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
 function survived(state: GameState, playerId: PlayerId, because: Scene['because']): NotePart[] {
   // The Pacifist's is the Storyteller's choice, so it only shows in how it turned out.
   const pacifist = seatedPlayers(state).some(
-    (p) => p.alive && p.characterId === 'pacifist' && abilityWorks(state, p.id),
+    (p) => p.alive && abilityOf(state, p) === 'pacifist' && abilityWorks(state, p.id),
   );
   const by = savedBy(state, playerId, 'execution') ?? (pacifist ? 'pacifist' : null);
   // Their own icon says it already (the Fool, the Sailor).

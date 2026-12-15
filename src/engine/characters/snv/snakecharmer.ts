@@ -41,6 +41,12 @@ export const snakecharmer: CharacterModule = {
       }
       if (!ctx.sober) return { summary: noEffect(ctx), events: [] };
       const demonName = getCharacter(target.characterId!).name;
+      // A Philosopher or Apprentice with the Snake Charmer's ability: the Demon becomes them,
+      // with the ability.
+      const gainedBy = actor.gainedAbility ? (actor.gainedBy ?? actor.characterId!) : null;
+      const becomes = gainedBy
+        ? `the good ${getCharacter(actor.characterId!).name} with the Snake Charmer's ability`
+        : 'the good Snake Charmer';
       const events: GameEvent[] = [
         {
           type: 'CharacterChanged',
@@ -56,6 +62,16 @@ export const snakecharmer: CharacterModule = {
           cause: 'snakecharmer',
           alignment: alignmentOf(actor) ?? 'good',
         },
+        ...(gainedBy
+          ? [
+              {
+                type: 'AbilityGained' as const,
+                playerId: target.id,
+                characterId: 'snakecharmer',
+                cause: gainedBy,
+              },
+            ]
+          : []),
         {
           type: 'ReminderAdded',
           reminderId: ctx.newId(),
@@ -68,7 +84,7 @@ export const snakecharmer: CharacterModule = {
         },
       ];
       return {
-        summary: `${ctx.label(target.id)} is the ${demonName}! They swap: ${actor.name} becomes the evil ${demonName}, and ${target.name} becomes the good Snake Charmer, poisoned for the rest of the game. Both are told next.`,
+        summary: `${ctx.label(target.id)} is the ${demonName}! They swap: ${actor.name} becomes the evil ${demonName}, and ${target.name} becomes ${becomes}, poisoned for the rest of the game. Both are told next.`,
         events,
       };
     },

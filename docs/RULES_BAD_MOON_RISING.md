@@ -117,7 +117,7 @@ No BMR Demon starpasses: a Demon choosing themself dies.
 
 ### Travellers (BMR set)
 
-- **Apprentice** ★ (night 1): you choose a Townsfolk (if good) or Minion (if evil) ability from the script; they're told it and act as it from then on.
+- **Apprentice** ★ ⚠: on their first night (night 1, or the night they arrive), you choose a Townsfolk ability (if good) or a Minion ability (if evil) from the script; one not in play is almost always best. They're woken and shown it ("You are", then its token) before they use it, and use it that night if it acts then. An ability that only works on the first night works on theirs (wiki, Apprentice: How to Run). They're still a Traveller: exiled, not executed, and not counted where Travellers aren't. With the Fool's ability, being exiled doesn't kill them the first time (wiki, Apprentice: Examples); the Virgin's and the Baron's do nothing for them. Any Traveller can join any script, so the Apprentice can be on Trouble Brewing or Sects & Violets too, with that script's abilities.
 - **Matron**, **Judge**, **Bishop**, **Voudon**: about seating, nominations and votes. The app shows reminders; you run them.
 
 ---
@@ -135,8 +135,9 @@ No BMR Demon starpasses: a Demon choosing themself dies.
 - Protection is checked for every death (Demon, execution, Godfather, Gossip, Gambler, Moonchild, Tinker, Slayer, …), with a line saying who saved them.
 - **Night steps added automatically**: the Demon told about the Lunatic's choices and about the Exorcist; Demon steps "asleep" after the Exorcist (only automatic effects, e.g. the Pukka's victim, happen); the Gossip's and Tinker's steps are your decisions.
 - **Day screen**: "The Gossip's statement was true" toggle, "Moonchild chooses", Pacifist and Devil's Advocate at execution, "executed but survives".
+- **The Apprentice**: at their step, the script's Townsfolk (or Minions) are tokens to pick from, marked where it matters (in play, a bluff, does nothing for a Traveller), then the Fortune Teller's red herring or the Evil Twin's twin if it needs one. Their phone shows the token. A gained ability works as the character's own: its step in its place (titled "Washerwoman (Apprentice)"), its own Washerwoman, Librarian or Investigator info, protection (the Soldier, the Monk, the Sailor, the Tea Lady, the Fool, exile included), the Mayor, the Scarlet Woman, the Spy's registration, and the Vortox's false info for a Townsfolk ability. One who arrives later is woken straight after dusk.
 
-Scenario tests: `src/engine/characters/bmr/bmr.test.ts`.
+Scenario tests: `src/engine/characters/bmr/bmr.test.ts`, `src/engine/characters/travellers/apprentice.test.ts`.
 
 ---
 

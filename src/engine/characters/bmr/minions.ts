@@ -3,7 +3,7 @@ import type { GameState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { killPlayer } from '../../resolution/kill';
 import { alivePlayers, deathsDuring } from '../../selectors/life';
-import { characterOf, seatedPlayers } from '../../selectors/players';
+import { characterOf, firstNightWith, seatedPlayers } from '../../selectors/players';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { chosenLastNight } from './townsfolk';
@@ -28,8 +28,10 @@ export const godfather: CharacterModule = {
       { ...counts, outsider: counts.outsider + 1, townsfolk: counts.townsfolk - 1 },
       { ...counts, outsider: counts.outsider - 1, townsfolk: counts.townsfolk + 1 },
     ].filter((c) => c.outsider >= 0 && c.townsfolk >= 0),
+  // Their first night with the ability (night 1, or an Apprentice's): they learn the Outsiders.
   wakes: ({ state, player, night }) =>
-    hasAbility(state, player.id) && (night === 1 || outsiderDiedToday(state, night - 1)),
+    hasAbility(state, player.id) &&
+    (night === firstNightWith(player) || outsiderDiedToday(state, night - 1)),
   firstNight: {
     kind: 'show',
     card(ctx) {

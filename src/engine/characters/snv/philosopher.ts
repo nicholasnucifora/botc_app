@@ -13,10 +13,10 @@ import type { CharacterModule } from '../types';
  */
 export const philosopher: CharacterModule = {
   id: 'philosopher',
+  // Until they choose: then they wake as the character they chose. (An Apprentice with the
+  // Philosopher's ability wakes as the Philosopher until they choose, too.)
   wakes: ({ state, player }) =>
-    hasAbility(state, player.id) &&
-    !player.gainedAbility &&
-    !abilityUsed(state, player.id, 'philosopher'),
+    hasAbility(state, player.id) && !abilityUsed(state, player.id, 'philosopher'),
   night: {
     kind: 'choose',
     prompt: 'You may choose a good character: you gain its ability.',

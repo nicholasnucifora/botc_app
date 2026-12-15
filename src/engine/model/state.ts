@@ -22,6 +22,10 @@ export interface PlayerState {
   alignmentOverride: Alignment | null;
   /** A Philosopher's (or Apprentice's) gained ability: they act as this character from now on. */
   gainedAbility: CharacterId | null;
+  /** Whose ability gave them it: the Philosopher's or the Apprentice's. */
+  gainedBy: CharacterId | null;
+  /** The night they gained it, their first night with it. Null if it wasn't at night. */
+  gainedNight: number | null;
   alive: boolean;
   /** Alive, but registers (and is shown) as dead: the Zombuul after its first death. */
   registersDead: boolean;
@@ -31,6 +35,14 @@ export interface StartingInfo {
   /** The character token shown, or null for "0" (Librarian with no Outsiders). */
   shownCharacterId: CharacterId | null;
   playerIds: PlayerId[];
+}
+
+/**
+ * Where prepared info is kept: under the character it's for, or for an ability someone gained
+ * (an Apprentice's), under the character and them, so it's never mixed up with anyone else's.
+ */
+export function infoKey(characterId: CharacterId, playerId?: PlayerId | null): string {
+  return playerId ? `${characterId}@${playerId}` : characterId;
 }
 
 /** The characters in play, as chosen before dealing. */
@@ -236,8 +248,11 @@ export interface GameState {
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];
-  /** Prepared first-night info, keyed by the character it's for (e.g. "washerwoman"). */
-  startingInfo: Record<CharacterId, StartingInfo>;
+  /**
+   * Prepared first-night info, keyed by the character it's for (e.g. "washerwoman"), or for an
+   * ability someone gained (an Apprentice's), by the character and the player (`infoKey`).
+   */
+  startingInfo: Record<string, StartingInfo>;
   reminders: Reminder[];
   completedSteps: CompletedStep[];
   /** Every death so far, oldest first. */

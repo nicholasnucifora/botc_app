@@ -3,7 +3,7 @@ import type { Execution, GameResult, GameState, PlayerState } from '../model/sta
 import type { CharacterId, PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
 import { isDemon } from '../resolution/death';
-import { executePlayer, killPlayer } from '../resolution/kill';
+import { executePlayer, exilePlayer, killPlayer } from '../resolution/kill';
 import { proposeLeave } from '../resolution/leave';
 import {
   allAnswered,
@@ -15,6 +15,7 @@ import {
 import { detectWin, executionWin, klutzResult } from '../resolution/wins';
 import { executionOn, deathsDuring } from '../selectors/life';
 import {
+  actsAs,
   alignmentOf,
   characterSummary,
   isTraveller,
@@ -23,6 +24,7 @@ import {
 } from '../selectors/players';
 import { registersAs, registersAsTeam } from '../selectors/registration';
 import {
+  abilityOf,
   abilityUsed,
   abilityWorks,
   impairment,
@@ -76,8 +78,9 @@ export interface DayActors {
 
 export function dayActors(state: GameState): DayActors {
   const alive = seatedPlayers(state).filter((p) => p.alive);
+  // As the character they think they are, or whose ability they gained (an Apprentice's).
   const believes = (id: CharacterId) =>
-    alive.find((p) => p.believedCharacterId === id && !abilityUsed(state, p.id, id)) ?? null;
+    alive.find((p) => actsAs(p) === id && !abilityUsed(state, p.id, id)) ?? null;
   return {
     slayer: believes('slayer'),
     virgin: believes('virgin'),
@@ -87,17 +90,17 @@ export function dayActors(state: GameState): DayActors {
     mad: alive.filter(
       (p) =>
         remindersOn(state, p.id).some((r) => r.label === 'Mad') ||
-        (p.characterId === 'mutant' && abilityWorks(state, p.id)),
+        (abilityOf(state, p) === 'mutant' && abilityWorks(state, p.id)),
     ),
     klutz:
       seatedPlayers(state).find(
-        (p) => !p.alive && p.believedCharacterId === 'klutz' && !abilityUsed(state, p.id, 'klutz'),
+        (p) => !p.alive && actsAs(p) === 'klutz' && !abilityUsed(state, p.id, 'klutz'),
       ) ?? null,
     moonchild:
       seatedPlayers(state).find(
         (p) =>
           !p.alive &&
-          p.believedCharacterId === 'moonchild' &&
+          actsAs(p) === 'moonchild' &&
           !state.moonchildChoices.some((c) => c.moonchildId === p.id),
       ) ?? null,
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,
@@ -235,18 +238,14 @@ export function proposeDayAction(
           [{ tone: 'info', text: `${who(target)} was funny today: they survive the exile.` }],
         );
       }
-      return finish(
-        state,
-        deviant,
-        [{ type: 'Exiled', playerId: target.id }],
-        [
-          { tone: 'info', text: `${who(target)} is exiled and dies.` },
-          {
-            tone: 'info',
-            text: "Exile isn't an execution: no Undertaker info, and it doesn't stop a Mayor win.",
-          },
-        ],
-      );
+      const exile = exilePlayer(state, target.id, newId);
+      return finish(state, deviant, exile.events, [
+        ...exile.lines,
+        {
+          tone: 'info',
+          text: "Exile isn't an execution: no Undertaker info, and it doesn't stop a Mayor win.",
+        },
+      ]);
     }
 
     case 'slayer': {

@@ -3,9 +3,8 @@ import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { runnerFor, useRunnerStore } from '../../../app/nightRunner';
-import { nightBehaviour } from '../../../engine/characters/registry';
 import { nightContext, stepNotices } from '../../../engine/night/brief';
-import { buildNightPlan, currentStep, stepTitle } from '../../../engine/night/plan';
+import { buildNightPlan, currentStep, stepBehaviour, stepTitle } from '../../../engine/night/plan';
 import { GrimoireView } from '../../components/GrimoireView';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGame } from '../../useGame';
@@ -47,7 +46,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     night,
     step,
     runner,
-    behaviour: step.characterId ? nightBehaviour(step.characterId, night) : undefined,
+    behaviour: stepBehaviour(step, night),
     ctx: actor && step.kind === 'character' ? nightContext(state, night, actor, newId) : undefined,
     set: (patch) => update({ ...runner, ...patch }),
     complete: (result, effects = [], then = []) => {
@@ -111,7 +110,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         <span style={{ width: `${(index / Math.max(1, plan.length - 1)) * 100}%` }} />
       </div>
       {/* Who to go to (not for a Demon the Exorcist put to sleep: nobody wakes). */}
-      {!step.asleep && <WakeBar state={state} playerIds={step.actorIds} />}
+      {!step.asleep && (
+        <WakeBar
+          state={state}
+          playerIds={step.actorIds}
+          asleep={step.kind === 'character' && env.behaviour?.kind === 'decide'}
+        />
+      )}
 
       {runner.stage === 'brief' ? (
         <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />

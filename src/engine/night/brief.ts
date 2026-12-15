@@ -1,13 +1,19 @@
 import { findCharacter, getCharacter } from '../../data/characters';
-import { nightBehaviour } from '../characters/registry';
+import { infoKeyFor } from '../characters/tb/oneOfTwo';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { deathsDuring, samePhase } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityStatus, abilityUsed, abilityWorks, vortoxWorks } from '../selectors/status';
+import {
+  abilityOf,
+  abilityStatus,
+  abilityUsed,
+  abilityWorks,
+  vortoxWorks,
+} from '../selectors/status';
 import { noteText, playerMark, playersIn, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
-import { evilTeam, type NightStep } from './plan';
+import { evilTeam, stepBehaviour, type NightStep } from './plan';
 
 export function nightContext(
   state: GameState,
@@ -25,7 +31,7 @@ export function nightContext(
       abilityWorks(state, actor.id) &&
       !(actor.gainedAbility && abilityUsed(state, actor.id, 'philosopher')),
     trueInfo: status.soberAndHealthy,
-    falseInfo: !status.soberAndHealthy && isTownsfolk(actor) && vortoxWorks(state),
+    falseInfo: !status.soberAndHealthy && isTownsfolk(state, actor) && vortoxWorks(state),
     label: (id) => playerLabel(state, id),
     labelWithRole: (id) => {
       const player = state.players[id];
@@ -36,9 +42,13 @@ export function nightContext(
   };
 }
 
-/** A true Townsfolk (the Drunk only thinks so: the Vortox doesn't bind their info). */
-function isTownsfolk(player: PlayerState): boolean {
-  return !!player.characterId && findCharacter(player.characterId)?.team === 'townsfolk';
+/**
+ * Has a Townsfolk's ability: their own, or one they gained (an Apprentice's). The Drunk only
+ * thinks so: the Vortox doesn't bind their info.
+ */
+function isTownsfolk(state: GameState, player: PlayerState): boolean {
+  const ability = abilityOf(state, player);
+  return !!ability && findCharacter(ability)?.team === 'townsfolk';
 }
 
 /**
@@ -83,7 +93,7 @@ export function statusNotices(state: GameState, player: PlayerState, info = true
       text: `${playerMark(player.id)} is POISONED (by ${by ? `${playerMark(by)}, the ` : 'the '}${source}). Their ability doesn't work: any info is your call.`,
     });
   }
-  if (info && isTownsfolk(player) && vortoxWorks(state)) {
+  if (info && isTownsfolk(state, player) && vortoxWorks(state)) {
     notices.push({
       tone: 'warning',
       text: 'The Vortox is in play: any info they get must be false (even if drunk or poisoned).',
@@ -142,11 +152,13 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       const change = state.characterChanges.findLast((c) => c.playerId === actor.id);
       const name = getCharacter(step.characterId!).name;
       const cause = change && findCharacter(change.cause);
+      // The Demon who swapped with a Philosopher or Apprentice has the Snake Charmer's ability.
+      const gained = actor.gainedAbility && getCharacter(actor.gainedAbility).name;
       const how =
         change?.cause === 'scarletwoman'
           ? `the Scarlet Woman, became the ${name} when the Demon died`
-          : change?.cause === 'snakecharmer' && step.characterId === 'snakecharmer'
-            ? 'was the Demon, chosen by the Snake Charmer: they swapped, so now they are the Snake Charmer (and poisoned)'
+          : change?.cause === 'snakecharmer' && findCharacter(step.characterId!)?.team !== 'demon'
+            ? `was the Demon, chosen by the Snake Charmer: they swapped, so now they are the ${name}${gained ? ` with the ${gained}'s ability` : ''} (and poisoned)`
             : change?.cause === 'fanggu'
               ? 'was attacked by the Fang Gu as an Outsider, so now they are the Fang Gu'
               : cause && change.cause !== step.characterId
@@ -157,7 +169,7 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         { tone: 'warning', text: `${label(actor.id)}, ${how}.` },
         {
           tone: 'info',
-          text: `Wake them: show "You are", the ${name} token, then thumbs ${alignment === 'evil' ? 'down (evil)' : 'up (good)'}.`,
+          text: `Wake them: show "You are", the ${name} token${gained ? `, then the ${gained} token (its ability)` : ''}, then thumbs ${alignment === 'evil' ? 'down (evil)' : 'up (good)'}.`,
         },
       ];
     }
@@ -170,6 +182,14 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
           {
             tone: 'info',
             text: `Wake the Demon (${step.actorIds.map(label).join(', ')}): show the Lunatic token, point to the Lunatic, then to who they chose. The phone shows it too.`,
+          },
+        ];
+      }
+      if (step.characterId === 'apprentice') {
+        return [
+          {
+            tone: 'info',
+            text: `Wake ${label(actor.id)}: show "You are" and the ${shown} token. They have its ability.`,
           },
         ];
       }
@@ -225,11 +245,11 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         label: playerMark,
         labelWithRole: playerWithRoleMark,
       };
-      const behaviour = nightBehaviour(step.characterId!, night);
+      const behaviour = stepBehaviour(step, night);
       const info =
         behaviour?.kind === 'choose'
           ? behaviour.givesInfo === true
-          : behaviour !== undefined && behaviour.kind !== 'grimoire' && behaviour.kind !== 'decide';
+          : behaviour !== undefined && !['grimoire', 'decide', 'gain'].includes(behaviour.kind);
       // The Lunatic has no ability to be drunk or poisoned out of.
       const status = actor.characterId === 'lunatic' ? [] : statusNotices(state, actor, info);
       return [
@@ -285,16 +305,16 @@ export function stepHighlights(
     case 'demoninfo':
       return team.minions.map(minion);
     case 'character': {
-      const behaviour = nightBehaviour(step.characterId!, night);
+      const behaviour = stepBehaviour(step, night);
+      const actor = state.players[step.actorIds[0]!]!;
       if (behaviour?.kind === 'oneOfTwo') {
-        const info = state.startingInfo[behaviour.rules.holderId];
+        const info = state.startingInfo[infoKeyFor(actor, behaviour.rules.holderId)];
         return (info?.playerIds ?? []).map((id) => ({
           playerId: id,
           tone: 'info',
           label: 'Their info points here',
         }));
       }
-      const actor = state.players[step.actorIds[0]!]!;
       return behaviour?.highlights?.(nightContext(state, night, actor, newId)) ?? [];
     }
     default:

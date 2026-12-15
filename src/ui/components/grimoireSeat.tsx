@@ -24,7 +24,8 @@ export function remindersFor(player: PlayerState, state: GameState): SeatReminde
           {
             key: 'gained',
             label: `Is the ${findCharacter(player.gainedAbility)?.name ?? '?'}`,
-            characterId: 'philosopher',
+            // Whose ability gave it: the Philosopher's or the Apprentice's.
+            characterId: player.gainedBy ?? player.characterId ?? 'philosopher',
           },
         ]
       : []),

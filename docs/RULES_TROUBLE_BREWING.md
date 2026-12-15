@@ -229,7 +229,7 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 - **Everyone's told** which player is which Traveller, and what they do, but never which side they're on (wiki, Travellers). The app reminds the ST, and tells the player on their own screen.
 - They don't count for: setup counts, the Scarlet Woman's 5-alive check, or evil's "2 alive" win.
 - They **do** count for: the Mayor's 3-alive win, and Chef/Empath neighbours.
-- They are removed by **exile**, and an exiled Traveller dies (Glossary: exile is "the group decision to kill a Traveller"). Exile is not an execution: any number per day is allowed, it can't be affected by abilities, and it doesn't trigger the Undertaker, Saint or Virgin.
+- They are removed by **exile**, and an exiled Traveller dies (Glossary: exile is "the group decision to kill a Traveller"). Exile is not an execution: any number per day is allowed, abilities about executions don't affect it, and it doesn't trigger the Undertaker, Saint or Virgin. An ability that means they can't die still stops it: a good Apprentice with the Fool's ability survives their first exile (wiki, Apprentice: Examples), and so does a funny Deviant.
 - Travellers can't be executed: an execution is "the group decision to kill a player other than a Traveller" (Glossary). At most one execution a day.
 - Scapegoat ★: when a player of the Scapegoat's alignment is executed, the app asks whether the Scapegoat is executed instead (it uses true alignments).
 - Gunslinger: the app doesn't track votes, so any player can be picked; it reminds the Storyteller that it must be someone who voted in the first vote, and warns if the Gunslinger already shot someone today.

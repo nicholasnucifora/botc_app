@@ -8,7 +8,13 @@ import { isDemon } from '../../resolution/death';
 import { killPlayer } from '../../resolution/kill';
 import { allAnswered, type Decision } from '../../resolution/decisions';
 import { alivePlayers, aliveCount } from '../../selectors/life';
-import { alignmentOf, characterSummary, seatedPlayers } from '../../selectors/players';
+import {
+  alignmentOf,
+  characterSummary,
+  firstNightWith,
+  isStepOf,
+  seatedPlayers,
+} from '../../selectors/players';
 import { hasAbility, remindersOn, witchCurse } from '../../selectors/status';
 import type { SetupIssue } from '../../setup/issues';
 import type { CharacterModule } from '../types';
@@ -58,7 +64,7 @@ function goodCharacters(state: GameState): string[] {
 /** What the Cerenovus chose last night: who must be mad, and about which character. */
 export function madness(state: GameState, day: number) {
   const step = state.completedSteps.find(
-    (s) => s.night === day && s.stepId === 'cerenovus' && s.result.kind === 'picked',
+    (s) => s.night === day && isStepOf(s.stepId, 'cerenovus') && s.result.kind === 'picked',
   );
   if (!step || step.result.kind !== 'picked' || !step.result.characterId) return null;
   const playerId = step.result.playerIds[0];
@@ -235,7 +241,9 @@ export const eviltwin: CharacterModule = {
     return issues;
   },
   actors: ({ state, player }) => (state.goodTwinId ? [player.id, state.goodTwinId] : [player.id]),
-  wakes: ({ state, player, night }) => night === 1 && player.alive && state.goodTwinId !== null,
+  // Their first night with the ability (night 1, or an Apprentice's): the Twins meet.
+  wakes: ({ state, player, night }) =>
+    night === firstNightWith(player) && player.alive && state.goodTwinId !== null,
   night: {
     kind: 'show',
     notices(ctx) {

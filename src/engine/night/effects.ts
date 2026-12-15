@@ -15,7 +15,8 @@ export function reminderFromActor(
     reminderId: ctx.newId(),
     playerId,
     label,
-    sourceCharacterId: ctx.actor.characterId!,
+    // Whose ability it is: theirs, or one they gained (an Apprentice's Monk).
+    sourceCharacterId: ctx.actor.gainedAbility ?? ctx.actor.characterId!,
     sourcePlayerId: ctx.actor.id,
     expires,
   };

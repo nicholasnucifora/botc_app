@@ -4,7 +4,7 @@ import { characterModule } from '../characters/registry';
 import type { GameState, PlayerState } from '../model/state';
 import type { Alignment, CharacterId } from '../model/types';
 import { alignmentOf } from './players';
-import { abilityWorks } from './status';
+import { abilityOf, abilityWorks } from './status';
 
 /**
  * How a player counts for an ability that detects characters.
@@ -26,7 +26,8 @@ export function registersAs(
   if (!player.characterId) return 'no';
   if (player.characterId === characterId) return 'yes';
   if (state && !abilityWorks(state, player.id)) return 'no';
-  const register = characterModule(player.characterId).mightRegisterAs;
+  // Misregistering is an ability: an Apprentice with the Spy's might too.
+  const register = characterModule(ability(player, state)).mightRegisterAs;
   return register?.(getCharacter(characterId)) ? 'maybe' : 'no';
 }
 
@@ -39,7 +40,7 @@ export function registersAsTeam(player: PlayerState, team: Team, state: GameStat
   if (!own) return 'no';
   if (own === team) return 'yes';
   if (!abilityWorks(state, player.id)) return 'no';
-  const register = characterModule(player.characterId!).mightRegisterAs;
+  const register = characterModule(ability(player, state)).mightRegisterAs;
   return register && CHARACTERS.some((c) => c.team === team && register(c)) ? 'maybe' : 'no';
 }
 
@@ -51,7 +52,12 @@ export function possibleAlignments(state: GameState, player: PlayerState): Align
   const own = alignmentOf(player);
   if (!own) return [];
   const alt = player.characterId
-    ? characterModule(player.characterId).mightRegisterAlignment
+    ? characterModule(ability(player, state)).mightRegisterAlignment
     : undefined;
   return alt && alt !== own && abilityWorks(state, player.id) ? [own, alt] : [own];
+}
+
+/** The ability they have: their own, or one they gained (the Apprentice's). */
+function ability(player: PlayerState, state: GameState | undefined): CharacterId {
+  return (state ? abilityOf(state, player) : (player.gainedAbility ?? player.characterId))!;
 }

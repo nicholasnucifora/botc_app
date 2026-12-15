@@ -2,7 +2,7 @@ import { newId } from '../../../app/ids';
 import type { GameState } from '../../../engine/model/state';
 import type { HighlightTone } from '../../../engine/night/behaviour';
 import { stepHighlights } from '../../../engine/night/brief';
-import type { NightStep } from '../../../engine/night/plan';
+import { stepBehaviour, type NightStep } from '../../../engine/night/plan';
 import { GrimoireView, type LegendItem } from '../../components/GrimoireView';
 
 /**
@@ -32,7 +32,10 @@ export function BriefGrimoire({
   const tones = new Map<string, HighlightTone>();
   for (const h of highlights) if (!tones.has(h.playerId)) tones.set(h.playerId, h.tone);
 
-  const legend: LegendItem[] = actors.size > 0 ? [{ tone: 'actor', label: 'Awake now' }] : [];
+  // Steps you decide without waking anyone (the Barista's): whose step it is.
+  const awake = !(step.kind === 'character' && stepBehaviour(step, night)?.kind === 'decide');
+  const legend: LegendItem[] =
+    actors.size > 0 ? [{ tone: 'actor', label: awake ? 'Awake now' : 'Their step' }] : [];
   for (const h of highlights) {
     if (actors.has(h.playerId)) continue;
     if (!legend.some((l) => l.tone === h.tone && l.label === h.label)) {

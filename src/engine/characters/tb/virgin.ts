@@ -1,5 +1,5 @@
 import { seatedPlayers } from '../../selectors/players';
-import { abilityUsed, abilityWorks } from '../../selectors/status';
+import { abilityOf, abilityUsed, abilityWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { note, strong, who } from '../../day/note';
 
@@ -24,7 +24,9 @@ export const virgin: CharacterModule = {
     }
     // Only the dead can't nominate, so only living players matter here.
     const alive = seatedPlayers(ctx.state).filter((p) => p.alive);
-    const spy = alive.find((p) => p.characterId === 'spy' && abilityWorks(ctx.state, p.id));
+    const spy = alive.find(
+      (p) => abilityOf(ctx.state, p) === 'spy' && abilityWorks(ctx.state, p.id),
+    );
     const drunk = alive.find((p) => p.characterId === 'drunk');
     return [
       {

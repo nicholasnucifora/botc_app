@@ -6,6 +6,7 @@ import { executePlayer, killPlayer, type KillCause } from '../resolution/kill';
 import { detectWin, executionWin, twins, twinsBlockGood } from '../resolution/wins';
 import { aliveCount } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
+import { abilityOf } from '../selectors/status';
 import { continues, ends, listOf, role, who, wins, type NotePart } from './note';
 
 /** How a player would die today: executed, or killed some other way (the Slayer's shot…). */
@@ -67,7 +68,9 @@ export function whatHappens(state: GameState, player: PlayerState, how: DeathBy)
     return [continues('the game continues and ', who(heir.id), ' becomes the ', role(heir.to))];
   }
   if (result.events.some((e) => e.type === 'MastermindTriggered')) {
-    const mastermind = seatedPlayers(state).find((p) => p.alive && p.characterId === 'mastermind');
+    const mastermind = seatedPlayers(state).find(
+      (p) => p.alive && abilityOf(state, p) === 'mastermind',
+    );
     return [
       continues('the game continues for 1 more day'),
       ...(mastermind ? [' (', who(mastermind), ')'] : []),
@@ -100,7 +103,7 @@ export function whatHappens(state: GameState, player: PlayerState, how: DeathBy)
 /** Why the Scarlet Woman doesn't take over when the Demon dies, if she's there. */
 function noHeir(state: GameState, player: PlayerState, win: GameResult): NotePart[] {
   const scarletWoman = seatedPlayers(state).find(
-    (p) => p.alive && p.characterId === 'scarletwoman',
+    (p) => p.alive && abilityOf(state, p) === 'scarletwoman',
   );
   if (!isDemon(player) || win.winner !== 'good' || !scarletWoman) return [];
   const alive = aliveCount(state, { travellers: false });

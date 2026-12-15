@@ -14,6 +14,7 @@ import {
   settingsKey,
   storytellerKey,
 } from './hostSession';
+import type { PlayerMatch } from './legacyMerge';
 import { clearSavedNavigation } from './navigation';
 import { dbNameFor, LEGACY_DB_NAME, LocalStore } from './persistence/db';
 import { ApiError } from './sync';
@@ -143,10 +144,17 @@ export function sendPlayers(id: string, request: PlayersRequest): Promise<{ save
 export async function enterHost(
   host: HostInfo,
   key: string,
-  { moveLegacyData = false }: { moveLegacyData?: boolean } = {},
+  {
+    moveLegacyData = false,
+    match,
+  }: {
+    moveLegacyData?: boolean;
+    /** It has players already: who's who between them and this phone's (see `planLegacyMove`). */
+    match?: PlayerMatch;
+  } = {},
 ): Promise<void> {
   rememberHost(host, key);
-  if (moveLegacyData) await moveLegacyDataInto(host.id);
+  if (moveLegacyData) await moveLegacyDataInto(host.id, match);
   else clearSavedNavigation();
   setViewingOnly(false);
   setCurrentHostId(host.id);
@@ -226,24 +234,32 @@ export function legacyDataMoved(): boolean {
 }
 
 /**
- * Copies this phone's older games, players, bags and settings into a host, ready to back up.
- * The originals stay where they were as a safety net: nothing is ever deleted here.
+ * Copies this phone's older games, players, bags and settings into a host, ready to back up. A
+ * host that has players already (`match`) keeps its settings and its list, with this phone's
+ * players matched up with the people on it. The originals stay where they were as a safety net:
+ * nothing is ever deleted here.
  */
-async function moveLegacyDataInto(hostId: string): Promise<void> {
+async function moveLegacyDataInto(hostId: string, match?: PlayerMatch): Promise<void> {
   const legacy = new LocalStore(LEGACY_DB_NAME);
   const target = new LocalStore(dbNameFor(hostId));
   try {
-    await target.copyFrom(legacy);
-    // "Nick" was the default before hosts. Whoever it was stays the Storyteller on this phone.
+    // "Nick" was the default before hosts.
     const { storytellerName = 'Nick', ...settings } = JSON.parse(
       localStorage.getItem(settingsKey(LOCAL_HOST)) ?? '{}',
     ) as { storytellerName?: string };
-    localStorage.setItem(settingsKey(hostId), JSON.stringify(settings));
-    await target.saveSettings(settings);
-    const storyteller =
-      localStorage.getItem(storytellerKey(LOCAL_HOST)) ??
-      (await target.adoptStoryteller(storytellerName));
-    if (storyteller !== null) localStorage.setItem(storytellerKey(hostId), storyteller);
+    // Who this phone chose from the players list since, if anyone ('' if they were taken off it).
+    const chosen = localStorage.getItem(storytellerKey(LOCAL_HOST));
+    if (match) {
+      const name = chosen === '' ? '' : storytellerName;
+      await target.bringFrom(legacy, match, { id: chosen || null, name });
+    } else {
+      await target.copyFrom(legacy);
+      localStorage.setItem(settingsKey(hostId), JSON.stringify(settings));
+      await target.saveSettings(settings);
+      // Whoever it was stays the Storyteller on this phone.
+      const storyteller = chosen ?? (await target.adoptStoryteller(storytellerName));
+      if (storyteller !== null) localStorage.setItem(storytellerKey(hostId), storyteller);
+    }
     localStorage.setItem(LEGACY_MOVED, hostId);
   } finally {
     legacy.close();

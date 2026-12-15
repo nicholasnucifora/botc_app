@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
+import { NotOpened } from './NotOpened';
 import { DayScreen } from '../day/DayScreen';
 import { NightRunner } from '../night/NightRunner';
 import { GameOverScreen } from './GameOverScreen';
@@ -12,13 +13,13 @@ export function GameScreen({ gameId }: { gameId: string }) {
   const ended = useGameStore((s) => Boolean(s.state?.result));
   const open = useGameStore((s) => s.open);
   const { reset, replace } = useNavigation();
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<'missing' | 'unreadable' | null>(null);
 
   useEffect(() => {
     if (loadedId === gameId) return;
     let cancelled = false;
-    void open(gameId).then((found) => {
-      if (!cancelled && !found) setMissing(true);
+    void open(gameId).then((result) => {
+      if (!cancelled && result !== 'opened') setMissing(result);
     });
     return () => {
       cancelled = true;
@@ -32,14 +33,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
     }
   }, [loadedId, gameId, phase, replace]);
 
-  if (missing) {
-    return (
-      <main className="screen">
-        <p className="card">This game isn't on this device any more.</p>
-        <button onClick={() => reset({ name: 'home' })}>Home</button>
-      </main>
-    );
-  }
+  if (missing) return <NotOpened why={missing} onHome={() => reset({ name: 'home' })} />;
   if (loadedId !== gameId || !phase || phase.kind === 'setup') {
     return (
       <main className="screen">

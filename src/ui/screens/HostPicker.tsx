@@ -13,7 +13,11 @@ import {
   viewHost,
   type LegacyData,
 } from '../../app/hosts';
+import type { PlayerMatch } from '../../app/legacyMerge';
+import { planLegacyMove } from '../../app/otherHost';
+import type { Friend } from '../../app/persistence/db';
 import { problemWith } from '../../app/sync';
+import { Avatar } from '../components/Avatar';
 
 type View =
   | { name: 'list' }
@@ -339,25 +343,88 @@ function BringView({
   onBack: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  /** Who's on its players list already: null while finding out, 'offline' if it couldn't. */
+  const [match, setMatch] = useState<PlayerMatch | 'offline' | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    planLegacyMove({ ...host, key: hostKey }).then(
+      (found) => live && setMatch(found),
+      () => live && setMatch('offline'),
+    );
+    return () => {
+      live = false;
+    };
+  }, [host, hostKey, attempt]);
+  const retry = () => {
+    setMatch(null);
+    setAttempt((n) => n + 1);
+  };
   const enter = (moveLegacyData: boolean) => {
     setBusy(true);
-    void enterHost(host, hostKey, { moveLegacyData });
+    void enterHost(host, hostKey, {
+      moveLegacyData,
+      ...(moveLegacyData && match && match !== 'offline' && { match }),
+    });
   };
+  const found = match !== null && match !== 'offline' ? match : null;
   return (
     <Page title={host.name} onBack={onBack}>
       <p style={{ margin: 0 }}>
         This phone has {describeLegacy(legacy)} that aren't in a host yet. Add them to {host.name}?
       </p>
+      {match === null && legacy.friends > 0 && (
+        <p className="muted" style={{ margin: 0 }}>
+          Checking who's on the players list for {host.name}…
+        </p>
+      )}
+      {match === 'offline' && (
+        <div
+          className="notice warning"
+          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+        >
+          <span>
+            Can't reach {host.name} to check who's on its players list, so they can't be added yet.
+          </span>
+          <button onClick={retry}>Try again</button>
+        </div>
+      )}
+      {found && found.matched.size > 0 && (
+        <People
+          title={`On the players list for ${host.name} already, so their games go with the rest of theirs:`}
+          people={[...found.matched.values()]}
+        />
+      )}
+      {found && found.joining.length > 0 && (
+        <People title={`Added to the players list for ${host.name}:`} people={found.joining} />
+      )}
       <p className="muted" style={{ margin: 0 }}>
         They'd be backed up, and everyone using this host would see them.
       </p>
-      <button className="primary" disabled={busy} onClick={() => enter(true)}>
+      <button className="primary" disabled={busy || !found} onClick={() => enter(true)}>
         Yes, add them
       </button>
       <button disabled={busy} onClick={() => enter(false)}>
         No, leave them out
       </button>
     </Page>
+  );
+}
+
+/** Names with photos, wrapping like words. */
+function People({ title, people }: { title: string; people: readonly Friend[] }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span>{title}</span>
+      <span className="people-wrap">
+        {people.map((f) => (
+          <span key={f.id}>
+            <Avatar name={f.name} {...(f.photo && { photo: f.photo })} size={26} />
+            {f.name}
+          </span>
+        ))}
+      </span>
+    </div>
   );
 }
 

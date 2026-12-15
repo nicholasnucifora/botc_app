@@ -3,8 +3,17 @@ import type { SyncRequest } from '../../server/protocol';
 import { useBackgroundSync } from './backgroundSync';
 import { useGameStore } from './gameStore';
 import { sendSync, type KnownHost } from './hosts';
+import type { PlayerMatch } from './legacyMerge';
 import { moveGame, type Move } from './moveGame';
-import { dbNameFor, LocalStore, noRemoteChanges, store, type Friend } from './persistence/db';
+import {
+  dbNameFor,
+  LEGACY_DB_NAME,
+  LocalStore,
+  noRemoteChanges,
+  sameName,
+  store,
+  type Friend,
+} from './persistence/db';
 import { usePreparedBags } from './preparedBags';
 import { keepSettingsFor } from './settings';
 import { syncNow } from './sync';
@@ -27,6 +36,38 @@ export async function playersOf(host: KnownHost): Promise<Friend[]> {
     // The rest is read from that copy when the host's opened, but not its settings.
     if (applied.settings !== undefined) keepSettingsFor(host.id, applied.settings);
     theirs.close();
+  }
+}
+
+/**
+ * Finds this phone's older players (from before hosts) on a host's list, by name. A name that's on
+ * either list more than once isn't matched, as it isn't clear who's who: that player is added as
+ * they are.
+ */
+export function matchPlayers(ours: readonly Friend[], theirs: readonly Friend[]): PlayerMatch {
+  const matched = new Map<string, Friend>();
+  const joining: Friend[] = [];
+  for (const friend of ours) {
+    const same = theirs.filter((f) => sameName(f.name, friend.name));
+    const twice = ours.filter((f) => sameName(f.name, friend.name)).length > 1;
+    if (same.length === 1 && !twice) matched.set(friend.id, same[0]!);
+    else joining.push(friend);
+  }
+  return { matched, joining };
+}
+
+/**
+ * Who of this phone's older players are on a host's list already, before they're brought in (see
+ * `LocalStore.bringFrom`). It brings this device's copy of that host up to date on the way, so it
+ * throws without a connection.
+ */
+export async function planLegacyMove(host: KnownHost): Promise<PlayerMatch> {
+  const theirs = await playersOf(host);
+  const legacy = new LocalStore(LEGACY_DB_NAME);
+  try {
+    return matchPlayers(await legacy.listFriends(), theirs);
+  } finally {
+    legacy.close();
   }
 }
 

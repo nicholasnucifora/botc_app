@@ -13,6 +13,7 @@ import { currentHostId, LOCAL_HOST, viewingOnly } from '../../app/hostSession';
 import { currentHost, enterHost, leaveHost, logOut, reenterHost } from '../../app/hosts';
 import { bagsReady, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
+import { UPDATE_TO_OPEN } from './game/NotOpened';
 import { useNavigation } from '../../app/navigation';
 import { listGames, store, type GameListing } from '../../app/persistence/db';
 import type { SavedGame } from '../../app/persistence/saveFormat';
@@ -417,7 +418,7 @@ function GamesInProgress({
   if (current.length === 0) return null;
 
   const resume = async (id: string) => {
-    if (!(await open(id))) return;
+    if ((await open(id)) !== 'opened') return;
     const phase = useGameStore.getState().state?.phase;
     navigate(
       phase?.kind === 'setup'
@@ -670,6 +671,18 @@ function GameRow({
   const [confirming, setConfirming] = useState(false);
   const { listing } = saved;
   const host = saved.state?.storyteller?.name;
+  if (!listing.game) {
+    // Almost always saved by a newer version on another phone. Deleting it here would delete it
+    // for everyone using this host, so there's no Delete.
+    return (
+      <li className="card" style={{ padding: 12 }}>
+        <div style={{ fontWeight: 600 }}>Saved by a newer version of the app</div>
+        <div className="muted" style={{ fontSize: '0.85rem' }}>
+          {UPDATE_TO_OPEN} · {new Date(listing.updatedAt).toLocaleString()}
+        </div>
+      </li>
+    );
+  }
   return (
     <li className="card" style={{ padding: 12 }}>
       <div className="row">
@@ -740,9 +753,8 @@ function phaseLabel({ state }: Saved): string {
 }
 
 function describe({ listing, state }: Saved): string {
-  if (!listing.game) return `Unreadable saved game (${listing.error ?? 'unknown error'})`;
   const scriptName =
-    SCRIPT_LISTINGS.find((s) => s.id === listing.game!.scriptId)?.name ?? listing.game.scriptId;
+    SCRIPT_LISTINGS.find((s) => s.id === listing.game!.scriptId)?.name ?? listing.game!.scriptId;
   if (!state) return `${scriptName} · damaged save`;
   const players = seatedPlayers(state);
   const names = players.slice(0, 3).map((p) => p.name);

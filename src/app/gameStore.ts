@@ -19,7 +19,11 @@ interface GameStore {
   saveError: string | null;
   /** Creates and opens a new game (with any setup events, e.g. its seats). Returns its id. */
   create: (scriptId: string, initial?: GameEvent[]) => string;
-  open: (id: string) => Promise<boolean>;
+  /**
+   * Opens a saved game: 'missing' if it isn't on this device, 'unreadable' if it can't be read
+   * here (almost always saved by a newer version of the app on another phone).
+   */
+  open: (id: string) => Promise<OpenResult>;
   close: () => void;
   /** Reads the open game again: another device changed it. */
   reload: () => Promise<void>;
@@ -29,6 +33,8 @@ interface GameStore {
 }
 
 const stateOf = (game: SavedGame) => replay(game.events.map((e) => e.event));
+
+export type OpenResult = 'opened' | 'missing' | 'unreadable';
 
 export const useGameStore = create<GameStore>((set, get) => ({
   game: null,
@@ -44,11 +50,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   open: async (id) => {
-    if (get().game?.id === id) return true;
-    const game = await getGame(id);
-    if (!game) return false;
-    set({ game, state: stateOf(game), saveError: null });
-    return true;
+    if (get().game?.id === id) return 'opened';
+    let game: SavedGame | undefined;
+    try {
+      game = await getGame(id);
+      if (game) set({ game, state: stateOf(game), saveError: null });
+    } catch {
+      return 'unreadable';
+    }
+    return game ? 'opened' : 'missing';
   },
 
   close: () => set({ game: null, state: null, saveError: null }),

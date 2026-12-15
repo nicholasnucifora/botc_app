@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
+import { NotOpened } from '../game/NotOpened';
 import { useNavigation, type SetupStep } from '../../../app/navigation';
 import type { GameState } from '../../../engine/model/state';
 import { effectiveBag } from '../../../engine/setup/bag';
@@ -47,27 +48,20 @@ export function SetupScreen({ gameId, step }: { gameId: string; step: SetupStep 
   const loadedId = useGameStore((s) => s.state?.id);
   const open = useGameStore((s) => s.open);
   const reset = useNavigation((s) => s.reset);
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<'missing' | 'unreadable' | null>(null);
 
   useEffect(() => {
     if (loadedId === gameId) return;
     let cancelled = false;
-    void open(gameId).then((found) => {
-      if (!cancelled && !found) setMissing(true);
+    void open(gameId).then((result) => {
+      if (!cancelled && result !== 'opened') setMissing(result);
     });
     return () => {
       cancelled = true;
     };
   }, [gameId, loadedId, open]);
 
-  if (missing) {
-    return (
-      <main className="screen">
-        <p className="card">This game isn't on this device any more.</p>
-        <button onClick={() => reset({ name: 'home' })}>Home</button>
-      </main>
-    );
-  }
+  if (missing) return <NotOpened why={missing} onHome={() => reset({ name: 'home' })} />;
   if (loadedId !== gameId) {
     return (
       <main className="screen">

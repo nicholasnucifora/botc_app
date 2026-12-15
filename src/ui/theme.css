@@ -2114,6 +2114,21 @@ button.timer-clock {
   font-size: 0.75rem;
 }
 
+/* Names with photos that wrap like words (whose older games go into a host). */
+.people-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.95rem;
+}
+
+.people-wrap > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .bag-person {
   display: inline-flex;
   align-items: center;

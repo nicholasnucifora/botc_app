@@ -3,6 +3,7 @@ import { usePlayerPhotos } from '../../../app/friends';
 import { useGameStore } from '../../../app/gameStore';
 import { handoutFor, useHandout, type HandoutState } from '../../../app/handout';
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
+import { NotOpened } from '../game/NotOpened';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
 import { storytellerEvents, useGameStoryteller } from '../../../app/storyteller';
@@ -37,26 +38,21 @@ import { RoleSpinner } from './RoleSpinner';
 export function HandoutScreen({ gameId }: { gameId: string }) {
   const loadedId = useGameStore((s) => s.state?.id);
   const open = useGameStore((s) => s.open);
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<'missing' | 'unreadable' | null>(null);
 
   useEffect(() => {
     if (loadedId === gameId) return;
     let cancelled = false;
-    void open(gameId).then((found) => {
-      if (!cancelled && !found) setMissing(true);
+    void open(gameId).then((result) => {
+      if (!cancelled && result !== 'opened') setMissing(result);
     });
     return () => {
       cancelled = true;
     };
   }, [gameId, loadedId, open]);
 
-  if (missing) {
-    return (
-      <main className="screen">
-        <p className="card">This game isn't on this device any more.</p>
-      </main>
-    );
-  }
+  // A player might be holding the phone: no way back to the Storyteller's screens from here.
+  if (missing) return <NotOpened why={missing} />;
   if (loadedId !== gameId) {
     return (
       <main className="screen">

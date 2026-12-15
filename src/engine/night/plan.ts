@@ -123,10 +123,10 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     if (!wakesAs) continue;
     const module = characterModule(wakesAs);
     const ctx = { state, night, player };
+    // A gained ability wakes them just as it would its own character: at its place in the night
+    // order. One with none (the Savant's, the Artist's) gives no reason to wake, and one the app
+    // doesn't run itself (another script's) still wakes them, with the official reminder.
     if (module.wakes ? !module.wakes(ctx) : !hasAbility(state, player.id)) continue;
-    // A Philosopher who gained an ability with nothing to do at night (the Savant, the Artist)
-    // has no reason to wake.
-    if (player.gainedAbility && !module.night && !module.firstNight) continue;
     const actorIds = module.actors?.(ctx) ?? [player.id];
     let step: NightStep = { id: wakesAs, kind: 'character', characterId: wakesAs, actorIds };
     let slot: string;

@@ -379,7 +379,10 @@ export function evilInfoCard(state: GameState, step: NightStep): EvilInfoCard {
 /** The official reminder text for a character step (used for characters without dedicated support). */
 export function officialReminder(step: NightStep, night: number): string | undefined {
   const def = step.characterId ? findCharacter(step.characterId) : undefined;
-  return night === 1 ? def?.firstNightReminder : def?.otherNightReminder;
+  if (night === 1) return def?.firstNightReminder;
+  // Someone's first night with an ability they gained later (an Apprentice who joined) is like
+  // night 1 for it, where that's different (what they start knowing).
+  return (step.first && def?.firstNightReminder) || def?.otherNightReminder;
 }
 
 /** Who's awake for a step, for display. */

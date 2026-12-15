@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCharacter } from '../../../data/characters';
+import { CHARACTERS, getCharacter } from '../../../data/characters';
 import {
   BAD_MOON_RISING,
   SECTS_AND_VIOLETS,
@@ -10,15 +10,19 @@ import {
 import { proposeDayAction } from '../../day/actions';
 import type { GameEvent, StepResult } from '../../model/events';
 import type { GameState } from '../../model/state';
-import { nightContext, stepHighlights } from '../../night/brief';
+import { chooseCount, chooseOptional } from '../../night/behaviour';
+import { nightContext, officialReminder, stepHighlights } from '../../night/brief';
 import { resolveChoice } from '../../night/choice';
 import { masterNightOrder } from '../../night/nightOrder';
 import { buildNightPlan, currentStep, stepBehaviour, type NightStep } from '../../night/plan';
 import { resolveDemonKill } from '../../resolution/demonKill';
-import type { Answers } from '../../resolution/decisions';
+import { allAnswered, type Answers, type Decision } from '../../resolution/decisions';
+import { seatedPlayers } from '../../selectors/players';
 import { validateSetup } from '../../setup/validate';
 import { apply, buildGame, until, type SeatSpec } from '../../testing/builders';
 import { wokeTonight } from '../bmr/woke';
+import { characterModule } from '../registry';
+import { infoKeyFor, suggestOneOfTwo } from '../tb/oneOfTwo';
 
 let ids = 0;
 const newId = () => `r${++ids}`;
@@ -395,5 +399,239 @@ describe('the Apprentice', () => {
     const steps = ids_(plan(state));
     expect(steps[steps.indexOf('apprentice') + 1]).toBe('apprentice-told');
     expect(steps.indexOf('chef-apprentice')).toBeGreaterThan(steps.indexOf('apprentice-told'));
+  });
+
+  it('with an ability the app doesn’t run itself, wakes when that character would, with its reminder', () => {
+    // As on a custom script: the app has no rules for the Noble or the Balloonist yet, so their
+    // steps show the official reminder, for the Storyteller to run by hand.
+    const night2 = (state: GameState) =>
+      apply(
+        upTo(state, 'dawn'),
+        { type: 'DawnReached', night: 1 },
+        { type: 'NightStarted', night: 2 },
+      );
+    const step = (state: GameState, id: string) =>
+      plan(state).find((s) => s.id === `${id}-apprentice`);
+
+    // The Noble's only on the first night; the Balloonist's every night.
+    const noble = give(game(TB, TROUBLE_BREWING), 'noble');
+    expect(stepBehaviour(step(noble, 'noble')!, 1)).toBeUndefined();
+    expect(officialReminder(step(noble, 'noble')!, 1)).toBe(
+      getCharacter('noble').firstNightReminder,
+    );
+    expect(step(night2(noble), 'noble')).toBeUndefined();
+
+    const balloonist = night2(give(game(TB, TROUBLE_BREWING), 'balloonist'));
+    expect(officialReminder(step(balloonist, 'balloonist')!, 2)).toBe(
+      getCharacter('balloonist').otherNightReminder,
+    );
+
+    // Joining later, on night 2, is their first night with it: the Noble's works as on night 1.
+    // The Monk's has nothing different then: its usual reminder.
+    const joins = (id: string) =>
+      give(
+        apply(
+          game(TB.slice(1), TROUBLE_BREWING, until({ kind: 'day', day: 1 })),
+          { type: 'PlayerSeated', playerId: 'ann', name: 'Ann', seatIndex: 0 },
+          { type: 'CharacterAssigned', playerId: 'ann', characterId: 'apprentice' },
+          { type: 'TravellerAlignmentSet', playerId: 'ann', alignment: 'good' },
+          { type: 'NightStarted', night: 2 },
+        ),
+        id,
+      );
+    const lateNoble = step(joins('noble'), 'noble')!;
+    expect(lateNoble.first).toBe(true);
+    expect(officialReminder(lateNoble, 2)).toBe(getCharacter('noble').firstNightReminder);
+    const lateMonk = step(joins('monk'), 'monk')!;
+    expect(lateMonk.first).toBe(true);
+    expect(officialReminder(lateMonk, 2)).toBe(getCharacter('monk').otherNightReminder);
+  });
+});
+
+/**
+ * Whatever ability the Apprentice is given, each of their steps can be filled in as its screen
+ * needs: never greyed out with nothing to pick, and a sober Apprentice's true info is accepted.
+ * It goes by each character's own rules, not by script, so it holds for any script.
+ */
+describe('every ability the Apprentice can be given can be used', () => {
+  // Plain ones to make up a game with: a Minion and an Outsider whatever the script.
+  const MINIONS = ['poisoner', 'witch', 'assassin', 'scarletwoman', 'baron', 'godfather'];
+  const OUTSIDERS = ['saint', 'butler', 'sweetheart', 'klutz', 'tinker', 'moonchild'];
+
+  /** Picks the first answer to each question in turn, as they come. */
+  function answerAll(questions: (answers: Answers) => Decision[]): Answers | string {
+    let answers: Answers = {};
+    for (let i = 0; i < 10; i++) {
+      const open = questions(answers).find((d) => !allAnswered([d], answers));
+      if (!open) return answers;
+      if (open.options.length === 0) return `"${open.question}" has nothing to pick`;
+      answers = { ...answers, [open.id]: open.options[0]!.value };
+    }
+    return 'the questions never end';
+  }
+
+  /** What would stop the Storyteller filling in this step, if anything (as its screen checks). */
+  function problem(state: GameState, step: NightStep, night: number): string | null {
+    const behaviour = stepBehaviour(step, night);
+    // One the app doesn't run itself: the official reminder says what to do.
+    if (!behaviour) return officialReminder(step, night) ? null : 'no reminder to go by';
+    const actor = state.players[step.actorIds[0]!]!;
+    const ctx = nightContext(state, night, actor, newId);
+    const players = seatedPlayers(state);
+    switch (behaviour.kind) {
+      case 'choose': {
+        const count = chooseCount(behaviour, ctx);
+        const choosable = players.filter(
+          (p) =>
+            (behaviour.allowSelf || p.id !== actor.id) &&
+            (behaviour.canChoose?.(ctx, p.id) ?? true),
+        );
+        if (choosable.length < count) {
+          return chooseOptional(behaviour, ctx)
+            ? null
+            : `only ${choosable.length} of ${count} players can be chosen`;
+        }
+        const characterId = behaviour.character
+          ? (behaviour.character.choices(ctx)[0] ?? null)
+          : null;
+        if (behaviour.character && characterId === null) return 'no character to choose';
+        const choices = choosable.slice(0, count).map((p) => p.id);
+        const answers = answerAll((a) => behaviour.decisions?.(ctx, choices, a, characterId) ?? []);
+        if (typeof answers === 'string') return answers;
+        behaviour.resolve(ctx, choices, answers, characterId);
+        return null;
+      }
+      case 'number': {
+        const min = behaviour.min ?? 0;
+        const max = behaviour.max(ctx);
+        if (max < min) return `no number to give (${min} to ${max})`;
+        const { truth } = behaviour.answer(ctx);
+        if (truth !== null && (truth < min || truth > max)) {
+          return `the true number, ${truth}, isn't offered`;
+        }
+        return null;
+      }
+      case 'yesno':
+        behaviour.answer(ctx);
+        return null;
+      case 'players': {
+        behaviour.answer(ctx);
+        const pickable = players.filter((p) => behaviour.canPick?.(ctx, p.id) ?? true);
+        return pickable.length < behaviour.count
+          ? `only ${pickable.length} players can be pointed out`
+          : null;
+      }
+      case 'oneOfTwo': {
+        if (!ctx.sober) return null;
+        // "Suggest true info", then the check that greys out "Show them their info".
+        const info = suggestOneOfTwo(state, behaviour.rules, actor);
+        if (!info) return 'no true info to suggest';
+        const key = infoKeyFor(actor, behaviour.rules.holderId);
+        const after = apply(state, {
+          type: 'StartingInfoSet',
+          characterId: behaviour.rules.holderId,
+          ...(actor.gainedAbility === behaviour.rules.holderId && { playerId: actor.id }),
+          ...info,
+        });
+        const errors = validateSetup(after, scriptOf(after)).filter(
+          (i) => i.topic === key && i.severity === 'error',
+        );
+        return errors.length > 0 ? errors.map((e) => e.message).join(' ') : null;
+      }
+      case 'character':
+        behaviour.subject(ctx);
+        behaviour.answer(ctx);
+        return null;
+      case 'show':
+        behaviour.card(ctx);
+        return null;
+      case 'decide': {
+        const answers = answerAll((a) => behaviour.decisions(ctx, a));
+        if (typeof answers === 'string') return answers;
+        behaviour.resolve(ctx, answers);
+        return null;
+      }
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Checks each of Ann's (the Apprentice's) steps tonight, doing the rest, up to dawn. Notes the
+   * steps she woke for in `woke`.
+   */
+  function checkNight(state: GameState, problems: string[], woke: string[] = []): GameState {
+    const night = tonight(state);
+    for (;;) {
+      const step = currentStep(state, plan(state), night)!;
+      if (step.kind === 'dawn') return state;
+      if (step.actorIds.includes('ann')) {
+        woke.push(`${night}: ${step.id}`);
+        const found = problem(state, step, night);
+        if (found) problems.push(`night ${night}, ${step.id}: ${found}`);
+      }
+      state = complete(state, step.id);
+    }
+  }
+
+  describe.each([
+    ['Trouble Brewing', TROUBLE_BREWING],
+    ['Bad Moon Rising', BAD_MOON_RISING],
+    ['Sects & Violets', SECTS_AND_VIOLETS],
+  ])('on %s', (_, script) => {
+    const ofTeam = (team: string) =>
+      script.characterIds.filter((id) => getCharacter(id).team === team);
+    const onScript = (ids: string[]) => ids.filter((id) => script.characterIds.includes(id));
+
+    it.each([...ofTeam('townsfolk'), ...ofTeam('minion')].map((id) => [getCharacter(id).name, id]))(
+      'the %s’s: on the night they’re given it, and the next',
+      (_, id) => {
+        const side = getCharacter(id).team === 'minion' ? 'evil' : 'good';
+        const townsfolk = ofTeam('townsfolk').filter((t) => t !== id);
+        let state = game(
+          [
+            ['Ann', 'apprentice', side],
+            ['Ben', ofTeam('demon')[0]!],
+            ['Cat', onScript(MINIONS).find((m) => m !== id)!],
+            ['Dan', onScript(OUTSIDERS)[0]!],
+            ['Eve', townsfolk[0]!],
+            ['Fin', townsfolk[1]!],
+            ['Gus', townsfolk[2]!],
+          ],
+          script,
+        );
+        state = give(state, id, { twin: 'eve', redherring: 'eve' });
+        const problems: string[] = [];
+        state = checkNight(state, problems);
+        state = apply(state, { type: 'DawnReached', night: 1 }, { type: 'NightStarted', night: 2 });
+        checkNight(state, problems);
+        expect(problems).toEqual([]);
+      },
+    );
+  });
+
+  // Every other Townsfolk and Minion, as on a custom script. Most aren't run by the app yet: they
+  // wake whenever that character would, and the official reminder says what to do.
+  const onScripts = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS].flatMap(
+    (s) => s.characterIds,
+  );
+  const others = CHARACTERS.filter(
+    (c) => (c.team === 'townsfolk' || c.team === 'minion') && !onScripts.includes(c.id),
+  );
+  it.each(others.map((c) => [c.name, c.id]))('the %s’s, from another script', (_, id) => {
+    const side = getCharacter(id).team === 'minion' ? 'evil' : 'good';
+    let state = give(game([['Ann', 'apprentice', side], ...TB.slice(1)], TROUBLE_BREWING), id);
+    const problems: string[] = [];
+    const woke: string[] = [];
+    state = checkNight(state, problems, woke);
+    state = apply(state, { type: 'DawnReached', night: 1 }, { type: 'NightStarted', night: 2 });
+    checkNight(state, problems, woke);
+    expect(problems).toEqual([]);
+    if (Object.keys(characterModule(id)).length === 1) {
+      const wakes = (n: number) => masterNightOrder(n === 1 ? 'first' : 'other').includes(id);
+      expect(woke.filter((w) => w.endsWith(`${id}-apprentice`))).toEqual(
+        [1, 2].filter(wakes).map((n) => `${n}: ${id}-apprentice`),
+      );
+    }
   });
 });

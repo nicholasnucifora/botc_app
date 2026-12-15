@@ -1,8 +1,9 @@
+import { getScript } from '../../data/scripts';
 import type { GameState, Nomination, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { executionOn } from '../selectors/life';
 import { appearsAlive, isTraveller, seatedPlayers } from '../selectors/players';
-import { abilityWorks, remindersOn } from '../selectors/status';
+import { abilityUsed, abilityWorks, remindersOn } from '../selectors/status';
 
 /**
  * Nominations and votes, recorded as they happen. They're public: everyone at the table sees
@@ -13,6 +14,39 @@ import { abilityWorks, remindersOn } from '../selectors/status';
 
 export function nominationsOn(state: GameState, day: number): Nomination[] {
   return state.nominations.filter((n) => n.day === day);
+}
+
+/**
+ * Nominations and votes are recorded on scripts where it matters who nominated and voted (the
+ * Flowergirl, the Town Crier). It goes by the script, not who's in play, so it gives nothing away.
+ */
+export function tracksNominations(state: GameState): boolean {
+  const ids = getScript(state.scriptId).characterIds;
+  return ids.includes('flowergirl') || ids.includes('towncrier');
+}
+
+/**
+ * Today's first vote, while it's still the latest: the Gunslinger's moment. `undefined` where
+ * nominations aren't recorded (the Storyteller keeps track), and `null` when it isn't now: nobody
+ * has voted on the first nomination yet, or the next nomination has started.
+ */
+export function firstVote(state: GameState, day: number): Nomination | null | undefined {
+  if (!tracksNominations(state)) return undefined;
+  const today = nominationsOn(state, day);
+  const first = today.length === 1 ? today[0] : undefined;
+  return first && first.voterIds.length > 0 ? first : null;
+}
+
+/**
+ * The Gunslinger can shoot now: straight after the day's first vote is tallied, once (twice with
+ * the Barista). Whether they do or not, that's it for the day: it's gone once the next nomination
+ * starts, or someone is executed. Calling for an exile isn't a nomination, so it doesn't count.
+ * See docs/RULES_TROUBLE_BREWING.md (Travellers).
+ */
+export function gunslingerCanShoot(state: GameState, gunslingerId: PlayerId): boolean {
+  if (state.phase.kind !== 'day' || abilityUsed(state, gunslingerId, 'gunslinger')) return false;
+  if (executionOn(state, state.phase.day) !== undefined) return false;
+  return firstVote(state, state.phase.day) !== null;
 }
 
 /** A living player with this character whose ability works (the Bishop, the Voudon). */

@@ -276,6 +276,7 @@ export function DayScreen({ day }: { day: number }) {
                 ...(playerId !== undefined && { playerId }),
               })
             }
+            onMark={(mark) => dispatch(...mark.events(newId))}
           />
           <DayFlagsCard state={state} day={day} />
         </>

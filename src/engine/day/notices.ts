@@ -1,4 +1,5 @@
 import { characterModule } from '../characters/registry';
+import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { aliveCount, executionOn } from '../selectors/life';
@@ -45,6 +46,15 @@ export interface DayNotice {
   when?: DayStage;
   /** A day action it's about, to record right from the note (the Slayer's shot, the Virgin…). */
   act?: NoteAct;
+  /** Something to record straight away, with no pop-up (Undo takes it back): a small link. */
+  mark?: NoteMark;
+}
+
+/** A small link on a note that records something at once, e.g. "Didn't shoot". */
+export interface NoteMark {
+  label: string;
+  /** What it records. */
+  events: (newId: () => string) => GameEvent[];
 }
 
 /** Recording one of the day's actions from a note, with whoever's doing it already chosen. */

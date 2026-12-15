@@ -1,19 +1,22 @@
 import { useState } from 'react';
-import { dayNotices, type NoteAct } from '../../../engine/day/notices';
+import { dayNotices, type NoteAct, type NoteMark } from '../../../engine/day/notices';
 import type { GameState } from '../../../engine/model/state';
 import { NoteParts } from '../../components/NoteParts';
 
 /**
  * Things to keep an eye on in this part of the day: while everyone talks, or in nominations.
  * Players show as their character's icon, name and photo, so the notes stay short. A note about
- * something to record (the Slayer's shot, the Virgin) has its button right there.
+ * something to record (the Slayer's shot, the Virgin) has its button right there, and sometimes a
+ * small link that records something at once (the Gunslinger didn't shoot).
  */
 export function DayNotesCard({
   state,
   onAct,
+  onMark,
 }: {
   state: GameState;
   onAct: (act: NoteAct) => void;
+  onMark: (mark: NoteMark) => void;
 }) {
   const notes = dayNotices(state);
   const [open, setOpen] = useState(true);
@@ -44,10 +47,19 @@ export function DayNotesCard({
               <span>
                 <NoteParts parts={note.parts} state={state} />
               </span>
-              {note.act && (
-                <button className="chip" onClick={() => onAct(note.act!)}>
-                  {note.act.label}
-                </button>
+              {(note.act || note.mark) && (
+                <span className="day-note-actions">
+                  {note.mark && (
+                    <button className="link-button" onClick={() => onMark(note.mark!)}>
+                      {note.mark.label}
+                    </button>
+                  )}
+                  {note.act && (
+                    <button className="chip" onClick={() => onAct(note.act!)}>
+                      {note.act.label}
+                    </button>
+                  )}
+                </span>
               )}
             </li>
           ))}

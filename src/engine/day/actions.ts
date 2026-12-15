@@ -14,7 +14,7 @@ import {
 } from '../resolution/decisions';
 import { detectWin, executionWin, klutzResult } from '../resolution/wins';
 import { executionOn, samePhase } from '../selectors/life';
-import { nominationsOn } from './nominations';
+import { firstVote, gunslingerCanShoot, nominationsOn } from './nominations';
 import {
   actsAs,
   alignmentOf,
@@ -65,7 +65,7 @@ export interface DayActors {
   slayer: PlayerState | null;
   /** Whoever thinks they're the Virgin and hasn't been nominated yet. */
   virgin: PlayerState | null;
-  /** The Gunslinger, if they haven't shot anyone today. */
+  /** The Gunslinger, if they can shoot now: straight after the day's first vote, once. */
   gunslinger: PlayerState | null;
   /** Living Travellers, who can be exiled. */
   travellers: PlayerState[];
@@ -99,8 +99,7 @@ export function dayActors(state: GameState): DayActors {
     slayer: believes('slayer'),
     virgin: believes('virgin'),
     gunslinger:
-      able.find((p) => p.characterId === 'gunslinger' && !abilityUsed(state, p.id, 'gunslinger')) ??
-      null,
+      able.find((p) => p.characterId === 'gunslinger' && gunslingerCanShoot(state, p.id)) ?? null,
     travellers: alive.filter(isTraveller),
     cursed: alive.filter((p) => witchCurse(state, p.id)),
     mad: alive.filter(
@@ -452,12 +451,21 @@ export function proposeDayAction(
     case 'gunslinger': {
       const gunslinger = player(action.gunslingerId);
       const target = player(action.targetId);
-      if (abilityUsed(state, gunslinger.id, 'gunslinger')) {
-        return blocked(`${label(gunslinger.id)} has already shot someone today.`);
+      if (!gunslingerCanShoot(state, gunslinger.id)) {
+        return blocked(
+          `${label(gunslinger.id)} can't shoot now: the Gunslinger only gets the moment straight after the day's first vote.`,
+        );
       }
-      const lines: Line[] = [
-        { tone: 'info', text: 'Check: it must be someone who voted in the first vote today.' },
-      ];
+      const vote = state.phase.kind === 'day' ? firstVote(state, state.phase.day) : undefined;
+      if (vote && !vote.voterIds.includes(target.id)) {
+        return blocked(
+          `${label(target.id)} didn't vote on ${label(vote.nomineeId)}: the Gunslinger can only choose someone who did.`,
+        );
+      }
+      // Where votes are recorded, only those who voted can be picked.
+      const lines: Line[] = vote
+        ? []
+        : [{ tone: 'info', text: 'Check: it must be someone who voted in the first vote today.' }];
       // Once a day, whatever happens (twice, with the Barista).
       const used: GameEvent[] = [
         { ...noAbility(newId(), gunslinger.id, 'gunslinger'), expires: 'dusk' },

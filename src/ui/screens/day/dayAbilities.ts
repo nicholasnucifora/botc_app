@@ -34,11 +34,5 @@ export function isRealUser(state: GameState, kind: DayTool, playerId: PlayerId):
   return holders(state, kind).some((p) => p.id === playerId);
 }
 
-/**
- * Nominations are recorded on scripts where it matters who nominated and voted. It goes by the
- * script, not who's in play, so the button being there gives nothing away.
- */
-export function tracksNominations(state: GameState): boolean {
-  const ids = getScript(state.scriptId).characterIds;
-  return ids.includes('flowergirl') || ids.includes('towncrier');
-}
+/** Nominations are recorded on scripts where it matters who nominated and voted. */
+export { tracksNominations } from '../../../engine/day/nominations';

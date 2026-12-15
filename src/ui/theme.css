@@ -1855,9 +1855,12 @@ button.timer-clock {
   line-height: 1.8;
 }
 
-/* Its button (the Slayer's shot…), under the words. */
-.day-note > .chip {
+/* Its button (the Slayer's shot…), under the words, after any small link ("Didn't shoot"). */
+.day-note-actions {
   align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 /* Names sit on the line with the words; their photos and icons are centred on the text. */

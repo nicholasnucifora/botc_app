@@ -393,7 +393,7 @@ describe('the two parts of the day', () => {
     // Any other way of dying still ends it.
     const shot: SeatSpec[] = [...seats, ['Gus', 'gunslinger', 'good']];
     expect(text(shot, [...day1, OPEN], BMR).find((n) => n.startsWith('gunslinger'))).toBe(
-      "gunslinger: After the first vote is tallied, Gus may choose a player who voted: they die. If it's Zoe, the game ends and good wins.",
+      "gunslinger: Straight after the first vote is tallied, Gus may choose a player who voted: they die. Whether they do or not, they can't later today. If it's Zoe, the game ends and good wins.",
     );
   });
 

@@ -19,11 +19,13 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   gunslinger: {
     tip: 'Each day, after the first vote, may shoot a player who voted: they die.',
     run: [
-      'Each day, after the first vote is counted, they may choose a player who voted: that player dies. Record it with "Gunslinger shot".',
+      'Each day, straight after the first vote is counted, they may choose a player who voted: that player dies. Record it with "Gunslinger shot".',
+      'That moment is their only chance that day: if they let it pass, tap "Didn’t shoot" on their note. Where the app records nominations, it knows the moment and who voted, and does this for you.',
     ],
     edge: [
-      'It’s a death, not an execution: a Saint shot this way doesn’t lose the game.',
+      'It’s a death, not an execution: a Saint shot this way doesn’t lose the game, and the day goes on.',
       'Once a day, even if the shot does nothing.',
+      'A later vote doesn’t give them another chance, and neither does calling for a Traveller’s exile.',
     ],
   },
   beggar: {

@@ -3,6 +3,7 @@ import { TROUBLE_BREWING } from '../../../data/scripts';
 import { dayActors, dayIsOver, matronSwapsLeft, proposeDayAction } from '../../day/actions';
 import type { DayAction } from '../../day/actions';
 import { canNominate, canVote, theBlock, voteCount } from '../../day/nominations';
+import { noteText } from '../../day/note';
 import { dayNotices } from '../../day/notices';
 import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
@@ -289,6 +290,71 @@ describe('Gunslinger', () => {
     ).toBeTruthy();
     state = apply(state, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 });
     expect(dayActors(state).gunslinger?.id).toBe('kit');
+  });
+
+  // Trouble Brewing doesn't record votes: the Storyteller judges the moment.
+  const nominations = () =>
+    game(
+      [['Kit', 'gunslinger', 'evil']],
+      [...until({ kind: 'day', day: 1 }), { type: 'NominationsOpened' }],
+    );
+  const note = (state: GameState) => dayNotices(state).find((n) => n.characterId === 'gunslinger');
+
+  it('once someone is executed, the first vote is long gone', () => {
+    const state = apply(
+      nominations(),
+      ...act(nominations(), { kind: 'execute', playerId: 'fin' }).events,
+    );
+    expect(dayActors(state).gunslinger).toBeNull();
+    expect(note(state)).toBeUndefined();
+  });
+
+  it('"Didn’t shoot": that’s it for the day', () => {
+    let state = nominations();
+    expect(noteText(note(state)!.parts, state)).toContain(
+      "Whether they do or not, they can't later today",
+    );
+    state = apply(state, ...note(state)!.mark!.events(newId));
+    expect(dayActors(state).gunslinger).toBeNull();
+    expect(note(state)).toBeUndefined();
+    state = apply(state, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 });
+    expect(dayActors(state).gunslinger?.id).toBe('kit');
+  });
+
+  it('where votes are recorded: straight after the first vote, and only someone who voted', () => {
+    const nominate = (nominationId: string, nominatorId: string, nomineeId: string): GameEvent => ({
+      type: 'NominationMade',
+      nominationId,
+      nominatorId,
+      nomineeId,
+    });
+    const shoot = (state: GameState, targetId: string) =>
+      act(state, { kind: 'gunslinger', gunslingerId: 'kit', targetId });
+    let state = buildGame(
+      [
+        ['Ann', 'flowergirl'],
+        ['Ben', 'towncrier'],
+        ['Cat', 'savant'],
+        ['Dan', 'witch'],
+        ['Eve', 'nodashii'],
+        ['Kit', 'gunslinger', 'evil'],
+      ],
+      [...until({ kind: 'day', day: 1 }), { type: 'NominationsOpened' }],
+      'sects-and-violets',
+    );
+    // Not before the first vote.
+    expect(dayActors(state).gunslinger).toBeNull();
+    state = apply(state, nominate('n1', 'ann', 'ben'));
+    expect(dayActors(state).gunslinger).toBeNull();
+    state = apply(state, { type: 'VoteRecorded', nominationId: 'n1', voterId: 'cat', voted: true });
+    expect(dayActors(state).gunslinger?.id).toBe('kit');
+    expect(note(state)?.mark).toBeUndefined();
+    expect(shoot(state, 'dan').blocked).toContain("didn't vote");
+    expect(shoot(state, 'cat').blocked).toBeUndefined();
+    // The next nomination: the moment has passed, shot or not.
+    state = apply(state, nominate('n2', 'dan', 'eve'));
+    expect(dayActors(state).gunslinger).toBeNull();
+    expect(note(state)).toBeUndefined();
   });
 });
 

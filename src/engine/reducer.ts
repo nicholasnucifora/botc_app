@@ -334,6 +334,9 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             : { rosterId: event.preparedBy ?? null, name: event.preparedByName },
       };
     case 'StorytellerSet':
+      if (state.result && state.storyteller)
+        throw new InvalidEventError(event, 'this game already has a Storyteller');
+      if (!event.rosterId && !event.name.trim()) return { ...state, storyteller: null };
       return { ...state, storyteller: { rosterId: event.rosterId, name: event.name } };
     case 'CharactersHandedOut':
       if (state.phase.kind !== 'setup') throw new InvalidEventError(event, 'the game has started');

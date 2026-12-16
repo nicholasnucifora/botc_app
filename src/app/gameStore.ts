@@ -5,7 +5,14 @@ import { applyEvent, replay } from '../engine/reducer';
 import { appendAction, canUndo, newGame, undoLastAction } from './gameLog';
 import { newId } from './ids';
 import { viewingOnly } from './hostSession';
-import { deleteGame, getGame, putGame, requestPersistentStorage, store } from './persistence/db';
+import {
+  deleteGame,
+  getGame,
+  putGame,
+  requestPersistentStorage,
+  store,
+  type Friend,
+} from './persistence/db';
 import type { SavedGame } from './persistence/saveFormat';
 import { usePreparedBags } from './preparedBags';
 
@@ -105,6 +112,15 @@ export async function saveReviewedMvp(reviewed: SavedGame, choice: MvpChoice): P
   await saveQueue;
   const error = useGameStore.getState().saveError;
   if (error) throw new Error(error);
+  return updated;
+}
+
+/** A review may be open directly from Game over, while its final save is still queued. */
+export async function saveReviewedStoryteller(reviewed: SavedGame, choice: Friend | string) {
+  if (useGameStore.getState().game?.id === reviewed.id) await saveQueue;
+  const updated = await store.setPastStoryteller(reviewed, choice);
+  if (useGameStore.getState().game === reviewed)
+    useGameStore.setState({ game: updated, state: stateOf(updated) });
   return updated;
 }
 

@@ -51,9 +51,13 @@ export function gameRecap(log: readonly LoggedEvent[], script: Script): RecapEnt
     const after: GameState = events.reduce<GameState | null>(applyEvent, before)!;
     state = after;
     if (!before) continue;
-    // A post-game award belongs with the result, not in a new turn after the end.
+    // Decisions made in review belong to the result.
     const last = beats.at(-1);
-    if (before.result && last && events.every((e) => e.type === 'MvpSet')) {
+    if (
+      before.result &&
+      last &&
+      events.every((e) => e.type === 'MvpSet' || e.type === 'StorytellerSet')
+    ) {
       last.state = after;
       continue;
     }

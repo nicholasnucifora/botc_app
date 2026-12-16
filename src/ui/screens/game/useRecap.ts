@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useBackgroundSync } from '../../../app/backgroundSync';
 import { viewingOnly } from '../../../app/hostSession';
-import { saveReviewedMvp, useGameStore } from '../../../app/gameStore';
-import { getGame } from '../../../app/persistence/db';
+import { saveReviewedMvp, saveReviewedStoryteller, useGameStore } from '../../../app/gameStore';
+import { useFriends } from '../../../app/friends';
+import { getGame, type Friend } from '../../../app/persistence/db';
 import type { SavedGame } from '../../../app/persistence/saveFormat';
 import { getScript } from '../../../data/scripts';
 import { gameRecap, type RecapEntry } from '../../../engine/history/recap';
@@ -19,6 +20,7 @@ export interface Recap {
   storytellerName: string;
   /** A guest can read a decision but can't make one. */
   chooseMvp: ((choice: MvpChoice) => Promise<void>) | null;
+  recordStoryteller: ((choice: Friend | string) => Promise<void>) | null;
 }
 
 /** Look back at a game without replacing the one currently being run. */
@@ -45,19 +47,27 @@ export function useRecap(gameId: string): Recap {
     () => (game ? gameRecap(game.events, getScript(game.scriptId)) : []),
     [game],
   );
+  const ending = entries.at(-1)?.state;
+  const refresh = (updated: SavedGame) => {
+    if (!open) setSaved(updated);
+    // Stats and Previous games stay mounted underneath both kinds of review.
+    useBackgroundSync.setState((s) => ({ revision: s.revision + 1 }));
+  };
   return {
     game,
     chooseMvp:
       game && !viewingOnly()
+        ? async (choice) => refresh(await saveReviewedMvp(game, choice))
+        : null,
+    recordStoryteller:
+      game && ending?.result && !ending.storyteller && !viewingOnly()
         ? async (choice) => {
-            const updated = await saveReviewedMvp(game, choice);
-            if (!open) setSaved(updated);
-            // Stats and Previous games stay mounted underneath both kinds of review.
-            useBackgroundSync.setState((s) => ({ revision: s.revision + 1 }));
+            refresh(await saveReviewedStoryteller(game, choice));
+            if (typeof choice === 'string') await useFriends.getState().load();
           }
         : null,
     missing: !open && saved === null,
     entries,
-    storytellerName: entries.at(-1)?.state.storyteller?.name ?? '',
+    storytellerName: ending?.storyteller?.name ?? '',
   };
 }

@@ -138,6 +138,35 @@ it('counts time at the table through deaths, late joins and early departures, st
   });
 });
 
+it('keeps a permanent Storyteller through undo, without changing the date, duration or MVP', () => {
+  const over = appendAction(
+    newGame('past', 'trouble-brewing', T, [{ type: 'NightStarted', night: 1 }]),
+    [{ type: 'GameEnded', winner: 'evil', reason: 'Two left' }],
+    '2026-10-05T10:05:00.000Z',
+  );
+  const declined = appendAction(over, [{ type: 'MvpSet', playerId: null, declined: true }], T);
+  const credit = {
+    type: 'StorytellerSet',
+    name: 'Lou',
+    rosterId: 'lou',
+    recordedLater: true,
+  } as const;
+  const saved = readSavedGame(appendAction(declined, [credit], '2026-11-01T10:00:00.000Z'));
+  expect(lastPlayedAt(saved)).toBe(lastPlayedAt(over));
+  expect(finishedGame(saved)).toMatchObject({ duration: 300000, storyteller: { name: 'Lou' } });
+  const events = saved.events.map((e) => e.event);
+  expect(replay(events).mvpId).toBeNull();
+  expect(() => replay([...events, credit])).toThrow(/already/);
+  const undone = undoLastAction(saved, T);
+  expect(finishedGame(undone)?.storyteller?.name).toBe('Lou');
+  const playing = undoLastAction(undone, T);
+  expect(replay(playing.events.map((e) => e.event))).toMatchObject({
+    result: null,
+    storyteller: { name: 'Lou' },
+  });
+  expect(canUndo(playing)).toBe(false);
+});
+
 it('saves an MVP separately so undo keeps the end time and the game result', () => {
   let game = newGame('mvp', 'trouble-brewing', T, [
     { type: 'PlayerSeated', playerId: 'ben', seatIndex: 0, name: 'Ben' },

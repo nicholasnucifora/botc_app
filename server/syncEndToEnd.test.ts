@@ -508,6 +508,52 @@ describe('looking at a host without its password', () => {
     expect(await phone.store.getGame(done.id)).toEqual(done);
   });
 
+  it('fills a missing Storyteller only once and shares it with guests alongside MVP', async () => {
+    const phone = device('phone');
+    const guest = viewer('guest');
+    const over = finished('old');
+    const playing = game('playing');
+    await phone.store.putGame(over);
+    await phone.store.putGame(playing);
+    await syncAll(phone, guest);
+    await expect(phone.store.setPastStoryteller(playing, 'Lou')).rejects.toThrow(/in progress/);
+    await expect(phone.store.setPastStoryteller(over, friend('absent'))).rejects.toThrow(/changed/);
+    expect(await phone.store.listFriends()).toEqual([]);
+    const saved = await phone.store.setPastStoryteller(over, 'Lou');
+    const [lou] = await phone.store.listFriends();
+    expect(lou).toMatchObject({ name: 'Lou', active: false });
+    await expect(phone.store.setPastStoryteller(over, 'Jill')).rejects.toThrow(/changed/);
+    await expect(phone.store.setPastStoryteller(saved, 'Jill')).rejects.toThrow(/already/);
+    await syncAll(phone, guest);
+    const mvp = { type: 'MvpSet', playerId: null, declined: true } as const;
+    await phone.store.setPastMvp(saved, mvp);
+    await syncAll(phone, guest);
+    const reviewed = (await guest.store.getGame('old'))!;
+    expect(reviewed.events.at(-2)?.event).toMatchObject({
+      type: 'StorytellerSet',
+      rosterId: lou!.id,
+      name: 'Lou',
+    });
+    expect(reviewed.events.at(-1)?.event).toEqual(mvp);
+    expect(await guest.store.listFriends()).toEqual([lou]);
+  });
+
+  it('keeps the first confirmed Storyteller when two phones fill a gap offline', async () => {
+    const a = device('first');
+    const b = device('second');
+    const guest = viewer('guest');
+    const over = finished('old');
+    await a.store.putGame(over);
+    await syncAll(a, b);
+    const assign = (id: string) => ({ type: 'StorytellerSet' as const, rosterId: id, name: id });
+    await a.store.putGame(appendAction(over, [assign('Ana')], '2026-11-01T12:00:00Z'));
+    await b.store.putGame(appendAction(over, [assign('Ben')], '2026-11-01T13:00:00Z'));
+    await syncAll(a, b, guest);
+    for (const d of [b, guest]) {
+      expect((await d.store.getGame('old'))?.events.at(-1)?.event).toEqual(assign('Ana'));
+    }
+  });
+
   it('shows an MVP awarded after the finished game was already shared', async () => {
     const phone = device('phone');
     const guest = viewer('guest');

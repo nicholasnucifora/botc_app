@@ -152,7 +152,13 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * Who's storytelling this game: noted when it's set up and again when it starts, so a game
    * always shows who ran it, whoever is storytelling on the phone later.
    */
-  z.object({ type: z.literal('StorytellerSet'), rosterId: id.nullable(), name: z.string() }),
+  z.object({
+    type: z.literal('StorytellerSet'),
+    rosterId: id.nullable(),
+    name: z.string(),
+    /** A missing credit confirmed in review stays with the game even if play is undone. */
+    recordedLater: z.literal(true).optional(),
+  }),
   /**
    * Everyone was handed their character on the phone, seat by seat, so seats and characters are
    * now fixed (changing the bag undoes this).

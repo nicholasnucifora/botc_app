@@ -248,6 +248,16 @@ function readSyncRequest(body: Record<string, unknown>): SyncRequest {
   return { device, since, changes: changes.map(readDoc) };
 }
 
+// Two devices can review the same old game offline. Once the finished game has a
+// Storyteller, a stale review must lose the write and receive the saved version.
+// The last setup choice counts. Keep this inside the upsert so there is no race.
+const recordedStoryteller = (source: 'documents' | 'excluded') => `(
+  SELECT json_array(json_extract(value, '$.event.rosterId'), json_extract(value, '$.event.name'))
+  FROM json_each(${source}.data, '$.events')
+  WHERE type = 'object' AND json_extract(value, '$.event.type') = 'StorytellerSet'
+    AND (json_extract(value, '$.event.rosterId') IS NOT NULL OR trim(json_extract(value, '$.event.name')) <> '')
+  ORDER BY key DESC LIMIT 1
+)`;
 const SAVE_DOC = `
   INSERT INTO documents (host_id, kind, id, updated_at, deleted, data, device, seq)
   VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM documents WHERE host_id = ?))
@@ -257,7 +267,15 @@ const SAVE_DOC = `
     data = CASE WHEN excluded.deleted = 1 THEN documents.data ELSE excluded.data END,
     device = excluded.device,
     seq = excluded.seq
-  WHERE excluded.updated_at > documents.updated_at`;
+  WHERE excluded.updated_at > documents.updated_at
+    AND CASE WHEN documents.kind = 'game' AND documents.deleted = 0 AND excluded.deleted = 0
+      AND instr(documents.data, '"type":"GameEnded"') > 0
+      AND instr(documents.data, '"type":"StorytellerSet"') > 0
+      AND instr(excluded.data, '"type":"GameEnded"') > 0
+      AND json_valid(documents.data) AND json_valid(excluded.data)
+    THEN ${recordedStoryteller('documents')} IS NULL
+      OR ${recordedStoryteller('documents')} IS ${recordedStoryteller('excluded')}
+    ELSE 1 END`;
 
 const DOC_COLUMNS = `kind, id, updated_at, deleted,
   CASE WHEN deleted = 1 THEN NULL ELSE data END AS data, seq`;

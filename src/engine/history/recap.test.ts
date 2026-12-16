@@ -144,6 +144,21 @@ describe('the review of a game', () => {
     expect(ending()).toMatchObject({ kind: 'over', winner: 'good', state: { mvpId: 'zoe' } });
     expect(t.recap()).toHaveLength(count);
   });
+  it('shows a confirmed Storyteller on the same result without adding a turn', () => {
+    const t = table(TROUBLE_BREWING, GAME);
+    t.night(1);
+    t.dawn(1);
+    t.record({ type: 'GameEnded', winner: 'good', reason: 'Last Demon died' });
+    const count = t.recap().length;
+    t.record({ type: 'StorytellerSet', name: 'Lou', rosterId: 'lou', recordedLater: true });
+    t.record({ type: 'MvpSet', playerId: 'mia' });
+    expect(t.recap()).toHaveLength(count);
+    expect(t.recap().at(-1)).toMatchObject({
+      kind: 'over',
+      winner: 'good',
+      state: { mvpId: 'mia', storyteller: { name: 'Lou', rosterId: 'lou' } },
+    });
+  });
   it('shows who the Judge ruled on, separately from the execution', () => {
     const t = table(TROUBLE_BREWING, [...GAME, ['Jon', 'judge', 'good']]);
     t.night(1);

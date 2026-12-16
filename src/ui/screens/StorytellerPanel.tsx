@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatDuration } from '../../app/gameLog';
+import { viewingOnly } from '../../app/hostSession';
+import { useNavigation } from '../../app/navigation';
 import { scriptName } from '../../data/scripts';
 import {
   storytellerStats,
@@ -58,6 +60,8 @@ export function StorytellerPanel({
   const [order, setOrder] = useState(0);
   const [key, setKey] = useState<string | null>(null);
   const selected = rows.find((r) => r.key === key);
+  const missing = unknown > 0 && <MissingGames games={games.filter((g) => !g.storyteller)} />;
+  if (!rows.length && missing) return missing;
   if (!rows.length)
     return (
       <p className="card muted">
@@ -85,14 +89,10 @@ export function StorytellerPanel({
           An hour with 8 players adds 8 player-hours. Late arrivals and early departures count for
           the time they played.
         </p>
-        {(unknown > 0 || timed < known) && (
+        {missing}
+        {timed < known && (
           <p className="stats-note muted">
-            {unknown > 0 && <>Excluded {gameCount(unknown)} with no recorded Storyteller. </>}
-            {timed < known && (
-              <>
-                Times are available for {timed} of {known} games.
-              </>
-            )}
+            Times are available for {timed} of {known} games.
           </p>
         )}
       </section>
@@ -149,6 +149,52 @@ export function StorytellerPanel({
       </section>
       {selected && (
         <StorytellerSheet row={selected} person={person(selected)} close={() => setKey(null)} />
+      )}
+    </>
+  );
+}
+
+function MissingGames({ games }: { games: PlayedGame[] }) {
+  const navigate = useNavigation((s) => s.navigate);
+  const [open, setOpen] = useState(false);
+  const review = (game: PlayedGame) => {
+    setOpen(false);
+    navigate({ name: 'recap', gameId: game.id });
+  };
+  if (viewingOnly())
+    return (
+      <p className="stats-note muted">{gameCount(games.length)} without a recorded Storyteller</p>
+    );
+  return (
+    <>
+      <button
+        className="quiet-link"
+        onClick={() => (games.length === 1 ? review(games[0]!) : setOpen(true))}
+      >
+        Review {gameCount(games.length)} missing a Storyteller
+      </button>
+      {open && (
+        <Sheet label="Missing Storytellers" onClose={() => setOpen(false)}>
+          <h2>Missing Storytellers</h2>
+          {[...games]
+            .sort((a, b) => b.endedAt - a.endedAt)
+            .map((game) => (
+              <button key={game.id} className="list-button" onClick={() => review(game)}>
+                <span className="action-text">
+                  {scriptName(game.scriptId)}
+                  <span className="action-hint">
+                    {new Date(game.endedAt).toLocaleString(undefined, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}{' '}
+                    · {game.winner === 'good' ? 'Good' : 'Evil'} won
+                  </span>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
+            ))}
+          <button onClick={() => setOpen(false)}>Close</button>
+        </Sheet>
       )}
     </>
   );

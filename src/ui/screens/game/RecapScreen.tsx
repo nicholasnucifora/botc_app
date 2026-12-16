@@ -13,6 +13,7 @@ import { RecapBeat } from '../../components/RecapBeat';
 import { remindersFor } from '../../components/grimoireSeat';
 import { MvpAward } from './MvpAward';
 import { RecapPage } from './RecapPage';
+import { ReviewStoryteller } from './ReviewStoryteller';
 import { phaseLabel } from './phaseLabel';
 import { useRecap } from './useRecap';
 
@@ -50,6 +51,13 @@ export function RecapScreen({ gameId }: { gameId: string }) {
     >
       {(start) => (
         <>
+          {ending?.state.result && (
+            <ReviewStoryteller
+              key={`storyteller-${game?.updatedAt}`}
+              person={ending.state.storyteller}
+              onSave={recap.recordStoryteller}
+            />
+          )}
           <section className="recap-grimoire">
             <GrimoireView
               state={start.state}

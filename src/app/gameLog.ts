@@ -30,15 +30,26 @@ export function appendAction(game: SavedGame, events: readonly GameEvent[], at: 
   return { ...game, updatedAt: at, events: [...game.events, ...logged] };
 }
 
+/** A permanent review credit is independent of play and never an Undo target. */
+function lastUndoable(game: SavedGame): number {
+  return game.events.findLast(
+    ({ event }) => event.type !== 'StorytellerSet' || !event.recordedLater,
+  )!.action;
+}
+
 export function canUndo(game: SavedGame): boolean {
-  return game.events[game.events.length - 1]!.action > 1;
+  return lastUndoable(game) > 1;
 }
 
 /** Removes the last action. Never removes the game's creation. */
 export function undoLastAction(game: SavedGame, at: string): SavedGame {
-  if (!canUndo(game)) return game;
-  const lastAction = game.events[game.events.length - 1]!.action;
-  return { ...game, updatedAt: at, events: game.events.filter((e) => e.action !== lastAction) };
+  const action = lastUndoable(game);
+  if (action <= 1) return game;
+  const events = game.events.filter((e) => e.action !== action);
+  // A later credit can be left after the removed action. Keep positions consecutive.
+  const last = events.at(-1)!;
+  if (last.action > action) events[events.length - 1] = { ...last, seq: events.length, action };
+  return { ...game, updatedAt: at, events };
 }
 
 /** A later MVP decision doesn't make an old seating tonight's most recent one. */

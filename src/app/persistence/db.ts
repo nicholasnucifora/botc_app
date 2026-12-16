@@ -185,16 +185,52 @@ export class LocalStore {
    * Check and append together so a review can't undo a newer choice or restore a deleted game. */
   async setPastMvp(reviewed: SavedGame, choice: MvpChoice): Promise<SavedGame> {
     if (viewingOnly()) throw new Error('Only the Storyteller can choose an MVP.');
-    const { games, outbox } = this.db;
-    const updated = await this.db.transaction('rw', games, outbox, async () => {
+    return this.updateReview(reviewed, (game, at) => appendAction(game, [choice], at));
+  }
+
+  /** A name typed for this game joins this location's roster only after confirmation. */
+  async setPastStoryteller(reviewed: SavedGame, choice: Friend | string): Promise<SavedGame> {
+    if (viewingOnly()) throw new Error('Only a host can record a Storyteller.');
+    return this.updateReview(reviewed, async (game, at) => {
+      const state = replay(game.events.map((e) => e.event));
+      if (!state.result) throw new Error('This game is still in progress.');
+      if (state.storyteller) throw new Error('This game already has a Storyteller.');
+      const friends = await this.listFriends();
+      let person: Friend;
+      if (typeof choice === 'string') {
+        const name = choice.trim();
+        if (!name || friends.some((f) => sameName(f.name, name)))
+          throw new Error('Check the players list and choose again.');
+        person = { id: newId(), name, active: false, addedAt: at };
+        await this.db.friends.add(person);
+        await this.queue('friend', person.id, at, false);
+      } else {
+        const found = friends.find((f) => f.id === choice.id && f.name === choice.name);
+        if (!found) throw new Error('The players list changed. Choose again.');
+        person = found;
+      }
+      return appendAction(
+        game,
+        [{ type: 'StorytellerSet', rosterId: person.id, name: person.name, recordedLater: true }],
+        at,
+      );
+    });
+  }
+
+  private async updateReview(
+    reviewed: SavedGame,
+    change: (game: SavedGame, at: string) => SavedGame | Promise<SavedGame>,
+  ): Promise<SavedGame> {
+    const { games, outbox, friends } = this.db;
+    const updated = await this.db.transaction('rw', games, outbox, friends, async () => {
       const game = await this.getGame(reviewed.id);
       if (
         !game ||
         game.updatedAt !== reviewed.updatedAt ||
         game.events.length !== reviewed.events.length
       )
-        throw new Error('This game changed. Open the review again before choosing an MVP.');
-      const next = appendAction(game, [choice], new Date().toISOString());
+        throw new Error('This game changed. Open the review again.');
+      const next = await change(game, new Date().toISOString());
       replay(next.events.map((e) => e.event));
       await games.put(next);
       await this.queue('game', next.id, next.updatedAt, false);

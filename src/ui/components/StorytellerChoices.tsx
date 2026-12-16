@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
-import { sameName } from '../../app/persistence/db';
+import { sameName, type Friend } from '../../app/persistence/db';
 import { chooseStoryteller, useMeChoice, useStoryteller } from '../../app/storyteller';
 import { Avatar } from './Avatar';
 import { Sheet } from './Sheet';
@@ -21,26 +21,17 @@ export function StorytellerChoices({
   /** Offer "Unknown": nobody has signed up to storytell yet. */
   allowUnknown?: boolean;
 }) {
-  const friends = useFriends((s) => s.friends) ?? [];
   const add = useFriends((s) => s.add);
   const storyteller = useStoryteller();
   const lastTime = useMeChoice((s) => s.id);
   const chooseMe = useMeChoice((s) => s.choose);
   // Saying who you are starts with nobody chosen: whoever it was last time is only pointed out.
   const current = me ? undefined : (storyteller?.id ?? null);
-  const [name, setName] = useState('');
 
   const pick = (id: string | null) => {
     if (!me) chooseStoryteller(id);
     else if (id) chooseMe(id);
     onChosen(id);
-  };
-  const addNew = (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    // Two people of the same name would have separate bags, so typing a name picks them instead.
-    pick((friends.find((f) => sameName(f.name, trimmed)) ?? add(trimmed, false)).id);
   };
 
   return (
@@ -54,6 +45,38 @@ export function StorytellerChoices({
           Unknown: someone needs to sign up
         </button>
       )}
+      <StorytellerRoster
+        current={current ?? null}
+        lastTime={me ? lastTime : null}
+        onPick={(choice) => pick((typeof choice === 'string' ? add(choice, false) : choice).id)}
+      />
+    </>
+  );
+}
+
+/** A past game needs the same list without changing who's hosting next. */
+export function StorytellerRoster({
+  current,
+  lastTime,
+  onPick,
+  submitLabel = 'Add',
+}: {
+  current?: string | null;
+  lastTime?: string | null;
+  onPick: (choice: Friend | string) => void;
+  submitLabel?: string;
+}) {
+  const friends = useFriends((s) => s.friends);
+  const [name, setName] = useState('');
+  if (!friends) return <p>Loading players…</p>;
+  const addNew = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    onPick(friends.find((f) => sameName(f.name, trimmed)) ?? trimmed);
+  };
+  return (
+    <>
       {friends.length > 0 && (
         <div className="storyteller-choices">
           {friends.map((f) => (
@@ -61,11 +84,11 @@ export function StorytellerChoices({
               key={f.id}
               className={`friend-name${f.id === current ? ' selected' : ''}`}
               aria-pressed={f.id === current}
-              onClick={() => pick(f.id)}
+              onClick={() => onPick(f)}
             >
               <Avatar name={f.name} {...(f.photo && { photo: f.photo })} size={28} />
               <span className="grow friend-name-text">{f.name}</span>
-              {me && f.id === lastTime && <span className="last-time">last time</span>}
+              {f.id === lastTime && <span className="last-time">last time</span>}
             </button>
           ))}
         </div>
@@ -81,7 +104,7 @@ export function StorytellerChoices({
           enterKeyHint="done"
           aria-label="New Storyteller's name"
         />
-        <button type="submit">Add</button>
+        <button type="submit">{submitLabel}</button>
       </form>
     </>
   );

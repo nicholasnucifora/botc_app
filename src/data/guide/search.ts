@@ -1,4 +1,4 @@
-import { getCharacter } from '../characters';
+import { CHARACTERS, getCharacter } from '../characters';
 import { getScript } from '../scripts';
 import {
   MAKING_A_BAG,
@@ -7,7 +7,6 @@ import {
   type AdviceSection,
   type ExampleBag,
 } from './advice';
-import { CHARACTER_GUIDE } from './characters';
 import { INSTALL } from './install';
 import { TERMS } from './terms';
 
@@ -181,9 +180,8 @@ export function searchGuide(query: string): GuideHit[] {
   for (const term of TERMS) {
     add({ kind: 'word', termId: term.id }, term.word, term.means, term.example ?? '');
   }
-  for (const id of Object.keys(CHARACTER_GUIDE)) {
-    const character = getCharacter(id);
-    add({ kind: 'character', characterId: id }, character.name, character.ability);
+  for (const character of CHARACTERS) {
+    add({ kind: 'character', characterId: character.id }, character.name, character.ability);
   }
 
   const sections: AdviceSection[] = [

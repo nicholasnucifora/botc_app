@@ -55,6 +55,7 @@ Database: Cloudflare D1 (`wrangler.toml`), with separate databases for productio
 - **Each game notes who's storytelling it** (`StorytellerSet`, when it's created and again at Start night 1), and who made its prepared bag. From setup on, show those (`useGameStoryteller`, `useGameStorytellerName`), never whoever has signed up for the next game (`useStoryteller`).
 - Never publish to an app store (the Community Created Content Policy forbids it). Keep the About screen attribution and CCC logo.
 - **The Storyteller's guide (`src/data/guide/`) is in our own words**, never copied from the wiki or rulebook, and agrees with the rules docs. A character added to a script needs an entry in `characters/` (what it means, how to run it, the tricky cases: a test checks), and example bags must stay legal (a test checks). Add tricky cases there as they come up in play. No dotted or hover-to-explain words in the app: explanations live in the guide.
+- **The guide's pictures and search cover the entire official character list**, including every Traveller, even mid-game. A character without extra notes still shows its ability. Keep the current script first.
 
 ## The Storyteller's info: suggest, never pick
 

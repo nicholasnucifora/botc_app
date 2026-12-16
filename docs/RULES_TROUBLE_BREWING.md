@@ -239,6 +239,12 @@ Evil Travellers learn who the Demon is (no Minions, no bluffs).
 - Beggar: "You are sober & healthy", so nothing makes their ability stop working.
 - Bureaucrat and Thief ⚠: where votes are recorded, the Bureaucrat's chosen player's vote counts as 3, the Thief's as negative, and both on the same player as -3 (wiki, Bureaucrat and Thief), while the Traveller's ability works. While hands go up the count shows hands, so it doesn't show whose vote counts differently, and the votes once they're all in.
 
+Other Travellers available on every script (guide notes for the Storyteller to run at the table):
+
+- [Cacklejack](https://wiki.bloodontheclocktower.com/Cacklejack): the daily choice spares that player from the change. That night the Storyteller chooses someone else and their new character. They keep their alignment and start the new ability afresh.
+- [Gangster](https://wiki.bloodontheclocktower.com/Gangster): once a day, one living neighbour must agree for the other to die. Skip the dead in each direction. If both agree, the Gangster picks. Protection doesn't give another attempt.
+- [Gnome](https://wiki.bloodontheclocktower.com/Gnome): announce a player who shares the Gnome's alignment when they join. Before voting on that player, the Gnome can speak up unprompted to kill the nominator. The vote continues.
+
 ---
 
 ### Fabled and Loric (Storyteller characters)

@@ -9,7 +9,7 @@ import {
   type AdviceSection,
   type ExampleBag,
 } from '../../data/guide/advice';
-import { CHARACTER_GUIDE, TRAVELLER_IDS } from '../../data/guide/characters';
+import { CHARACTER_GUIDE, GUIDE_GROUPS, OTHER_CHARACTER_IDS } from '../../data/guide/characters';
 import { searchGuide, type GuideHit } from '../../data/guide/search';
 import { TERMS } from '../../data/guide/terms';
 import type { Team } from '../../data/schema';
@@ -121,7 +121,7 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
       <Fold
         id="characters"
         title="Characters"
-        hint="Tap one for how to run it"
+        hint="Tap a token for its ability and any running notes"
         startOpen={open === 'characters' || scriptId !== undefined}
       >
         {scripts.map((advice) => (
@@ -132,17 +132,31 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
             startOpen={advice.scriptId === scriptId}
             nested
           >
-            <ScriptCharacters scriptId={advice.scriptId} />
+            <CharactersByTeam ids={getScript(advice.scriptId).characterIds} />
+          </Fold>
+        ))}
+        {GUIDE_GROUPS.map(({ id, title, characterIds }) => (
+          <Fold
+            key={id}
+            id={`characters-${id}`}
+            title={title}
+            {...(id === 'travellers' && {
+              hint: 'For anyone joining late or leaving early, in any game',
+            })}
+            startOpen={false}
+            nested
+          >
+            <CharacterPictures groups={[[null, characterIds]]} />
           </Fold>
         ))}
         <Fold
-          id="characters-travellers"
-          title="Travellers"
-          hint="For anyone joining late or leaving early, in any game"
+          id="characters-other"
+          title="Other characters"
+          hint="Townsfolk, Outsiders, Minions and Demons outside the three scripts"
           startOpen={false}
           nested
         >
-          <CharacterPictures groups={[[null, TRAVELLER_IDS]]} />
+          <CharactersByTeam ids={OTHER_CHARACTER_IDS} />
         </Fold>
       </Fold>
 
@@ -304,9 +318,9 @@ const TEAMS: ReadonlyArray<[Team, string]> = [
   ['demon', 'Demons'],
 ];
 
-/** A script's characters, as pictures: tap one for how to run it. */
-function ScriptCharacters({ scriptId }: { scriptId: string }) {
-  const characters = getScript(scriptId).characterIds.map(getCharacter);
+/** Keep each script in script order and other characters in alphabetical order. */
+function CharactersByTeam({ ids }: { ids: readonly string[] }) {
+  const characters = ids.map(getCharacter);
   return (
     <CharacterPictures
       groups={TEAMS.map(([team, heading]) => [
@@ -360,7 +374,12 @@ export function CharacterDetails({ id, header = false }: { id: string; header?: 
       {header && (
         <div className="guide-character-header">
           <CharacterToken character={character} size={56} />
-          <h2>{character.name}</h2>
+          <div>
+            <h2>{character.name}</h2>
+            <span className="muted">
+              {character.team.charAt(0).toUpperCase() + character.team.slice(1)}
+            </span>
+          </div>
         </div>
       )}
       <p className="guide-ability">{character.ability}</p>

@@ -1,7 +1,7 @@
 import type { CharacterGuide } from './types';
 
 /**
- * The Travellers of the three scripts: for someone arriving late or leaving early. They choose
+ * Travellers can join any script, including for someone arriving late or leaving early. They choose
  * their character; you choose their alignment and tell them (evil ones learn who the Demon is).
  */
 export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
@@ -153,5 +153,35 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'If they’re exiled, decide whether they were funny today: if so, they don’t die (the app asks).',
     ],
     edge: ['You’re the judge of funny.'],
+  },
+
+  // ---- Other Travellers ----
+  cacklejack: {
+    tip: 'The Cacklejack picks who stays the same. You pick who changes and what they become.',
+    run: [
+      'Each day, take their choice in private or in front of the group. Mark that player “Not Me”.',
+      'That night, give someone else a different character. Wake them and show them their new token. Their alignment stays the same.',
+    ],
+    edge: [
+      'The new ability starts fresh. For example, a new Chef gets their number that night, even halfway through the game.',
+    ],
+  },
+  gangster: {
+    tip: 'The Gangster needs one living neighbour’s agreement to kill the other.',
+    run: [
+      'When the Gangster asks to act, find the first living player on each side. Ask whether either agrees to the other’s death.',
+      'If both agree, the Gangster picks who dies. If neither agrees, nobody dies.',
+    ],
+    edge: ['Once they’ve made a deal, that’s it for today, even if the target survives.'],
+  },
+  gnome: {
+    tip: 'The Gnome can kill anyone who nominates their friend, called the amigo.',
+    run: [
+      'When the Gnome joins, choose someone on their team. Tell everyone who shares the Gnome’s alignment. Keep which team it is secret.',
+      'If that player is nominated, let the Gnome speak up before voting begins. Don’t prompt them. If they use their ability, the nominator dies immediately. Run the vote as usual.',
+    ],
+    edge: [
+      'The Gnome can do this again on later days. If their friend changes sides, the Gnome stays on their own team.',
+    ],
   },
 };

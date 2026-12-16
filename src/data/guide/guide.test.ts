@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { legalTeamCounts, sameCounts } from '../../engine/setup/counts';
 import { bagCounts } from '../../engine/setup/preparedBags';
-import { getCharacter } from '../characters';
+import { CHARACTERS, getCharacter, TRAVELLERS } from '../characters';
 import { BAD_MOON_RISING, getScript, SECTS_AND_VIOLETS, TROUBLE_BREWING } from '../scripts';
 import { SCRIPT_ADVICE } from './advice';
 import { bagHints } from './bagHints';
-import { CHARACTER_GUIDE, TRAVELLER_IDS } from './characters';
+import { CHARACTER_GUIDE, GUIDE_GROUPS, OTHER_CHARACTER_IDS } from './characters';
 import { searchGuide } from './search';
 import { TERMS, TERM_GROUPS } from './terms';
 
@@ -27,19 +27,32 @@ describe('the words', () => {
 });
 
 describe('the characters', () => {
-  it('covers every character on the three scripts and the Travellers, and nothing else', () => {
-    const covered = new Set([...SCRIPTS.flatMap((s) => s.characterIds), ...TRAVELLER_IDS]);
+  it('has running notes for every character on the three scripts and every Traveller', () => {
+    const covered = new Set([
+      ...SCRIPTS.flatMap((s) => s.characterIds),
+      ...TRAVELLERS.map((t) => t.id),
+    ]);
     for (const id of covered) {
       const guide = CHARACTER_GUIDE[id];
       expect(guide?.tip, id).toBeTruthy();
       expect(guide?.run.length, id).toBeGreaterThan(0);
     }
-    for (const id of Object.keys(CHARACTER_GUIDE)) expect(covered.has(id), id).toBe(true);
+    for (const id of Object.keys(CHARACTER_GUIDE)) expect(getCharacter(id).id).toBe(id);
   });
 
   it('lists the Travellers on their own, since any of them can join any game', () => {
-    for (const id of TRAVELLER_IDS) expect(getCharacter(id).team, id).toBe('traveller');
-    expect(new Set(TRAVELLER_IDS).size).toBe(15);
+    const ids = GUIDE_GROUPS.find((g) => g.id === 'travellers')!.characterIds;
+    expect([...ids].sort()).toEqual(TRAVELLERS.map((t) => t.id).sort());
+  });
+
+  it('shows every character outside the three scripts exactly once', () => {
+    const onScripts = new Set(SCRIPTS.flatMap((s) => s.characterIds));
+    const extra = [...GUIDE_GROUPS.flatMap((g) => g.characterIds), ...OTHER_CHARACTER_IDS];
+    expect(extra.sort()).toEqual(
+      CHARACTERS.map((c) => c.id)
+        .filter((id) => !onScripts.has(id))
+        .sort(),
+    );
   });
 });
 
@@ -80,6 +93,15 @@ describe('search', () => {
     searchGuide(query).flatMap((h) => (h.kind === 'character' ? [h.characterId] : []));
   const words = (query: string) =>
     searchGuide(query).flatMap((h) => (h.kind === 'word' ? [h.termId] : []));
+
+  it('finds every official character by name, even without extra running notes', () => {
+    for (const c of CHARACTERS) expect(characters(c.name), c.name).toContain(c.id);
+  });
+
+  it('finds Cacklejack by name and by ability', () => {
+    expect(characters('Cacklejack')[0]).toBe('cacklejack');
+    expect(characters('changes character tonight')).toContain('cacklejack');
+  });
 
   it('gives one list, best first: names and titles, then mentions', () => {
     const hits = searchGuide('drunk');

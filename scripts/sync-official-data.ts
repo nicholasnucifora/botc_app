@@ -4,12 +4,13 @@
  * repo. The output is committed: the app never fetches it at runtime.
  *
  *   npm run sync-data
+ *   npm run sync-data -- --missing-icons   (keep the bundled rules and existing icons)
  *
  * Source: https://github.com/ThePandemoniumInstitute/botc-release/tree/main/resources
  * Use is subject to the Community Created Content Policy:
  * https://bloodontheclocktower.com/pages/community-created-content-policy
  */
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -30,12 +31,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'src/data/official');
 const ICON_DIR = path.join(ROOT, 'public/characters');
 const CCC_LOGO = path.join(ROOT, 'public/ccc-logo.png');
-
-/**
- * Editions whose icons are bundled (every Traveller is always included). Icons are precached
- * for offline play, so only add editions once the app supports them.
- */
-const ICON_EDITIONS = new Set(['tb', 'bmr', 'snv', 'fabled', 'loric']);
 
 const warnings: string[] = [];
 
@@ -97,12 +92,13 @@ async function latestDataCommit(): Promise<string | null> {
   }
 }
 
-async function syncIcons(roles: CharacterDef[]): Promise<number> {
-  const wanted = roles.filter((r) => ICON_EDITIONS.has(r.edition) || r.team === 'traveller');
-  const byEdition = Map.groupBy(wanted, (r) => r.edition);
+/** The offline guide shows every character, including those outside the playable scripts. */
+async function syncIcons(roles: CharacterDef[], missingOnly = false): Promise<number> {
+  const byEdition = Map.groupBy(roles, (r) => r.edition);
 
-  await rm(ICON_DIR, { recursive: true, force: true });
+  if (!missingOnly) await rm(ICON_DIR, { recursive: true, force: true });
   await mkdir(ICON_DIR, { recursive: true });
+  const existing = new Set(await readdir(ICON_DIR));
 
   let count = 0;
   for (const [edition, editionRoles] of byEdition) {
@@ -116,6 +112,7 @@ async function syncIcons(roles: CharacterDef[]): Promise<number> {
       );
       if (files.length === 0) warnings.push(`No icon found for ${role.id} (${edition})`);
       for (const file of files) {
+        if (existing.has(file)) continue;
         const res = await fetchOk(`${RAW}/characters/${edition}/${file}`);
         await writeFile(path.join(ICON_DIR, file), Buffer.from(await res.arrayBuffer()));
         count++;
@@ -126,6 +123,13 @@ async function syncIcons(roles: CharacterDef[]): Promise<number> {
 }
 
 async function main(): Promise<void> {
+  if (process.argv.includes('--missing-icons')) {
+    const data = await readFile(path.join(DATA_DIR, 'roles.json'), 'utf8');
+    const count = await syncIcons(rolesFileSchema.parse(JSON.parse(data)), true);
+    console.log(`Added ${count} missing icons.`);
+    for (const warning of warnings) console.warn(warning);
+    return;
+  }
   console.log('Fetching official data…');
   const [rawRoles, rawNight, rawJinxes] = await Promise.all([
     fetchJson(`${RAW}/data/roles.json`),

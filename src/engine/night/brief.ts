@@ -141,12 +141,8 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         { tone: 'info', text: `Wake the Demon: ${team.demon ? label(team.demon.id) : 'none'}.` },
       ];
     case 'travellerinfo':
-      return [
-        {
-          tone: 'info',
-          text: `Wake the evil Travellers: ${team.evilTravellers.map((p) => label(p.id)).join(', ')}. Show them who the Demon is.`,
-        },
-      ];
+      // The private wake list carries the instruction, once, above the grimoire.
+      return [];
     case 'youare': {
       const actor = state.players[step.actorIds[0]!]!;
       const change = state.characterChanges.findLast((c) => c.playerId === actor.id);

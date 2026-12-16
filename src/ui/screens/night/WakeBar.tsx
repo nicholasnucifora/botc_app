@@ -13,17 +13,24 @@ export function WakeBar({
   state,
   playerIds,
   asleep = false,
+  prompt,
 }: {
   state: GameState;
   playerIds: readonly PlayerId[];
   asleep?: boolean;
+  /** Instructions for this list, e.g. when the players must be woken separately. */
+  prompt?: string;
 }) {
   const players = playerIds.flatMap((id) => (state.players[id] ? [state.players[id]] : []));
   const photos = usePlayerPhotos(players);
   if (players.length === 0) return null;
   return (
-    <section className="wake-bar" aria-label={asleep ? "Don't wake" : 'Wake'}>
-      <span className="wake-label">{asleep ? "Don't wake" : 'Wake'}</span>
+    <section className="wake-bar" aria-label={prompt ?? (asleep ? "Don't wake" : 'Wake')}>
+      {prompt ? (
+        <strong style={{ flexBasis: '100%' }}>{prompt}</strong>
+      ) : (
+        <span className="wake-label">{asleep ? "Don't wake" : 'Wake'}</span>
+      )}
       {players.map((p) => (
         <span key={p.id} className="wake-person">
           <Avatar name={p.name} {...(photos[p.id] && { photo: photos[p.id] })} size={44} />

@@ -58,6 +58,9 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     },
   };
 
+  // These players see the same card separately. Never give the player screen the recipient
+  // list, even on reload (which normally restores a locked handback for a player's choices).
+  if (locked && step.kind === 'travellerinfo') return <PlayerStage env={env} />;
   if (runner.stage === 'player') {
     return (
       <PhoneHolders.Provider value={step.actorIds.flatMap((id) => state.players[id] ?? [])}>
@@ -119,6 +122,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
           state={state}
           playerIds={step.actorIds}
           asleep={step.kind === 'character' && env.behaviour?.kind === 'decide'}
+          {...(step.kind === 'travellerinfo' &&
+            step.actorIds.length > 1 && {
+              prompt:
+                runner.stage === 'result'
+                  ? 'Have you shown everyone here who the Demon is?'
+                  : 'Wake one Traveller at a time',
+            })}
         />
       )}
 

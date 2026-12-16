@@ -37,7 +37,13 @@ const ids = (answer: RunnerState['answer']): string[] => (Array.isArray(answer) 
  * it again.
  */
 export function completeShownStep(env: StepEnv): void {
-  const { behaviour, runner, state, ctx } = env;
+  const { behaviour, runner, state, ctx, step } = env;
+  // A single showing can cover several private visits. Only the Storyteller knows when
+  // everyone has seen the Demon, including after they choose to show the card again.
+  if (step.kind === 'travellerinfo' && step.actorIds.length > 1 && runner.stage !== 'result') {
+    env.set({ stage: 'result' });
+    return;
+  }
   if (behaviour?.kind === 'number' && typeof runner.answer === 'number') {
     env.complete({ kind: 'number', value: runner.answer });
   } else if (behaviour?.kind === 'yesno' && typeof runner.answer === 'boolean') {

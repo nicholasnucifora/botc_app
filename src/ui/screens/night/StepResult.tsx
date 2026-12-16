@@ -40,6 +40,17 @@ export function StepResultView({ env }: { env: StepEnv }) {
     </button>
   );
 
+  if (step.kind === 'travellerinfo') {
+    return (
+      <div className="sticky-actions">
+        <button className="primary" onClick={() => completeShownStep(env)}>
+          Yes, continue
+        </button>
+        <button onClick={showAgain}>Show again</button>
+      </div>
+    );
+  }
+
   // Info steps: it was shown; record what was shown and move on.
   if (step.kind !== 'character' || behaviour?.kind !== 'choose') {
     let shownText = '';

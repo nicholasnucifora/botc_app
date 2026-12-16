@@ -75,7 +75,7 @@ The order comes from the **official master night sheet** (`nightsheet.json`), fi
 
 *Other travellers, if used, slot in from the master sheet too (e.g. Apprentice and Barista come before Bureaucrat).
 
-Evil Travellers learn who the Demon is (no Minions, no bluffs).
+[Evil Travellers](https://wiki.bloodontheclocktower.com/Travellers) learn only who the Demon is. Show each one separately. ⚠ The player screen must never list the other Travellers, Minions or bluffs, including on a reload. When there are several, the Storyteller sees the list before and after, can show the same private message again and confirms everyone has seen it before proceeding.
 
 - App choice (the night sheet has no slot for it): evil Travellers present at the start are shown the Demon in an extra step straight after Demon Info.
 

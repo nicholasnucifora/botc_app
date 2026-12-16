@@ -65,9 +65,11 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
     case 'told':
       primary = { label: `Show ${firstActor}`, onClick: () => env.set({ stage: 'player' }) };
       break;
+    case 'travellerinfo':
+      primary = { label: 'Show who the Demon is', onClick: () => env.set({ stage: 'player' }) };
+      break;
     case 'minioninfo':
     case 'demoninfo':
-    case 'travellerinfo':
       body = (
         <div className="card" style={{ textAlign: 'center' }}>
           <div className="section-title">They will see</div>
@@ -390,7 +392,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
   const showActions = !sequential || primary?.enabled !== false;
   return (
     <>
-      {(!sequential || !Object.keys(runner.decisions).length) && (
+      {notices.length > 0 && (!sequential || !Object.keys(runner.decisions).length) && (
         <ul className="issue-list">
           {notices.map((n, i) => (
             <li key={i} className={`notice night-note ${n.tone}`}>

@@ -34,8 +34,13 @@ export function BriefGrimoire({
 
   // Steps you decide without waking anyone (the Barista's): whose step it is.
   const awake = !(step.kind === 'character' && stepBehaviour(step, night)?.kind === 'decide');
-  const legend: LegendItem[] =
-    actors.size > 0 ? [{ tone: 'actor', label: awake ? 'Awake now' : 'Their step' }] : [];
+  const actorLabel =
+    step.kind === 'travellerinfo' && actors.size > 1
+      ? 'Wake separately'
+      : awake
+        ? 'Awake now'
+        : 'Their step';
+  const legend: LegendItem[] = actors.size > 0 ? [{ tone: 'actor', label: actorLabel }] : [];
   for (const h of highlights) {
     if (actors.has(h.playerId)) continue;
     if (!legend.some((l) => l.tone === h.tone && l.label === h.label)) {

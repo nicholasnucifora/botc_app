@@ -1,0 +1,130 @@
+# BOTC Storyteller
+
+Phone-first PWA that runs Blood on the Clocktower games for the Storyteller. Plan and roadmap: `docs/PLAN.md`. Rules specs: `docs/RULES_TROUBLE_BREWING.md`, `docs/RULES_SECTS_AND_VIOLETS.md` and `docs/RULES_BAD_MOON_RISING.md`.
+
+These are the instructions for any AI agent working on this project. Codex reads this file, and Claude Code reads it through `CLAUDE.md`. When the owner settles something new (a preference, a rule), add it here.
+
+## Who you're working for
+
+- The owner is the Storyteller for a group of friends who play Blood on the Clocktower, and doesn't write code. You build; they test on an **Android** phone and direct.
+- Explain things in plain words, without code terms: what changed for the people using the app, what you checked, and what you couldn't. Screenshots help.
+- They often dictate long messages. Read them closely: the caveats are in there.
+- A report can come from an older version, because a phone only updates when someone taps Update. If the current code already does the right thing, check the history (`git log`) and say so, rather than fixing it again.
+
+## Commands
+
+- `npm run dev`: dev server (`--host`, so a phone on the same Wi-Fi can open it)
+- `npm run dev:api`: the API and a local copy of the database, which `npm run dev` passes `/api` to
+- `npm run check`: typecheck + lint + tests. Run it before calling anything done.
+- `npm run format:check`: the formatting check CI also runs. `npx prettier --write <files>` fixes it.
+- `npm run sync-data`: re-download official character data, night order and icons from The Pandemonium Institute
+- `npm run build`: production build into `dist/`
+- `npm run reset-host-password -- "<host>" "<new password>"`: for a host who's forgotten theirs
+
+## Sites and data
+
+Hosting: Cloudflare Pages, connected to the private GitHub repo. Every push to `main` deploys to production, and every other branch gets a preview URL. GitHub Actions (`ci.yml`) runs the checks.
+
+Database: Cloudflare D1 (`wrangler.toml`), with separate databases for production and for preview URLs. Change it with a new file in `migrations/`, applied before deploying: `npx wrangler d1 migrations apply botc-storyteller --remote`, and `npx wrangler d1 migrations apply botc-storyteller-preview --remote --env preview`.
+
+- The live site, https://botc-storyteller.pages.dev, is the one the group uses, with their real players, games and stats. A push to `main` is live there within a few minutes, so check before pushing (see "Finishing a task").
+- The test site, https://cloud-hosts.botc-storyteller.pages.dev, follows the `cloud-hosts` branch. It and every other branch's preview link use the preview database, a copy of the group's data, so they're the place to try something out before it goes live.
+- `wrangler` on the owner's PC is logged in to the right Cloudflare account. The production database (`botc-storyteller`) holds the group's real data: only ever change it by applying a migration, as above.
+
+## Rules for working in this repo
+
+- **`src/engine/` is pure TypeScript.** No React, storage or browser APIs (ESLint enforces this). All game rules live here; UI code never decides rules.
+- **The event log is the source of truth.** State is always `replay(events)`. Never persist derived state. Once released, event shapes must stay backward compatible (add new event types or write a migration).
+- **A game never waits for the network.** Everything saves on the device first (`LocalStore` in `src/app/persistence/db.ts`) and backs up in the background. All writes go through `LocalStore`, so its outbox sees them. Each host's data stays separate, and switching host reloads the app. See PLAN §2f. The one exception is moving a game to another host (`src/app/moveGame.ts`): it's saved there on the server first, and only then deleted here.
+- **Saved data can come from other devices, so treat it as untrusted.** Validate on the way out of storage, as `listFriends` and `readSavedGame` do.
+- **A game's people are on its host's players list.** An event that notes someone (a `rosterId`, or a player's name in its text) needs a case in `withPeople` (`src/engine/history/people.ts`), or they'd be lost when the game is moved to another host.
+- **Never invent Storyteller decisions.** Anything marked ★ in the rules doc (registration, Mayor bounce, starpass choice, false info for drunk or poisoned players) is asked in the UI, never auto-decided. Sober, healthy players get the true info suggested.
+- **Night order comes from `src/data/official/nightsheet.json`**, never hand-written per script.
+- **`src/data/official/` and `public/characters/` are generated** by `npm run sync-data`. Don't hand-edit them.
+- **Rules changes need a source.** Update the rules doc with its source, then add a test. Every ⚠ in the doc should have a scenario test.
+- Player mode (phone handed to a player) must never expose grimoire info or Storyteller navigation. See PLAN §2a. At night that includes who died tonight: show the circle as the player knows it (`asSeenBy`), not as it is.
+- **The day comes in two parts: discussion, then nominations** (`state.nominationsOpen`), on every script. What only matters once nominations start (votes, nominating, executing, the Virgin, the Witch) stays out of the first part, and a character's day notes say which part they're for (`dayNoticesWhen`). Being able to do something at any time (the Slayer, breaking madness) means it's on offer in both.
+- **With the grimoire hidden on the Day screen, show only what the whole table knows** (names, who's dead, nominations, votes, the Juggler's guesses), and nothing that differs depending on who's in play. Buttons for a script's characters show whoever's in play, so they give nothing away.
+- **Someone looking at a host without its password only ever gets finished games and the players list**: never a game still being played (it shows who's who), a prepared bag or the settings. The only thing they can change is the players list's RSVPs and photos (who's coming, what someone looks like), for players already on it: never names, never adding or removing anyone, nothing else. The server decides all this (`viewHost` and `updatePlayers` in `server/api.ts`), not the app, and every other screen that changes something is out of reach (`viewingOnly()`).
+- **What's in a prepared bag is only for whoever made it**, because seeing it spoils a game. Show what's in one only through `bagsOf`, and only once the person has said who they are and held to confirm it, every time. Anyone can see who has bags ready for how many players (`bagMakers`), never what's in them. Another Storyteller can use someone else's bag (`othersBags`) but never sees inside it before it's in their game, and if whoever made it is playing, they hold past a warning first.
+- **Several people use this at once**, on their own phones or sharing one: someone hosting, others making bags or signing up for the next game. Making a bag always asks "Who are you?" (`useMeChoice` only points out who it was last time on that phone, and is never backed up) and never changes who's storytelling. A phone only tidies up after the games it's running itself (`settle`): another phone's game might not be here yet, or not as it is now.
+- **Who each Traveller's for is always asked** (`TravellerPlanned`): someone in particular (they have to leave early, say) or someone at random. A missing answer means nobody's said yet, never "at random". One that's been given to someone is theirs wherever they sit, and nobody else can draw it (`travellerGivenTo`). Everyone's told who the Travellers are, but never which side they're on.
+- **A choice that matters is asked outright**, never just left on show: something that's only displayed looks like it's already chosen. Whether to use a prepared bag is a Yes or No before the characters (`BagQuestion`).
+- **Who's storytelling the next game is shared with the group** (`useStoryteller`, kept in the host's settings), and can be nobody yet ("Unknown: someone needs to sign up"). The players list is shared too: it's who's coming (an RSVP list), and it's only cleared when someone says they've finished playing, never after each game.
+- **Each game notes who's storytelling it** (`StorytellerSet`, when it's created and again at Start night 1), and who made its prepared bag. From setup on, show those (`useGameStoryteller`, `useGameStorytellerName`), never whoever has signed up for the next game (`useStoryteller`).
+- Never publish to an app store (the Community Created Content Policy forbids it). Keep the About screen attribution and CCC logo.
+- **The Storyteller's guide (`src/data/guide/`) is in our own words**, never copied from the wiki or rulebook, and agrees with the rules docs. A character added to a script needs an entry in `characters/` (what it means, how to run it, the tricky cases: a test checks), and example bags must stay legal (a test checks). Add tricky cases there as they come up in play. No dotted or hover-to-explain words in the app: explanations live in the guide.
+
+## The Storyteller's info: suggest, never pick
+
+- The app never decides for the Storyteller. Anything that's the Storyteller's choice in the rules (★ in the rules docs: registration, the Mayor's bounce, which Minion becomes the Demon, the Sweetheart's drunk, and so on) is asked, never decided for them.
+- A sober, healthy player: the true info is suggested, and the Storyteller can change it. Spy and Recluse cases show every answer the rules allow, for the Storyteller to pick.
+- A drunk or poisoned player: a clear warning, the truth shown "for reference only", and a few believable false answers suggested. Never pre-selected: the Storyteller always picks.
+- Where the rules require false info (the Vortox, the Savant's false half, the Dreamer's wrong token): the true answer is greyed out, and the allowed false answers are suggested.
+- Deaths: the app works them out, and the Storyteller confirms.
+- Why: the owner wants new Storytellers to run a good game, and the app can't afford to get the rules wrong or quietly make things up.
+
+## How the app should look and feel
+
+It's used at the table, on a phone, mid-game: every extra tap, list or bit of reading slows the game down.
+
+- **Fewest taps.** Setup mirrors the table: deal at random, then drag people and characters into place. Dragging beats picking from a list. No rotate or ± seat buttons, and no ✕ buttons (hold to edit instead).
+- **Players are picked on the circle**, never from a list of names, with anyone who can't be picked greyed out.
+- **Show the grimoire wherever it helps a decision**, with the players who matter outlined in colour (the woken player, neighbours, the Demon, the red herring).
+- **Pop-ups (bottom sheets), not new pages**, so the grimoire stays in view.
+- **No screens that only confirm the obvious**: Undo is there for mistakes. The exceptions: permanently deleting something (a pop-up showing what goes, "Yes, delete it", then a 2-second hold), and anything that could spoil a game for whoever's holding the phone, which checks who they are first.
+- **A choice that matters is asked outright** (Yes / No), never just left on show: something that's only on show looks already chosen.
+- **Whoever's holding the phone may not be the Storyteller.** Ask "Who are you?" with nobody pre-picked, then a hold to confirm.
+- **Characters to pick from are always tokens**, with a "Show abilities" button that's off by default, never a list of names in text. A choice fits on one screen with no scrolling, options and buttons together.
+- **A name always has the player's photo to its left.** No "(seat 9)" unless two people share a name.
+- **Spell out consequences**, worked out by the rules engine, never hand-written per character: "If Luca shoots Josh, **the game continues and Ed becomes the Imp**", one sentence per case. Only mention what's possible in this game (no Slayer in play, no Slayer line).
+- **Key outcomes are bold and coloured**, so they can be skimmed: "the game continues" green, "the game ends and … wins" dark red, other big consequences amber.
+- **Something rarely needed is a small text link** that says why it's there, not a button. Secondary things go out of the way. Two equally good options look equal (no coloured-in favourite). A recommendation is a small pill on the option, not a sentence of advice.
+- **No button for the obvious, and no dotted, tap-to-explain or hover words** (hover means nothing on a phone). Explanations live in the Storyteller's guide (the ⓘ by Undo). Don't explain the obvious.
+- **Only show what matters right now.** What's for nominations stays out of the discussion part of the day. Don't front-load reading: a drunk player's note comes at their step, not at dusk.
+- **Steps go in the order things happen at the table**: a player is told what they are before they're given info for it.
+- **By day the phone sits on the table as the timer**, in view of the players: anything that could give a character away stays hidden until asked for.
+- **A detected win ends the game straight away** (Undo to go back).
+- **To check one thing against another, put them side by side**, so a mistake stands out.
+- **Looking back is for skimming**: the picture first (who was who), then short lines with icons, and what matters in colour. The detailed way is optional, at the end.
+- **"Random" fills in everything it can** (a random bag picks the Demon's bluffs too), keeping whatever was picked by hand.
+
+## What's in scope
+
+- Live: Trouble Brewing, Sects & Violets and Bad Moon Rising, every Traveller (any can join any script), and the Fabled and Loric. Custom scripts are "coming later": the owner wants to build scripts from any official characters, experimental ones too, with the night order from the official night sheet.
+- Day tracking is deliberately small. Nominations and votes are only recorded on scripts where the app needs them (those with the Flowergirl or Town Crier: Sects & Violets). On Trouble Brewing and Bad Moon Rising the group keeps track of those themselves.
+- House rules the owner asked for, knowing they aren't official (don't argue them): Travellers drawn at random from the bag, and, set per player when seating, re-rolls (1 by default, at most 3) and making someone good or evil (they draw from that side while any is left).
+- Players leaving early happens in this group: making them Travellers is how it's handled.
+- The rules docs record each decision with its source, including the cases the wiki leaves open. Check there before changing how a character works.
+
+## Testing tips
+
+- `npm run check` is the typecheck, lint and tests. CI also checks formatting (`npm run format:check`), so run `npx prettier --write` on the files you change.
+- To test a screen without clicking through setup, save a game straight into the browser's storage and reload. In the page, import modules by the URL found in `performance.getEntriesByType('resource')` (a plain `import('/src/...')` can load a second copy of a store), save the game with `putGame` from `src/app/persistence/db.ts`, set `localStorage['botc.navigation']` to `[{"name":"home"},{"name":"game","gameId":"<id>"}]`, remove `localStorage['botc.nightRunner']`, then reload. To start mid-night, replay the events, build the plan with `buildNightPlan(state, script, night)`, and add a `NightStepCompleted` for each step before the one you want.
+- To fake a hold ("hold to continue"): `pointerdown` on the button, wait about 1.6 s, then `pointerup` on the button itself (or on `document.body` if the screen changed and it's gone). After a faked tap, wait 500 ms before a plain `.click()`: the app ignores the first click after a tap.
+- Events faked from JavaScript miss real phone behaviour. For anything dragged, held, or that changes under a finger, drive headless Chrome with real touch events (DevTools protocol `Input.dispatchTouchEvent`, with touch emulation and mobile sizes on), scrolling the target into view first.
+- Check narrow phones: after changing a header or a row in a card, look at it 360 px wide.
+- Two phones on one computer: `http://localhost:5173` and `http://127.0.0.1:5173` keep separate storage (run `npm run dev:api` too).
+- An automated browser can flip `document.hidden`, which hides the grimoire again: override it in test scripts.
+- The dev server sometimes serves a half-written file ("does not provide an export named ..."): touch the file, or restart it. A new port is a new origin, so saved games start empty there.
+- Gotchas: the BOTC wiki refuses `curl` (HTTP 418), so read it through a browser. Port 5173 may be taken by another program on the owner's PC. On Windows, Python writes CRLF line endings unless files are opened with `newline=''`. In Git Bash, set `MSYS_NO_PATHCONV=1` when passing `BASE_PATH=/x/`.
+
+## Finishing a task
+
+- `npm run check` passes, and the files you changed are formatted.
+- A rules change has its source in the rules doc and a scenario test. A character added to a script has its guide entry.
+- Anything you can see in the app has been tried in a browser at phone size, and in player mode too where it applies (which must never show grimoire info).
+- Commit messages say in plain words what changed for the people using the app, then a few short points.
+- Then tell the owner what changed, what you checked and what you couldn't, in plain words.
+
+## Reporting an issue
+
+The owner reports issues like this. If something that matters is missing, ask rather than guess.
+
+- **What I did:** the steps, e.g. "Bad Moon Rising, night 2, I gave the Apprentice the Grandmother's ability"
+- **What happened:**
+- **What I expected:**
+- **Where:** which script and screen (setup, a night step, the day, the review), and the live or test site
+- **Screenshot:** if possible
+
+Reproduce it first (with a test, or in the browser), then fix it, then check it's fixed.

@@ -8,23 +8,23 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 
 ## 1. Decisions so far
 
-| Topic                                   | Decision                                                                                                                                                                       |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Platform                                | Installable web app (PWA), fully offline once installed. Target phone: **Android** (Chrome).                                                                                   |
-| Scripts                                 | **Trouble Brewing** in v1, **Sects & Violets** added 2026-10-09, **Bad Moon Rising** 2026-10-11. Custom appears as "coming later".                                             |
-| Custom (far future)                     | Build your own script from any official characters, including experimental ones. Night order comes automatically from the official master night sheet.                         |
-| Handing out characters                  | Physical bag. You enter what each seat drew.                                                                                                                                   |
-| Info for sober, healthy players         | The app **suggests the true info** and you can change it. Spy/Recluse cases show every legal answer and you pick.                                                              |
-| Info for poisoned/drunk players         | Big warning, the truth shown "for reference only", and a few believable false answers **suggested** (dashed). Never pre-selected: you always pick. (Changed 2026-10-09.)       |
-| False info the rules require            | The Vortox (and the Savant's false half): the true answer is greyed out and false answers suggested.                                                                           |
-| Night deaths                            | The app resolves them (Monk, Soldier, poison, starpass) and **you confirm**. It asks you for Mayor bounces and which Minion becomes the Imp.                                   |
-| Washerwoman/Librarian/Investigator info | Chosen at their night-1 step (like every other info role, the Drunk included), checked by the app, with "Suggest true info" for a sober one.                                   |
+| Topic                                   | Decision                                                                                                                                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Platform                                | Installable web app (PWA), fully offline once installed. Target phone: **Android** (Chrome).                                                                                                                       |
+| Scripts                                 | **Trouble Brewing** in v1, **Sects & Violets** added 2026-10-09, **Bad Moon Rising** 2026-10-11. Custom appears as "coming later".                                                                                 |
+| Custom (far future)                     | Build your own script from any official characters, including experimental ones. Night order comes automatically from the official master night sheet.                                                             |
+| Handing out characters                  | Physical bag. You enter what each seat drew.                                                                                                                                                                       |
+| Info for sober, healthy players         | The app **suggests the true info** and you can change it. Spy/Recluse cases show every legal answer and you pick.                                                                                                  |
+| Info for poisoned/drunk players         | Big warning, the truth shown "for reference only", and a few believable false answers **suggested** (dashed). Never pre-selected: you always pick. (Changed 2026-10-09.)                                           |
+| False info the rules require            | The Vortox (and the Savant's false half): the true answer is greyed out and false answers suggested.                                                                                                               |
+| Night deaths                            | The app resolves them (Monk, Soldier, poison, starpass) and **you confirm**. It asks you for Mayor bounces and which Minion becomes the Imp.                                                                       |
+| Washerwoman/Librarian/Investigator info | Chosen at their night-1 step (like every other info role, the Drunk included), checked by the app, with "Suggest true info" for a sober one.                                                                       |
 | Day tracking (v1)                       | Executions, deaths, Slayer shot, Virgin trigger, exiles, win alerts. **No** nominations, votes or ghost votes on scripts that don't need them. S&V records them as they happen, for the Flowergirl and Town Crier. |
-| Users                                   | Any number of hosts, each with their own games, players and stats behind a password, on any device (§2f). (Changed 2026-11-05: was one phone and no server.)                   |
-| Artwork                                 | Official character icons from The Pandemonium Institute's toolmaker resources, with the "Community Created Content" logo shown on the About screen.                            |
-| Fabled & Loric                          | All 14 Fabled and 11 Loric can be added at setup or mid-game (see §2d).                                                                                                        |
-| Who builds                              | I build and test. You test on your phone and direct.                                                                                                                           |
-| Night steps                             | You **hand the phone to the woken player**, who taps their own choice in a locked player mode (§2a).                                                                           |
+| Users                                   | Any number of hosts, each with their own games, players and stats behind a password, on any device (§2f). (Changed 2026-11-05: was one phone and no server.)                                                       |
+| Artwork                                 | Official character icons from The Pandemonium Institute's toolmaker resources, with the "Community Created Content" logo shown on the About screen.                                                                |
+| Fabled & Loric                          | All 14 Fabled and 11 Loric can be added at setup or mid-game (see §2d).                                                                                                                                            |
+| Who builds                              | I build and test. You test on your phone and direct.                                                                                                                                                               |
+| Night steps                             | You **hand the phone to the woken player**, who taps their own choice in a locked player mode (§2a).                                                                                                               |
 
 ---
 
@@ -329,7 +329,7 @@ BOTC_App/
 | **4. Hardening**             | Phone end-to-end tests, offline checks, polish from your playtest feedback                                                          |                                  |
 | **5. Sects & Violets** ✅    | All 25 characters + the 5 S&V Travellers: alignment changes, ability lifetimes, madness, Vortox, multiple Demons                    | Run an S&V game                  |
 | **6. Bad Moon Rising** ✅    | All 25 characters + the 5 BMR Travellers: protection from death, Zombuul, Pukka, Shabaloth, Po, Lunatic, Goon, Exorcist, Mastermind | Run a BMR game                   |
-| Later                        | Nominations & votes beyond S&V, custom script builder                                                                                          |                                  |
+| Later                        | Nominations & votes beyond S&V, custom script builder                                                                               |                                  |
 
 ---
 

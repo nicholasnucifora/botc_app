@@ -9,13 +9,10 @@ import {
   canNominate,
   canVote,
   currentNomination,
-  ghostVoteUsed,
   theBlock,
-  workingVoudon,
 } from '../../../engine/day/nominations';
 import type { DeathCause, GameState, PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
-import { votesToPutOnBlock } from '../../../engine/day/votes';
 import { duskWin } from '../../../engine/resolution/wins';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
 import { appearsAlive, isTraveller } from '../../../engine/selectors/players';
@@ -35,6 +32,7 @@ import {
   NominationBanner,
   NominationList,
   NominationsBar,
+  VoteLine,
   type Nominating,
 } from './NominationsCard';
 import { ProposalView } from './ProposalView';
@@ -199,7 +197,7 @@ export function DayScreen({ day }: { day: number }) {
       };
     }
     const noVote =
-      tracking && open && !appearsAlive(p) && !isTraveller(p) && ghostVoteUsed(state, p.id);
+      tracking && open && !appearsAlive(p) && !isTraveller(p) && !canVote(state, null, p.id);
     const badge = noVote ? { badge: <span className="seat-badge no-vote">NO VOTE</span> } : {};
     if (voting) {
       return {
@@ -503,50 +501,6 @@ export function DayScreen({ day }: { day: number }) {
         <DemonBluffs bluffs={state.bluffs} onDone={() => setShowingBluffs(false)} />
       )}
     </main>
-  );
-}
-
-/** How many votes it takes, and who's on the block if the votes were recorded. */
-function VoteLine({
-  state,
-  alive,
-  block,
-}: {
-  state: GameState;
-  alive: number;
-  block: ReturnType<typeof theBlock>;
-}) {
-  if (block) {
-    const name = block.nomineeId ? state.players[block.nomineeId]?.name : null;
-    return (
-      <p className="vote-line">
-        {name ? (
-          <>
-            <strong>{name} is on the block</strong> with {block.votes} votes.{' '}
-            <strong>{block.votes + 1}</strong> replaces them, {block.votes} ties.
-          </>
-        ) : (
-          <>
-            <strong>Tied on {block.votes} votes:</strong> nobody is on the block.{' '}
-            <strong>{block.votes + 1}</strong> puts someone on it.
-          </>
-        )}
-      </p>
-    );
-  }
-  if (workingVoudon(state)) {
-    return (
-      <p className="vote-line">
-        <strong>The Voudon: only they and the dead vote</strong>, and no majority is needed. The
-        most votes goes on the block; the same count ties (no execution).
-      </p>
-    );
-  }
-  return (
-    <p className="vote-line">
-      {alive} alive: <strong>{votesToPutOnBlock(state)} votes</strong> to put someone on the block.
-      After that, the same count ties (no execution) and more replaces them.
-    </p>
   );
 }
 

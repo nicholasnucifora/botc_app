@@ -220,14 +220,3 @@ export const bishop: CharacterModule = {
     ];
   },
 };
-
-export const voudon: CharacterModule = {
-  id: 'voudon',
-  dayNoticesWhen: 'nominations',
-  dayNotices: ({ player }) => [
-    {
-      tone: 'info',
-      parts: note`${who(player)}: only they and the dead can vote (the dead as often as they like), and a 50% majority isn't required: whoever has the most votes is executed.`,
-    },
-  ],
-};

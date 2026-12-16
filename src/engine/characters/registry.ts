@@ -62,7 +62,7 @@ import { gunslinger } from './travellers/gunslinger';
 import { scapegoat } from './travellers/scapegoat';
 import { barista, bonecollector, butcher, deviant, harlot } from './travellers/snvTravellers';
 import { thief } from './travellers/thief';
-import { apprentice, bishop, judge, matron, voudon } from './travellers/bmrTravellers';
+import { apprentice, bishop, judge, matron } from './travellers/bmrTravellers';
 import type { NightBehaviour } from '../night/behaviour';
 import type { CharacterModule } from './types';
 
@@ -124,7 +124,6 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     matron,
     judge,
     bishop,
-    voudon,
     clockmaker,
     dreamer,
     snakecharmer,

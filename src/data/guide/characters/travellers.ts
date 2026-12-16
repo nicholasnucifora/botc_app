@@ -104,7 +104,10 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: [
       'While they’re alive, only the Voudon and dead players vote (the dead without using up their vote), and the most votes is enough: no half of the living needed.',
     ],
-    edge: ['A big shake-up: the dead decide executions.', 'A tie still means nobody is executed.'],
+    edge: [
+      'Even one vote can be enough. A tie means nobody is executed.',
+      'If the Voudon is exiled, whoever is on the block stays there. To replace them, a new nominee needs more votes and at least half the living players.',
+    ],
   },
 
   // ---- Sects & Violets ----

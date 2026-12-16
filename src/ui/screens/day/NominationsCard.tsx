@@ -4,9 +4,8 @@ import {
   theBlock,
   voteCount,
   votesWeighted,
-  workingVoudon,
 } from '../../../engine/day/nominations';
-import { votesToPutOnBlock } from '../../../engine/day/votes';
+import { voteTargets } from '../../../engine/day/votes';
 import type { GameState, Nomination } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 
@@ -20,6 +19,62 @@ export type Nominating =
   | { step: 'nominator' }
   | { step: 'nominee'; nominatorId: PlayerId }
   | { step: 'vote'; nominationId: string };
+
+const VOUDON_VOTERS = 'Only the Voudon and dead players can vote.';
+
+/** Public voting rules and the current result, even with the grimoire hidden. */
+export function VoteLine({
+  state,
+  alive,
+  block,
+}: {
+  state: GameState;
+  alive: number;
+  block: ReturnType<typeof theBlock>;
+}) {
+  const targets = voteTargets(state, block);
+  const name = block?.nomineeId ? state.players[block.nomineeId]?.name : null;
+  if (!targets) {
+    return (
+      <p className="vote-line">
+        <strong>{VOUDON_VOTERS}</strong> No vote tokens needed.{' '}
+        {!block ? (
+          'The highest total wins. A tie means no execution.'
+        ) : name ? (
+          <strong>
+            {name} is on the block with {plural(block.votes, 'vote')}.
+          </strong>
+        ) : (
+          <strong>Tied on {plural(block.votes, 'vote')}. No execution.</strong>
+        )}
+      </p>
+    );
+  }
+  if (block) {
+    return (
+      <p className="vote-line">
+        {name ? (
+          <>
+            <strong>{name} is on the block</strong> with {plural(block.votes, 'vote')}.{' '}
+            <strong>{targets.needed}</strong> replaces them
+            {targets.tie !== null && `, ${targets.tie} ties`}.
+          </>
+        ) : (
+          <>
+            <strong>Tied on {plural(block.votes, 'vote')}:</strong> nobody is on the block.{' '}
+            <strong>{targets.needed}</strong> puts someone on it.
+          </>
+        )}
+      </p>
+    );
+  }
+  return (
+    <p className="vote-line">
+      {alive} alive: <strong>{plural(targets.needed, 'vote')}</strong> to put someone on the block.
+      After that, the same count ties (no execution) and more replaces them.
+    </p>
+  );
+}
 
 /** Above the circle: start a nomination. */
 export function NominationsBar({
@@ -157,14 +212,16 @@ function voteHint(state: GameState, day: number, nomination: Nomination): string
     nominations: state.nominations.filter((n) => n.id !== nomination.id),
   };
   const block = theBlock(others, day);
-  const need = !block
-    ? `${workingVoudon(state) ? 1 : votesToPutOnBlock(state)} to go on the block.`
-    : block.nomineeId
-      ? `${block.votes + 1} to replace ${name(block.nomineeId)}, ${block.votes} ties.`
-      : `${block.votes} are tied: ${block.votes + 1} to go on the block.`;
   const weighted = votesWeighted(state)
     ? ' The Bureaucrat’s and Thief’s players’ votes count as theirs do once you tap Done.'
     : '';
+  const targets = voteTargets(state, block);
+  if (!targets) return `${VOUDON_VOTERS} Tap each hand that goes up.${weighted}`;
+  const need = !block
+    ? `${targets.needed} to go on the block.`
+    : block.nomineeId
+      ? `${targets.needed} to replace ${name(block.nomineeId)}${targets.tie === null ? '' : `, ${targets.tie} ties`}.`
+      : `Tied on ${block.votes}. ${targets.needed} to go on the block.`;
   return `Tap each hand that goes up. ${need}${weighted}`;
 }
 

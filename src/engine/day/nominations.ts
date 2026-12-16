@@ -133,10 +133,14 @@ export function ghostVoteUsed(state: GameState, playerId: PlayerId): boolean {
  * back the one they just gave on this nomination. With the Voudon, only the Voudon and the dead
  * vote, and the dead don't need their ghost vote.
  */
-export function canVote(state: GameState, nomination: Nomination, playerId: PlayerId): boolean {
+export function canVote(
+  state: GameState,
+  nomination: Nomination | null,
+  playerId: PlayerId,
+): boolean {
   const player = state.players[playerId];
   if (!player) return false;
-  if (nomination.voterIds.includes(playerId)) return true;
+  if (nomination?.voterIds.includes(playerId)) return true;
   const voudon = workingVoudon(state);
   if (voudon) return playerId === voudon.id || !appearsAlive(player);
   if (appearsAlive(player)) return true;
@@ -185,13 +189,13 @@ export interface Block {
  * Voudon, no majority is needed.
  */
 export function theBlock(state: GameState, day: number): Block | null {
-  const needed = (n: Nomination) => (workingVoudon(state) ? 1 : n.votesNeeded);
   let block: Block | null = null;
   const afterExecution = !!executionOn(state, day);
   for (const n of nominationsOn(state, day)) {
     if (n.afterExecution !== afterExecution) continue;
     const votes = voteCount(state, n);
-    if (votes < needed(n)) continue;
+    // Exiling the Voudon changes later votes, never a vote already counted.
+    if (votes < n.votesNeeded) continue;
     if (!block || votes > block.votes) block = { nomineeId: n.nomineeId, votes };
     else if (votes === block.votes) block = { nomineeId: null, votes };
   }

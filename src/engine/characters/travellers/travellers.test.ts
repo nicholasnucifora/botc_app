@@ -572,12 +572,54 @@ describe('votes', () => {
     expect(theBlock(state, 1)).toEqual({ nomineeId: 'cat', votes: 1 });
   });
 
+  it('a dead player who spent their token can vote again when the Voudon recovers', () => {
+    const poisoned = day(
+      [['Vic', 'voudon', 'evil']],
+      [
+        died('fin'),
+        reminder('vic', 'Poisoned', 'poisoner', 'dan'),
+        nominate('ben', 'cat'),
+        vote('fin'),
+      ],
+    );
+    expect(canVote(poisoned, null, 'fin')).toBe(false);
+    const recovered = apply(
+      poisoned,
+      { type: 'NightStarted', night: 2 },
+      { type: 'DawnReached', night: 2 },
+      { type: 'NominationsOpened' },
+    );
+    expect(canVote(recovered, null, 'fin')).toBe(true);
+    expect(canVote(apply(recovered, { type: 'Exiled', playerId: 'vic' }), null, 'fin')).toBe(false);
+  });
+
   it('with the Bishop, only the Storyteller nominates, recorded as the Bishop', () => {
     let state = day([['Bo', 'bishop', 'good']]);
     expect(canNominate(state, 'ann', 1)).toBe(false);
     expect(canNominate(state, 'bo', 1)).toBe(true);
     state = apply(state, nominate('bo', 'cat'));
     expect(canNominate(state, 'bo', 1)).toBe(true);
+  });
+
+  it('exiling the Voudon keeps the leader but restores the usual minimum for later votes', () => {
+    const state = day(
+      [['Vic', 'voudon', 'good']],
+      [
+        nominate('ben', 'cat'),
+        vote('vic'),
+        { type: 'Exiled', playerId: 'vic' },
+        { type: 'NominationMade', nominationId: 'n2', nominatorId: 'ann', nomineeId: 'fin' },
+      ],
+    );
+    const next = (voterId: string): GameEvent => ({
+      type: 'VoteRecorded',
+      nominationId: 'n2',
+      voterId,
+      voted: true,
+    });
+    const belowHalf = apply(state, next('ann'), next('ben'), next('cat'));
+    expect(theBlock(belowHalf, 1)).toEqual({ nomineeId: 'cat', votes: 1 });
+    expect(theBlock(apply(belowHalf, next('dan')), 1)).toEqual({ nomineeId: 'fin', votes: 4 });
   });
 });
 

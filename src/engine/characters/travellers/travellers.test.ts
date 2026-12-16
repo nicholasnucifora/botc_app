@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TROUBLE_BREWING } from '../../../data/scripts';
-import { dayActors, dayIsOver, matronSwapsLeft, proposeDayAction } from '../../day/actions';
+import { dayActors, dayIsOver, proposeDayAction } from '../../day/actions';
+import { matronPlan, matronLimit } from '../../day/matron';
 import type { DayAction } from '../../day/actions';
 import { canNominate, canVote, theBlock, voteCount } from '../../day/nominations';
 import { noteText } from '../../day/note';
@@ -214,33 +215,92 @@ describe('Harlot', () => {
 describe('Matron', () => {
   const day = (before: GameEvent[] = []) =>
     game([['Mia', 'matron', 'good']], [...until({ kind: 'day', day: 1 }), ...before]);
-  const swap = (state: GameState, a: string, b: string) =>
-    act(state, { kind: 'matron', matronId: 'mia', playerIds: [a, b] });
+  const pair: [string, string] = ['ann', 'cat'];
 
-  it('swaps 2 players’ seats, so their neighbours change', () => {
-    const state = apply(day(), ...swap(day(), 'ann', 'cat').events);
-    expect(state.seating.slice(0, 3)).toEqual(['cat', 'ben', 'ann']);
+  it('previews consecutive swaps in order without moving anyone until confirmed', () => {
+    const state = day([reminder('ann', 'Poisoned', 'poisoner', 'dan')]);
+    const plan = matronPlan(state, 'mia', [pair, ['ann', 'ben'], ['fin', 'mia']])!;
+    expect(state.seating.slice(0, 3)).toEqual(['ann', 'ben', 'cat']);
+    expect(plan.preview.seating).toEqual(['cat', 'ann', 'ben', 'dan', 'eve', 'mia', 'gus', 'fin']);
+    const moved = apply(state, plan.event);
+    expect(moved.seating).toEqual(plan.preview.seating);
+    expect(moved.players.ann?.characterId).toBe('slayer');
+    expect(abilityWorks(moved, 'ann')).toBe(false);
+    expect(dayActors(moved).matron).toBeNull();
   });
-
-  it('up to 3 pairs a day, and 3 more the next day', () => {
-    let state = day();
-    for (const [a, b] of [
-      ['ann', 'cat'],
-      ['ben', 'dan'],
-      ['eve', 'fin'],
-    ] as const) {
-      state = apply(state, ...swap(state, a, b).events);
+  it('finishing early closes the turn, keeps the seating rule and resets tomorrow', () => {
+    const state = day();
+    const moved = apply(state, matronPlan(state, 'mia', [pair])!.event);
+    expect(matronLimit(moved, 'mia')).toBe(0);
+    expect(matronPlan(moved, 'mia', [pair])).toBeNull();
+    const notice = dayNotices(moved).find((n) => n.characterId === 'matron')!;
+    expect(notice.act).toBeUndefined();
+    expect(noteText(notice.parts, moved)).toContain('private');
+    const tomorrow = apply(
+      moved,
+      { type: 'NightStarted', night: 2 },
+      { type: 'DawnReached', night: 2 },
+    );
+    expect(matronLimit(tomorrow, 'mia')).toBe(3);
+    expect(tomorrow.seating).toEqual(moved.seating);
+  });
+  it('rejects invalid pairs and unavailable Matrons', () => {
+    const state = day();
+    for (const pairs of [[], [['ann', 'ann']], [['ann', 'missing']], [pair, pair, pair, pair]] as [
+      string,
+      string,
+    ][][]) {
+      expect(matronPlan(state, 'mia', pairs)).toBeNull();
     }
-    expect(matronSwapsLeft(state, 'mia')).toBe(0);
-    expect(dayActors(state).matron).toBeNull();
-    expect(swap(state, 'ann', 'gus').blocked).toBeTruthy();
-    state = apply(state, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 });
-    expect(matronSwapsLeft(state, 'mia')).toBe(3);
+    expect(matronPlan(state, 'ann', [pair])).toBeNull();
+    expect(matronPlan(apply(state, { type: 'Exiled', playerId: 'mia' }), 'mia', [pair])).toBeNull();
+    expect(
+      matronPlan(day([{ type: 'PlayerDied', playerId: 'ann', cause: 'left' }]), 'mia', [pair]),
+    ).toBeNull();
   });
-
-  it('a poisoned Matron: nothing happens', () => {
+  it('previews the same choices for a poisoned Matron but moves nobody', () => {
     const state = day([reminder('mia', 'Poisoned', 'poisoner', 'dan')]);
-    expect(swap(state, 'ann', 'cat').events).toEqual([]);
+    const plan = matronPlan(state, 'mia', [pair])!;
+    expect(plan.preview.seating[0]).toBe('cat');
+    expect(apply(state, plan.event).seating).toEqual(state.seating);
+  });
+  it('moves the No Dashii’s poison to the new neighbour', () => {
+    const state = buildGame(
+      [
+        ['Ann', 'flowergirl'],
+        ['Ben', 'towncrier'],
+        ['Cat', 'savant'],
+        ['Dan', 'cerenovus'],
+        ['Eve', 'nodashii'],
+        ['Mia', 'matron', 'evil'],
+      ],
+      until({ kind: 'day', day: 1 }),
+      'sects-and-violets',
+    );
+    expect(abilityWorks(state, 'ann')).toBe(false);
+    expect(abilityWorks(state, 'ben')).toBe(true);
+    const moved = apply(state, matronPlan(state, 'mia', [['ann', 'ben']])!.event);
+    expect(abilityWorks(moved, 'ann')).toBe(true);
+    expect(abilityWorks(moved, 'ben')).toBe(false);
+  });
+  it('the Barista grants a second turn, each limited to three swaps', () => {
+    const state = game(
+      [
+        ['Mia', 'matron', 'good'],
+        ['Bo', 'barista', 'evil'],
+      ],
+      [...until({ kind: 'day', day: 1 }), reminder('mia', 'Acts Twice', 'barista', 'bo')],
+    );
+    const moved = apply(state, matronPlan(state, 'mia', [pair])!.event);
+    expect(matronLimit(moved, 'mia')).toBe(3);
+    expect(matronPlan(moved, 'mia', [pair, pair, pair, pair])).toBeNull();
+    const twice = apply(moved, matronPlan(moved, 'mia', [pair, pair, pair])!.event);
+    expect(matronLimit(twice, 'mia')).toBe(0);
+  });
+  it('still replays swaps recorded individually on older phones', () => {
+    const moved = day([{ type: 'SeatsSwapped', playerIds: pair }]);
+    expect(moved.seating.slice(0, 3)).toEqual(['cat', 'ben', 'ann']);
+    expect(matronLimit(moved, 'mia')).toBe(0);
   });
 });
 

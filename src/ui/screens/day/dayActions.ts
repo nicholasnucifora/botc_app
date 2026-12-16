@@ -10,15 +10,9 @@ export interface ActionStart {
   verdict?: 'fail';
   /** The Slayer, Virgin, Gunslinger or Klutz doing it (for those actions). */
   actorId?: PlayerId;
-  /** The Matron's swap: the first of the 2 players, once picked. */
-  firstId?: PlayerId;
+
   /** Who it happens to, once picked. */
   playerId?: PlayerId;
-}
-
-/** Who to pick next is the first of 2 (the Matron's swap). */
-export function picksFirst(start: ActionStart): boolean {
-  return start.kind === 'matron' && !start.firstId;
 }
 
 /** "Who was executed?" etc., for picking the player on the grimoire. */
@@ -45,10 +39,7 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
       return `Who did ${actor} (Klutz) choose?`;
     case 'moonchild':
       return `Who did ${actor} (Moonchild) choose?`;
-    case 'matron':
-      return start.firstId
-        ? `Who does ${state.players[start.firstId]?.name ?? '?'} swap seats with?`
-        : `Which 2 players does ${actor} (Matron) swap?`;
+
     case 'judge':
       if (start.verdict === 'fail') return `Whose execution did ${actor} (Judge) block?`;
       return `Who was nominated, for ${actor} (Judge) to rule on?`;
@@ -84,8 +75,7 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
       return `${actor} (Klutz) chooses ${name}`;
     case 'moonchild':
       return `${actor} (Moonchild) chooses ${name}`;
-    case 'matron':
-      return `${actor} (Matron) swaps ${state.players[start.firstId ?? '']?.name ?? '?'} and ${name}`;
+
     case 'judge':
       return start.verdict === 'fail'
         ? `Judge blocks execution of ${name}`
@@ -119,12 +109,7 @@ export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
       return { kind: 'virgin', virginId: actorId, nominatorId: playerId };
     case 'gunslinger':
       return { kind: 'gunslinger', gunslingerId: actorId, targetId: playerId };
-    case 'matron':
-      return {
-        kind: 'matron',
-        matronId: actorId,
-        playerIds: [start.firstId ?? playerId, playerId],
-      };
+
     case 'judge':
       return {
         kind: 'judge',

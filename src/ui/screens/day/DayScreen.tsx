@@ -43,7 +43,9 @@ import { SavantCard, SavantSheet } from './SavantTool';
 import { SpeechTimerPanel } from './SpeechTimerPanel';
 import { TownSquare } from './TownSquare';
 import { TravellerJoinSheet } from './TravellerJoinSheet';
-import { pickPrompt, picksFirst, preview, type ActionStart } from './dayActions';
+import { pickPrompt, preview, type ActionStart } from './dayActions';
+import { useMatronDraft } from './matronDraft';
+import { MatronTurn } from './MatronTurn';
 import { dayToolsOnScript, tracksNominations, DAY_TOOLS, type DayTool } from './dayAbilities';
 import { DayFlagsCard, JugglerSheet } from './SnvDayTools';
 import { RichText } from '../../components/RichText';
@@ -75,6 +77,8 @@ export function DayScreen({ day }: { day: number }) {
   const [seat, setSeat] = useState<PlayerId | null>(null);
   const [action, setAction] = useState<ActionStart | null>(null);
   const [joining, setJoining] = useState(false);
+  const matron = useMatronDraft(state, day);
+  const privateDay = useRef<HTMLElement>(null);
   const [fabled, setFabled] = useState(false);
   const [tool, setTool] = useState<Tool | null>(null);
   /** A day ability's button was pressed: now pick who is using (or bluffing) it. */
@@ -221,20 +225,31 @@ export function DayScreen({ day }: { day: number }) {
     }
     // Anyone can claim to be using one, and greying anyone out here could give someone away.
     if (toolPick) return badge;
-    if (picking && picksFirst(action)) return badge;
     if (picking) {
       return {
         ...badge,
         disabled: Boolean(preview(state, action, p.id).blocked),
-        highlight: p.id === action.firstId,
       };
     }
     return {
       ...badge,
-      highlight: p.id === seat || p.id === action?.playerId || p.id === action?.firstId,
+      highlight: p.id === seat || p.id === action?.playerId,
     };
   };
   const block = tracking ? theBlock(state, day) : null;
+
+  if (matron.draft)
+    return (
+      <MatronTurn
+        draft={matron.draft}
+        change={matron.change}
+        onReturn={() => {
+          matron.change(null);
+          setRevealed(true);
+          requestAnimationFrame(() => privateDay.current?.scrollIntoView({ block: 'start' }));
+        }}
+      />
+    );
 
   return (
     // Room at the bottom so the floating Hide button never covers "End the day".
@@ -281,7 +296,7 @@ export function DayScreen({ day }: { day: number }) {
       )}
       {revealed ? (
         <>
-          <section className="card shown-grimoire">
+          <section className="card shown-grimoire" ref={privateDay}>
             <span className="grow">Grimoire shown: roles are visible.</span>
             <button className="primary" onClick={hide}>
               Hide grimoire
@@ -291,7 +306,7 @@ export function DayScreen({ day }: { day: number }) {
           <DayNotesCard
             state={state}
             notes={notes}
-            onAct={startAction}
+            onAct={(act) => (act.kind === 'matron' ? matron.start(act.actorId) : startAction(act))}
             onMark={(mark) => dispatch(...mark.events(newId))}
           />
           <DayFlagsCard state={state} day={day} />
@@ -373,9 +388,7 @@ export function DayScreen({ day }: { day: number }) {
                 setTool({ kind: toolPick, playerId: id });
                 setToolPick(null);
               } else if (picking) {
-                setAction(
-                  picksFirst(action) ? { ...action, firstId: id } : { ...action, playerId: id },
-                );
+                setAction({ ...action, playerId: id });
               } else setSeat(id);
             }}
             seat={seatLook}
@@ -425,6 +438,7 @@ export function DayScreen({ day }: { day: number }) {
           over={over}
           day={day}
           onAction={startAction}
+          onMatron={matron.start}
           onJoin={() => setJoining(true)}
           onFabled={() => setFabled(true)}
         />
@@ -560,6 +574,7 @@ function DayActions({
   over,
   day,
   onAction,
+  onMatron,
   onJoin,
   onFabled,
 }: {
@@ -568,6 +583,7 @@ function DayActions({
   over: boolean;
   day: number;
   onAction: (start: ActionStart) => void;
+  onMatron: (actor: PlayerId) => void;
   onJoin: () => void;
   onFabled: () => void;
 }) {
@@ -641,9 +657,7 @@ function DayActions({
           </button>
         )}
         {actors.matron && (
-          <button onClick={() => onAction({ kind: 'matron', actorId: actors.matron!.id })}>
-            Matron swaps seats
-          </button>
+          <button onClick={() => onMatron(actors.matron!.id)}>Matron swaps seats</button>
         )}
         {open && actors.judge && (
           <button

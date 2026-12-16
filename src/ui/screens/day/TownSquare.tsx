@@ -13,10 +13,12 @@ import { SeatCircle, type SeatView } from '../../components/SeatCircle';
 export function TownSquare({
   state,
   onPlayerTap,
+  onSwap,
   seat,
 }: {
   state: GameState;
-  onPlayerTap: (playerId: PlayerId) => void;
+  onPlayerTap?: (playerId: PlayerId) => void;
+  onSwap?: (from: PlayerId, to: PlayerId) => void;
   seat?: (player: PlayerState) => Partial<SeatView>;
 }) {
   const storytellerName = useGameStorytellerName(state);
@@ -34,7 +36,11 @@ export function TownSquare({
         ...(photos[p.id] && { photo: photos[p.id] }),
         ...seat?.(p),
       }))}
-      onSeatTap={(index) => onPlayerTap(players[index]!.id)}
+      {...(onPlayerTap && { onSeatTap: (index: number) => onPlayerTap(players[index]!.id) })}
+      {...(onSwap && {
+        onSeatDrop: (from: number, to: number) => onSwap(players[from]!.id, players[to]!.id),
+        dragGhost: 'name' as const,
+      })}
     />
   );
 }

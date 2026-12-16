@@ -160,6 +160,16 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       : undefined;
   };
 
+  for (const { matronId, pairs, worked } of take('MatronChose')) {
+    add(
+      'Matron',
+      { characterId: 'matron' },
+      matronId,
+      ({ who }) =>
+        note`${who(matronId)} ${worked ? 'swapped seats' : 'tried to swap seats'}${pairs.flatMap(([a, b], i) => note` ${i + 1}. ${who(a)} ↔ ${who(b)}`)}`,
+      { note: worked ? undefined : flawOf(before, matronId, 'effect') },
+    );
+  }
   const [virgin] = take('VirginNominated');
   const [shot] = take('SlayerShot');
   const [executed] = take('Executed');

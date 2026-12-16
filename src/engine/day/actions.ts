@@ -16,7 +16,8 @@ import {
   type Proposal,
 } from '../resolution/decisions';
 import { detectWin, executionWin, klutzResult } from '../resolution/wins';
-import { executionOn, samePhase } from '../selectors/life';
+import { executionOn } from '../selectors/life';
+import { matronLimit } from './matron';
 import {
   butcherTurn,
   currentNomination,
@@ -37,7 +38,6 @@ import {
   abilityOf,
   abilityUsed,
   abilityWorks,
-  actsTwice,
   hasAbility,
   impairment,
   remindersOn,
@@ -63,8 +63,7 @@ export type DayAction =
   | { kind: 'leave'; playerId: PlayerId }
   /** The dead Moonchild publicly chose a player (if good, they die tonight). */
   | { kind: 'moonchild'; moonchildId: PlayerId; chosenId: PlayerId }
-  /** The Matron had 2 players swap seats. */
-  | { kind: 'matron'; matronId: PlayerId; playerIds: [PlayerId, PlayerId] }
+
   /** The Judge made the vote on someone's nomination pass or fail. */
   | { kind: 'judge'; judgeId: PlayerId; playerId: PlayerId; verdict?: 'fail' }
   | { kind: 'death'; playerId: PlayerId };
@@ -130,18 +129,11 @@ export function dayActors(state: GameState): DayActors {
           actsAs(p) === 'moonchild' &&
           !state.moonchildChoices.some((c) => c.moonchildId === p.id),
       ) ?? null,
-    matron:
-      able.find((p) => p.characterId === 'matron' && matronSwapsLeft(state, p.id) > 0) ?? null,
+    matron: able.find((p) => matronLimit(state, p.id) > 0) ?? null,
     judge: availableJudge(state),
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,
     butcher: butcherTurn(state),
   };
-}
-
-/** How many more pairs the Matron can swap today: 3 a day (6 with the Barista's "works twice"). */
-export function matronSwapsLeft(state: GameState, matronId: PlayerId): number {
-  const today = state.seatSwaps.filter((s) => samePhase(s.phase, state.phase)).length;
-  return Math.max(0, (actsTwice(state, matronId) ? 6 : 3) - today);
 }
 
 /**
@@ -718,39 +710,6 @@ export function proposeDayAction(
           {
             tone: 'info',
             text: `Tonight, if ${chosen.name} is good (they're ${alignmentOf(chosen)}), they die${abilityWorks(state, action.moonchildId) ? '' : " (the Moonchild is drunk or poisoned now: it depends on whether they're sober tonight)"}.`,
-          },
-        ],
-      );
-    }
-
-    case 'matron': {
-      const matron = player(action.matronId);
-      const [a, b] = action.playerIds.map(player) as [PlayerState, PlayerState];
-      if (a.id === b.id) return blocked('Pick 2 different players.');
-      const left = matronSwapsLeft(state, matron.id);
-      if (left === 0) return blocked(`${label(matron.id)} has already swapped 3 pairs today.`);
-      if (!abilityWorks(state, matron.id)) {
-        return finish(
-          state,
-          [],
-          [],
-          [
-            {
-              tone: 'warning',
-              text: `${label(matron.id)} is the Matron, but ${impairment(state, matron.id)}: nothing happens, so nobody moves.`,
-            },
-          ],
-        );
-      }
-      const more = left - 1;
-      return finish(
-        state,
-        [],
-        [{ type: 'SeatsSwapped', playerIds: [a.id, b.id] }],
-        [
-          {
-            tone: 'info',
-            text: `${label(a.id)} and ${label(b.id)} swap seats: their neighbours change, for every ability from now on.${more > 0 ? ` ${matron.name} can swap ${more} more pair${more === 1 ? '' : 's'} today.` : ''}`,
           },
         ],
       );

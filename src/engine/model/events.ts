@@ -271,6 +271,16 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * ability.
    */
   z.object({ type: z.literal('SeatsSwapped'), playerIds: z.tuple([id, id]) }),
+  /** One consecutive set of swaps, including an impaired Matron's attempt. */
+  z.object({
+    type: z.literal('MatronChose'),
+    matronId: id,
+    pairs: z
+      .array(z.tuple([id, id]))
+      .min(1)
+      .max(3),
+    worked: z.boolean(),
+  }),
   /** The Slayer used their once-per-game shot (whatever it did). */
   z.object({ type: z.literal('SlayerShot'), slayerId: id, targetId: id }),
   /** The Virgin was nominated for the first time (whatever it did). */

@@ -70,8 +70,9 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   matron: {
     tip: 'Each day, may swap up to 3 pairs of players’ seats, and nobody may leave their seat to talk in private.',
     run: [
-      'By day: they may swap up to 3 pairs of players’ seats. While they’re in play, nobody may leave their seat to talk in private.',
-      'Record each swap with "Matron swaps seats", tapping the 2 players, so the app’s circle matches the table.',
+      'Keep private chats seated and between immediate neighbours. Leave anyone who has difficulty moving in place.',
+      'Tap “Hand phone to Matron”. They drag or tap pairs in order, up to three. A player can move more than once. Finishing early ends the turn.',
+      'Take the phone back and hold to confirm. Move the pairs in the order shown. Each player keeps their character and reminders.',
     ],
     edge: [
       'Moving seats moves neighbours: the Empath, the Tea Lady and others go by the new seating, from the swap on.',

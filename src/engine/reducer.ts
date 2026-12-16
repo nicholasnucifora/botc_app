@@ -108,7 +108,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       moonchildChoices: [],
       mastermind: null,
       resurrections: [],
-      seatSwaps: [],
+      matronTurns: [],
     };
   }
   if (!state) throw new InvalidEventError(event, 'no GameCreated event first');
@@ -519,14 +519,23 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         deaths: state.deaths.filter((_, i) => i !== last),
       };
     }
-    case 'SeatsSwapped': {
-      const a = requirePlayer(state, event, event.playerIds[0]);
-      const b = requirePlayer(state, event, event.playerIds[1]);
-      if (a.id === b.id) throw new InvalidEventError(event, 'a player swaps with someone else');
-      const seats = state.seats.map((id) => (id === a.id ? b.id : id === b.id ? a.id : id));
+    case 'SeatsSwapped':
+    case 'MatronChose': {
+      const { matronId, pairs, worked } =
+        event.type === 'SeatsSwapped'
+          ? { matronId: null, pairs: [event.playerIds], worked: true }
+          : event;
+      if (matronId !== null) requirePlayer(state, event, matronId);
+      let seats = state.seats;
+      for (const [a, b] of pairs) {
+        requirePlayer(state, event, a);
+        requirePlayer(state, event, b);
+        if (a === b) throw new InvalidEventError(event, 'a player swaps with someone else');
+        if (worked) seats = seats.map((id) => (id === a ? b : id === b ? a : id));
+      }
       return {
         ...withSeats(state, seats),
-        seatSwaps: [...state.seatSwaps, { playerIds: [a.id, b.id], phase: state.phase }],
+        matronTurns: [...state.matronTurns, { matronId, pairs, worked, phase: state.phase }],
       };
     }
     case 'SlayerShot':

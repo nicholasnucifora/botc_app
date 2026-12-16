@@ -58,15 +58,17 @@ export interface NoteMark {
 }
 
 /** Recording one of the day's actions from a note, with whoever's doing it already chosen. */
-export interface NoteAct {
-  /** The button, e.g. "Slayer shot". */
-  label: string;
-  kind: DayAction['kind'];
-  /** The Slayer, Virgin or Gunslinger doing it. */
-  actorId?: PlayerId;
-  /** Who it happens to, when that's already known (the cursed player, the Tinker). */
-  playerId?: PlayerId;
-}
+export type NoteAct =
+  | { label: string; kind: 'matron'; actorId: PlayerId; playerId?: never }
+  | {
+      /** The button, e.g. "Slayer shot". */
+      label: string;
+      kind: DayAction['kind'];
+      /** The Slayer, Virgin or Gunslinger doing it. */
+      actorId?: PlayerId;
+      /** Who it happens to, when that's already known (the cursed player, the Tinker). */
+      playerId?: PlayerId;
+    };
 
 /**
  * Things to keep an eye on in this part of the day: while everyone talks (the Slayer, a Savant's

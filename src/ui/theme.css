@@ -698,6 +698,29 @@ button:active {
   flex: 1.7;
 }
 
+.matron-turn {
+  width: 100%;
+  max-width: 420px;
+  font-size: 0.95rem;
+}
+
+.matron-hint {
+  min-height: 3em;
+  color: var(--accent);
+}
+
+.matron-turn.reviewing .seat-circle {
+  max-width: clamp(210px, 100dvh - 512px, 360px);
+}
+
+.matron-pairs {
+  width: fit-content;
+  margin: 0 auto 10px;
+  padding-left: 1.5em;
+  line-height: 2;
+  text-align: left;
+}
+
 .big-number {
   font-size: 6rem;
   font-weight: 700;
@@ -1860,6 +1883,7 @@ button.timer-clock {
 
 /* Things to watch: a note, with players and characters drawn in as icons. */
 .day-note {
+  white-space: pre-line;
   display: flex;
   flex-direction: column;
   gap: 4px;

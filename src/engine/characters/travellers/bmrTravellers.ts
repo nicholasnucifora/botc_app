@@ -5,7 +5,8 @@ import type { CharacterId } from '../../model/types';
 import type { Decision } from '../../resolution/decisions';
 import { alignmentOf, seatedPlayers } from '../../selectors/players';
 import { hasAbility, remindersOn } from '../../selectors/status';
-import { availableJudge, dayIsOver, matronSwapsLeft } from '../../day/actions';
+import { availableJudge, dayIsOver } from '../../day/actions';
+import { matronLimit, matronTurnsToday } from '../../day/matron';
 import { currentNomination, nominationsOn, tracksNominations } from '../../day/nominations';
 import type { CharacterModule } from '../types';
 import { note, strong, who } from '../../day/note';
@@ -123,14 +124,20 @@ export const apprentice: CharacterModule = {
  */
 export const matron: CharacterModule = {
   id: 'matron',
-  dayNotices: (ctx) => {
-    const left = matronSwapsLeft(ctx.state, ctx.player.id);
+  dayNotices: ({ state, player, impaired }) => {
+    const limit = matronLimit(state, player.id);
+    const turns = matronTurnsToday(state, player.id);
+    const swaps = turns.flatMap((turn) => (turn.worked ? turn.pairs : []));
+    const moves = swaps.flatMap(([a, b], i) => note`\n${i + 1}. ${who(a)} ↔ ${who(b)}`);
+    const instruction = limit
+      ? note`${who(player)} (Matron) can swap up to ${limit} pairs in one go. Hand them the phone to choose.`
+      : note`${who(player)} (Matron) has finished for today.`;
     return [
       {
-        tone: 'info',
-        parts: note`${who(ctx.player)} may have ${left === 3 ? 'up to 3 pairs of players' : `${left} more pair${left === 1 ? '' : 's'}`} swap seats today. Players may not leave their seats to talk in private.`,
-        ...(left > 0 && {
-          act: { label: 'Matron swaps seats', kind: 'matron' as const, actorId: ctx.player.id },
+        tone: impaired ? 'warning' : 'info',
+        parts: note`${instruction} ${impaired ? note`${impaired}. Nobody moves and private chats are unrestricted.` : 'Stay seated for private chats with immediate neighbours only.'}${moves}`,
+        ...(limit > 0 && {
+          act: { label: 'Hand phone to Matron', kind: 'matron' as const, actorId: player.id },
         }),
       },
     ];

@@ -9,16 +9,26 @@ export const LOCAL_HOST = 'local';
 
 const VIEWING = 'botc.viewingOnly';
 
-/**
- * Looking at the current host without its password: its finished games and stats, nothing else,
- * and nothing can be changed. Kept apart from the host's own data on this device.
- */
-export function viewingOnly(): boolean {
+function read(key: string): string | null {
   try {
-    return localStorage.getItem(VIEWING) === '1';
+    return localStorage.getItem(key);
   } catch {
-    return false;
+    return null;
   }
+}
+
+// The database and backup belong to the location opened at startup. Keep the UI and
+// guest restrictions with them even when another tab changes the next location to open.
+const opened = read(CURRENT_HOST);
+const guest = read(VIEWING) === '1';
+
+export function viewingOnly(): boolean {
+  return guest;
+}
+
+/** Only the tab with the selected location and access level can save where to resume. */
+export function isSelectedSession(): boolean {
+  return opened === read(CURRENT_HOST) && guest === (read(VIEWING) === '1');
 }
 
 export function setViewingOnly(on: boolean): void {
@@ -27,11 +37,7 @@ export function setViewingOnly(on: boolean): void {
 }
 
 export function currentHostId(): string | null {
-  try {
-    return localStorage.getItem(CURRENT_HOST);
-  } catch {
-    return null;
-  }
+  return opened;
 }
 
 export function setCurrentHostId(id: string | null): void {

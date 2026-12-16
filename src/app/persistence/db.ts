@@ -6,7 +6,6 @@ import { replay } from '../../engine/reducer';
 import { appendAction } from '../gameLog';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../hostSession';
 import { newId } from '../ids';
-import { bringBag, bringGame, type PlayerMatch } from '../legacyMerge';
 import { readSavedGame, type SavedGame } from './saveFormat';
 
 /** Rows are stored as written and validated on the way out (see readSavedGame). */
@@ -326,94 +325,6 @@ export class LocalStore {
       this.db.bags.count(),
     ]);
     return { games, friends, bags };
-  }
-
-  /** Copies everything from another store, ready to back up. The other store is left as it is. */
-  async copyFrom(other: LocalStore): Promise<void> {
-    const [gameRows, friendRows, bagRows] = await Promise.all([
-      other.db.games.toArray(),
-      other.db.friends.toArray(),
-      other.db.bags.toArray(),
-    ]);
-    const now = new Date().toISOString();
-    const entry = (kind: DocKind, id: string, updatedAt: string): OutboxEntry => ({
-      key: docKey(kind, id),
-      kind,
-      id,
-      updatedAt,
-      deleted: false,
-    });
-    const { games, friends, bags, outbox } = this.db;
-    await this.db.transaction('rw', games, friends, bags, outbox, async () => {
-      await games.bulkPut(gameRows);
-      await friends.bulkPut(friendRows);
-      await bags.bulkPut(bagRows);
-      await outbox.bulkPut([
-        ...gameRows.map((g) => entry('game', g.id, g.updatedAt)),
-        ...friendRows.map((f) => entry('friend', f.id, now)),
-        ...bagRows.map((b) => entry('bag', b.id, now)),
-      ]);
-    });
-  }
-
-  /**
-   * Brings in what a phone saved before hosts existed, for a host that already has players (this
-   * store, brought up to date first): anyone on both lists by name is matched up (`match`), so
-   * nobody's on the host's list twice, and the rest are added (not marked as coming). The host's
-   * settings stay as they are. `storyteller` is who typed their name in as Storyteller back then:
-   * a bag from before bags had owners was theirs. The other store is left as it is.
-   */
-  async bringFrom(
-    other: LocalStore,
-    match: PlayerMatch,
-    storyteller: { id: string | null; name: string },
-  ): Promise<void> {
-    const [gameRows, bags, theirs] = await Promise.all([
-      other.db.games.toArray(),
-      other.listPreparedBags(),
-      this.listFriends(),
-    ]);
-    const now = new Date().toISOString();
-    const joining = match.joining.map((f) => ({ ...f, active: false }));
-    let storytellerId: string | null = null;
-    if (bags.some((b) => b.preparedBy === null)) {
-      const name = storyteller.name.trim();
-      const known =
-        (storyteller.id &&
-          (match.matched.get(storyteller.id) ?? joining.find((f) => f.id === storyteller.id))) ||
-        (name ? [...theirs, ...joining].find((f) => sameName(f.name, name)) : undefined);
-      if (known) storytellerId = known.id;
-      else if (name) {
-        const added = { id: newId(), name, active: false, addedAt: now };
-        joining.push(added);
-        storytellerId = added.id;
-      }
-    }
-    const games = gameRows.map((row) => {
-      try {
-        return bringGame(readSavedGame(row), match);
-      } catch {
-        // Can't be read here: it goes in as it is.
-        return row as SavedGame;
-      }
-    });
-    const brought = bags.map((b) => bringBag(b, match, storytellerId));
-    const { outbox } = this.db;
-    await this.db.transaction(
-      'rw',
-      this.db.games,
-      this.db.friends,
-      this.db.bags,
-      outbox,
-      async () => {
-        await this.db.games.bulkPut(games);
-        await this.db.friends.bulkPut(joining);
-        await this.db.bags.bulkPut(brought);
-        for (const g of games) await this.queue('game', g.id, g.updatedAt, false);
-        for (const f of joining) await this.queue('friend', f.id, now, false);
-        for (const b of brought) await this.queue('bag', b.id, now, false);
-      },
-    );
   }
 
   /**

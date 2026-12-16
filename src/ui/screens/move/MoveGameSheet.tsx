@@ -53,7 +53,7 @@ export function MoveGameSheet({ game, onClose }: { game: PlayedGame; onClose: ()
       <h2>Move this game</h2>
       <p style={{ margin: 0 }}>
         For a game that was started with the wrong host by mistake. It goes to the right one's
-        previous games and stats, and leaves {from?.name ?? 'this phone'}.
+        previous games and stats, and leaves {from?.name ?? 'this device'}.
       </p>
       <GameSummary game={game} />
       <h3 className="section-title" style={{ margin: '6px 0 0' }}>
@@ -75,8 +75,7 @@ export function MoveGameSheet({ game, onClose }: { game: PlayedGame; onClose: ()
         <p className="muted">Loading…</p>
       ) : hosts.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          There isn't another one yet. To add one, tap {from ? 'Switch' : 'Set up a host'} at the
-          top of the home screen.
+          There isn't another one yet. To add one, tap Switch at the top of the home screen.
         </p>
       ) : (
         <ul className="list">

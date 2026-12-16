@@ -344,41 +344,20 @@ describe('backing up and sharing between devices', () => {
   });
 });
 
-describe('moving games into a host', () => {
-  it('copies everything across and backs it up, leaving the original untouched', async () => {
-    const legacy = new LocalStore(`legacy-${++run}`);
-    await legacy.putGame(game('g1'));
-    await legacy.putGame(game('g2'));
-    await legacy.putFriend(friend('f1', 'Mia'));
-    await legacy.putPreparedBag(bag('b1'));
-
+describe('device-only games and older saves', () => {
+  it('leaves local games, players and bags separate through the first backup of a new host', async () => {
+    const local = new LocalStore(`local-${++run}`);
+    await local.putGame(game('g1'));
+    await local.putFriend(friend('local', 'Mia'));
+    await local.putPreparedBag(bag('b1', 'local'));
     const phone = device('phone');
-    await phone.store.copyFrom(legacy);
-    expect(await gameIds(phone)).toEqual(['g1', 'g2']);
-    await phone.syncer.run();
-    expect(phone.status).toMatchObject({ state: 'idle', pending: 0 });
-
+    await phone.store.putFriend(friend('host', 'Mia'));
     const laptop = device('laptop');
-    await laptop.syncer.run();
-    expect(await gameIds(laptop)).toEqual(['g1', 'g2']);
-    expect(await friendNames(laptop)).toEqual(['Mia']);
-    expect((await laptop.store.listPreparedBags()).map((b) => b.id)).toEqual(['b1']);
-
-    expect(await legacy.counts()).toEqual({ games: 2, friends: 1, bags: 1 });
-    legacy.close();
-  });
-
-  it('moving twice does no harm', async () => {
-    const legacy = new LocalStore(`legacy-${++run}`);
-    await legacy.putGame(game('g1'));
-    const phone = device('phone');
-    await phone.store.copyFrom(legacy);
-    await phone.syncer.run();
-    await phone.store.copyFrom(legacy);
-    await phone.syncer.run();
-    expect(phone.status).toMatchObject({ state: 'idle', pending: 0 });
-    expect(await gameIds(phone)).toEqual(['g1']);
-    legacy.close();
+    await syncAll(phone, laptop);
+    expect(await laptop.store.listFriends()).toEqual([friend('host', 'Mia')]);
+    expect(await laptop.store.counts()).toEqual({ games: 0, friends: 1, bags: 0 });
+    expect(await local.counts()).toEqual({ games: 1, friends: 1, bags: 1 });
+    local.close();
   });
 
   it('the typed-in Storyteller joins the list, not playing, and gets the older bags', async () => {

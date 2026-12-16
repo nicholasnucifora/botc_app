@@ -6,7 +6,7 @@ import { Sheet } from '../../components/Sheet';
 /** Over the previous games, once one's been moved from them: where it is now, and going there. */
 export function MovedSheet() {
   const to = useMovedTo((s) => s.host);
-  const [from] = useState(() => currentHost()?.name ?? 'this phone');
+  const [from] = useState(() => currentHost()?.name ?? 'this device');
   if (!to) return null;
   const stay = () => useMovedTo.setState({ host: null });
   return (

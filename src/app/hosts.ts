@@ -6,17 +6,9 @@ import type {
   SyncResponse,
   ViewRequest,
 } from '../../server/protocol';
-import {
-  currentHostId,
-  LOCAL_HOST,
-  setCurrentHostId,
-  setViewingOnly,
-  settingsKey,
-  storytellerKey,
-} from './hostSession';
-import type { PlayerMatch } from './legacyMerge';
+import { currentHostId, LOCAL_HOST, setCurrentHostId, setViewingOnly } from './hostSession';
 import { clearSavedNavigation } from './navigation';
-import { dbNameFor, LEGACY_DB_NAME, LocalStore } from './persistence/db';
+import { LEGACY_DB_NAME, LocalStore } from './persistence/db';
 import { ApiError } from './sync';
 
 /**
@@ -137,25 +129,10 @@ export function sendPlayers(id: string, request: PlayersRequest): Promise<{ save
   return call(`hosts/${id}/players`, { method: 'POST', body: request });
 }
 
-/**
- * Opens a host (reloading the app, so nothing of the last one stays in memory). Moving this
- * phone's older games in means anything that was open carries on where it was.
- */
-export async function enterHost(
-  host: HostInfo,
-  key: string,
-  {
-    moveLegacyData = false,
-    match,
-  }: {
-    moveLegacyData?: boolean;
-    /** It has players already: who's who between them and this phone's (see `planLegacyMove`). */
-    match?: PlayerMatch;
-  } = {},
-): Promise<void> {
+/** Opening a location never imports data from this device or any other location. */
+export function enterHost(host: HostInfo, key: string): void {
   rememberHost(host, key);
-  if (moveLegacyData) await moveLegacyDataInto(host.id, match);
-  else clearSavedNavigation();
+  clearSavedNavigation();
   setViewingOnly(false);
   setCurrentHostId(host.id);
   location.reload();
@@ -200,32 +177,16 @@ export function reenterHost(): void {
  */
 export const logOut = reenterHost;
 
-/** No connection to choose a host with: keep using what's on this phone for now. */
+/** The device-only collection stays accessible even when connected. */
 export function stayOnThisPhone(): void {
+  clearSavedNavigation();
+  setViewingOnly(false);
   setCurrentHostId(LOCAL_HOST);
   location.reload();
 }
 
-export interface LegacyData {
-  games: number;
-  friends: number;
-  bags: number;
-}
-
-/** What this phone saved before hosts existed, if it hasn't been moved into one yet. */
-export async function legacyData(): Promise<LegacyData | null> {
-  try {
-    if (localStorage.getItem(LEGACY_MOVED) || !(await Dexie.exists(LEGACY_DB_NAME))) return null;
-    const legacy = new LocalStore(LEGACY_DB_NAME);
-    const counts = await legacy.counts();
-    legacy.close();
-    return counts.games + counts.friends + counts.bags > 0 ? counts : null;
-  } catch {
-    return null;
-  }
-}
-
-export function legacyDataMoved(): boolean {
+/** Older versions kept a safety copy after an import. Don't reopen that as a second collection. */
+export function deviceDataAlreadyCopied(): boolean {
   try {
     return localStorage.getItem(LEGACY_MOVED) !== null;
   } catch {
@@ -233,36 +194,18 @@ export function legacyDataMoved(): boolean {
   }
 }
 
-/**
- * Copies this phone's older games, players, bags and settings into a host, ready to back up. A
- * host that has players already (`match`) keeps its settings and its list, with this phone's
- * players matched up with the people on it. The originals stay where they were as a safety net:
- * nothing is ever deleted here.
- */
-async function moveLegacyDataInto(hostId: string, match?: PlayerMatch): Promise<void> {
-  const legacy = new LocalStore(LEGACY_DB_NAME);
-  const target = new LocalStore(dbNameFor(hostId));
+/** Only check for the presence of local data. The picker never needs anyone's name or photo. */
+export async function hasDeviceData(): Promise<boolean> {
   try {
-    // "Nick" was the default before hosts.
-    const { storytellerName = 'Nick', ...settings } = JSON.parse(
-      localStorage.getItem(settingsKey(LOCAL_HOST)) ?? '{}',
-    ) as { storytellerName?: string };
-    // Who this phone chose from the players list since, if anyone ('' if they were taken off it).
-    const chosen = localStorage.getItem(storytellerKey(LOCAL_HOST));
-    if (match) {
-      const name = chosen === '' ? '' : storytellerName;
-      await target.bringFrom(legacy, match, { id: chosen || null, name });
-    } else {
-      await target.copyFrom(legacy);
-      localStorage.setItem(settingsKey(hostId), JSON.stringify(settings));
-      await target.saveSettings(settings);
-      // Whoever it was stays the Storyteller on this phone.
-      const storyteller = chosen ?? (await target.adoptStoryteller(storytellerName));
-      if (storyteller !== null) localStorage.setItem(storytellerKey(hostId), storyteller);
+    if (deviceDataAlreadyCopied() || !(await Dexie.exists(LEGACY_DB_NAME))) return false;
+    const local = new LocalStore(LEGACY_DB_NAME);
+    try {
+      const { games, friends, bags } = await local.counts();
+      return games + friends + bags > 0;
+    } finally {
+      local.close();
     }
-    localStorage.setItem(LEGACY_MOVED, hostId);
-  } finally {
-    legacy.close();
-    target.close();
+  } catch {
+    return false;
   }
 }

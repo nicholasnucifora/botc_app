@@ -127,10 +127,10 @@ function HostSettings() {
       <section className="card settings-group">
         <h2 style={{ fontSize: '1.1rem' }}>Host</h2>
         <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-          Your games are only on this phone. Set up a host to back them up and use them on other
-          devices.
+          Games here stay on this device. To move a finished game, open Previous games and choose
+          Move.
         </p>
-        <button onClick={leaveHost}>Set up a host</button>
+        <button onClick={leaveHost}>Switch host</button>
       </section>
     );
   }

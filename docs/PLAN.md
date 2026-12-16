@@ -157,8 +157,8 @@ The first screen is **Who's hosting?**: a list of hosts (a person or a place). T
   - After that it's one of the other host's own games: in its previous games, review and stats, with the same people as on its list, and the date and times it was really played. It can be moved again if that was a mistake too.
   - **It needs a connection, and can't be lost on the way**: it's saved with the other host on the server first, and only then leaves this one. If anything goes wrong it's simply still here.
 - **Passwords are only lightly protected, as agreed**: scrambled (salted SHA-256), and capitals don't matter. They keep out trolls and mistakes, not anyone determined. If the reminder doesn't help, `npm run reset-host-password` sets a new one. A new password locks out every other device until they enter it.
-- **Games from before hosts existed** are copied into the first host created on that phone, or offered when opening an existing host. The originals stay on the phone, untouched.
-- **No connection and no host chosen yet:** hosts already used on this device still open, and "Use this phone for now" runs without a host. Setting up a host later brings those games along.
+- **Each location is separate.** Creating or opening a host never copies device data, matches people or offers an import. Only Move under Previous games takes a chosen game to another location.
+- **Device-only games** stay available separately on the host picker, including older saves. Copies already imported by earlier versions stay hidden. Offline, previously used hosts still open and the device can be used on its own.
 - **The server** is `functions/api/` and `server/api.ts`. It stores each saved thing as JSON it doesn't look inside (except to tell a finished game from one still being played, for someone just looking), so new kinds of data (custom scripts) need no server change. Preview URLs use a separate database.
 
 - Every one with a slot in the official night order gets a night step showing its official reminder (Angel, Buddhist, Toymaker, Storm Catcher, Tor, Duchess).

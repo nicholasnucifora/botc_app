@@ -272,12 +272,12 @@ function HostHeader() {
         <div className="grow home-title">
           <h1>Storyteller</h1>
           <p className="muted" style={{ margin: 0 }}>
-            {host?.name ?? (onThisPhoneOnly ? 'This phone only' : '')}
+            {host?.name ?? (onThisPhoneOnly ? 'This device only' : '')}
           </p>
         </div>
         <div className="host-actions">
           <button className="chip" onClick={leaveHost}>
-            {onThisPhoneOnly ? 'Set up a host' : 'Switch'}
+            Switch
           </button>
           {/* Small on purpose: rarely needed, e.g. to see what someone without the password sees. */}
           {host?.key && (
@@ -288,7 +288,7 @@ function HostHeader() {
         </div>
       </header>
       {onThisPhoneOnly ? (
-        <p className="notice warning">Your games are only on this phone and aren't backed up.</p>
+        <p className="notice warning">Games here stay on this device and aren't backed up.</p>
       ) : backup.state === 'locked' || !host ? (
         <div
           className="notice warning"

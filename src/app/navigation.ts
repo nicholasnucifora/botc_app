@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isSelectedSession } from './hostSession';
 
 /**
  * Screens are chosen from app state, not URLs, so a reload resumes exactly where the
@@ -108,6 +109,7 @@ export function installBackGestureHandler(): void {
 function setStack(update: (stack: Screen[]) => Screen[]): void {
   const stack = update(useNavigation.getState().stack);
   useNavigation.setState({ stack });
+  if (!isSelectedSession()) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stack));
   } catch {

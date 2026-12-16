@@ -584,6 +584,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         day,
         nominatorId: event.nominatorId,
         nomineeId: event.nomineeId,
+        nomineeAlignment: alignmentOf(state.players[event.nomineeId]!),
         voterIds: [],
         votesNeeded: votesToPutOnBlock(state),
         byMinion,

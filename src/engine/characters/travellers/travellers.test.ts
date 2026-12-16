@@ -440,3 +440,79 @@ describe('votes', () => {
     expect(canNominate(state, 'bo', 1)).toBe(true);
   });
 });
+
+describe('Bishop nomination reminder', () => {
+  const notice = (state: GameState) => dayNotices(state).find((n) => n.characterId === 'bishop');
+  const text = (state: GameState) => noteText(notice(state)?.parts ?? [], state);
+  const open: GameEvent = { type: 'NominationsOpened' };
+  const dawn = until({ kind: 'day', day: 1 });
+  const tomorrow = (state: GameState) =>
+    apply(state, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 }, open);
+
+  it.each([
+    ['trouble-brewing', 'good', 'evil'],
+    ['bad-moon-rising', 'evil', 'good'],
+  ])('on %s, the Storyteller can mark the nomination for today only', (script, side, target) => {
+    const discussion = buildGame([...SEATS, ['Bo', 'bishop', side]], dawn, script);
+    expect(notice(discussion)).toBeUndefined();
+    const state = apply(discussion, open);
+    expect(text(state)).toContain('Only you, the Storyteller, can nominate');
+    expect(text(state)).toContain(`at least one ${target} player`);
+    expect(text(state)).not.toContain('Tap');
+    expect(notice(state)?.tone).toBe('warning');
+    const done = apply(state, ...notice(state)!.mark!.events(newId));
+    expect(notice(done)?.tone).toBe('info');
+    expect(notice(done)?.mark).toBeUndefined();
+    expect(text(done)).toContain('Only you, the Storyteller, can nominate');
+    expect(notice(tomorrow(done))?.tone).toBe('warning');
+  });
+
+  it('on S&V, counts the opposite side at nomination, even without votes, until removed or dusk', () => {
+    const state = buildGame(
+      [
+        ['Ann', 'savant'],
+        ['Eve', 'vortox'],
+        ['Bo', 'bishop', 'evil'],
+      ],
+      [...dawn, open],
+      'sects-and-violets',
+    );
+    const nominate = (nomineeId: string): GameEvent => ({
+      type: 'NominationMade',
+      nominationId: nomineeId,
+      nominatorId: 'bo',
+      nomineeId,
+    });
+    expect(text(state)).toContain('at least one good player');
+    expect(text(state)).toContain('Tap');
+    expect(notice(state)?.mark).toBeUndefined();
+    const same = apply(state, nominate('eve'));
+    expect(notice(same)?.tone).toBe('warning');
+    const done = apply(same, nominate('ann'));
+    expect(notice(done)?.tone).toBe('info');
+    expect(
+      notice(
+        apply(done, {
+          type: 'AlignmentChanged',
+          playerId: 'ann',
+          alignment: 'evil',
+          cause: 'test',
+        }),
+      )?.tone,
+    ).toBe('info');
+    expect(notice(apply(done, { type: 'NominationRemoved', nominationId: 'ann' }))?.tone).toBe(
+      'warning',
+    );
+    expect(notice(tomorrow(done))?.tone).toBe('warning');
+  });
+
+  it('never gives the instruction if the Bishop cannot act or nominations are over', () => {
+    const state = game([['Bo', 'bishop', 'good']], [...dawn, open]);
+    const poisoned = apply(state, reminder('bo', 'Poisoned', 'poisoner', 'dan'));
+    expect(text(poisoned)).toContain('poisoned');
+    expect(text(poisoned)).not.toContain('evil player');
+    expect(canNominate(poisoned, 'ann', 1)).toBe(true);
+    expect(notice(apply(state, died('bo')))).toBeUndefined();
+    expect(notice(apply(state, { type: 'Executed', playerId: 'ann' }))).toBeUndefined();
+  });
+});

@@ -91,10 +91,12 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   bishop: {
     tip: 'Only you can nominate, and you must nominate at least 1 player of the other team each day.',
     run: [
-      'While they’re in play, only you nominate. Each day, at least one of your nominations must be a player whose team is opposite to the Bishop’s.',
-      'Where the app records nominations, record yours as the Bishop’s: tap the Bishop as who nominated.',
+      'While the Bishop’s ability works, only you nominate for execution. Before closing nominations each day, nominate at least one evil player if the Bishop is good, or one good player if the Bishop is evil.',
+      'In Sects & Violets, tap the Bishop as the nominator. The reminder updates as soon as you nominate someone on the opposing team. On other scripts, tap “Mark as done” yourself.',
     ],
-    edge: ['Use it to keep days moving with a group that won’t nominate.'],
+    edge: [
+      'The vote can fail and the nomination still counts. Anyone can call for an exile, which doesn’t count as a nomination.',
+    ],
   },
   voudon: {
     tip: 'Only they and the dead can vote, any number of times, and no majority is needed.',

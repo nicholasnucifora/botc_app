@@ -4,11 +4,11 @@ import type { GameEvent } from '../../model/events';
 import type { CharacterId } from '../../model/types';
 import type { Decision } from '../../resolution/decisions';
 import { alignmentOf, seatedPlayers } from '../../selectors/players';
-import { abilityUsed, hasAbility } from '../../selectors/status';
-import { matronSwapsLeft } from '../../day/actions';
-import type { DayStage } from '../../day/notices';
+import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
+import { dayIsOver, matronSwapsLeft } from '../../day/actions';
+import { nominationsOn, tracksNominations } from '../../day/nominations';
 import type { CharacterModule } from '../types';
-import { note, who } from '../../day/note';
+import { note, strong, who } from '../../day/note';
 import { masterNightOrder } from '../../night/nightOrder';
 
 /** Abilities that do nothing for a Traveller: they're never nominated, and setup's over. */
@@ -117,13 +117,6 @@ export const apprentice: CharacterModule = {
   },
 };
 
-/** Day-only Travellers about nominations and votes: a reminder, you run them. */
-const rule = (id: string, text: string, when?: DayStage): CharacterModule => ({
-  id,
-  ...(when && { dayNoticesWhen: when }),
-  dayNotices: (ctx) => [{ tone: 'info', parts: note`${who(ctx.player)}: ${text}` }],
-});
-
 /**
  * "Each day, you may choose up to 3 sets of 2 players to swap seats. Players may not leave their
  * seats to talk in private." Swapped on the Day screen, so neighbours are right from then on.
@@ -163,13 +156,72 @@ export const judge: CharacterModule = {
         ],
 };
 
-export const bishop = rule(
-  'bishop',
-  'only you (the Storyteller) can nominate, and at least 1 opposing player must be nominated each day. To record one of your nominations, tap the Bishop as who nominated.',
-  'nominations',
-);
-export const voudon = rule(
-  'voudon',
-  "only they and the dead can vote (the dead as often as they like), and a 50% majority isn't required: whoever has the most votes is executed.",
-  'nominations',
-);
+/** Only the Storyteller nominates. The daily requirement is met on nomination, before any vote. */
+export const bishop: CharacterModule = {
+  id: 'bishop',
+  dayNoticesWhen: 'nominations',
+  dayNotices({ state, player, impaired }) {
+    if (state.phase.kind !== 'day' || dayIsOver(state) || !player.alive) return [];
+    if (impaired) {
+      return [{ tone: 'warning', parts: note`${impaired}. Players nominate as usual.` }];
+    }
+    const side = alignmentOf(player);
+    const onlyYou = 'Only you, the Storyteller, can nominate.';
+    if (!side) {
+      return [
+        {
+          tone: 'warning',
+          parts: note`${who(player)} is the Bishop. ${onlyYou} Nominate at least one player on the opposite team today.`,
+        },
+      ];
+    }
+    const target = side === 'good' ? 'evil' : 'good';
+    const tracking = tracksNominations(state);
+    const label = `Nominated ${target}`;
+    const done = tracking
+      ? nominationsOn(state, state.phase.day).some(
+          (n) => n.nominatorId === player.id && n.nomineeAlignment === target,
+        )
+      : remindersOn(state, player.id).some(
+          (r) => r.sourceCharacterId === 'bishop' && r.label === label,
+        );
+    const instruction = done
+      ? note`You’ve nominated ${target === 'evil' ? 'an evil' : 'a good'} player today.`
+      : note`You must nominate ${strong(`at least one ${target} player`)} today.`;
+    const record = tracking ? ' Tap the Bishop as the nominator.' : '';
+    return [
+      {
+        tone: done ? 'info' : 'warning',
+        parts: note`${who(player)} is the ${side} Bishop. ${onlyYou} ${instruction}${record}`,
+        ...(!tracking &&
+          !done && {
+            mark: {
+              label: 'Mark as done',
+              events: (newId): GameEvent[] => [
+                {
+                  type: 'ReminderAdded',
+                  reminderId: newId(),
+                  playerId: player.id,
+                  label,
+                  sourceCharacterId: 'bishop',
+                  sourcePlayerId: player.id,
+                  expires: 'dusk',
+                },
+              ],
+            },
+          }),
+      },
+    ];
+  },
+};
+
+export const voudon: CharacterModule = {
+  id: 'voudon',
+  dayNoticesWhen: 'nominations',
+  dayNotices: ({ player }) => [
+    {
+      tone: 'info',
+      parts: note`${who(player)}: only they and the dead can vote (the dead as often as they like), and a 50% majority isn't required: whoever has the most votes is executed.`,
+    },
+  ],
+};

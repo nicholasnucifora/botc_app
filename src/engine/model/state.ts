@@ -162,6 +162,8 @@ export interface Nomination {
   day: number;
   nominatorId: PlayerId;
   nomineeId: PlayerId;
+  /** Their side when nominated, for the Bishop's daily reminder. */
+  nomineeAlignment: Alignment | null;
   /** Everyone whose hand went up (as many as the Storyteller tapped). */
   voterIds: PlayerId[];
   /** Votes needed to put someone on the block, as of the latest vote. */

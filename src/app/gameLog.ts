@@ -76,6 +76,7 @@ export function finishedGame(game: SavedGame): PlayedGame | null {
       events: game.events.map((e) => e.event),
       endedAt,
       duration: gameDuration(game, endedAt),
+      eventTime: (index) => Date.parse(game.events[index]!.at),
     });
   } catch {
     return null;

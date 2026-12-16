@@ -7,6 +7,7 @@ import { seatEvents, until, type SeatSpec } from '../testing/builders';
 import {
   gameNights,
   gameStats,
+  storytellerStats,
   winRateHistory,
   playedGame,
   type Ending,
@@ -316,6 +317,87 @@ describe('stats across games', () => {
     11 * HOUR,
     30 * 60 * 1000,
   )!;
+
+  it('credits the recorded Storyteller and counts games reaching three once per game', () => {
+    const run = play(
+      endWith(
+        [
+          ...seatEvents(SEVEN),
+          { type: 'StorytellerSet', rosterId: 'x', name: 'Setup' },
+          { type: 'StorytellerSet', rosterId: 'jo', name: 'Jo' },
+          ...SEVEN_PLAYED.slice(seatEvents(SEVEN).length),
+        ],
+        detectWin,
+      ),
+      'run',
+      20 * HOUR,
+      2 * HOUR,
+    )!;
+    const early = play(
+      [
+        ...seatEvents(FIVE),
+        { type: 'StorytellerSet', rosterId: 'jo', name: 'Joseph' },
+        night(1),
+        dawn(1),
+        executed('zoe'),
+        { type: 'GameEnded', winner: 'good', reason: 'The Demon is dead.' },
+      ],
+      'early',
+      25 * HOUR,
+      null,
+    )!;
+    const evil = { ...lost, storyteller: { rosterId: null, name: ' jo ' } };
+    const report = storytellerStats([early, won, run, evil]);
+    expect(report).toMatchObject({
+      known: 3,
+      unknown: 1,
+      timed: 2,
+      hosting: 2.5 * HOUR,
+      playerTime: 17.5 * HOUR,
+    });
+    expect(report.rows).toHaveLength(1);
+    expect(report.rows[0]).toMatchObject({
+      rosterId: 'jo',
+      name: 'Joseph',
+      games: 3,
+      timed: 2,
+      good: 2,
+      evil: 1,
+      finalThree: 2,
+      goodFromThree: 1,
+      scripts: [{ id: 'trouble-brewing', count: 3 }],
+      hosting: 2.5 * HOUR,
+      averageDuration: 1.25 * HOUR,
+      playerTime: 17.5 * HOUR,
+      largest: 7,
+      averageSize: 19 / 3,
+    });
+    expect(storytellerStats([won])).toMatchObject({ rows: [], unknown: 1 });
+    const filtered = storytellerStats([early], [run, early, evil]);
+    expect(filtered.rows[0]).toMatchObject({
+      games: 1,
+      averageDuration: null,
+      hosting: null,
+      playerTime: null,
+      finalThree: 0,
+    });
+  });
+
+  it('keeps same-name Storytellers separate even when filtering out the other one', () => {
+    const stories = ['a', 'b', null].map((rosterId, i) => ({
+      ...won,
+      id: String(i),
+      storyteller: { rosterId, name: 'Jess' },
+    }));
+    expect(storytellerStats(stories).rows).toHaveLength(3);
+    expect(storytellerStats(stories)).toMatchObject({
+      known: 3,
+      timed: 3,
+      playerTime: 21 * HOUR,
+      hosting: 3 * HOUR,
+    });
+    expect(storytellerStats(stories.slice(1), stories).rows).toHaveLength(2);
+  });
 
   it('only shows qualifying players on the filtered group timeline', () => {
     const absent = {

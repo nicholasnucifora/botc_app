@@ -3801,6 +3801,170 @@ button.guide-bag-token {
   --gutter: clamp(16px, 3vw, 64px);
   gap: 18px;
 }
+.stats-header .segmented {
+  grid-template-columns: auto auto;
+}
+.stats-header .segmented button {
+  min-height: 40px;
+}
+.story-heading,
+.story-person,
+.story-sheet {
+  display: flex;
+  gap: 10px;
+}
+.story-heading,
+.story-person {
+  align-items: center;
+  min-width: 0;
+}
+.story-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.story-heading label {
+  font-size: 0.9rem;
+}
+.story-heading .rank-metric {
+  font-size: 1em;
+}
+.story-list {
+  display: grid;
+  gap: 10px;
+}
+.story-row {
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: var(--surface);
+}
+.story-row:hover,
+.story-row:focus-visible {
+  border-color: var(--accent);
+}
+.story-label,
+.story-outcomes {
+  display: grid;
+  min-width: 0;
+}
+.story-label small,
+.story-more {
+  color: var(--text-muted);
+  font-size: 0.81rem;
+}
+.story-more {
+  display: none;
+}
+.story-score {
+  text-align: right;
+}
+.story-score strong {
+  color: #e5bc72;
+}
+.story-outcomes {
+  grid-column: 1/-1;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+.story-outcomes .win-split-labels {
+  gap: 4px;
+}
+.story-final {
+  grid-column: 1/-1;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.story-sheet {
+  margin: auto;
+  width: 100%;
+  max-width: 590px;
+  flex-direction: column;
+  gap: 14px;
+}
+.story-sheet h2 {
+  overflow-wrap: anywhere;
+}
+.story-sheet .section-title {
+  margin: 4px 0 0;
+}
+@media (min-width: 840px) {
+  .story-row {
+    grid-template-columns:
+      minmax(160px, 1.2fr) minmax(120px, 0.85fr) minmax(220px, 2fr) minmax(130px, 1fr)
+      auto;
+    gap: clamp(14px, 2.6vw, 44px);
+    padding: 19px 20px;
+  }
+  .story-outcomes,
+  .story-final {
+    grid-column: auto;
+  }
+  .story-score {
+    text-align: left;
+  }
+  .story-final {
+    display: grid;
+    text-align: right;
+    font-size: 1rem;
+    border: 0;
+    padding: 0;
+  }
+  .story-more {
+    display: block;
+    font-size: 1.3rem;
+  }
+}
+@media (max-width: 480px) {
+  .stats .stats-header {
+    gap: 8px;
+  }
+  .stats-header h1 {
+    font-size: 1.35rem;
+  }
+  .stats-header .segmented button {
+    font-size: 0.8rem;
+  }
+  .story-heading label {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .story-heading .rank-metric {
+    flex: 1;
+  }
+  .story-heading h2 {
+    width: 100%;
+  }
+  .story-overview .stat-tile-label {
+    font-size: 0.72rem;
+  }
+  .story-row {
+    padding: 12px;
+    gap: 10px;
+  }
+  .story-row .story-label small {
+    font-size: 0.76rem;
+  }
+  .story-person {
+    gap: 7px;
+  }
+}
+@media (max-width: 345px) {
+  .stats-header {
+    flex-wrap: wrap;
+  }
+  .stats-header .segmented {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+}
 .stats-filters {
   position: sticky;
   top: env(safe-area-inset-top, 0px);

@@ -160,8 +160,10 @@ describe('moving a game to another host', () => {
     const moved = (await there.store.getGame('g1'))!;
     expect(moved).toMatchObject({ createdAt: game.createdAt, updatedAt: game.updatedAt });
     const was = finishedGame(game)!;
+    expect(was.storyteller).toEqual({ rosterId: 'wrong-pip', name: 'Pip' });
     expect(finishedGame(moved)).toEqual({
       ...was,
+      storyteller: { rosterId: 'right-pip', name: 'Pip' },
       players: was.players.map((p) => ({ ...p, rosterId: `right-${p.name.toLowerCase()}` })),
     });
     expect(replay(moved.events.map((e) => e.event)).storyteller).toEqual({

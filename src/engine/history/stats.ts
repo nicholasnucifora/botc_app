@@ -1,6 +1,6 @@
 import { findCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
-import type { Death, GameState } from '../model/state';
+import type { Death, GameState, PersonRef } from '../model/state';
 import type { Alignment, CharacterId, PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
 import { samePhase } from '../selectors/life';
@@ -81,6 +81,10 @@ export interface PlayerResult {
 export interface PlayedGame {
   id: string;
   scriptId: string;
+  /** Taken from this game, never from today's signup. */
+  storyteller: PersonRef | null;
+  /** Total time spent by all players at the table (ms), including Travellers. */
+  playerTime: number | null;
   /** When it ended (ms since 1970). */
   endedAt: number;
   /** How long it took (ms), if known. */
@@ -102,11 +106,14 @@ export function playedGame({
   events,
   endedAt,
   duration,
+  eventTime,
 }: {
   id: string;
   events: readonly GameEvent[];
   endedAt: number;
   duration: number | null;
+  /** For adjusting time at the table when somebody arrives late or leaves early. */
+  eventTime?: (index: number) => number;
 }): PlayedGame | null {
   let state: GameState | null = null;
   /** What each player was dealt. */
@@ -115,10 +122,28 @@ export function playedGame({
   const demons = new Set<PlayerId>();
   let living = Infinity;
   let finalThree: PlayerId[] = [];
-  for (const event of events) {
+  let playerTime: number | null = null;
+  for (const [index, event] of events.entries()) {
     const before: GameState | null = state;
     state = applyEvent(state, event);
     if (state.phase.kind === 'setup') continue;
+    // Start with a full game per seat. A late join adds the remaining time, a departure
+    // subtracts it. A normal death or exile leaves the player at the table.
+    if (before?.phase.kind === 'setup') {
+      playerTime = duration === null ? null : duration * state.seating.length;
+    } else if (before && !before.result && playerTime !== null && duration !== null) {
+      const change =
+        event.type === 'PlayerDied' && event.cause === 'left'
+          ? -1
+          : state.seating.length - before.seating.length;
+      if (change) {
+        const at = eventTime?.(index);
+        playerTime =
+          at === undefined || !Number.isFinite(at)
+            ? null
+            : playerTime + change * Math.max(0, Math.min(endedAt - at, duration));
+      }
+    }
     if (before?.phase.kind !== 'setup' && before?.players === state.players) continue;
     // The first night has begun, or someone changed: died, came back, became someone else.
     const players = seatedPlayers(state);
@@ -161,6 +186,8 @@ export function playedGame({
     scriptId: state.scriptId,
     endedAt,
     duration,
+    storyteller: state.storyteller,
+    playerTime,
     winner: result.winner,
     ending: endingOf(state, result.reason),
     days: phase.kind === 'day' ? phase.day : phase.kind === 'night' ? phase.night - 1 : 0,
@@ -268,7 +295,7 @@ export interface Stats {
 /** Adds up a set of finished games. */
 export function gameStats(played: readonly PlayedGame[]): Stats {
   const games = [...played].sort((a, b) => a.endedAt - b.endedAt);
-  const who = identify(games);
+  const who = identify(games.flatMap((g) => g.players));
   const players = new Map<string, PlayerStats & { dealt: Map<CharacterId, number> }>();
   const characters = new Map<CharacterId, number>();
   const endings = new Map<string, { ending: Ending; winner: Alignment; count: number }>();
@@ -373,11 +400,11 @@ function newPlayer(
  * counts as the friend who played under that name, if there's exactly one.
  */
 function identify(
-  games: readonly PlayedGame[],
-): (r: PlayerResult) => { key: string; rosterId: string | null } {
+  people: readonly PersonRef[],
+): (r: PersonRef) => { key: string; rosterId: string | null } {
   const plain = (name: string) => name.trim().toLowerCase();
   const friendsByName = new Map<string, Set<string>>();
-  for (const r of games.flatMap((g) => g.players)) {
+  for (const r of people) {
     if (!r.rosterId) continue;
     const ids = friendsByName.get(plain(r.name)) ?? new Set<string>();
     friendsByName.set(plain(r.name), ids.add(r.rosterId));
@@ -386,6 +413,88 @@ function identify(
     const named = friendsByName.get(plain(r.name));
     const rosterId = r.rosterId ?? (named?.size === 1 ? [...named][0]! : null);
     return { key: rosterId ?? `name:${plain(r.name)}`, rosterId };
+  };
+}
+
+export interface StorytellerStats extends PersonRef {
+  key: string;
+  games: number;
+  timed: number;
+  hosting: number | null;
+  averageDuration: number | null;
+  playerTime: number | null;
+  averageSize: number;
+  largest: number;
+  finalThree: number;
+  goodFromThree: number;
+  good: number;
+  evil: number;
+  averageDays: number;
+  scripts: Array<{ id: string; count: number }>;
+}
+
+/** Attribute games to the Storyteller recorded at play. Resolve older typed names
+ * against the whole history so filtering cannot merge two people with the same name. */
+export function storytellerStats(
+  games: readonly PlayedGame[],
+  history: readonly PlayedGame[] = games,
+) {
+  const who = identify(history.flatMap((g) => (g.storyteller ? [g.storyteller] : [])));
+  const groups = new Map<string, { person: PersonRef; hosted: PlayedGame[] }>();
+  let unknown = 0;
+  for (const game of [...games].sort((a, b) => a.endedAt - b.endedAt)) {
+    const person = game.storyteller;
+    if (!person?.name.trim() && !person?.rosterId) {
+      unknown++;
+      continue;
+    }
+    const { key, rosterId } = who(person);
+    const hosted = groups.get(key)?.hosted ?? [];
+    hosted.push(game);
+    groups.set(key, { person: { rosterId, name: person.name.trim() || 'Storyteller' }, hosted });
+  }
+  const rows = Array.from(groups, ([key, { person, hosted }]): StorytellerStats => {
+    const finalThree = hosted.filter((g) => g.players.some((p) => p.finalThree));
+    const timed = hosted.filter((g) => Number.isFinite(g.duration));
+    const hosting = timed.reduce((sum, g) => sum + g.duration!, 0);
+    const good = hosted.filter((g) => g.winner === 'good').length;
+    const sizes = hosted.map((g) => g.players.length);
+    const scripts = new Map<string, number>();
+    for (const game of hosted) scripts.set(game.scriptId, (scripts.get(game.scriptId) ?? 0) + 1);
+    return {
+      ...person,
+      key,
+      games: hosted.length,
+      timed: timed.length,
+      hosting: timed.length ? hosting : null,
+      averageDuration: timed.length ? hosting / timed.length : null,
+      playerTime:
+        timed.length && timed.every((g) => g.playerTime !== null)
+          ? timed.reduce((sum, g) => sum + g.playerTime!, 0)
+          : null,
+      averageSize: sizes.reduce((a, b) => a + b, 0) / hosted.length,
+      largest: Math.max(...sizes),
+      averageDays: hosted.reduce((sum, g) => sum + g.days, 0) / hosted.length,
+      finalThree: finalThree.length,
+      goodFromThree: finalThree.filter((g) => g.winner === 'good').length,
+      good,
+      evil: hosted.length - good,
+      scripts: Array.from(scripts, ([id, count]) => ({ id, count })).sort(
+        (a, b) => b.count - a.count,
+      ),
+    };
+  });
+  const timed = rows.reduce((sum, row) => sum + row.timed, 0);
+  return {
+    rows,
+    unknown,
+    known: games.length - unknown,
+    timed,
+    hosting: timed ? rows.reduce((sum, r) => sum + (r.hosting ?? 0), 0) : null,
+    playerTime:
+      !timed || rows.some((r) => r.timed && r.playerTime === null)
+        ? null
+        : rows.reduce((sum, r) => sum + (r.playerTime ?? 0), 0),
   };
 }
 

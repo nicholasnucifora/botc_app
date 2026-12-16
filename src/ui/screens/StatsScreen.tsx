@@ -15,6 +15,10 @@ import {
   type PlayerStats,
   type Stats,
 } from '../../engine/history/stats';
+import type { PersonRef } from '../../engine/model/state';
+import { Bar, MiniTile, SplitBar, Swatch, TeamLegend, Tile } from './StatsParts';
+import { percent } from './statsFormat';
+import { StorytellerPanel } from './StorytellerPanel';
 import { WinRateChart } from './WinRateChart';
 import { Avatar } from '../components/Avatar';
 import { CharacterToken } from '../components/CharacterToken';
@@ -28,6 +32,7 @@ export function StatsScreen() {
   const back = useNavigation((s) => s.back);
   const all = usePlayedGames();
   const person = usePeople();
+  const [view, setView] = useState<'players' | 'storytellers'>('players');
   const [scriptId, setScriptId] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>('all');
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -55,11 +60,19 @@ export function StatsScreen() {
 
   return (
     <main className="screen stats">
-      <header className="screen-header">
+      <header className="screen-header stats-header">
         <button className="back-button" onClick={back} aria-label="Back">
           ‹
         </button>
         <h1 className="grow">Stats</h1>
+        <div className="segmented compact" role="group" aria-label="Stats for">
+          <button aria-pressed={view === 'players'} onClick={() => setView('players')}>
+            Players
+          </button>
+          <button aria-pressed={view === 'storytellers'} onClick={() => setView('storytellers')}>
+            Storytellers
+          </button>
+        </div>
       </header>
       {all === null ? (
         <p className="muted">Adding up your games…</p>
@@ -101,6 +114,8 @@ export function StatsScreen() {
               No {scriptId ? `${scriptName(scriptId)} ` : ''}games
               {period === 'latest' ? ' on the latest game night' : ' yet'}.
             </p>
+          ) : view === 'storytellers' ? (
+            <StorytellerPanel games={stats.games} history={allStats.games} person={person} />
           ) : (
             <>
               <Overview stats={stats} period={period} person={person} />
@@ -115,7 +130,9 @@ export function StatsScreen() {
           )}
         </>
       )}
-      {open && <PlayerSheet player={open} person={person} onClose={() => setOpenKey(null)} />}
+      {view === 'players' && open && (
+        <PlayerSheet player={open} person={person} onClose={() => setOpenKey(null)} />
+      )}
     </main>
   );
 }
@@ -150,14 +167,14 @@ interface Person {
   photo: string | null;
 }
 
-function usePeople(): (player: PlayerStats) => Person {
+function usePeople(): (player: PersonRef) => Person {
   const friends = useFriends((s) => s.friends);
   const load = useFriends((s) => s.load);
   useEffect(() => {
     if (friends === null) void load();
   }, [friends, load]);
   return useCallback(
-    (player: PlayerStats) => {
+    (player: PersonRef) => {
       const friend = player.rosterId ? friends?.find((f) => f.id === player.rosterId) : undefined;
       return { name: friend?.name ?? player.name, photo: friend?.photo ?? null };
     },
@@ -751,76 +768,6 @@ function resultsLabel(player: PlayerStats): string {
   return player.results
     .map((r) => `${r.won ? 'won' : 'lost'}${r.alignment ? ` as ${r.alignment}` : ''}`)
     .join(', ');
-}
-
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="stat-tile">
-      <span className="stat-tile-label">{label}</span>
-      <span className="stat-tile-value">{value}</span>
-    </div>
-  );
-}
-
-function MiniTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="mini-tile">
-      <span className="mini-tile-label">{label}</span>
-      <span className="mini-tile-value">{value}</span>
-    </div>
-  );
-}
-
-type Tone = 'good' | 'evil' | 'accent';
-
-/** A thin bar on a track: `parts` stack up from the left, out of `of`. */
-function Bar({ parts, of }: { parts: ReadonlyArray<{ tone: Tone; value: number }>; of: number }) {
-  return (
-    <span className="bar-track" aria-hidden="true">
-      {parts
-        .filter((p) => p.value > 0)
-        .map((p) => (
-          <span
-            key={p.tone}
-            className={`fill ${p.tone}`}
-            style={{ width: `${(p.value / Math.max(1, of)) * 100}%` }}
-          />
-        ))}
-    </span>
-  );
-}
-
-/** Good vs evil as one bar split in two. */
-function SplitBar({ good, evil, tall = false }: { good: number; evil: number; tall?: boolean }) {
-  return (
-    <span className={`split-bar${tall ? ' tall' : ''}`} aria-hidden="true">
-      {good > 0 && <span className="fill good" style={{ flexGrow: good }} />}
-      {evil > 0 && <span className="fill evil" style={{ flexGrow: evil }} />}
-    </span>
-  );
-}
-
-function Swatch({ tone }: { tone: Tone }) {
-  return <span className={`swatch ${tone}`} aria-hidden="true" />;
-}
-
-function TeamLegend() {
-  return (
-    <span className="legend">
-      <span>
-        <Swatch tone="good" />
-        Good
-      </span>
-      <span>
-        <Swatch tone="evil" />
-        Evil
-      </span>
-    </span>
-  );
-}
-
-function percent(n: number, of: number): string {
-  return of > 0 ? `${Math.round((n / of) * 100)}%` : '–';
 }
 
 /** "Mia", "Mia & Jo", "Mia, Jo & Sam", "Mia, Jo & 3 others". */

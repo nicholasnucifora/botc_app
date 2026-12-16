@@ -103,6 +103,41 @@ describe('game log', () => {
   });
 });
 
+it('counts time at the table through deaths, late joins and early departures, stopping at Game over', () => {
+  const at = (mins: number) => new Date(Date.parse(T) + mins * 60000).toISOString();
+  let game = newGame('g', 'trouble-brewing', T, [
+    { type: 'StorytellerSet', rosterId: 'sam', name: 'Sam' },
+    { type: 'PlayerSeated', playerId: 'ben', name: 'Ben', seatIndex: 0 },
+    { type: 'PlayerSeated', playerId: 'pia', name: 'Pia', seatIndex: 1 },
+    { type: 'NightStarted', night: 1 },
+  ]);
+  game = appendAction(
+    game,
+    [
+      { type: 'DawnReached', night: 1 },
+      { type: 'Executed', playerId: 'pia' },
+    ],
+    at(10),
+  );
+  game = appendAction(
+    game,
+    [
+      { type: 'PlayerSeated', playerId: 'kai', name: 'Kai', seatIndex: 2 },
+      { type: 'CharacterAssigned', playerId: 'kai', characterId: 'matron' },
+    ],
+    at(15),
+  );
+  game = appendAction(game, [{ type: 'TravellerLeft', playerId: 'kai' }], at(45));
+  game = appendAction(game, [{ type: 'PlayerDied', cause: 'left', playerId: 'ben' }], at(50));
+  game = appendAction(game, [{ type: 'GameEnded', winner: 'evil', reason: 'Over' }], at(60));
+  game = appendAction(game, [{ type: 'MvpSet', playerId: 'kai' }], at(150));
+  expect(finishedGame(game)).toMatchObject({
+    storyteller: { name: 'Sam' },
+    duration: 60 * 60000,
+    playerTime: (60 + 50 + 30) * 60000,
+  });
+});
+
 it('saves an MVP separately so undo keeps the end time and the game result', () => {
   let game = newGame('mvp', 'trouble-brewing', T, [
     { type: 'PlayerSeated', playerId: 'ben', seatIndex: 0, name: 'Ben' },

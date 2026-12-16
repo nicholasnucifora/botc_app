@@ -8,6 +8,7 @@ import {
   canBeNominated,
   canNominate,
   canVote,
+  currentNomination,
   ghostVoteUsed,
   theBlock,
   workingVoudon,
@@ -595,6 +596,9 @@ function DayActions({
   const today = deathsDuring(state, { kind: 'day', day });
   const name = (id: PlayerId) => state.players[id]?.name ?? '?';
   const summary = [
+    ...state.pardons
+      .filter((p) => p.day === day)
+      .map((p) => `Judge blocked ${name(p.nomineeId)}’s execution`),
     ...state.executions
       .filter((e) => e.day === day && !e.died)
       .map((e) =>
@@ -610,7 +614,7 @@ function DayActions({
       <strong>What happened today?</strong>
       {summary.length > 0 && (
         <span className="muted" style={{ fontSize: '0.9rem' }}>
-          So far: {summary.join(' · ')}.
+          So far: <RichText text={summary.join(' · ')} state={state} />.
         </span>
       )}
       <div className="action-grid">
@@ -663,8 +667,17 @@ function DayActions({
           </button>
         )}
         {open && actors.judge && (
-          <button onClick={() => onAction({ kind: 'judge', actorId: actors.judge!.id })}>
-            Judge rules on a vote
+          <button
+            onClick={() =>
+              onAction({
+                kind: 'judge',
+                actorId: actors.judge!.id,
+                verdict: 'fail',
+                playerId: currentNomination(state)?.nomineeId,
+              })
+            }
+          >
+            Judge blocks execution
           </button>
         )}
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>

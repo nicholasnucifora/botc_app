@@ -125,6 +125,15 @@ describe('the review of a game', () => {
     ['Em', 'empath'],
     ['Sam', 'drunk', 'monk'],
   ];
+  it('shows who the Judge ruled on, separately from the execution', () => {
+    const t = table(TROUBLE_BREWING, [...GAME, ['Jon', 'judge', 'good']]);
+    t.night(1);
+    t.dawn(1);
+    t.record({ type: 'NominationsOpened' });
+    t.does({ kind: 'execute', playerId: 'mia' }, { judgeForced: 'yes' });
+    expect(t.told('Judge')).toEqual(['Jon made the vote on Mia pass']);
+    expect(t.told('Execution')).toEqual(['Mia was executed']);
+  });
   const played = () => {
     const t = table(TROUBLE_BREWING, GAME);
     t.night(1);

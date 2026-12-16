@@ -66,12 +66,33 @@ export function butcherTurn(state: GameState) {
   if (state.phase.kind !== 'day' || state.result) return;
   const day = state.phase.day;
   if (state.executions.filter((e) => e.day === day).length !== 1) return;
+  if (state.pardons.some((p) => p.day === day && p.afterExecution)) return;
   const player = working(state, 'butcher');
   if (!player) return;
   const nomination = nominationsOn(state, day).find(
     (n) => n.afterExecution && n.nominatorId === player.id,
   );
   return { player, nomination };
+}
+
+/** The latest vote in this round. A Butcher's vote starts a new round after the first execution. */
+export function currentNomination(state: GameState) {
+  if (state.phase.kind !== 'day') return;
+  const day = state.phase.day;
+  const latest = nominationsOn(state, day).at(-1);
+  return latest?.afterExecution === !!executionOn(state, day) ? latest : undefined;
+}
+
+/** A pardon changes the tally for execution, not whose hands went up. */
+export function pardoned(
+  state: GameState,
+  nomineeId: PlayerId,
+  day: number,
+  afterExecution: boolean,
+) {
+  return state.pardons.some(
+    (p) => p.day === day && p.nomineeId === nomineeId && p.afterExecution === afterExecution,
+  );
 }
 
 /**
@@ -138,6 +159,7 @@ export function voteWeight(state: GameState, playerId: PlayerId): number {
 
 /** A nomination's votes, counting the Bureaucrat's and the Thief's players as theirs count. */
 export function voteCount(state: GameState, nomination: Nomination): number {
+  if (pardoned(state, nomination.nomineeId, nomination.day, nomination.afterExecution)) return 0;
   return nomination.voterIds.reduce((sum, id) => sum + voteWeight(state, id), 0);
 }
 

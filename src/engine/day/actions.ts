@@ -8,6 +8,7 @@ import { executePlayer, exilePlayer, killPlayer } from '../resolution/kill';
 import { proposeLeave } from '../resolution/leave';
 import {
   allAnswered,
+  YES_NO,
   type Answers,
   type Decision,
   type Line,
@@ -15,7 +16,13 @@ import {
 } from '../resolution/decisions';
 import { detectWin, executionWin, klutzResult } from '../resolution/wins';
 import { executionOn, samePhase } from '../selectors/life';
-import { butcherTurn, firstVote, gunslingerCanShoot, nominationsOn } from './nominations';
+import {
+  butcherTurn,
+  currentNomination,
+  firstVote,
+  gunslingerCanShoot,
+  pardoned,
+} from './nominations';
 import {
   actsAs,
   alignmentOf,
@@ -58,7 +65,7 @@ export type DayAction =
   /** The Matron had 2 players swap seats. */
   | { kind: 'matron'; matronId: PlayerId; playerIds: [PlayerId, PlayerId] }
   /** The Judge made the vote on someone's nomination pass or fail. */
-  | { kind: 'judge'; judgeId: PlayerId; playerId: PlayerId }
+  | { kind: 'judge'; judgeId: PlayerId; playerId: PlayerId; verdict?: 'fail' }
   | { kind: 'death'; playerId: PlayerId };
 
 /** Who can do what today, so the Day screen only offers actions that make sense. */
@@ -124,8 +131,7 @@ export function dayActors(state: GameState): DayActors {
       ) ?? null,
     matron:
       able.find((p) => p.characterId === 'matron' && matronSwapsLeft(state, p.id) > 0) ?? null,
-    judge:
-      able.find((p) => p.characterId === 'judge' && !abilityUsed(state, p.id, 'judge')) ?? null,
+    judge: availableJudge(state),
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,
     butcher: butcherTurn(state),
   };
@@ -146,6 +152,24 @@ export function matronSwapsLeft(state: GameState, matronId: PlayerId): number {
 export function dayIsOver(state: GameState): boolean {
   if (state.phase.kind !== 'day') return false;
   return !!executionOn(state, state.phase.day) && !butcherTurn(state);
+}
+
+/** Without a recorded nomination the Storyteller identifies the current nominee at the table. */
+export function availableJudge(state: GameState): PlayerState | null {
+  if (state.phase.kind !== 'day' || !state.nominationsOpen || state.result || dayIsOver(state))
+    return null;
+  const current = currentNomination(state);
+  if (current && pardoned(state, current.nomineeId, current.day, current.afterExecution))
+    return null;
+  return (
+    seatedPlayers(state).find(
+      (p) =>
+        p.characterId === 'judge' &&
+        p.id !== current?.nominatorId &&
+        hasAbility(state, p.id) &&
+        !abilityUsed(state, p.id, 'judge'),
+    ) ?? null
+  );
 }
 
 /**
@@ -191,6 +215,7 @@ export function proposeDayAction(
         ],
       };
     }
+    case 'judge':
     case 'execute': {
       const target = player(action.playerId);
       if (isTraveller(target)) {
@@ -201,6 +226,74 @@ export function proposeDayAction(
         return blocked(
           `${label(done.playerId)} was already executed today. No more executions are allowed today.`,
         );
+      }
+      if (pardoned(state, target.id, day, !!done)) {
+        return blocked(`The Judge blocked ${label(target.id)}’s execution on this vote.`);
+      }
+
+      const current = currentNomination(state);
+      const judge = availableJudge(state);
+      const decisions: Decision[] = [];
+      const before: GameEvent[] = [];
+      const lines0: Line[] = [];
+      if (action.kind === 'judge') {
+        if (current?.nominatorId === action.judgeId)
+          return blocked("The Judge's ability only works when someone else nominates.");
+        if (judge?.id !== action.judgeId) return blocked('The Judge cannot rule on this vote.');
+        if (current && current.nomineeId !== target.id)
+          return blocked('The Judge can only rule on the current nomination.');
+      }
+      if (judge && (!current || current.nomineeId === target.id)) {
+        const name = label(judge.id);
+        const nominee = label(target.id);
+        if (action.kind === 'execute') {
+          decisions.push({
+            id: 'judgeForced',
+            question: `Did ${name} (Judge) force this execution?`,
+            options: YES_NO,
+          });
+        } else if (!action.verdict) {
+          decisions.push({
+            id: 'verdict',
+            question: `What did ${name} (Judge) decide for ${nominee}?`,
+            options: [
+              { value: 'pass', label: 'Force the execution' },
+              { value: 'fail', label: 'Block the execution' },
+            ],
+          });
+        }
+        if (!allAnswered(decisions, answers)) return pending(decisions);
+        const verdict =
+          action.kind === 'judge'
+            ? (action.verdict ?? answers.verdict)
+            : answers.judgeForced === 'yes'
+              ? 'pass'
+              : undefined;
+        if (verdict === 'pass' || verdict === 'fail') {
+          const worked = abilityWorks(state, judge.id);
+          before.push(
+            { type: 'JudgeRuled', judgeId: judge.id, nomineeId: target.id, verdict, worked },
+            noAbility(newId(), judge.id, 'judge'),
+          );
+          if (!worked)
+            return finish(state, decisions, before, [
+              {
+                tone: 'warning',
+                text: `${name} is the Judge, but ${impairment(state, judge.id)}. The ability is spent. Count the vote normally and record any execution separately.`,
+              },
+            ]);
+          if (verdict === 'fail')
+            return finish(state, decisions, before, [
+              {
+                tone: 'info',
+                text: `${name} blocks ${nominee}’s execution. This vote counts as zero. ${done ? 'The day ends.' : 'Nominations continue.'}`,
+              },
+            ]);
+          lines0.push({
+            tone: 'info',
+            text: `${name} forced the vote to pass. The Judge’s ability is spent.`,
+          });
+        }
       }
 
       // "If a player of your alignment is executed, you might be executed instead." The alignment
@@ -213,22 +306,18 @@ export function proposeDayAction(
         );
       });
       const side = scapegoat ? alignmentOf(scapegoat) : null;
-      const lines0: Line[] = [];
-      const decisions: Decision[] = scapegoat
-        ? [
-            {
-              id: 'scapegoat',
-              question:
-                side === alignmentOf(target)
-                  ? `${label(scapegoat.id)} is the Scapegoat, on the same side as ${target.name}. Are they executed instead?`
-                  : `${label(scapegoat.id)} is the Scapegoat (${side}). ${target.name}, the ${characterSummary(target)}, might register as ${side}. Are they executed instead?`,
-              options: [
-                { value: 'no', label: `No: ${target.name} is executed` },
-                { value: 'yes', label: `Yes: ${scapegoat.name} is executed instead` },
-              ],
-            },
-          ]
-        : [];
+      if (scapegoat)
+        decisions.push({
+          id: 'scapegoat',
+          question:
+            side === alignmentOf(target)
+              ? `${label(scapegoat.id)} is the Scapegoat, on the same side as ${target.name}. Are they executed instead?`
+              : `${label(scapegoat.id)} is the Scapegoat (${side}). ${target.name}, the ${characterSummary(target)}, might register as ${side}. Are they executed instead?`,
+          options: [
+            { value: 'no', label: `No: ${target.name} is executed` },
+            { value: 'yes', label: `Yes: ${scapegoat.name} is executed instead` },
+          ],
+        });
       if (!allAnswered(decisions, answers)) return pending(decisions);
 
       const executed = answers.scapegoat === 'yes' && scapegoat ? scapegoat : target;
@@ -238,7 +327,7 @@ export function proposeDayAction(
         return finish(
           state,
           decisions,
-          [{ type: 'Executed', playerId: executed.id }],
+          [...before, { type: 'Executed', playerId: executed.id }],
           [
             ...lines0,
             {
@@ -256,7 +345,7 @@ export function proposeDayAction(
           text: `They're the Saint, but ${impairment(state, executed.id)}: evil doesn't win.`,
         });
       }
-      return executedBy(state, decisions, [], executed, lines, answers, newId);
+      return executedBy(state, decisions, before, executed, lines, answers, newId);
     }
 
     case 'exile': {
@@ -637,84 +726,6 @@ export function proposeDayAction(
           },
         ],
       );
-    }
-
-    case 'judge': {
-      const judge = player(action.judgeId);
-      const nominee = player(action.playerId);
-      if (abilityUsed(state, judge.id, 'judge')) {
-        return blocked(`${label(judge.id)} has already used the Judge's ability.`);
-      }
-      if (isTraveller(nominee)) {
-        return blocked(
-          `${label(nominee.id)} is a Traveller: they're exiled, and the Judge's ability is only about nominations.`,
-        );
-      }
-      const today = state.phase.kind === 'day' ? nominationsOn(state, state.phase.day) : [];
-      if (today.findLast((n) => n.nomineeId === nominee.id)?.nominatorId === judge.id) {
-        return blocked(
-          `${label(judge.id)} nominated ${nominee.name} themself: the Judge's ability only works when someone else nominates.`,
-        );
-      }
-      const decisions: Decision[] = [
-        {
-          id: 'verdict',
-          question: `What does ${label(judge.id)} (Judge) make the vote on ${nominee.name} do?`,
-          options: [
-            { value: 'pass', label: `Pass: ${nominee.name} is executed now` },
-            { value: 'fail', label: `Fail: ${nominee.name} isn't executed` },
-          ],
-        },
-      ];
-      if (!allAnswered(decisions, answers)) return pending(decisions);
-      const used = noAbility(newId(), judge.id, 'judge');
-      if (!abilityWorks(state, judge.id)) {
-        return finish(
-          state,
-          decisions,
-          [used],
-          [
-            {
-              tone: 'warning',
-              text: `${label(judge.id)} is the Judge, but ${impairment(state, judge.id)}: nothing happens, and it's used up. The vote goes ahead as normal.`,
-            },
-          ],
-        );
-      }
-      if (answers.verdict === 'fail') {
-        return finish(
-          state,
-          decisions,
-          [used],
-          [
-            {
-              tone: 'info',
-              text: `The vote on ${label(nominee.id)} fails, as if nobody voted: they aren't executed. Nominations carry on.`,
-            },
-          ],
-        );
-      }
-      const execution = proposeDayAction(
-        state,
-        { kind: 'execute', playerId: nominee.id },
-        answers,
-        newId,
-      );
-      if (execution.blocked) return execution;
-      const all = [...decisions, ...execution.decisions];
-      if (!allAnswered(all, answers)) return pending(all);
-      return {
-        ...execution,
-        decisions: all,
-        events: [used, ...execution.events],
-        lines: [
-          {
-            tone: 'warning',
-            text: `The vote on ${label(nominee.id)} passes, however many voted: they're executed now, and the day ends.`,
-          },
-          ...execution.lines,
-        ],
-      };
     }
 
     case 'death': {

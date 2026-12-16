@@ -320,6 +320,14 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   }),
   /** A nomination recorded by mistake. */
   z.object({ type: z.literal('NominationRemoved'), nominationId: id }),
+  /** A Judge's declaration. Execution and the spent ability are recorded separately. */
+  z.object({
+    type: z.literal('JudgeRuled'),
+    judgeId: id,
+    nomineeId: id,
+    verdict: z.enum(['pass', 'fail']),
+    worked: z.boolean(),
+  }),
   /**
    * The Savant's visit: the two things they were told, and which were true (`truths` is missing
    * from games saved before it was recorded).

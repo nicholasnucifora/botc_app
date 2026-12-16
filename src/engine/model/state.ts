@@ -284,6 +284,8 @@ export interface GameState {
   dayFlags: Record<number, DayFlags>;
   /** Nominations recorded so far, oldest first (only on scripts that track them). */
   nominations: Nomination[];
+  /** Votes the Judge made fail, including nominations tracked at the table. */
+  pardons: { day: number; nomineeId: PlayerId; afterExecution: boolean }[];
   jugglerGuesses: JugglerGuesses[];
   savantVisits: SavantVisit[];
   /** What each dead Moonchild chose (they die tonight if good). */

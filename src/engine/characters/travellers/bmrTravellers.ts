@@ -4,9 +4,9 @@ import type { GameEvent } from '../../model/events';
 import type { CharacterId } from '../../model/types';
 import type { Decision } from '../../resolution/decisions';
 import { alignmentOf, seatedPlayers } from '../../selectors/players';
-import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
-import { dayIsOver, matronSwapsLeft } from '../../day/actions';
-import { nominationsOn, tracksNominations } from '../../day/nominations';
+import { hasAbility, remindersOn } from '../../selectors/status';
+import { availableJudge, dayIsOver, matronSwapsLeft } from '../../day/actions';
+import { currentNomination, nominationsOn, tracksNominations } from '../../day/nominations';
 import type { CharacterModule } from '../types';
 import { note, strong, who } from '../../day/note';
 import { masterNightOrder } from '../../night/nightOrder';
@@ -144,16 +144,22 @@ export const matron: CharacterModule = {
 export const judge: CharacterModule = {
   id: 'judge',
   dayNoticesWhen: 'nominations',
-  dayNotices: (ctx) =>
-    abilityUsed(ctx.state, ctx.player.id, 'judge')
-      ? []
-      : [
-          {
-            tone: 'info',
-            parts: note`Once per game, when someone else nominates, ${who(ctx.player)} may make the vote pass or fail, however many vote.`,
-            act: { label: 'Judge rules on a vote', kind: 'judge' as const, actorId: ctx.player.id },
-          },
-        ],
+  dayNotices({ state, player }) {
+    if (availableJudge(state)?.id !== player.id) return [];
+    const current = currentNomination(state);
+    return [
+      {
+        tone: 'info',
+        parts: note`Once per game, when someone else nominates, ${who(player)} may make the current vote pass or fail.`,
+        act: {
+          label: 'Judge rules on a vote',
+          kind: 'judge',
+          actorId: player.id,
+          ...(current && { playerId: current.nomineeId }),
+        },
+      },
+    ];
+  },
 };
 
 /** Only the Storyteller nominates. The daily requirement is met on nomination, before any vote. */

@@ -102,6 +102,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       nominationsOpen: false,
       dayFlags: {},
       nominations: [],
+      pardons: [],
       jugglerGuesses: [],
       savantVisits: [],
       moonchildChoices: [],
@@ -596,6 +597,15 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     case 'DayFlagSet': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
       return withDayFlags(state, state.phase.day, { [event.flag]: event.value });
+    }
+    case 'JudgeRuled': {
+      if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      requirePlayer(state, event, event.judgeId);
+      requirePlayer(state, event, event.nomineeId);
+      if (!event.worked || event.verdict !== 'fail') return state;
+      const day = state.phase.day;
+      const pardon = { day, nomineeId: event.nomineeId, afterExecution: !!executionOn(state, day) };
+      return { ...state, pardons: [...state.pardons, pardon] };
     }
     case 'NominationMade': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");

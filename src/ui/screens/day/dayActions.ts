@@ -6,6 +6,8 @@ import type { Proposal } from '../../../engine/resolution/decisions';
 /** A day action being recorded: which kind, who's doing it, and who it happens to. */
 export interface ActionStart {
   kind: DayAction['kind'];
+  /** The dedicated Judge button already says what the ruling was. */
+  verdict?: 'fail';
   /** The Slayer, Virgin, Gunslinger or Klutz doing it (for those actions). */
   actorId?: PlayerId;
   /** The Matron's swap: the first of the 2 players, once picked. */
@@ -46,6 +48,7 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
         ? `Who does ${state.players[start.firstId]?.name ?? '?'} swap seats with?`
         : `Which 2 players does ${actor} (Matron) swap?`;
     case 'judge':
+      if (start.verdict === 'fail') return `Whose execution did ${actor} (Judge) block?`;
       return `Who was nominated, for ${actor} (Judge) to rule on?`;
     case 'death':
       return 'Who died?';
@@ -80,7 +83,9 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
     case 'matron':
       return `${actor} (Matron) swaps ${state.players[start.firstId ?? '']?.name ?? '?'} and ${name}`;
     case 'judge':
-      return `${actor} (Judge) on the vote on ${name}`;
+      return start.verdict === 'fail'
+        ? `Judge blocks execution of ${name}`
+        : `Judge’s ruling on ${name}`;
     case 'death':
       return `${name} dies`;
     case 'leave':
@@ -116,7 +121,12 @@ export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
         playerIds: [start.firstId ?? playerId, playerId],
       };
     case 'judge':
-      return { kind: 'judge', judgeId: actorId, playerId };
+      return {
+        kind: 'judge',
+        judgeId: actorId,
+        playerId,
+        ...(start.verdict && { verdict: start.verdict }),
+      };
   }
 }
 

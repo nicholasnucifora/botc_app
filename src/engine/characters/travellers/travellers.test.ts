@@ -253,6 +253,146 @@ describe('Judge', () => {
   const rule = (verdict: string) =>
     act(day(), { kind: 'judge', judgeId: 'jon', playerId: 'ben' }, { verdict });
 
+  it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
+    'asks whether the Judge forced an execution on %s and spends the ability only on yes',
+    (script) => {
+      const s = buildGame(
+        [...SEATS, ['Jon', 'judge', 'evil']],
+        until({ kind: 'day', day: 1 }),
+        script,
+      );
+      const execution = { kind: 'execute', playerId: 'ben' } as const;
+      expect(act(s, execution).decisions).toEqual([]);
+      const open = apply(s, { type: 'NominationsOpened' });
+      const prompt = act(open, execution);
+      expect(prompt.decisions.map((d) => d.id)).toEqual(['judgeForced']);
+      expect(prompt.events).toEqual([]);
+      for (const judgeForced of ['no', 'yes']) {
+        const result = act(open, execution, { judgeForced });
+        const next = apply(open, ...result.events);
+        expect(next.executions.map((e) => e.playerId)).toEqual(['ben']);
+        const tomorrow = apply(
+          next,
+          { type: 'NightStarted', night: 2 },
+          { type: 'DawnReached', night: 2 },
+          { type: 'NominationsOpened' },
+        );
+        expect(!!dayActors(tomorrow).judge).toBe(judgeForced === 'no');
+      }
+    },
+  );
+
+  it('a failed vote restores the previous leader without erasing who voted', () => {
+    const votes = (id: string, names: string[]): GameEvent[] =>
+      names.map((voterId) => ({
+        type: 'VoteRecorded',
+        nominationId: id,
+        voterId,
+        voted: true,
+      }));
+    const s = apply(
+      day(),
+      { type: 'NominationMade', nominationId: 'one', nominatorId: 'cat', nomineeId: 'ann' },
+      ...votes('one', ['ann', 'ben', 'cat', 'dan']),
+      { type: 'NominationMade', nominationId: 'two', nominatorId: 'ann', nomineeId: 'ben' },
+      ...votes('two', ['ann', 'ben', 'cat', 'dan', 'eve']),
+    );
+    expect(theBlock(s, 1)?.nomineeId).toBe('ben');
+    const fail = { kind: 'judge', judgeId: 'jon', playerId: 'ben', verdict: 'fail' } as const;
+    expect(act(s, { ...fail, playerId: 'ann' }).blocked).toBeTruthy();
+    expect(act(s, { kind: 'execute', playerId: 'ann' }).decisions).toEqual([]);
+    const result = act(s, fail);
+    expect(result.decisions).toEqual([]);
+    const next = apply(s, ...result.events);
+    expect(theBlock(next, 1)).toEqual({ nomineeId: 'ann', votes: 4 });
+    expect(voteCount(next, next.nominations[1]!)).toBe(0);
+    expect(next.dayFlags[1]?.demonVoted).toBe(true);
+    expect(next.executions).toHaveLength(0);
+    expect(dayActors(next).judge).toBeNull();
+    expect(act(next, { kind: 'execute', playerId: 'ben' }).blocked).toBeTruthy();
+    expect(
+      act(next, { kind: 'execute', playerId: 'ann' }).events.some((e) => e.type === 'Executed'),
+    ).toBe(true);
+  });
+
+  it('skips the question on the Judge’s own nomination, after exile and after use', () => {
+    const s = day();
+    const own = apply(s, {
+      type: 'NominationMade',
+      nominationId: 'a',
+      nominatorId: 'jon',
+      nomineeId: 'ben',
+    });
+    for (const next of [
+      own,
+      apply(s, { type: 'Exiled', playerId: 'jon' }),
+      apply(s, ...rule('fail').events),
+    ]) {
+      expect(act(next, { kind: 'execute', playerId: 'ben' }).decisions).toEqual([]);
+      expect(dayActors(next).judge).toBeNull();
+    }
+  });
+
+  it('uses up a poisoned Judge without changing the result or killing the nominee', () => {
+    const s = apply(day(), {
+      type: 'ReminderAdded',
+      reminderId: 'p',
+      playerId: 'jon',
+      sourceCharacterId: 'poisoner',
+      sourcePlayerId: 'dan',
+      label: 'Poisoned',
+      expires: 'dusk',
+    });
+    const result = act(s, { kind: 'execute', playerId: 'ben' }, { judgeForced: 'yes' });
+    const next = apply(s, ...result.events);
+    expect(next.executions).toEqual([]);
+    expect(dayActors(next).judge).toBeNull();
+    expect(texts(result.lines)).toContain('poisoned');
+  });
+
+  it('can block the Butcher’s extra vote without undoing the first execution', () => {
+    const s = game(
+      [
+        ['Jon', 'judge', 'good'],
+        ['Kit', 'butcher', 'evil'],
+      ],
+      [
+        ...until({ kind: 'day', day: 1 }),
+        { type: 'NominationsOpened' },
+        { type: 'NominationMade', nominationId: 'first', nominatorId: 'jon', nomineeId: 'ann' },
+        { type: 'Executed', playerId: 'ann' },
+        { type: 'NominationMade', nominationId: 'second', nominatorId: 'kit', nomineeId: 'ben' },
+      ],
+    );
+    expect(dayActors(s).judge?.id).toBe('jon');
+    const next = apply(
+      s,
+      ...act(s, { kind: 'judge', judgeId: 'jon', playerId: 'ben', verdict: 'fail' }).events,
+    );
+    expect(next.executions.map((e) => e.playerId)).toEqual(['ann']);
+    expect(dayActors(next).butcher).toBeUndefined();
+    expect(dayIsOver(next)).toBe(true);
+  });
+
+  it('a forced pass keeps the Scapegoat choice and checks for a win', () => {
+    const s = game(
+      [
+        ['Jon', 'judge', 'good'],
+        ['Kit', 'scapegoat', 'evil'],
+      ],
+      [...until({ kind: 'day', day: 1 }), { type: 'NominationsOpened' }],
+    );
+    const execute = { kind: 'execute', playerId: 'eve' } as const;
+    const pending = act(s, execute, { judgeForced: 'yes' });
+    expect(pending.events).toEqual([]);
+    expect(pending.decisions.map((d) => d.id)).toEqual(['judgeForced', 'scapegoat']);
+    const pass = act(s, execute, { judgeForced: 'yes', scapegoat: 'no' });
+    expect(pass.win?.winner).toBe('good');
+    const save = act(s, execute, { judgeForced: 'yes', scapegoat: 'yes' });
+    expect(save.win).toBeNull();
+    expect(apply(s, ...save.events).executions[0]?.playerId).toBe('kit');
+  });
+
   it('pass: the nominee is executed now, and the day ends', () => {
     const state = apply(day(), ...rule('pass').events);
     expect(state.executions.map((e) => e.playerId)).toEqual(['ben']);

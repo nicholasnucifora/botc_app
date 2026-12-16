@@ -81,11 +81,12 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   judge: {
     tip: 'Once a game, after someone else nominates, may make that execution pass or fail.',
     run: [
-      'Once a game, after another player nominates, they may say the vote passes or fails, whatever the votes. Record it with "Judge rules on a vote": a pass executes the nominee now, and the day ends.',
+      'If the Judge forces a pass, tap Execution, choose the nominee and answer Yes when asked if the Judge forced it. For an ordinary execution, answer No.',
+      'For a failed vote, tap “Judge blocks execution”. The nominee gets zero votes for execution. A previous nominee can go back on the block.',
     ],
     edge: [
       'Drunk or poisoned: the vote counts as normal, and it’s still used up.',
-      'Not on their own nomination.',
+      'Only the latest nomination counts. The Judge can’t rule on their own nomination or an exile.',
     ],
   },
   bishop: {

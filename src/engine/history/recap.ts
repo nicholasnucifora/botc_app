@@ -164,6 +164,16 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
   const [shot] = take('SlayerShot');
   const [executed] = take('Executed');
   const [exiled] = take('Exiled');
+  for (const { judgeId, nomineeId, verdict, worked } of take('JudgeRuled')) {
+    add(
+      'Judge',
+      { characterId: 'judge' },
+      judgeId,
+      ({ who }) =>
+        note`${who(judgeId)} ${worked ? 'made' : 'tried to make'} the vote on ${who(nomineeId)} ${info(verdict)}`,
+      { note: worked ? undefined : flawOf(before, judgeId, 'effect') },
+    );
+  }
   if (virgin) {
     const { nominatorId, virginId } = virgin;
     add(

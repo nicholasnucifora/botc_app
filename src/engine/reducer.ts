@@ -589,6 +589,12 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           },
         },
         characterChanges: [...state.characterChanges, change],
+        // A later change back to Gnome calls for a fresh announcement.
+        ...(player.characterId === 'gnome' && {
+          reminders: state.reminders.filter(
+            (r) => r.sourcePlayerId !== player.id || r.sourceCharacterId !== 'gnome',
+          ),
+        }),
       };
     }
     case 'TwinChosen':

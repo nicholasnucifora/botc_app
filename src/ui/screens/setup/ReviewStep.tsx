@@ -6,6 +6,7 @@ import type { SetupIssue, SetupSection } from '../../../engine/setup/issues';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { isTraveller, seatedPlayers } from '../../../engine/selectors/players';
 import { IssueList } from '../../components/IssueList';
+import { StartNightOne } from '../game/GnomeAnnouncement';
 import { useSetup } from './useSetup';
 
 const SECTIONS: ReadonlyArray<[SetupSection, SetupStep, string]> = [
@@ -71,9 +72,7 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
               {fromBag && ` It also takes ${whoseBag} off the saved bags.`}
             </p>
           </div>
-          <button className="primary" onClick={startNight}>
-            Start night 1
-          </button>
+          <StartNightOne onStart={startNight} />
         </>
       )}
     </>

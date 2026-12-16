@@ -101,6 +101,7 @@ export type DeathCause =
   | 'demon'
   | 'slayer'
   | 'gunslinger'
+  | 'gnome'
   | 'witch'
   | 'assassin'
   /** Had to leave the game early. */

@@ -186,7 +186,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   gnome: {
     tip: 'The Gnome can kill anyone who nominates their friend, called the amigo.',
     run: [
-      'When the Gnome joins, choose someone on their team. Tell everyone who shares the Gnome’s alignment. Keep which team it is secret.',
+      'Before night one, or when the Gnome joins, pick their amigo on the circle. Tell everyone the two are on the same team, keep the team secret and mark Amigo.',
       'If that player is nominated, let the Gnome speak up before voting begins. Don’t prompt them. If they use their ability, the nominator dies immediately. Run the vote as usual.',
     ],
     edge: [

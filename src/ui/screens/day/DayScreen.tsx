@@ -4,6 +4,8 @@ import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { dayActors, dayIsOver, type DayActors } from '../../../engine/day/actions';
 import { note, who } from '../../../engine/day/note';
+import { pendingGnome } from '../../../engine/day/gnome';
+import { dayNotices } from '../../../engine/day/notices';
 import {
   canBeNominated,
   canNominate,
@@ -23,6 +25,7 @@ import { GrimoireView, type SeatExtras } from '../../components/GrimoireView';
 import { Sheet } from '../../components/Sheet';
 import { useGame } from '../../useGame';
 import { StorytellerCharactersPicker } from '../game/StorytellerCharactersPicker';
+import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
 import { WinCard } from '../game/WinCard';
 import { DayNotesCard } from './DayNotesCard';
 import { DemonBluffs } from './DemonBluffs';
@@ -108,6 +111,7 @@ export function DayScreen({ day }: { day: number }) {
     topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const [revealed, setRevealed] = useState(false);
+  const gnome = revealed && !joining && !seat && pendingGnome(state);
   const hide = () => {
     setRevealed(false);
     setSeat(null);
@@ -137,7 +141,7 @@ export function DayScreen({ day }: { day: number }) {
   const picking = action !== null && !action.playerId;
   const startAction = (start: ActionStart) => {
     setSeat(null);
-    setNominating(null);
+    if (start.kind !== 'gnome' || !start.playerId) setNominating(null);
     setAction(start);
     showCircle();
   };
@@ -154,6 +158,15 @@ export function DayScreen({ day }: { day: number }) {
       : undefined;
   // Or take the day back from nominations altogether.
   const nominationStep = !open || (nominating?.step === 'vote' && !voting) ? null : nominating;
+  // Done can close a vote with no hands raised. Keep the Gnome's live action with
+  // that vote, never on an older vote reopened for editing or on the public timer.
+  const activeVote = voting && voting.id === currentNomination(state)?.id;
+  const notes = revealed
+    ? dayNotices(state).filter(({ act }) => act?.kind !== 'gnome' || !act.playerId || activeVote)
+    : [];
+  const gnomeActions = notes.flatMap(({ act }) =>
+    act?.kind === 'gnome' && act.playerId && act.actorId ? [act] : [],
+  );
   const startNomination = () => {
     setSeat(null);
     setAction(null);
@@ -274,15 +287,11 @@ export function DayScreen({ day }: { day: number }) {
               Hide grimoire
             </button>
           </section>
+          {gnome && <GnomeAnnouncement key={gnome.id} actor={gnome} />}
           <DayNotesCard
             state={state}
-            onAct={({ kind, actorId, playerId }) =>
-              startAction({
-                kind,
-                ...(actorId !== undefined && { actorId }),
-                ...(playerId !== undefined && { playerId }),
-              })
-            }
+            notes={notes}
+            onAct={startAction}
             onMark={(mark) => dispatch(...mark.events(newId))}
           />
           <DayFlagsCard state={state} day={day} />
@@ -301,6 +310,22 @@ export function DayScreen({ day }: { day: number }) {
         </section>
       )}
       <div ref={grimoireRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {gnomeActions.map((act) => (
+          <div className="notice warning" key={act.actorId}>
+            <NoteParts
+              state={state}
+              roleIcons={false}
+              parts={note`Only if ${who(act.actorId!)} (Gnome) speaks up before voting.`}
+            />
+            <button
+              className="link-button"
+              style={{ display: 'block' }}
+              onClick={() => startAction(act)}
+            >
+              Record Gnome kill
+            </button>
+          </div>
+        ))}
         {nominationStep ? (
           <NominationBanner
             state={state}
@@ -648,6 +673,7 @@ const CAUSE: Record<DeathCause, string> = {
   exile: 'exiled',
   slayer: 'killed by the Slayer',
   gunslinger: 'shot by the Gunslinger',
+  gnome: 'killed by the Gnome',
   witch: 'died (cursed by the Witch)',
   assassin: 'died',
   left: 'left the game',

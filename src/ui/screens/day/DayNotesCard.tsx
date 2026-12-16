@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dayNotices, type NoteAct, type NoteMark } from '../../../engine/day/notices';
+import type { DayNotice, NoteAct, NoteMark } from '../../../engine/day/notices';
 import type { GameState } from '../../../engine/model/state';
 import { NoteParts } from '../../components/NoteParts';
 
@@ -11,14 +11,15 @@ import { NoteParts } from '../../components/NoteParts';
  */
 export function DayNotesCard({
   state,
+  notes,
   onAct,
   onMark,
 }: {
   state: GameState;
+  notes: DayNotice[];
   onAct: (act: NoteAct) => void;
   onMark: (mark: NoteMark) => void;
 }) {
-  const notes = dayNotices(state);
   const [open, setOpen] = useState(true);
   if (notes.length === 0) return null;
 

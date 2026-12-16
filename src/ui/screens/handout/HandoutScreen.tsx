@@ -4,6 +4,7 @@ import { useGameStore } from '../../../app/gameStore';
 import { handoutFor, useHandout, type HandoutState } from '../../../app/handout';
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
 import { NotOpened } from '../game/NotOpened';
+import { StartNightOne } from '../game/GnomeAnnouncement';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
 import { storytellerEvents, useGameStoryteller } from '../../../app/storyteller';
@@ -496,14 +497,7 @@ function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () =
           saved bags.
         </p>
       )}
-      <button
-        className="primary"
-        onClick={onStart}
-        disabled={blocked}
-        style={{ opacity: blocked ? 0.5 : 1, minHeight: 56 }}
-      >
-        {blocked ? 'Fix the red items to start' : 'Start night 1'}
-      </button>
+      <StartNightOne onStart={onStart} blocked={blocked} />
     </main>
   );
 }

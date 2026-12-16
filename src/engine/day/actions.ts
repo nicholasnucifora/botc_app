@@ -1,4 +1,5 @@
 import { notMe, notMeEvent } from '../characters/travellers/cacklejack';
+import { gnomeKillTarget } from './gnome';
 import type { GameEvent } from '../model/events';
 import type { Execution, GameResult, GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
@@ -48,7 +49,7 @@ import {
  * nominations and votes themselves are only recorded where it matters (see day/nominations.ts).
  */
 export type DayAction =
-  | { kind: 'cacklejack'; actorId: PlayerId; playerId: PlayerId }
+  | { kind: 'cacklejack' | 'gnome'; actorId: PlayerId; playerId: PlayerId }
   | { kind: 'execute'; playerId: PlayerId }
   | { kind: 'exile'; playerId: PlayerId }
   | { kind: 'slayer'; slayerId: PlayerId; targetId: PlayerId }
@@ -189,6 +190,33 @@ export function proposeDayAction(
   const player = (id: PlayerId) => state.players[id]!;
 
   switch (action.kind) {
+    case 'gnome': {
+      const { actorId, playerId } = action;
+      const opportunity = gnomeKillTarget(state, actorId, playerId);
+      if (!opportunity)
+        return blocked('The Gnome can only kill the amigo’s nominator before voting starts.');
+      const outcome = killedBy(
+        state,
+        [],
+        [],
+        opportunity.nominator,
+        'gnome',
+        [
+          {
+            tone: 'info',
+            text: `Confirm only if ${label(actorId)} spoke up before voting on ${label(opportunity.amigo.id)}.`,
+          },
+        ],
+        answers,
+        newId,
+      );
+      if (!outcome.win)
+        outcome.lines.push({
+          tone: 'info',
+          text: `Continue the vote on ${label(opportunity.amigo.id)}.`,
+        });
+      return outcome;
+    }
     case 'cacklejack': {
       const { actorId, playerId } = action;
       if (state.players[actorId]?.characterId !== 'cacklejack' || !hasAbility(state, actorId))
@@ -777,7 +805,7 @@ function killedBy(
   decisions: Decision[],
   before: GameEvent[],
   target: PlayerState,
-  cause: 'slayer' | 'gunslinger' | 'witch' | 'other',
+  cause: 'slayer' | 'gunslinger' | 'gnome' | 'witch' | 'other',
   lines: Line[],
   answers: Answers,
   newId: () => string,

@@ -19,6 +19,8 @@ import { infoKeyFor, oneOfTwoComplete } from '../../../engine/characters/tb/oneO
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { WinCard } from '../game/WinCard';
+import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
+import { amigoChoices, pendingGnome } from '../../../engine/day/gnome';
 import { RichText } from '../../components/RichText';
 
 /**
@@ -45,13 +47,22 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
     case 'dusk':
       primary = { label: 'Eyes are closed: begin', onClick: () => env.complete({ kind: 'done' }) };
       break;
-    case 'dawn':
-      body = <WinCard />;
+    case 'dawn': {
+      // A Traveller can have become the Gnome overnight. Announce once everyone wakes.
+      const actor = pendingGnome(env.state);
+      body = (
+        <>
+          <WinCard />
+          {actor && <GnomeAnnouncement key={actor.id} actor={actor} />}
+        </>
+      );
+      if (actor && amigoChoices(env.state, actor).length) break;
       primary = {
         label: `End night ${night}`,
         onClick: () => dispatch({ type: 'DawnReached', night }),
       };
       break;
+    }
     case 'storyteller':
       body = <OfficialReminder text={officialReminder(step, night)} />;
       primary = { label: 'Done', onClick: () => env.complete({ kind: 'done' }) };

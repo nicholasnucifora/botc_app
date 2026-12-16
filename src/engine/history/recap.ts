@@ -242,6 +242,13 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
           null,
           ({ who }) => note`${who(playerId)} nominated while cursed and ${died}`,
         );
+      } else if (cause === 'gnome') {
+        add(
+          'Gnome',
+          { characterId: 'gnome' },
+          null,
+          ({ who }) => note`${who(playerId)} nominated the Gnome’s amigo and ${died}`,
+        );
       } else if (cause === 'gunslinger') {
         add('Gunslinger', { characterId: 'gunslinger' }, shooter?.id ?? null, ({ who }) =>
           shooter

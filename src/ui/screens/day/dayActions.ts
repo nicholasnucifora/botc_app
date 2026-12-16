@@ -27,6 +27,8 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
   switch (start.kind) {
     case 'cacklejack':
       return 'Who did the Cacklejack choose for “Not Me”?';
+    case 'gnome':
+      return `Who nominated ${actor}’s amigo?`;
     case 'execute':
       return 'Who was executed?';
     case 'exile':
@@ -64,6 +66,8 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
   switch (start.kind) {
     case 'cacklejack':
       return `Mark ${name} “Not Me”`;
+    case 'gnome':
+      return `${actor} (Gnome) tries to kill ${name}`;
     case 'execute':
       return `Execute ${name}`;
     case 'exile':
@@ -97,7 +101,8 @@ export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
   const actorId = start.actorId ?? '';
   switch (start.kind) {
     case 'cacklejack':
-      return { kind: 'cacklejack', actorId, playerId };
+    case 'gnome':
+      return { kind: start.kind, actorId, playerId };
     case 'execute':
     case 'exile':
     case 'witch':

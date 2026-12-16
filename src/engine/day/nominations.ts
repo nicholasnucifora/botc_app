@@ -56,6 +56,11 @@ function working(state: GameState, characterId: CharacterId): PlayerState | unde
   );
 }
 
+/** With a Bishop the recorded player stands for the Storyteller, who cannot be killed. */
+export function storytellerNominates(state: GameState): boolean {
+  return !!working(state, 'bishop');
+}
+
 /** The Voudon is alive with their ability working: only they and the dead vote. */
 export function workingVoudon(state: GameState): PlayerState | undefined {
   return working(state, 'voudon');

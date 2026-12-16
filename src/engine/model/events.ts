@@ -238,7 +238,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     type: z.literal('PlayerDied'),
     playerId: id,
     /** "left": they had to leave the game early. */
-    cause: z.enum(['demon', 'slayer', 'gunslinger', 'witch', 'assassin', 'left', 'other']),
+    cause: z.enum(['demon', 'slayer', 'gnome', 'gunslinger', 'witch', 'assassin', 'left', 'other']),
   }),
   /**
    * The Zombuul's first death: announced and shown as dead, but they live on (and still
@@ -247,7 +247,16 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('PlayerSeemedToDie'),
     playerId: id,
-    cause: z.enum(['execution', 'demon', 'slayer', 'gunslinger', 'witch', 'assassin', 'other']),
+    cause: z.enum([
+      'execution',
+      'demon',
+      'slayer',
+      'gnome',
+      'gunslinger',
+      'witch',
+      'assassin',
+      'other',
+    ]),
   }),
   /** A dead player comes back to life by an ability (Professor, Shabaloth). */
   z.object({ type: z.literal('PlayerResurrected'), playerId: id, cause: id }),

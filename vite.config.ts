@@ -6,6 +6,8 @@ import { defineConfig } from 'vitest/config';
 // under a sub-path (e.g. BASE_PATH=/botc/).
 const base = process.env.BASE_PATH ?? '/';
 
+const buildId = (process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA)?.slice(0, 7) ?? 'dev';
+
 export default defineConfig({
   base,
   server: {
@@ -16,13 +18,23 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
     // Cloudflare Pages and GitHub Actions each expose the commit being built.
-    __BUILD_ID__: JSON.stringify(
-      (process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA)?.slice(0, 7) ?? 'dev',
-    ),
+    __BUILD_ID__: JSON.stringify(buildId),
   },
   plugins: [
     react(),
+    {
+      name: 'published-version',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'app-version.json',
+          source: JSON.stringify({ build: buildId }),
+        });
+      },
+    },
     VitePWA({
+      // The app registers once, checks while open and reloads only the tab that asked.
+      injectRegister: false,
       // 'prompt', not 'autoUpdate': a new version must never reload the page mid-game.
       // The app shows an "update available" banner and only applies it when asked.
       registerType: 'prompt',
@@ -52,6 +64,7 @@ export default defineConfig({
       workbox: {
         // Precache everything, including character icons, so a game never needs signal.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json,woff2}'],
+        globIgnores: ['app-version.json'],
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),

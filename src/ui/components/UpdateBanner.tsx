@@ -1,21 +1,59 @@
-import { useRegisterSW } from 'virtual:pwa-register/react';
+import { canOfferUpdate, checkAppUpdate, useAppUpdate } from '../../app/appUpdates';
+import { useNavigation } from '../../app/navigation';
 
-/**
- * Offers a new app version when one has downloaded. Updates are never applied automatically,
- * because reloading mid-game would interrupt the Storyteller.
- */
+/** Only the tab that chooses Update reloads. Keep the prompt out of games and handoffs. */
 export function UpdateBanner() {
-  const {
-    needRefresh: [needRefresh, setNeedRefresh],
-    updateServiceWorker,
-  } = useRegisterSW();
-
-  if (!needRefresh) return null;
+  const { phase, ready, dismissed } = useAppUpdate();
+  const safe = useNavigation(canOfferUpdate);
+  if (!safe || !ready || ready === dismissed) return null;
+  const busy = phase === 'downloading' || phase === 'applying' || phase === 'checking';
   return (
     <div className="update-banner" role="status">
-      <span>A new version is ready.</span>
-      <button onClick={() => setNeedRefresh(false)}>Later</button>
-      <button onClick={() => void updateServiceWorker(true)}>Update</button>
+      <span>
+        {phase === 'error' ? 'Update failed. Try again.' : busy ? 'Updating…' : 'App update ready'}
+      </span>
+      {!busy && <button onClick={() => useAppUpdate.setState({ dismissed: ready })}>Later</button>}
+      <button className="primary" disabled={busy} onClick={() => void checkAppUpdate('apply')}>
+        {phase === 'error' ? 'Retry' : 'Update'}
+      </button>
+    </div>
+  );
+}
+
+export function CheckForUpdates() {
+  const { phase, ready, dismissed } = useAppUpdate();
+  if (!import.meta.env.PROD) return null;
+  const busy = phase === 'downloading' || phase === 'applying' || phase === 'checking';
+  const prompt = ready && ready === dismissed;
+  return (
+    <div className="app-version">
+      <div className="row">
+        <span className="muted">App {__BUILD_ID__}</span>
+        <button
+          className="quiet-link"
+          disabled={busy}
+          onClick={() => void checkAppUpdate(prompt ? 'apply' : 'manual')}
+        >
+          {phase === 'checking'
+            ? 'Checking…'
+            : phase === 'downloading'
+              ? 'Downloading…'
+              : phase === 'applying'
+                ? 'Updating…'
+                : prompt
+                  ? 'Update now'
+                  : 'Check for updates'}
+        </button>
+      </div>
+      <span role="status">
+        {phase === 'current'
+          ? 'This app is up to date.'
+          : phase === 'error'
+            ? 'Couldn’t check for updates. Check your connection and try again.'
+            : ready && !busy
+              ? `Version ${ready} is ready.`
+              : ''}
+      </span>
     </div>
   );
 }

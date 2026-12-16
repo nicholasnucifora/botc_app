@@ -184,6 +184,7 @@ When the night ends, a countdown starts by itself: discussion, then (optionally)
 | ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Language            | TypeScript, strict mode                                                   | The rules engine is complicated, so types catch mistakes early.                                   |
 | UI                  | React + Vite                                                              | Mainstream, fast, easy to find help for.                                                          |
+| App updates         | Every 30s while visible, on return, online or manually on Home and About  | Recheck before applying. Only reload the tab that asked, away from gameplay.                      |
 | Offline/installable | `vite-plugin-pwa` (service worker + manifest)                             | Works with no signal mid-game, and installs to the home screen.                                   |
 | State               | Small Zustand store wrapping the engine                                   | Kept thin, because the logic lives in the engine.                                                 |
 | Navigation          | Screens are chosen from saved app state, not from URLs                    | Reloading resumes exactly where you were, and the back gesture can't jump you out of player mode. |

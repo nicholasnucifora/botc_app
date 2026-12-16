@@ -6,3 +6,6 @@
 # The service worker must always be re-checked, or updates never arrive.
 /sw.js
   Cache-Control: no-cache
+
+/app-version.json
+  Cache-Control: no-store

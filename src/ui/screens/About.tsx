@@ -1,5 +1,6 @@
 import { useNavigation } from '../../app/navigation';
 import { OFFICIAL_META } from '../../data/characters';
+import { CheckForUpdates } from '../components/UpdateBanner';
 import { KeepAwakeTips } from '../components/KeepAwake';
 
 export function About() {
@@ -15,6 +16,7 @@ export function About() {
         </button>
         <h1>About</h1>
       </header>
+      <CheckForUpdates />
 
       <button className="list-button" onClick={() => navigate({ name: 'guide' })}>
         <span className="action-text">

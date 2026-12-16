@@ -27,6 +27,7 @@ import { seatEventsFor, type RememberedSeating } from '../../engine/setup/random
 import type { PlayedGame } from '../../engine/history/stats';
 import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
+import { CheckForUpdates } from '../components/UpdateBanner';
 import { CharacterToken } from '../components/CharacterToken';
 import { DeleteGameSheet } from '../components/DeleteGameSheet';
 import { HoldButton } from '../components/HoldButton';
@@ -110,6 +111,7 @@ export function Home() {
           </p>
         )}
         <GuideLink />
+        <CheckForUpdates />
         <button onClick={() => navigate({ name: 'about' })}>About</button>
       </main>
     );
@@ -186,6 +188,7 @@ export function Home() {
         </button>
       </div>
 
+      <CheckForUpdates />
       {tip && (
         <KeepAwakeSheet
           name={friends?.find((f) => f.id === tip.storytellerId)?.name ?? 'Storyteller'}
@@ -250,7 +253,7 @@ function HostHeader() {
             ? "Can't check for new games right now."
             : backup.state === 'syncing' && backup.lastSyncedAt === null
               ? 'Checking for games…'
-              : '✓ Up to date'}
+              : '✓ Games up to date'}
         </p>
         {unlocking && (
           <Sheet label={host.name} onClose={() => setUnlocking(false)}>

@@ -4,7 +4,13 @@ import type { GameState } from '../model/state';
 import type { PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
 import { alivePlayers } from '../selectors/life';
-import { characterOf, characterSummary, playerLabel, seatedPlayers } from '../selectors/players';
+import {
+  isTraveller,
+  characterOf,
+  characterSummary,
+  playerLabel,
+  seatedPlayers,
+} from '../selectors/players';
 import { deathAftermath, isDemon, scarletWomanHeir } from './death';
 import { allAnswered, type Answers, type Decision, type Proposal } from './decisions';
 import { detectWin } from './wins';
@@ -23,6 +29,20 @@ export function proposeLeave(
 ): Proposal {
   const player = state.players[playerId];
   const label = playerLabel(state, playerId);
+  if (player && isTraveller(player) && state.seating.includes(playerId)) {
+    const events: GameEvent[] = [{ type: 'TravellerLeft', playerId }];
+    return {
+      events,
+      decisions: [],
+      lines: [
+        {
+          tone: 'info',
+          text: `Remove ${label} from the circle. They leave without a death or a vote.`,
+        },
+      ],
+      win: detectWin(events.reduce(applyEvent, state)),
+    };
+  }
   if (!player?.alive) {
     return {
       decisions: [],

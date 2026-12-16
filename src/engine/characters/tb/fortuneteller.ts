@@ -60,12 +60,13 @@ export const fortuneteller: CharacterModule = {
       const notices = [];
       // Who the answer is "yes" for, together.
       const yes = [
-        state.redHerringId && `Red herring: ${ctx.label(state.redHerringId)}`,
+        !ctx.trueInfo && state.redHerringId && `Red herring: ${ctx.label(state.redHerringId)}`,
         ...demons.map(
           (demon) => `Demon: ${ctx.label(demon.id)}${demon.alive ? '' : ' (dead, still counts)'}`,
         ),
       ].filter(Boolean);
       if (yes.length > 0) notices.push({ tone: 'info' as const, text: `${yes.join(', ')}.` });
+      if (ctx.trueInfo) return notices;
       for (const p of players) {
         if (registersAs(p, demons[0]?.characterId ?? 'imp', state) === 'maybe') {
           notices.push({
@@ -83,11 +84,14 @@ export const fortuneteller: CharacterModule = {
       const demons = players.filter((p) => characterOf(p)?.team === 'demon');
       return [
         ...demons.map((p) => ({ playerId: p.id, tone: 'demon' as const, label: 'Demon' })),
-        ...(state.redHerringId
+        ...(!ctx.trueInfo && state.redHerringId
           ? [{ playerId: state.redHerringId, tone: 'redherring' as const, label: 'Red herring' }]
           : []),
         ...players
-          .filter((p) => registersAs(p, demons[0]?.characterId ?? 'imp', state) === 'maybe')
+          .filter(
+            (p) =>
+              !ctx.trueInfo && registersAs(p, demons[0]?.characterId ?? 'imp', state) === 'maybe',
+          )
           .map((p) => ({
             playerId: p.id,
             tone: 'info' as const,
@@ -102,7 +106,7 @@ export const fortuneteller: CharacterModule = {
       const names = choices.map(ctx.label).join(' and ');
 
       const demon = chosen.find((p) => characterOf(p)?.team === 'demon');
-      const redHerring = chosen.find((p) => p.id === state.redHerringId);
+      const redHerring = !ctx.trueInfo && chosen.find((p) => p.id === state.redHerringId);
       const truth = Boolean(demon || redHerring);
       const options: AnswerOption<boolean>[] = [];
       if (!truth) {
@@ -120,7 +124,9 @@ export const fortuneteller: CharacterModule = {
         ? `${ctx.label(demon.id)} is the Demon`
         : redHerring
           ? `${ctx.label(redHerring.id)} is the red herring`
-          : 'neither is the Demon or the red herring';
+          : ctx.trueInfo
+            ? 'neither is a Demon (Barista)'
+            : 'neither is the Demon or the red herring';
       return {
         summary: `${ctx.actor.name} chose ${names}: ${why}.`,
         events: [],

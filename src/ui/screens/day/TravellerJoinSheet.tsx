@@ -20,32 +20,29 @@ const TB_TRAVELLERS = ['scapegoat', 'gunslinger', 'beggar', 'bureaucrat', 'thief
  * A Traveller joins mid-game: who, which Traveller, which side (your choice), and where they
  * sit. Then they're shown who they are on the phone, and, if evil, who the Demon is.
  */
-export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
+export function TravellerJoinSheet({
+  onClose,
+  onJoin,
+}: {
+  onClose: () => void;
+  onJoin: (id: string) => void;
+}) {
   const { state, dispatch } = useGame();
   const { friends, load } = useFriends();
   const storyteller = useGameStoryteller(state);
-  const setLocked = useNavigation((s) => s.setLocked);
   const [name, setName] = useState('');
   const [rosterId, setRosterId] = useState<string | null>(null);
   const [characterId, setCharacterId] = useState<CharacterId | null>(null);
   const [alignment, setAlignment] = useState<Alignment | null>(null);
   /** Where they sit: just before seat `gap` (0 = first after the Storyteller; n = last). */
   const [gap, setGap] = useState<number | null>(null);
-  const [joined, setJoined] = useState<{ characterId: CharacterId; alignment: Alignment } | null>(
-    null,
-  );
 
   useEffect(() => {
     if (friends === null) void load();
   }, [friends, load]);
-  // While the new Traveller holds the phone, the back gesture can't leave player mode.
-  useEffect(() => {
-    setLocked(joined !== null);
-    return () => setLocked(false);
-  }, [joined, setLocked]);
 
   const players = seatedPlayers(state);
-  const seatedRoster = new Set(players.map((p) => p.rosterId));
+  const seatedRoster = new Set(Object.values(state.players).map((p) => p.rosterId));
   const available = (friends ?? []).filter(
     (f) => !seatedRoster.has(f.id) && f.id !== storyteller?.id,
   );
@@ -54,19 +51,6 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
     (a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name),
   );
   const ready = name.trim() && characterId && alignment && gap !== null;
-
-  if (joined) {
-    const demon = evilTeam(state).demon;
-    return (
-      <PlayerMode onStorytellerUnlock={onClose}>
-        <CharacterReveal characterId={joined.characterId} caption="You are" />
-        <div className="player-message">You are {joined.alignment}.</div>
-        {joined.alignment === 'evil' && demon && (
-          <EvilInfoView card={{ demon, minions: [], bluffs: [] }} />
-        )}
-      </PlayerMode>
-    );
-  }
 
   const between = (k: number) => {
     const st = storyteller?.name ?? 'the Storyteller';
@@ -90,7 +74,7 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
       { type: 'CharacterAssigned', playerId, characterId },
       { type: 'TravellerAlignmentSet', playerId, alignment },
     );
-    setJoined({ characterId, alignment });
+    onJoin(playerId);
   };
 
   return (
@@ -178,6 +162,28 @@ export function TravellerJoinSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Render on its own, so even keyboard and screen reader users can't reach the day. */
+export function TravellerArrival({ playerId, onClose }: { playerId: string; onClose: () => void }) {
+  const { state } = useGame();
+  const setLocked = useNavigation((s) => s.setLocked);
+  useEffect(() => {
+    setLocked(true);
+    return () => setLocked(false);
+  }, [setLocked]);
+  const joined = state.players[playerId];
+  if (!joined?.characterId || !joined.travellerAlignment)
+    return <PlayerMode message="Hand back to the Storyteller" onStorytellerUnlock={onClose} />;
+  const demon = evilTeam(state).demon;
+  return (
+    <PlayerMode onStorytellerUnlock={onClose}>
+      <CharacterReveal characterId={joined.characterId} caption="You are" />
+      <div className="player-message">You are {joined.travellerAlignment}.</div>
+      {joined.travellerAlignment === 'evil' && demon && (
+        <EvilInfoView card={{ demon, minions: [], bluffs: [] }} />
+      )}
+    </PlayerMode>
+  );
+}
 function rank(id: CharacterId): number {
   const i = TB_TRAVELLERS.indexOf(id);
   return i === -1 ? TB_TRAVELLERS.length : i;

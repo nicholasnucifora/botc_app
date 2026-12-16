@@ -550,6 +550,18 @@ describe('the review of Sects & Violets', () => {
     ]);
   });
 
+  it('names a Traveller who joined between nominations in the same review entry', () => {
+    const t = snv();
+    t.night(1);
+    t.dawn(1);
+    t.record({ type: 'NominationMade', nominationId: 'a', nominatorId: 'cat', nomineeId: 'ben' });
+    t.record({ type: 'PlayerSeated', playerId: 'late', name: 'Pat', seatIndex: 0 });
+    t.record({ type: 'CharacterAssigned', playerId: 'late', characterId: 'beggar' });
+    t.record({ type: 'TravellerAlignmentSet', playerId: 'late', alignment: 'good' });
+    t.record({ type: 'NominationMade', nominationId: 'b', nominatorId: 'late', nomineeId: 'ann' });
+    expect(t.told('Nominations').join(' ')).toContain('Pat nominated Ann');
+  });
+
   it('the day in the order it happened, each thing as it ended up', () => {
     const t = snv();
     t.night(1);
@@ -657,7 +669,7 @@ const MATTERS: Partial<Record<GameEvent['type'], RegExp>> = {
   PlayerDied: /died|left the game/,
   PlayerSeemedToDie: /seemed to die/,
   Executed: /executed/,
-  Exiled: /was exiled/,
+  Exiled: /was exiled|survived exile/,
   PlayerResurrected: /came back to life/,
   CharacterChanged: /became the|into the|themself into/,
   AlignmentChanged: /turned (good|evil)|now (good|evil)/,

@@ -29,11 +29,13 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   beggar: {
-    tip: 'Needs someone’s vote token to vote; learns the alignment of dead players who give theirs.',
+    tip: 'Needs a donated token to vote and learns the donor’s alignment.',
     run: [
-      'They can only vote with a vote token another player hands them. If a dead player gives theirs, tell the Beggar that player’s alignment.',
+      'When a dead player offers their unused token, tap “Give vote token” and choose the donor. Tell the Beggar the donor’s alignment privately. Each hand costs one token. If you’re counting votes yourself, tap “Spend token”.',
     ],
-    edge: ['Always sober and healthy: nothing makes them drunk or poisoned.'],
+    edge: [
+      'They stay sober and healthy. On death they lose all gifts and get one ordinary ghost vote. Anyone can support an exile for free.',
+    ],
   },
   bureaucrat: {
     tip: 'Each night, picks a player whose vote counts 3 times tomorrow.',
@@ -118,7 +120,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night: choose a player and either make them sober and healthy with true info until dusk, or make their ability work twice. Tell them which (the app adds a step).',
     ],
     edge: [
-      'Sober and healthy beats even the Vortox: that player gets true info.',
+      'True information overrides the Vortox, misleading registration and the Fortune Teller’s red herring.',
       'Working twice at night: wake them, let them act, put them back to sleep, then wake them again for a second go (the app adds the step).',
       'Working twice by day: a once-a-game ability not used yet can be used twice before dusk; one already used, once more.',
     ],
@@ -129,7 +131,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night after the first: they choose a living player. Hand that player the phone: it shows them the Harlot’s token and asks if they’ll let the Harlot learn their character. If they agree, show the Harlot their character, and decide whether both die.',
     ],
     edge: [
-      'If the player says no, nothing happens.',
+      'If the player says no, nothing happens. If the Harlot is drunk or poisoned, leave their choice asleep. Neither dies from the visit.',
       'The chosen player learns that the Harlot chose them, never who the Harlot is.',
     ],
   },
@@ -158,7 +160,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   deviant: {
     tip: 'If they were funny today, they can’t die by exile.',
     run: [
-      'If they’re exiled, decide whether they were funny today: if so, they don’t die (the app asks).',
+      'Record whether at least half the table supported exile. If so, decide whether they were funny today. If they were, they live. Either way that’s their only exile call today.',
     ],
     edge: ['You’re the judge of funny.'],
   },
@@ -180,7 +182,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'The Gangster needs one living neighbour’s agreement to kill the other.',
     run: [
       'When the Gangster asks to act, find the first living player on each side. Ask whether either agrees to the other’s death.',
-      'If both agree, the Gangster picks who dies. If neither agrees, nobody dies.',
+      'Tap “Gangster deal” to record each answer. If both agree, the Gangster picks the target. Even two refusals or a protected target use up the attempt.',
     ],
     edge: ['Once they’ve made a deal, that’s it for today, even if the target survives.'],
   },

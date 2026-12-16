@@ -1,3 +1,4 @@
+import { exileThreshold } from '../../../engine/day/nominations';
 import { proposeDayAction, type DayAction } from '../../../engine/day/actions';
 import type { GameState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
@@ -19,6 +20,10 @@ export interface ActionStart {
 export function pickPrompt(state: GameState, start: ActionStart): string {
   const actor = start.actorId ? (state.players[start.actorId]?.name ?? '?') : '';
   switch (start.kind) {
+    case 'gangster':
+      return 'Which Gangster wants a deal?';
+    case 'beggar':
+      return 'Who offered their unused vote token?';
     case 'cacklejack':
       return 'Who did the Cacklejack choose for “Not Me”?';
     case 'gnome':
@@ -26,7 +31,7 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
     case 'execute':
       return 'Who was executed?';
     case 'exile':
-      return 'Which Traveller is exiled?';
+      return `Who faces exile? ${exileThreshold(state)} supporters needed. Everyone can support once, even the dead. No tokens spent.`;
     case 'slayer':
       return `Who did ${actor} (Slayer) choose?`;
     case 'virgin':
@@ -55,6 +60,10 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
   const actor = start.actorId ? (state.players[start.actorId]?.name ?? '?') : '';
   const name = state.players[playerId]?.name ?? '?';
   switch (start.kind) {
+    case 'gangster':
+      return `${actor}’s Gangster deal`;
+    case 'beggar':
+      return `${name} gives ${actor} a vote token`;
     case 'cacklejack':
       return `Mark ${name} “Not Me”`;
     case 'gnome':
@@ -90,6 +99,8 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
 export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
   const actorId = start.actorId ?? '';
   switch (start.kind) {
+    case 'gangster':
+    case 'beggar':
     case 'cacklejack':
     case 'gnome':
       return { kind: start.kind, actorId, playerId };
@@ -138,7 +149,10 @@ export function outcomeHint(state: GameState, proposal: Proposal): string {
           : 'Counts as the execution (already dead)',
       );
     }
-    if (e.type === 'PlayerDied' || e.type === 'Exiled') parts.push(`${name(e.playerId)} dies`);
+    if (e.type === 'TravellerLeft') parts.push('Remove from circle');
+    if (e.type === 'VoteTokenGiven') parts.push('Transfer vote token');
+    if (e.type === 'PlayerDied' || (e.type === 'Exiled' && !e.survived))
+      parts.push(`${name(e.playerId)} dies`);
     if (e.type === 'CharacterChanged') parts.push(`${name(e.playerId)} becomes the Demon`);
   }
   if (proposal.win) parts.push(`${proposal.win.winner === 'good' ? 'good' : 'evil'} wins`);

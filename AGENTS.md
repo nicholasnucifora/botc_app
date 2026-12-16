@@ -101,6 +101,7 @@ It's used at the table, on a phone, mid-game: every extra tap, list or bit of re
 ## What's in scope
 
 - Live: Trouble Brewing, Sects & Violets and Bad Moon Rising, every Traveller (any can join any script), and the Fabled and Loric. Custom scripts are "coming later": the owner wants to build scripts from any official characters, experimental ones too, with the night order from the official night sheet.
+- **Test every Traveller on every script.** Keep the full list available across scripts. Check mid-game arrivals, departures and role changes as well as setup. Exercise mixed character lists in the rules tests ahead of custom scripts.
 - Day tracking is deliberately small. Nominations and votes are only recorded on scripts where the app needs them (those with the Flowergirl or Town Crier: Sects & Violets). On Trouble Brewing and Bad Moon Rising the group keeps track of those themselves.
 - House rules the owner asked for, knowing they aren't official (don't argue them): Travellers drawn at random from the bag, and, set per player when seating, re-rolls (1 by default, at most 3) and making someone good or evil (they draw from that side while any is left).
 - Players leaving early happens in this group: making them Travellers is how it's handled.

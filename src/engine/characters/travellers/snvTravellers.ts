@@ -9,7 +9,7 @@ import { characterSummary, seatedPlayers } from '../../selectors/players';
 import { abilityUsed, hasAbility } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { note, strong, who } from '../../day/note';
-import { butcherTurn } from '../../day/nominations';
+import { hasLeft, butcherTurn } from '../../day/nominations';
 
 /**
  * "Each night, until dusk, 1) a player becomes sober, healthy & gets true info, or 2) their
@@ -26,7 +26,7 @@ export const barista: CharacterModule = {
         pick: 'player',
         question: 'Who does the Barista help tonight?',
         options: seatedPlayers(ctx.state)
-          .filter((p) => p.alive)
+          .filter((p) => !hasLeft(ctx.state, p.id))
           .map((p) => ({ value: p.id, label: `${p.name} (${characterSummary(p)})` })),
       },
       {
@@ -77,6 +77,7 @@ export const harlot: CharacterModule = {
     canChoose: (ctx, id) => ctx.state.players[id]!.alive,
     chooseHint: 'Only living players.',
     decisions(ctx, [target], answers) {
+      if (!ctx.sober) return [];
       const name = ctx.state.players[target!]?.name ?? '?';
       const asked: Decision[] = [
         {
@@ -98,6 +99,11 @@ export const harlot: CharacterModule = {
       return [...asked, ...bothDie(ctx.state, ctx.actor.id, target!, answers, ctx.newId).decisions];
     },
     resolve(ctx, [targetId], answers) {
+      if (!ctx.sober)
+        return {
+          summary: noEffect(ctx) + ' Leave the chosen player asleep. Nobody dies.',
+          events: [],
+        };
       const target = ctx.state.players[targetId!]!;
       if (answers.agree !== 'yes') {
         return { summary: `${target.name} doesn't agree: nothing happens.`, events: [] };
@@ -153,7 +159,7 @@ export const bonecollector: CharacterModule = {
     count: 1,
     allowSelf: false,
     optional: true,
-    canChoose: (ctx, id) => !ctx.state.players[id]!.alive,
+    canChoose: (ctx, id) => !ctx.state.players[id]!.alive && !hasLeft(ctx.state, id),
     chooseHint: 'Only dead players.',
     resolve(ctx, [targetId]) {
       const target = ctx.state.players[targetId!]!;
@@ -206,4 +212,15 @@ export const butcher: CharacterModule = {
 /** "If you were funny today, you cannot die by exile." Asked when they're exiled. */
 export const deviant: CharacterModule = {
   id: 'deviant',
+  dayNotices: ({ player, impaired }) =>
+    player.alive
+      ? [
+          {
+            tone: impaired ? 'warning' : 'info',
+            parts: impaired
+              ? note`${impaired}. Being funny won’t prevent exile.`
+              : note`If ${who(player)} was funny today, they survive exile. You decide.`,
+          },
+        ]
+      : [],
 };

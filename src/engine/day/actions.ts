@@ -1,3 +1,4 @@
+import { gangsterNeighbours } from '../characters/travellers/gangster';
 import { notMe, notMeEvent } from '../characters/travellers/cacklejack';
 import { gnomeKillTarget } from './gnome';
 import type { GameEvent } from '../model/events';
@@ -19,6 +20,9 @@ import { detectWin, executionWin, klutzResult } from '../resolution/wins';
 import { executionOn } from '../selectors/life';
 import { matronLimit } from './matron';
 import {
+  exileThreshold,
+  canDonate,
+  storytellerNominates,
   butcherTurn,
   currentNomination,
   firstVote,
@@ -49,7 +53,7 @@ import {
  * nominations and votes themselves are only recorded where it matters (see day/nominations.ts).
  */
 export type DayAction =
-  | { kind: 'cacklejack' | 'gnome'; actorId: PlayerId; playerId: PlayerId }
+  | { kind: 'cacklejack' | 'gnome' | 'beggar' | 'gangster'; actorId: PlayerId; playerId: PlayerId }
   | { kind: 'execute'; playerId: PlayerId }
   | { kind: 'exile'; playerId: PlayerId }
   | { kind: 'slayer'; slayerId: PlayerId; targetId: PlayerId }
@@ -182,6 +186,91 @@ export function proposeDayAction(
   const player = (id: PlayerId) => state.players[id]!;
 
   switch (action.kind) {
+    case 'beggar': {
+      const { actorId, playerId } = action;
+      const donor = player(playerId);
+      if (player(actorId)?.characterId !== 'beggar' || !hasAbility(state, actorId))
+        return blocked('The Beggar has no ability.');
+      if (!canDonate(state, actorId, playerId))
+        return blocked('Choose a dead player with an unused vote token.');
+      const sides = possibleAlignments(state, donor);
+      const decisions: Decision[] =
+        sides.length > 1
+          ? [
+              {
+                id: 'side',
+                question: `How does ${label(playerId)} register?`,
+                options: sides.map((value) => ({ value, label: value })),
+              },
+            ]
+          : [];
+      const alignment = sides.length === 1 ? sides[0] : sides.find((side) => side === answers.side);
+      if (!alignment) return pending(decisions);
+      return finish(
+        state,
+        decisions,
+        [{ type: 'VoteTokenGiven', beggarId: actorId, playerId, alignment }],
+        [
+          {
+            tone: 'info',
+            text: `Confirm only if ${label(playerId)} offered their unused vote token. They lose it and ${label(actorId)} can vote once.`,
+          },
+          {
+            tone: 'info',
+            text: `Privately tell ${label(actorId)} that ${label(playerId)} is ${alignment}.`,
+          },
+        ],
+      );
+    }
+    case 'gangster': {
+      const { actorId } = action;
+      const pair = gangsterNeighbours(state, actorId);
+      if (!pair) return blocked('No Gangster deal available.');
+      const { left, right } = pair;
+      const decisions: Decision[] = [
+        {
+          id: 'left',
+          question: `Does ${label(left.id)} agree to kill ${label(right.id)}?`,
+          options: YES_NO,
+        },
+        {
+          id: 'right',
+          question: `Does ${label(right.id)} agree to kill ${label(left.id)}?`,
+          options: YES_NO,
+        },
+      ];
+      if (!allAnswered(decisions, answers)) return pending(decisions);
+      if (answers.left === 'yes' && answers.right === 'yes') {
+        decisions.push({
+          id: 'target',
+          question: `Who does ${label(actorId)} choose to kill?`,
+          pick: 'player',
+          options: [left, right].map((p) => ({ value: p.id, label: label(p.id) })),
+        });
+        if (!allAnswered(decisions, answers)) return pending(decisions);
+      }
+      const used: GameEvent[] = [{ ...noAbility(newId(), actorId, 'gangster'), expires: 'dusk' }];
+      const victim =
+        answers.left === 'yes'
+          ? answers.right === 'yes'
+            ? answers.target === left.id
+              ? left
+              : right
+            : right
+          : answers.right === 'yes'
+            ? left
+            : null;
+      if (!victim || !abilityWorks(state, actorId))
+        return finish(state, decisions, used, [
+          {
+            tone: 'info',
+            text: !victim
+              ? 'Neither neighbour agreed. Nobody dies.'
+              : `${label(actorId)} is ${impairment(state, actorId)}. Nobody dies.`,
+          },
+        ]);
+      return killedBy(state, decisions, used, victim, 'gangster', [], answers, newId);
+    }
     case 'gnome': {
       const { actorId, playerId } = action;
       const opportunity = gnomeKillTarget(state, actorId, playerId);
@@ -316,31 +405,8 @@ export function proposeDayAction(
         }
       }
 
-      // "If a player of your alignment is executed, you might be executed instead." The alignment
-      // they register as counts: a Spy might be good, a Recluse evil.
-      const scapegoat = seatedPlayers(state).find((p) => {
-        if (!p.alive || p.characterId !== 'scapegoat' || p.id === target.id) return false;
-        const side = alignmentOf(p);
-        return (
-          abilityWorks(state, p.id) && !!side && possibleAlignments(state, target).includes(side)
-        );
-      });
-      const side = scapegoat ? alignmentOf(scapegoat) : null;
-      if (scapegoat)
-        decisions.push({
-          id: 'scapegoat',
-          question:
-            side === alignmentOf(target)
-              ? `${label(scapegoat.id)} is the Scapegoat, on the same side as ${target.name}. Are they executed instead?`
-              : `${label(scapegoat.id)} is the Scapegoat (${side}). ${target.name}, the ${characterSummary(target)}, might register as ${side}. Are they executed instead?`,
-          options: [
-            { value: 'no', label: `No: ${target.name} is executed` },
-            { value: 'yes', label: `Yes: ${scapegoat.name} is executed instead` },
-          ],
-        });
+      const executed = substitute(state, target, decisions, answers);
       if (!allAnswered(decisions, answers)) return pending(decisions);
-
-      const executed = answers.scapegoat === 'yes' && scapegoat ? scapegoat : target;
       const mad = madness(state, executed);
       if (mad) lines0.push(mad);
       if (!executed.alive) {
@@ -374,6 +440,27 @@ export function proposeDayAction(
         return blocked(`${label(target.id)} isn't a Traveller: only Travellers can be exiled.`);
       }
       if (!target.alive) return blocked(`${label(target.id)} is already dead.`);
+      if (state.exileCalls.includes(target.id))
+        return blocked('Exile was already called for this Traveller today.');
+      const required = exileThreshold(state);
+      const support: Decision = {
+        id: 'support',
+        question: `Did at least ${required} players support exiling ${label(target.id)}?`,
+        options: YES_NO,
+      };
+      if (!allAnswered([support], answers)) return pending([support]);
+      if (answers.support === 'no')
+        return finish(
+          state,
+          [support],
+          [{ type: 'ExileFailed', playerId: target.id }],
+          [
+            {
+              tone: 'info',
+              text: `${label(target.id)} stays. You can call for their exile again tomorrow.`,
+            },
+          ],
+        );
       const deviant: Decision[] =
         target.characterId === 'deviant' && abilityWorks(state, target.id)
           ? [
@@ -382,17 +469,18 @@ export function proposeDayAction(
                 question: `${label(target.id)} is the Deviant: were they funny today?`,
                 options: [
                   { value: 'yes', label: "Yes: they can't die by exile" },
-                  { value: 'no', label: 'No: they die' },
+                  { value: 'no', label: 'No' },
                 ],
               },
             ]
           : [];
+      deviant.unshift(support);
       if (!allAnswered(deviant, answers)) return pending(deviant);
       if (answers.funny === 'yes' && deviant.length > 0) {
         return finish(
           state,
           deviant,
-          [],
+          [{ type: 'Exiled', playerId: target.id, survived: true }],
           [{ tone: 'info', text: `${who(target)} was funny today: they survive the exile.` }],
         );
       }
@@ -524,21 +612,24 @@ export function proposeDayAction(
         ]);
       }
 
-      const executeNominator = (decisions: Decision[], why: string) =>
-        executedBy(
+      const executeNominator = (decisions: Decision[], why: string) => {
+        const executed = substitute(state, nominator, decisions, answers);
+        if (!allAnswered(decisions, answers)) return pending(decisions);
+        return executedBy(
           state,
           decisions,
           used,
-          nominator,
+          executed,
           [
             {
               tone: 'warning',
-              text: `${why}: they're executed immediately and the day ends. Nobody else can be executed today.`,
+              text: `${why}. ${label(executed.id)} is executed immediately${executed === nominator ? '' : ' instead (Scapegoat)'}.`,
             },
           ],
           answers,
           newId,
         );
+      };
       const townsfolk = registersAsTeam(nominator, 'townsfolk', state);
       if (townsfolk === 'yes') {
         return executeNominator([], `${who(nominator)} is a Townsfolk`);
@@ -628,6 +719,8 @@ export function proposeDayAction(
     }
 
     case 'witch': {
+      if (storytellerNominates(state) && !executionOn(state, day))
+        return blocked('The Storyteller nominated. The Witch cannot kill the Bishop for it.');
       const target = player(action.playerId);
       if (!target.alive) {
         return blocked(`${label(target.id)} is dead: the dead can't nominate.`);
@@ -764,7 +857,7 @@ function killedBy(
   decisions: Decision[],
   before: GameEvent[],
   target: PlayerState,
-  cause: 'slayer' | 'gunslinger' | 'gnome' | 'witch' | 'other',
+  cause: 'slayer' | 'gunslinger' | 'gnome' | 'gangster' | 'witch' | 'other',
   lines: Line[],
   answers: Answers,
   newId: () => string,
@@ -776,6 +869,37 @@ function killedBy(
     [...before, ...kill.events],
     [...lines, ...kill.lines],
   );
+}
+
+function substitute(
+  state: GameState,
+  target: PlayerState,
+  decisions: Decision[],
+  answers: Answers,
+) {
+  const label = (id: string) => playerLabel(state, id);
+  // "If a player of your alignment is executed, you might be executed instead." The alignment
+  // they register as counts: a Spy might be good, a Recluse evil.
+  const scapegoat = seatedPlayers(state).find((p) => {
+    if (!p.alive || p.characterId !== 'scapegoat' || p.id === target.id) return false;
+    const side = alignmentOf(p);
+    return abilityWorks(state, p.id) && !!side && possibleAlignments(state, target).includes(side);
+  });
+  const side = scapegoat ? alignmentOf(scapegoat) : null;
+  if (scapegoat)
+    decisions.push({
+      id: 'scapegoat',
+      question:
+        side === alignmentOf(target)
+          ? `${label(scapegoat.id)} is the Scapegoat, on the same side as ${target.name}. Are they executed instead?`
+          : `${label(scapegoat.id)} is the Scapegoat (${side}). ${target.name}, the ${characterSummary(target)}, might register as ${side}. Are they executed instead?`,
+      options: [
+        { value: 'no', label: `No: ${target.name} is executed` },
+        { value: 'yes', label: `Yes: ${scapegoat.name} is executed instead` },
+      ],
+    });
+
+  return answers.scapegoat === 'yes' && scapegoat ? scapegoat : target;
 }
 
 /** An execution of a living player, plus what follows from it. */

@@ -9,6 +9,7 @@ import {
   appearsAlive,
   characterOf,
   isTraveller,
+  participants,
   seatedPlayers,
 } from '../selectors/players';
 
@@ -132,7 +133,7 @@ export function playedGame({
   if (!state?.result) return null;
 
   const { result, deaths, executions, phase } = state;
-  const seated = seatedPlayers(state);
+  const seated = participants(state);
   const killedFirst = firstKilledAtNight(deaths);
   const players = seated.map((p): PlayerResult => {
     const alignment = alignmentOf(p);

@@ -19,7 +19,7 @@ import { allAnswered, type Answers, type Decision, type Line } from './decisions
 
 /** How a player is being killed: protection depends on it (BMR rules §1.1). */
 export type KillCause =
-  'demon' | 'slayer' | 'gunslinger' | 'gnome' | 'witch' | 'assassin' | 'other';
+  'demon' | 'slayer' | 'gunslinger' | 'gnome' | 'gangster' | 'witch' | 'assassin' | 'other';
 
 /** Any way to die: being killed, executed, or (a Traveller) exiled. */
 type DeathWay = KillCause | 'execution' | 'exile';

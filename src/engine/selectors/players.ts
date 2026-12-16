@@ -9,6 +9,15 @@ export function seatedPlayers(state: GameState): PlayerState[] {
   return state.seating.map((id) => state.players[id]!);
 }
 
+/** Everyone credited for this game, including Travellers who left the circle early. */
+export function participants(state: GameState) {
+  const present = new Set(state.seating);
+  return [
+    ...seatedPlayers(state),
+    ...Object.values(state.players).filter((p) => !present.has(p.id) && isTraveller(p)),
+  ];
+}
+
 export function characterOf(player: PlayerState): CharacterDef | undefined {
   return player.characterId ? findCharacter(player.characterId) : undefined;
 }
@@ -125,7 +134,9 @@ export function playerLabel(state: GameState, playerId: PlayerId): string {
   const same = (other: string | undefined) =>
     (other ?? '').trim().toLowerCase() === name.trim().toLowerCase();
   const shared = state.seating.some((id) => id !== playerId && same(state.players[id]?.name));
-  return shared ? `${name} (seat ${state.seats.indexOf(playerId) + 1})` : name;
+  return shared && state.seats.includes(playerId)
+    ? `${name} (seat ${state.seats.indexOf(playerId) + 1})`
+    : name;
 }
 
 /** One-line description, e.g. "Imp", "Drunk (thinks they're the Chef)", "Gunslinger (evil Traveller)". */

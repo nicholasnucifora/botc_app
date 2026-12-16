@@ -2,8 +2,8 @@ import { getScript } from '../../data/scripts';
 import type { GameState, Nomination, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { executionOn } from '../selectors/life';
-import { appearsAlive, isTraveller, seatedPlayers } from '../selectors/players';
-import { abilityUsed, abilityWorks, remindersOn } from '../selectors/status';
+import { alignmentOf, appearsAlive, isTraveller, seatedPlayers } from '../selectors/players';
+import { hasAbility, abilityUsed, abilityWorks, remindersOn } from '../selectors/status';
 
 /**
  * Nominations and votes, recorded as they happen. They're public: everyone at the table sees
@@ -52,8 +52,34 @@ export function gunslingerCanShoot(state: GameState, gunslingerId: PlayerId): bo
 /** A living player with this character whose ability works (the Bishop, the Voudon). */
 function working(state: GameState, characterId: CharacterId): PlayerState | undefined {
   return seatedPlayers(state).find(
-    (p) => p.alive && p.characterId === characterId && abilityWorks(state, p.id),
+    (p) => p.characterId === characterId && hasAbility(state, p.id) && abilityWorks(state, p.id),
   );
+}
+
+export function bishopDone(state: GameState, player: PlayerState, target: string) {
+  if (state.phase.kind !== 'day') return false;
+  return tracksNominations(state)
+    ? nominationsOn(state, state.phase.day).some(
+        (n) => n.nominatorId === player.id && n.nomineeAlignment === target,
+      )
+    : remindersOn(state, player.id).some(
+        (r) => r.sourceCharacterId === 'bishop' && r.label === `Nominated ${target}`,
+      );
+}
+
+/** Don't trap a Storyteller when there is no eligible opposing player left. */
+export function bishopOwed(state: GameState) {
+  const player = working(state, 'bishop');
+  if (!player || state.phase.kind !== 'day' || !state.nominationsOpen) return;
+  const day = state.phase.day;
+  const side = alignmentOf(player);
+  if (!side || executionOn(state, day)) return;
+  const target = side === 'good' ? 'evil' : 'good';
+  if (
+    !bishopDone(state, player, target) &&
+    seatedPlayers(state).some((p) => alignmentOf(p) === target && canBeNominated(state, p.id, day))
+  )
+    return target;
 }
 
 /** With a Bishop the recorded player stands for the Storyteller, who cannot be killed. */
@@ -107,20 +133,21 @@ export function pardoned(
  */
 export function canNominate(state: GameState, playerId: PlayerId, day: number): boolean {
   const player = state.players[playerId];
-  if (!player || !appearsAlive(player)) return false;
+  if (!player) return false;
+  if (hasLeft(state, playerId)) return false;
   if (executionOn(state, day)) {
     const turn = butcherTurn(state);
     return turn?.player.id === playerId && !turn.nomination;
   }
   const bishop = working(state, 'bishop');
   if (bishop) return playerId === bishop.id;
-  return !nominationsOn(state, day).some((n) => n.nominatorId === playerId);
+  return appearsAlive(player) && !nominationsOn(state, day).some((n) => n.nominatorId === playerId);
 }
 
 /** Anyone can be nominated once a day, dead or alive. Travellers are exiled instead. */
 export function canBeNominated(state: GameState, playerId: PlayerId, day: number): boolean {
   const player = state.players[playerId];
-  if (!player || isTraveller(player)) return false;
+  if (!player || isTraveller(player) || hasLeft(state, playerId)) return false;
   if (executionOn(state, day)) {
     const turn = butcherTurn(state);
     return !!turn && !turn.nomination;
@@ -128,9 +155,37 @@ export function canBeNominated(state: GameState, playerId: PlayerId, day: number
   return !nominationsOn(state, day).some((n) => n.nomineeId === playerId);
 }
 
+export function hasLeft(state: GameState, id: PlayerId) {
+  return (
+    !state.seating.includes(id) || state.deaths.some((d) => d.playerId === id && d.cause === 'left')
+  );
+}
+
+export function exileThreshold(state: GameState) {
+  return Math.ceil(state.seating.filter((id) => !hasLeft(state, id)).length / 2);
+}
+
+export function canDonate(state: GameState, beggarId: PlayerId, playerId: PlayerId) {
+  const donor = state.players[playerId];
+  return (
+    !!donor &&
+    beggarId !== playerId &&
+    !appearsAlive(donor) &&
+    !hasLeft(state, playerId) &&
+    !ghostVoteUsed(state, playerId)
+  );
+}
+
+export function beggarTokens(state: GameState, id: PlayerId) {
+  return state.donatedTokens.filter((t) => t.beggarId === id && !t.spentOn).length;
+}
+
 /** A dead player votes once more in the whole game. */
 export function ghostVoteUsed(state: GameState, playerId: PlayerId): boolean {
-  return state.nominations.some((n) => n.ghostVoterIds.includes(playerId));
+  return (
+    state.donatedTokens.some((t) => t.donorId === playerId) ||
+    state.nominations.some((n) => n.ghostVoterIds.includes(playerId))
+  );
 }
 
 /**
@@ -144,11 +199,12 @@ export function canVote(
   playerId: PlayerId,
 ): boolean {
   const player = state.players[playerId];
-  if (!player) return false;
+  if (!player || hasLeft(state, playerId)) return false;
   if (nomination?.voterIds.includes(playerId)) return true;
   const voudon = workingVoudon(state);
   if (voudon) return playerId === voudon.id || !appearsAlive(player);
-  if (appearsAlive(player)) return true;
+  if (appearsAlive(player))
+    return player.characterId !== 'beggar' || beggarTokens(state, playerId) > 0;
   return !ghostVoteUsed(state, playerId);
 }
 
@@ -169,7 +225,7 @@ export function voteWeight(state: GameState, playerId: PlayerId): number {
 /** A nomination's votes, counting the Bureaucrat's and the Thief's players as theirs count. */
 export function voteCount(state: GameState, nomination: Nomination): number {
   if (pardoned(state, nomination.nomineeId, nomination.day, nomination.afterExecution)) return 0;
-  return nomination.voterIds.reduce((sum, id) => sum + voteWeight(state, id), 0);
+  return nomination.voterIds.reduce((sum, id) => sum + (nomination.weights[id] ?? 1), 0);
 }
 
 /**

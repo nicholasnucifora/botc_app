@@ -41,7 +41,7 @@ function contextFor(
   choices: readonly PlayerId[],
 ): NightContext {
   const trigger = goonTrigger(ctx, choices);
-  if (!trigger) return ctx;
+  if (!trigger || ctx.trueInfo) return ctx;
   if (behaviour.sequential && trigger.at > 0) return { ...ctx, goonAt: trigger.at };
   return { ...ctx, sober: false };
 }
@@ -87,7 +87,9 @@ export function resolveChoice(
   const turned = side && side !== alignmentOf(goon) ? ` ${goon.name} turns ${side}.` : '';
   return {
     ...outcome,
-    summary: `${ctx.label(goon.id)} is the Goon, chosen first tonight: ${ctx.actor.name} is drunk until dusk, so their ability fails${behaviour.sequential && trigger.at > 0 ? ' from the Goon on' : ''}.${turned} ${outcome.summary}`,
+    summary: ctx.trueInfo
+      ? `${ctx.label(goon.id)} is the Goon, chosen first tonight. ${ctx.actor.name} stays sober.${turned} ${outcome.summary}`
+      : `${ctx.label(goon.id)} is the Goon, chosen first tonight: ${ctx.actor.name} is drunk until dusk, so their ability fails${behaviour.sequential && trigger.at > 0 ? ' from the Goon on' : ''}.${turned} ${outcome.summary}`,
     events: [...events, ...outcome.events],
   };
 }

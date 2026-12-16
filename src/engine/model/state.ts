@@ -102,6 +102,7 @@ export type DeathCause =
   | 'slayer'
   | 'gunslinger'
   | 'gnome'
+  | 'gangster'
   | 'witch'
   | 'assassin'
   /** Had to leave the game early. */
@@ -179,6 +180,7 @@ export interface Nomination {
   demonVoterIds: PlayerId[];
   /** Voters who were dead when they voted: that used up their one ghost vote. */
   ghostVoterIds: PlayerId[];
+  weights: Record<PlayerId, number>;
 }
 
 /** What the Savant was told on a visit. */
@@ -285,6 +287,10 @@ export interface GameState {
   dayFlags: Record<number, DayFlags>;
   /** Nominations recorded so far, oldest first (only on scripts that track them). */
   nominations: Nomination[];
+  /** Includes unsuccessful calls and exiles where the Traveller survived. */
+  exileCalls: PlayerId[];
+  /** Donor is released on resurrection, holder on death or a manually counted vote. */
+  donatedTokens: { donorId: PlayerId | null; beggarId: PlayerId | null; spentOn: string | null }[];
   /** Votes the Judge made fail, including nominations tracked at the table. */
   pardons: { day: number; nomineeId: PlayerId; afterExecution: boolean }[];
   jugglerGuesses: JugglerGuesses[];

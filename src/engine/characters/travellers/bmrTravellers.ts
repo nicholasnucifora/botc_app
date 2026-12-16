@@ -4,10 +4,10 @@ import type { GameEvent } from '../../model/events';
 import type { CharacterId } from '../../model/types';
 import type { Decision } from '../../resolution/decisions';
 import { alignmentOf, seatedPlayers } from '../../selectors/players';
-import { hasAbility, remindersOn } from '../../selectors/status';
+import { hasAbility } from '../../selectors/status';
 import { availableJudge, dayIsOver } from '../../day/actions';
 import { matronLimit, matronTurnsToday } from '../../day/matron';
-import { currentNomination, nominationsOn, tracksNominations } from '../../day/nominations';
+import { currentNomination, bishopDone, tracksNominations } from '../../day/nominations';
 import type { CharacterModule } from '../types';
 import { note, strong, who } from '../../day/note';
 import { masterNightOrder } from '../../night/nightOrder';
@@ -174,7 +174,7 @@ export const bishop: CharacterModule = {
   id: 'bishop',
   dayNoticesWhen: 'nominations',
   dayNotices({ state, player, impaired }) {
-    if (state.phase.kind !== 'day' || dayIsOver(state) || !player.alive) return [];
+    if (state.phase.kind !== 'day' || dayIsOver(state)) return [];
     if (impaired) {
       return [{ tone: 'warning', parts: note`${impaired}. Players nominate as usual.` }];
     }
@@ -191,13 +191,7 @@ export const bishop: CharacterModule = {
     const target = side === 'good' ? 'evil' : 'good';
     const tracking = tracksNominations(state);
     const label = `Nominated ${target}`;
-    const done = tracking
-      ? nominationsOn(state, state.phase.day).some(
-          (n) => n.nominatorId === player.id && n.nomineeAlignment === target,
-        )
-      : remindersOn(state, player.id).some(
-          (r) => r.sourceCharacterId === 'bishop' && r.label === label,
-        );
+    const done = bishopDone(state, player, target);
     const instruction = done
       ? note`You’ve nominated ${target === 'evil' ? 'an evil' : 'a good'} player today.`
       : note`You must nominate ${strong(`at least one ${target} player`)} today.`;

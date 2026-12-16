@@ -2,7 +2,7 @@ import { renamePlayersIn } from '../day/note';
 import type { GameEvent, LoggedEvent } from '../model/events';
 import type { GameState, PersonRef } from '../model/state';
 import { applyEvent, replay } from '../reducer';
-import { playerLabel, seatedPlayers } from '../selectors/players';
+import { playerLabel, participants } from '../selectors/players';
 
 /**
  * Who a game's people are. It notes who everyone is on the host's players list, so moving it to
@@ -25,7 +25,7 @@ export const BAG_MAKER = 'the-bag-maker';
  * the Storyteller, and one who was given a seat as well only has that.
  */
 export function placesIn(state: GameState): Place[] {
-  const places: Place[] = seatedPlayers(state).map(({ id, name, rosterId }) => ({
+  const places: Place[] = participants(state).map(({ id, name, rosterId }) => ({
     key: id,
     person: { name, rosterId },
   }));

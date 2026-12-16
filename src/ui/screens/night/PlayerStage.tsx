@@ -4,6 +4,7 @@ import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
 import { evilInfoCard } from '../../../engine/night/brief';
 import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
+import { hasLeft } from '../../../engine/day/nominations';
 import { asSeenBy } from '../../../engine/selectors/life';
 import { alignmentOf, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
@@ -327,9 +328,9 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         selfId={ctx.actor.id}
         count={count}
         allowSelf={behaviour.allowSelf}
-        {...(behaviour.canChoose && {
-          canChoose: (id: string) => behaviour.canChoose!({ ...ctx, state: seen }, id),
-        })}
+        canChoose={(id) =>
+          !hasLeft(state, id) && (behaviour.canChoose?.({ ...ctx, state: seen }, id) ?? true)
+        }
         {...(behaviour.chooseHint && { hint: behaviour.chooseHint })}
         selected={selected}
         onChange={(next) => {

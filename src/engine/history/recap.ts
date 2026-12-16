@@ -42,7 +42,7 @@ export interface RecapEntry extends Told {
 
 export function gameRecap(log: readonly LoggedEvent[], script: Script): RecapEntry[] {
   const beats: Array<{ phase: Phase; state: GameState; told: () => Told | null }> = [];
-  const said = new Map<string, Told | null>();
+  const said = new Map<string, { beat: (typeof beats)[number]; told: Told | null }>();
   const nominated = new Map<string, NotePart[]>();
   let state: GameState | null = null;
   for (const action of groupByAction(log)) {
@@ -53,11 +53,17 @@ export function gameRecap(log: readonly LoggedEvent[], script: Script): RecapEnt
     if (!before) continue;
     const scene = sceneOf(before, after, events);
     for (const [key, told] of publicly(scene, nominated)) {
-      // It goes where it was first said, as it ended up.
-      if (!said.has(key)) {
-        beats.push({ phase: before.phase, state: after, told: () => said.get(key) ?? null });
+      // Keep the original position but use the latest snapshot. A later nominee
+      // or nominator may not even have joined when the first vote was taken.
+      const previous = said.get(key);
+      if (previous) {
+        previous.beat.state = after;
+        previous.told = told;
+      } else {
+        const beat = { phase: before.phase, state: after, told: () => said.get(key)?.told ?? null };
+        beats.push(beat);
+        said.set(key, { beat, told });
       }
-      said.set(key, told);
     }
     for (const told of tell(scene, script)) {
       const phase: Phase = told.kind === 'start' ? { kind: 'setup' } : before.phase;
@@ -173,6 +179,35 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
   const [virgin] = take('VirginNominated');
   const [shot] = take('SlayerShot');
   const [executed] = take('Executed');
+  for (const { playerId, beggarId, alignment } of take('VoteTokenGiven'))
+    add(
+      'Beggar',
+      { characterId: 'beggar' },
+      beggarId,
+      ({ who }) =>
+        note`${who(playerId)} gave ${who(beggarId)} a vote token and registered as ${alignment}`,
+    );
+  for (const { beggarId } of take('BeggarVoted'))
+    add(
+      'Beggar',
+      { characterId: 'beggar' },
+      beggarId,
+      ({ who }) => note`${who(beggarId)} spent a vote token`,
+    );
+  for (const { playerId } of take('TravellerLeft'))
+    add(
+      'Left',
+      tokenOf(playerId, false),
+      playerId,
+      ({ who }) => note`${who(playerId)} left the game`,
+    );
+  for (const { playerId } of take('ExileFailed'))
+    add(
+      'Exile',
+      tokenOf(playerId, false),
+      playerId,
+      ({ who }) => note`Too few players supported exiling ${who(playerId)}`,
+    );
   const [exiled] = take('Exiled');
   for (const { judgeId, nomineeId, verdict, worked } of take('JudgeRuled')) {
     add(
@@ -194,7 +229,9 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
         note`${who(nominatorId)} nominated ${who(virginId)}${
           !executed
             ? ': nothing happened'
-            : note` and was ${negative('executed')}${executed.survived ? survived(before, nominatorId, because) : []}`
+            : executed.playerId !== nominatorId
+              ? note` and ${who(executed.playerId)} was ${negative('executed')} instead (Scapegoat)`
+              : note` and was ${negative('executed')}${executed.survived ? survived(before, nominatorId, because) : []}`
         }`,
       { note: executed ? undefined : flawOf(before, virginId, 'effect') },
     );
@@ -233,11 +270,10 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
     );
   } else if (exiled) {
     const { playerId } = exiled;
-    add(
-      'Exile',
-      tokenOf(playerId, true),
-      playerId,
-      ({ who }) => note`${who(playerId)} was ${negative('exiled')}`,
+    add('Exile', tokenOf(playerId, !exiled.survived), playerId, ({ who }) =>
+      exiled.survived
+        ? note`${who(playerId)} survived exile`
+        : note`${who(playerId)} was ${negative('exiled')}`,
     );
   } else {
     const [death, ...more] = take('PlayerDied');
@@ -251,6 +287,13 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
           { characterId: 'witch' },
           null,
           ({ who }) => note`${who(playerId)} nominated while cursed and ${died}`,
+        );
+      } else if (cause === 'gangster') {
+        add(
+          'Gangster',
+          { characterId: 'gangster' },
+          null,
+          ({ who }) => note`${who(playerId)} ${died} in a Gangster deal`,
         );
       } else if (cause === 'gnome') {
         add(

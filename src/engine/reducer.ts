@@ -1,5 +1,5 @@
 import { findCharacter } from '../data/characters';
-import { workingVoudon } from './day/nominations';
+import { voteWeight, workingVoudon } from './day/nominations';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
 import {
@@ -14,7 +14,7 @@ import {
 import { startingAlignment, type CharacterId, type PlayerId } from './model/types';
 import { canJuggleToday } from './selectors/juggler';
 import { executionOn } from './selectors/life';
-import { alignmentOf, appearsAlive, characterOf } from './selectors/players';
+import { alignmentOf, appearsAlive, characterOf, isTraveller } from './selectors/players';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
 export class InvalidEventError extends Error {
@@ -101,7 +101,9 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       goodTwinId: null,
       nominationsOpen: false,
       dayFlags: {},
+      exileCalls: [],
       nominations: [],
+      donatedTokens: [],
       pardons: [],
       jugglerGuesses: [],
       savantVisits: [],
@@ -370,6 +372,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return {
         ...state,
         phase: { kind: 'night', night: event.night },
+        exileCalls: [],
         nominationsOpen: false,
         deadAtDusk: Object.values(state.players)
           .filter((p) => !appearsAlive(p))
@@ -433,11 +436,32 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const next = { ...state, executions: [...state.executions, execution] };
       return dies ? kill(next, player.id, 'execution') : next;
     }
+    case 'TravellerLeft': {
+      const player = requirePlayer(state, event, event.playerId);
+      if (!isTraveller(player) || !state.seating.includes(player.id))
+        throw new InvalidEventError(event, 'not a seated Traveller');
+      // Retain the identity for earlier votes, the review and statistics, never as a new death.
+      return withSeats(
+        {
+          ...state,
+          players: { ...state.players, [player.id]: { ...player, alive: false } },
+          donatedTokens: discardTokens(state, player.id),
+          reminders: state.reminders.filter(
+            (r) => r.playerId !== player.id && r.sourcePlayerId !== player.id,
+          ),
+        },
+        state.seats.filter((id) => id !== player.id),
+      );
+    }
+    case 'ExileFailed':
     case 'Exiled': {
       if (!requirePlayer(state, event, event.playerId).alive) {
         throw new InvalidEventError(event, 'player is already dead');
       }
-      return event.survived ? state : kill(state, event.playerId, 'exile');
+      const next = { ...state, exileCalls: [...state.exileCalls, event.playerId] };
+      return event.type === 'ExileFailed' || event.survived
+        ? next
+        : kill(next, event.playerId, 'exile');
     }
     case 'PlayerDied': {
       if (!requirePlayer(state, event, event.playerId).alive) {
@@ -470,6 +494,13 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           ...state.players,
           [player.id]: { ...player, alive: true, registersDead: false },
         },
+        donatedTokens: state.donatedTokens.map((t) =>
+          t.donorId === player.id ? { ...t, donorId: null } : t,
+        ),
+        nominations: state.nominations.map((n) => ({
+          ...n,
+          ghostVoterIds: n.ghostVoterIds.filter((id) => id !== player.id),
+        })),
         resurrections: [
           ...state.resurrections,
           { playerId: player.id, cause: event.cause, phase: state.phase },
@@ -563,6 +594,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const natural = team ? startingAlignment(team) : null;
       return {
         ...state,
+        donatedTokens: discardTokens(state, player.id),
         players: {
           ...state.players,
           [player.id]: {
@@ -643,12 +675,28 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         byMinion,
         demonVoterIds: [],
         ghostVoterIds: [],
+        weights: {},
       };
       return withDayFlags(
         { ...state, nominations: [...state.nominations, nomination] },
         day,
         byMinion ? { minionNominated: true } : {},
       );
+    }
+    case 'VoteTokenGiven': {
+      requirePlayer(state, event, event.beggarId);
+      requirePlayer(state, event, event.playerId);
+      return {
+        ...state,
+        donatedTokens: [
+          ...state.donatedTokens,
+          { donorId: event.playerId, beggarId: event.beggarId, spentOn: null },
+        ],
+      };
+    }
+    case 'BeggarVoted': {
+      requirePlayer(state, event, event.beggarId);
+      return { ...state, donatedTokens: spendToken(state, event.beggarId, null) };
     }
     case 'VoteRecorded': {
       const nomination = requireNomination(state, event, event.nominationId);
@@ -659,6 +707,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const next: Nomination = event.voted
         ? {
             ...nomination,
+            weights: { ...nomination.weights, [voter.id]: voteWeight(state, voter.id) },
             // As of the vote: a cursed nominator has died since nominating, say.
             votesNeeded: votesToPutOnBlock(state),
             voterIds: [...without(nomination.voterIds), voter.id],
@@ -677,6 +726,15 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           };
       const after = {
         ...state,
+        donatedTokens: !event.voted
+          ? state.donatedTokens.map((t) =>
+              t.beggarId === voter.id && t.spentOn === next.id ? { ...t, spentOn: null } : t,
+            )
+          : voter.characterId === 'beggar' &&
+              appearsAlive(voter) &&
+              !nomination.voterIds.includes(voter.id)
+            ? spendToken(state, voter.id, next.id)
+            : state.donatedTokens,
         nominations: state.nominations.map((n) => (n.id === next.id ? next : n)),
       };
       // Only a Demon's vote changes this: anything the Storyteller marked by hand stays.
@@ -689,6 +747,9 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const removed = requireNomination(state, event, event.nominationId);
       const after = {
         ...state,
+        donatedTokens: state.donatedTokens.map((t) =>
+          t.spentOn === removed.id ? { ...t, spentOn: null } : t,
+        ),
         nominations: state.nominations.filter((n) => n.id !== removed.id),
       };
       return withDayFlags(after, removed.day, {
@@ -810,11 +871,21 @@ function demonInPlay(state: GameState): string | null {
 }
 
 /** Marks a living player dead and records how. */
+function discardTokens(state: GameState, id: PlayerId) {
+  return state.donatedTokens.map((t) => (t.beggarId === id ? { ...t, beggarId: null } : t));
+}
+function spendToken(state: GameState, id: PlayerId, nominationId: string | null) {
+  const first = state.donatedTokens.find((t) => t.beggarId === id && !t.spentOn);
+  return state.donatedTokens.map((t) =>
+    t === first ? { ...t, beggarId: nominationId ? id : null, spentOn: nominationId } : t,
+  );
+}
 function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameState {
   const player = state.players[playerId]!;
   return {
     ...state,
     players: { ...state.players, [playerId]: { ...player, alive: false } },
+    donatedTokens: discardTokens(state, playerId),
     deaths: [...state.deaths, { playerId, cause, phase: state.phase }],
   };
 }

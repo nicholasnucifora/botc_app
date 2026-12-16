@@ -306,13 +306,18 @@ describe('the Apprentice', () => {
     const exile = (state: GameState) =>
       apply(
         state,
-        ...proposeDayAction(state, { kind: 'exile', playerId: 'ann' }, {}, newId).events,
+        ...proposeDayAction(state, { kind: 'exile', playerId: 'ann' }, { support: 'yes' }, newId)
+          .events,
       );
 
     const fool = exile(day1('fool'));
     expect(fool.players.ann!.alive).toBe(true);
     // Used up: the next exile kills them.
-    expect(exile(fool).players.ann!.alive).toBe(false);
+    expect(exile(fool).players.ann!.alive).toBe(true);
+    expect(
+      exile(apply(fool, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 }))
+        .players.ann!.alive,
+    ).toBe(false);
 
     const sailor = exile(day1('sailor'));
     expect(sailor.players.ann!.alive).toBe(true);

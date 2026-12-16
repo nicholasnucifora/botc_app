@@ -68,7 +68,7 @@ describe('executions', () => {
 
   it("Travellers can't be executed, only exiled", () => {
     expect(propose(day1(), { kind: 'execute', playerId: 'tom' }).blocked).toMatch(/exiled/);
-    const exiled = act(day1(), { kind: 'exile', playerId: 'tom' });
+    const exiled = act(day1(), { kind: 'exile', playerId: 'tom' }, { support: 'yes' });
     expect(exiled.players.tom!.alive).toBe(false);
     expect(exiled.executions).toEqual([]);
   });
@@ -240,7 +240,9 @@ describe('win checks', () => {
     // Zoe, Mia, Kai and Tom alive: exiling Tom isn't an execution, so the Mayor still wins.
     const four = day1(seats, kill('alex', 'luca', 'ben', 'sam', 'rae'));
     expect(mayorWin(four, 1)).toBeNull();
-    expect(mayorWin(act(four, { kind: 'exile', playerId: 'tom' }), 1)?.winner).toBe('good');
+    expect(
+      mayorWin(act(four, { kind: 'exile', playerId: 'tom' }, { support: 'yes' }), 1)?.winner,
+    ).toBe('good');
     expect(mayorWin(act(four, { kind: 'execute', playerId: 'kai' }), 1)).toBeNull();
   });
 });

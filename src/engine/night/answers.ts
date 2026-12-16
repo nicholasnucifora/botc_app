@@ -24,7 +24,8 @@ export function inform<T>(
   answer: Answer<T>,
   suggest: (truth: T) => readonly T[],
 ): Answer<T> {
-  if (answer.truth === null || ctx.trueInfo) return answer;
+  if (answer.truth === null) return answer;
+  if (ctx.trueInfo) return { truth: answer.truth, options: [] };
   const truth = answer.truth;
   const others = (avoid: readonly T[]) =>
     suggest(truth)

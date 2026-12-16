@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
+import { currentHostId } from '../../../app/hostSession';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { dayActors, dayIsOver, type DayActors } from '../../../engine/day/actions';
@@ -7,6 +8,8 @@ import { note, who } from '../../../engine/day/note';
 import { pendingGnome } from '../../../engine/day/gnome';
 import { dayNotices } from '../../../engine/day/notices';
 import {
+  storytellerNominates,
+  bishopOwed,
   canBeNominated,
   canNominate,
   canVote,
@@ -17,7 +20,7 @@ import type { DeathCause, GameState, PlayerState } from '../../../engine/model/s
 import type { PlayerId } from '../../../engine/model/types';
 import { duskWin } from '../../../engine/resolution/wins';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
-import { appearsAlive, isTraveller } from '../../../engine/selectors/players';
+import { appearsAlive } from '../../../engine/selectors/players';
 import { witchCurse } from '../../../engine/selectors/status';
 import { GameClock } from '../../components/GameClock';
 import { NoteParts } from '../../components/NoteParts';
@@ -42,7 +45,7 @@ import { ProposalView } from './ProposalView';
 import { SavantCard, SavantSheet } from './SavantTool';
 import { SpeechTimerPanel } from './SpeechTimerPanel';
 import { TownSquare } from './TownSquare';
-import { TravellerJoinSheet } from './TravellerJoinSheet';
+import { TravellerArrival, TravellerJoinSheet } from './TravellerJoinSheet';
 import { pickPrompt, preview, type ActionStart } from './dayActions';
 import { useMatronDraft } from './matronDraft';
 import { MatronTurn } from './MatronTurn';
@@ -77,6 +80,34 @@ export function DayScreen({ day }: { day: number }) {
   const [seat, setSeat] = useState<PlayerId | null>(null);
   const [action, setAction] = useState<ActionStart | null>(null);
   const [joining, setJoining] = useState(false);
+  // Only resume a handoff for the last arrival on this phone. The player's role and
+  // side always come from the game. A reload must never expose the day underneath.
+  const handoffKey = JSON.stringify(['botc.arrival', currentHostId(), state.id, day]);
+  const [arrival, setArrival] = useState<PlayerId | null>(() => {
+    const last = events?.at(-1)?.event;
+    const seat = events?.at(-3)?.event;
+    if (
+      last?.type !== 'TravellerAlignmentSet' ||
+      seat?.type !== 'PlayerSeated' ||
+      seat.playerId !== last.playerId
+    )
+      return null;
+    try {
+      return sessionStorage.getItem(handoffKey) === last.playerId ? last.playerId : null;
+    } catch {
+      return null;
+    }
+  });
+  const handoff = (id: PlayerId | null) => {
+    setJoining(false);
+    setArrival(id);
+    try {
+      if (id) sessionStorage.setItem(handoffKey, id);
+      else sessionStorage.removeItem(handoffKey);
+    } catch {
+      /* The handoff still works without session storage. */
+    }
+  };
   const matron = useMatronDraft(state, day);
   const privateDay = useRef<HTMLElement>(null);
   const [fabled, setFabled] = useState(false);
@@ -185,7 +216,9 @@ export function DayScreen({ day }: { day: number }) {
       setNominating({ step: 'nominee', nominatorId: id });
     } else if (nominationStep?.step === 'nominee') {
       const nominationId = newId();
-      const cursed = witchCurse(state, nominationStep.nominatorId);
+      const cursed =
+        (!storytellerNominates(state) || !!execution) &&
+        witchCurse(state, nominationStep.nominatorId);
       dispatch({
         type: 'NominationMade',
         nominationId,
@@ -213,8 +246,7 @@ export function DayScreen({ day }: { day: number }) {
         highlight: p.id === nominationStep.nominatorId,
       };
     }
-    const noVote =
-      tracking && open && !appearsAlive(p) && !isTraveller(p) && !canVote(state, null, p.id);
+    const noVote = tracking && open && !appearsAlive(p) && !canVote(state, null, p.id);
     const badge = noVote ? { badge: <span className="seat-badge no-vote">NO VOTE</span> } : {};
     if (voting) {
       return {
@@ -238,6 +270,7 @@ export function DayScreen({ day }: { day: number }) {
   };
   const block = tracking ? theBlock(state, day) : null;
 
+  if (arrival) return <TravellerArrival playerId={arrival} onClose={() => handoff(null)} />;
   if (matron.draft)
     return (
       <MatronTurn
@@ -527,13 +560,13 @@ export function DayScreen({ day }: { day: number }) {
           )}
         </Sheet>
       )}
-      {revealed && !savantCard && !showingBluffs && (
+      {revealed && !joining && !savantCard && !showingBluffs && (
         // Always in reach while roles are on screen, however far down the grimoire you are.
         <button className="primary hide-grimoire-fab" onClick={hide}>
           Hide grimoire
         </button>
       )}
-      {joining && <TravellerJoinSheet onClose={() => setJoining(false)} />}
+      {joining && <TravellerJoinSheet onJoin={handoff} onClose={() => setJoining(false)} />}
       {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
       {savantCard && <SavantCard statements={savantCard} onDone={() => setSavantCard(null)} />}
       {showingBluffs && (
@@ -687,6 +720,7 @@ const CAUSE: Record<DeathCause, string> = {
   exile: 'exiled',
   slayer: 'killed by the Slayer',
   gunslinger: 'shot by the Gunslinger',
+  gangster: 'killed by the Gangster',
   gnome: 'killed by the Gnome',
   witch: 'died (cursed by the Witch)',
   assassin: 'died',
@@ -715,18 +749,30 @@ function EndDay({
 }) {
   const { dispatch } = useGame();
   const win = duskWin(state, day);
+  const owed = bishopOwed(state);
   if (hidden) {
     return (
       <button
         className="primary"
         onClick={() =>
-          win || hasButcherTurn ? onReveal() : dispatch({ type: 'NightStarted', night: day + 1 })
+          win || owed || hasButcherTurn
+            ? onReveal()
+            : dispatch({ type: 'NightStarted', night: day + 1 })
         }
       >
         End the day
       </button>
     );
   }
+  if (owed)
+    return (
+      <p className="notice warning">
+        Before ending the day, nominate at least one <strong>{owed} player</strong> for the Bishop.{' '}
+        {tracksNominations(state)
+          ? 'Record the nomination above.'
+          : 'Tap “Mark as done” in the Bishop reminder once you have.'}
+      </p>
+    );
   if (win) {
     return (
       <>

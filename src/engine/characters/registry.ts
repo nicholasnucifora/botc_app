@@ -57,6 +57,7 @@ import { doomsayer } from './storyteller/doomsayer';
 import { sentinel } from './storyteller/sentinel';
 import { beggar } from './travellers/beggar';
 import { bureaucrat } from './travellers/bureaucrat';
+import { gangster } from './travellers/gangster';
 import { cacklejack } from './travellers/cacklejack';
 import { gnome } from './travellers/gnome';
 import { gunslinger } from './travellers/gunslinger';
@@ -93,6 +94,7 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     beggar,
     bureaucrat,
     cacklejack,
+    gangster,
     gnome,
     gunslinger,
     scapegoat,

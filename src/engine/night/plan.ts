@@ -450,14 +450,16 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
       },
     });
   }
-  const gift = state.reminders.find(
+  const gifts = state.reminders.filter(
     (r) => r.sourceCharacterId === 'barista' && samePhase(r.phase, tonight),
   );
-  if (gift) {
+  for (const gift of gifts) {
+    const source = gift.sourcePlayerId && state.players[gift.sourcePlayerId];
+    const slot = source ? stepIdOf(source, 'barista') : 'barista';
     steps.push({
-      after: ['barista'],
+      after: [slot],
       step: {
-        id: 'barista-told',
+        id: `${slot}-told`,
         kind: 'told',
         characterId: 'barista',
         actorIds: [gift.playerId],

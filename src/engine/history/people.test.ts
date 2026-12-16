@@ -3,6 +3,7 @@ import { BAD_MOON_RISING, SECTS_AND_VIOLETS, TROUBLE_BREWING } from '../../data/
 import { noteText } from '../day/note';
 import type { GameEvent, LoggedEvent } from '../model/events';
 import type { PersonRef } from '../model/state';
+import { participants } from '../selectors/players';
 import { replay } from '../reducer';
 import { randomGame } from '../testing/randomGame';
 import { seatEvents, type SeatSpec } from '../testing/builders';
@@ -247,7 +248,7 @@ describe.each([TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS])(
         playedGame({ id: 'g', events: eventsOf(log), endedAt: 0, duration: 0 })!;
       for (const { log, people, moved } of games) {
         const was = summary(log);
-        const seats = stateOf(log).seating;
+        const seats = participants(stateOf(log)).map((p) => p.id);
         expect(summary(moved)).toEqual({
           ...was,
           players: was.players.map((p, i) => ({ ...p, ...people.get(seats[i]!) })),

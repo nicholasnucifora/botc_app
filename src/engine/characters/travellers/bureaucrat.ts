@@ -21,18 +21,14 @@ export const bureaucrat: CharacterModule = {
   },
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
-    const target = ctx.state.seating.find((id) =>
+    const targets = ctx.state.seating.filter((id) =>
       remindersOn(ctx.state, id).some(
         (r) => r.label === '3 Votes' && r.sourcePlayerId === ctx.player.id,
       ),
     );
-    return target
-      ? [
-          {
-            tone: 'info',
-            parts: note`${who(target)}'s vote counts as 3 today (${who(ctx.player)}).`,
-          },
-        ]
-      : [];
+    return targets.map((target) => ({
+      tone: 'info',
+      parts: note`${who(target)}'s vote counts as 3 today (${who(ctx.player)}).`,
+    }));
   },
 };

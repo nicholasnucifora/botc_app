@@ -226,6 +226,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
      */
     survived: z.boolean().optional(),
   }),
+  z.object({ type: z.literal('TravellerLeft'), playerId: id }),
+  z.object({ type: z.literal('ExileFailed'), playerId: id }),
   /** A Traveller is exiled, and dies. Exile is not an execution. */
   z.object({
     type: z.literal('Exiled'),
@@ -238,7 +240,17 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     type: z.literal('PlayerDied'),
     playerId: id,
     /** "left": they had to leave the game early. */
-    cause: z.enum(['demon', 'slayer', 'gnome', 'gunslinger', 'witch', 'assassin', 'left', 'other']),
+    cause: z.enum([
+      'demon',
+      'slayer',
+      'gnome',
+      'gangster',
+      'gunslinger',
+      'witch',
+      'assassin',
+      'left',
+      'other',
+    ]),
   }),
   /**
    * The Zombuul's first death: announced and shown as dead, but they live on (and still
@@ -252,6 +264,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
       'demon',
       'slayer',
       'gnome',
+      'gangster',
       'gunslinger',
       'witch',
       'assassin',
@@ -338,6 +351,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     voted: z.boolean(),
   }),
   /** A nomination recorded by mistake. */
+  z.object({ type: z.literal('VoteTokenGiven'), beggarId: id, playerId: id, alignment }),
+  z.object({ type: z.literal('BeggarVoted'), beggarId: id }),
   z.object({ type: z.literal('NominationRemoved'), nominationId: id }),
   /** A Judge's declaration. Execution and the spent ability are recorded separately. */
   z.object({

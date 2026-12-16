@@ -1,8 +1,14 @@
-import { getCharacter } from '../../data/characters';
+import { TRAVELLERS, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import { infoKeyFor } from '../characters/tb/oneOfTwo';
 import { dayActors, dayIsOver, proposeDayAction, type DayAction } from '../day/actions';
-import { canBeNominated, canNominate, canVote } from '../day/nominations';
+import {
+  tracksNominations,
+  storytellerNominates,
+  canBeNominated,
+  canNominate,
+  canVote,
+} from '../day/nominations';
 import type { GameEvent, LoggedEvent, StepResult } from '../model/events';
 import type { GameState } from '../model/state';
 import { startingAlignment, type Alignment, type CharacterId } from '../model/types';
@@ -24,11 +30,7 @@ const NAMES = [
 ];
 
 // Any Traveller can join any script: the Apprentice gains an ability from whichever it is.
-const TRAVELLERS: Record<string, CharacterId[]> = {
-  'trouble-brewing': ['apprentice', 'beggar', 'bureaucrat', 'gunslinger', 'scapegoat', 'thief'],
-  'bad-moon-rising': ['apprentice', 'matron', 'judge', 'bishop', 'voudon'],
-  'sects-and-violets': ['apprentice', 'barista', 'harlot', 'butcher', 'bonecollector', 'deviant'],
-};
+const travellerIds = TRAVELLERS.map((t) => t.id);
 
 /** Random numbers that come out the same for the same seed, so a game can be played again. */
 export function seeded(seed: number): () => number {
@@ -89,7 +91,7 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
 
   // --- Setup ---------------------------------------------------------------------------------
   const deal = randomDeal(script, playerCount, random)!;
-  const travellers = chance(0.5) ? sample(TRAVELLERS[script.id]!, chance(0.5) ? 1 : 2) : [];
+  const travellers = chance(0.5) ? sample(travellerIds, chance(0.5) ? 1 : 2) : [];
   const seats = shuffle(
     [
       ...deal.map(({ characterId, believedCharacterId }): [string, string?] => [
@@ -295,7 +297,8 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
     if (nominators.length === 0 || nominees.length === 0) return;
     const nominatorId = pick(nominators);
     const nominationId = newId();
-    const cursed = dayActors(state).cursed.some((p) => p.id === nominatorId);
+    const cursed =
+      !storytellerNominates(state) && dayActors(state).cursed.some((p) => p.id === nominatorId);
     record({ type: 'NominationMade', nominationId, nominatorId, nomineeId: pick(nominees) });
     if (cursed) doing({ kind: 'witch', playerId: nominatorId });
     for (const voterId of sample(everyone(), Math.floor(random() * 5))) {
@@ -307,7 +310,7 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
     if (chance(0.1)) record({ type: 'NominationRemoved', nominationId });
   };
   const runDay = (day: number) => {
-    const snv = script.id === 'sects-and-violets';
+    const snv = tracksNominations(state);
     const holder = (id: CharacterId) =>
       alive().find((p) => p.believedCharacterId === id || p.gainedAbility === id);
     const happenings: Array<[odds: number, () => void]> = [
@@ -403,7 +406,7 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
       [
         0.08,
         () => {
-          const free = TRAVELLERS[script.id]!.filter(
+          const free = travellerIds.filter(
             (id) => !seatedPlayers(state).some((p) => p.characterId === id),
           );
           const name = NAMES[Object.keys(state.players).length];

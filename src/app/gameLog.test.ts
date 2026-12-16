@@ -7,6 +7,7 @@ import {
   formatDuration,
   gameDuration,
   gameStart,
+  lastPlayedAt,
   newGame,
   undoLastAction,
 } from './gameLog';
@@ -120,6 +121,7 @@ it('saves an MVP separately so undo keeps the end time and the game result', () 
       ),
     ),
   );
+  expect(lastPlayedAt(awarded)).toBe(Date.parse('2026-10-05T10:05:00.000Z'));
   expect(finishedGame(awarded)).toMatchObject({
     duration: 300000,
     players: [{ name: 'Ben', mvp: true }],

@@ -393,13 +393,18 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
   z.object({ type: z.literal('StorytellerCharacterRemoved'), characterId: id }),
+  /** Older null awards meant "remove". Only an explicit decline closes the question. */
+  z.object({
+    type: z.literal('MvpSet'),
+    playerId: id.nullable(),
+    declined: z.literal(true).optional(),
+  }),
   /** The Storyteller confirmed the game is over. */
-  /** The host's optional award after play. A correction replaces the previous choice. */
-  z.object({ type: z.literal('MvpSet'), playerId: id.nullable() }),
   z.object({ type: z.literal('GameEnded'), winner: alignment, reason: z.string() }),
 ]);
 
 export type GameEvent = z.infer<typeof gameEventSchema>;
+export type MvpChoice = Extract<GameEvent, { type: 'MvpSet' }>;
 export type GameEventType = GameEvent['type'];
 
 export const loggedEventSchema = z.object({

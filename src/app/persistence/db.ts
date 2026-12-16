@@ -1,6 +1,9 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { z } from 'zod';
 import type { DocKind, SyncDoc } from '../../../server/protocol';
+import type { MvpChoice } from '../../engine/model/events';
+import { replay } from '../../engine/reducer';
+import { appendAction } from '../gameLog';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../hostSession';
 import { newId } from '../ids';
 import { bringBag, bringGame, type PlayerMatch } from '../legacyMerge';
@@ -175,7 +178,31 @@ export class LocalStore {
       await this.queue('game', game.id, game.updatedAt, false);
     });
     // A game in play changes constantly, so it's backed up now and then, not on every tap.
-    this.onLocalChange?.(game.events[game.events.length - 1]?.event.type === 'GameEnded');
+    const last = game.events.at(-1)?.event.type;
+    this.onLocalChange?.(last === 'GameEnded' || last === 'MvpSet');
+  }
+
+  /** Record a later decision without taking over the game from the device that ran it.
+   * Check and append together so a review can't undo a newer choice or restore a deleted game. */
+  async setPastMvp(reviewed: SavedGame, choice: MvpChoice): Promise<SavedGame> {
+    if (viewingOnly()) throw new Error('Only the Storyteller can choose an MVP.');
+    const { games, outbox } = this.db;
+    const updated = await this.db.transaction('rw', games, outbox, async () => {
+      const game = await this.getGame(reviewed.id);
+      if (
+        !game ||
+        game.updatedAt !== reviewed.updatedAt ||
+        game.events.length !== reviewed.events.length
+      )
+        throw new Error('This game changed. Open the review again before choosing an MVP.');
+      const next = appendAction(game, [choice], new Date().toISOString());
+      replay(next.events.map((e) => e.event));
+      await games.put(next);
+      await this.queue('game', next.id, next.updatedAt, false);
+      return next;
+    });
+    this.onLocalChange?.(true);
+    return updated;
   }
 
   async getGame(id: string): Promise<SavedGame | undefined> {

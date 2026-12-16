@@ -125,6 +125,25 @@ describe('the review of a game', () => {
     ['Em', 'empath'],
     ['Sam', 'drunk', 'monk'],
   ];
+  it('keeps unanswered, declined and awarded MVPs distinct on the final result', () => {
+    const t = table(TROUBLE_BREWING, GAME);
+    t.night(1);
+    t.dawn(1);
+    t.record({ type: 'GameEnded', winner: 'good', reason: 'Last Demon died' });
+    const ending = () => t.recap().at(-1)!;
+    const count = t.recap().length;
+    expect(ending().state.mvpId).toBeUndefined();
+    t.record({ type: 'MvpSet', playerId: 'mia' });
+    expect(ending().state.mvpId).toBe('mia');
+    // Older versions let the Storyteller remove an award without deciding.
+    t.record({ type: 'MvpSet', playerId: null });
+    expect(ending().state.mvpId).toBeUndefined();
+    t.record({ type: 'MvpSet', playerId: null, declined: true });
+    expect(ending().state.mvpId).toBeNull();
+    t.record({ type: 'MvpSet', playerId: 'zoe' });
+    expect(ending()).toMatchObject({ kind: 'over', winner: 'good', state: { mvpId: 'zoe' } });
+    expect(t.recap()).toHaveLength(count);
+  });
   it('shows who the Judge ruled on, separately from the execution', () => {
     const t = table(TROUBLE_BREWING, [...GAME, ['Jon', 'judge', 'good']]);
     t.night(1);

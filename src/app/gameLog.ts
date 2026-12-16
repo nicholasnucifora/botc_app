@@ -41,6 +41,13 @@ export function undoLastAction(game: SavedGame, at: string): SavedGame {
   return { ...game, updatedAt: at, events: game.events.filter((e) => e.action !== lastAction) };
 }
 
+/** A later MVP decision doesn't make an old seating tonight's most recent one. */
+export function lastPlayedAt(game: SavedGame): number {
+  return Date.parse(
+    game.events.findLast((e) => e.event.type === 'GameEnded')?.at ?? game.updatedAt,
+  );
+}
+
 /** When the game started, as its first night began (ms since 1970). Null before that. */
 export function gameStart(game: SavedGame): number | null {
   const start = game.events.find((e) => e.event.type === 'NightStarted')?.at;

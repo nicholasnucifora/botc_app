@@ -7,6 +7,7 @@ import {
   formatTimeOfDay,
   gameDuration,
   gameStart,
+  lastPlayedAt,
 } from '../../app/gameLog';
 import { deleteSavedGame, useGameStore } from '../../app/gameStore';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../../app/hostSession';
@@ -364,11 +365,17 @@ const SAME_SESSION_MS = 12 * 60 * 60 * 1000;
 
 /** The seating of the most recent game tonight, to sit everyone the same way again. */
 function lastSeating(games: readonly Saved[]): RememberedSeating | null {
-  const last = games.find((g) => g.state && g.state.seats.length > 0);
-  if (!last?.state || Date.now() - Date.parse(last.listing.updatedAt) > SAME_SESSION_MS) {
-    return null;
+  let state: GameState | null = null;
+  let latest = Date.now() - SAME_SESSION_MS;
+  for (const game of games) {
+    if (!game.state?.seats.length || !game.listing.game) continue;
+    const playedAt = lastPlayedAt(game.listing.game);
+    if (playedAt > latest) {
+      state = game.state;
+      latest = playedAt;
+    }
   }
-  const { state } = last;
+  if (!state) return null;
   return {
     rosterIds: state.seats.map((id) => (id ? (state.players[id]?.rosterId ?? null) : null)),
     storytellerSlot: state.storytellerSlot,
@@ -610,8 +617,7 @@ function pastGamesByDay(games: Saved[]): Array<{ key: string; label: string; gam
   const finished = games
     .filter((g) => g.state?.result)
     .map((saved) => {
-      const ended = saved.listing.game?.events.findLast((e) => e.event.type === 'GameEnded');
-      return { saved, endedAt: new Date(ended?.at ?? saved.listing.updatedAt) };
+      return { saved, endedAt: new Date(lastPlayedAt(saved.listing.game!)) };
     })
     .sort((a, b) => a.endedAt.getTime() - b.endedAt.getTime());
   const days = new Map<string, { key: string; label: string; games: PastGame[] }>();

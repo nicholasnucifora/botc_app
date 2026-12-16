@@ -3882,6 +3882,13 @@ button.guide-bag-token {
   border-color: #65502c;
   padding: 10px 14px;
 }
+.mvp-options .award-button {
+  justify-content: center;
+}
+.award-button.mvp-none {
+  background: var(--surface);
+  border-color: var(--border);
+}
 .award-button > span:last-child {
   margin-left: auto;
   font-size: 0.9rem;

@@ -11,6 +11,7 @@ import { GrimoireView } from '../../components/GrimoireView';
 import { NoteParts } from '../../components/NoteParts';
 import { RecapBeat } from '../../components/RecapBeat';
 import { remindersFor } from '../../components/grimoireSeat';
+import { MvpAward } from './MvpAward';
 import { RecapPage } from './RecapPage';
 import { phaseLabel } from './phaseLabel';
 import { useRecap } from './useRecap';
@@ -24,7 +25,8 @@ export function RecapScreen({ gameId }: { gameId: string }) {
   const navigate = useNavigation((s) => s.navigate);
   const recap = useRecap(gameId);
   const { game, entries, storytellerName } = recap;
-  const winner = entries.at(-1)?.winner;
+  const ending = entries.at(-1);
+  const winner = ending?.winner;
 
   return (
     <RecapPage
@@ -55,7 +57,6 @@ export function RecapScreen({ gameId }: { gameId: string }) {
               bluffs="show"
               showRoles
             />
-            {entries.at(-1)?.state.mvpId && <MvpResult entry={entries.at(-1)!} />}
             <Aside entries={entries} start={start} />
           </section>
           {byPhase(entries.slice(1)).map(({ phase, entries: beats }) => (
@@ -73,6 +74,9 @@ export function RecapScreen({ gameId }: { gameId: string }) {
               )}
             </section>
           ))}
+          {ending?.kind === 'over' && (
+            <MvpAward key={game?.updatedAt} state={ending.state} onChoose={recap.chooseMvp} />
+          )}
           <button className="list-button" onClick={() => navigate({ name: 'recapSteps', gameId })}>
             <span className="action-text">
               Step through it
@@ -127,14 +131,6 @@ function Aside({ entries, start }: { entries: readonly RecapEntry[]; start: Reca
           ))}
         </span>
       )}
-    </div>
-  );
-}
-
-function MvpResult({ entry: { state } }: { entry: RecapEntry }) {
-  return (
-    <div className="mvp-result">
-      <strong>★ MVP</strong> <NoteParts parts={[who(state.mvpId!)]} state={state} />
     </div>
   );
 }

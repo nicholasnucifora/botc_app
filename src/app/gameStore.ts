@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import type { GameEvent } from '../engine/model/events';
+import type { GameEvent, MvpChoice } from '../engine/model/events';
 import type { GameState } from '../engine/model/state';
 import { applyEvent, replay } from '../engine/reducer';
 import { appendAction, canUndo, newGame, undoLastAction } from './gameLog';
 import { newId } from './ids';
-import { deleteGame, getGame, putGame, requestPersistentStorage } from './persistence/db';
+import { viewingOnly } from './hostSession';
+import { deleteGame, getGame, putGame, requestPersistentStorage, store } from './persistence/db';
 import type { SavedGame } from './persistence/saveFormat';
 import { usePreparedBags } from './preparedBags';
 
@@ -91,6 +92,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
     save(updated);
   },
 }));
+
+/** A review can cover Game over, Stats, or Previous games. Only use the active
+ * game's undo queue if this is the very same game. */
+export async function saveReviewedMvp(reviewed: SavedGame, choice: MvpChoice): Promise<SavedGame> {
+  if (viewingOnly()) throw new Error('Only the Storyteller can choose an MVP.');
+  const active = useGameStore.getState();
+  if (active.game?.id !== reviewed.id) return store.setPastMvp(reviewed, choice);
+  if (active.game !== reviewed) throw new Error('This game changed. Please check the result.');
+  active.dispatch(choice);
+  const updated = useGameStore.getState().game!;
+  await saveQueue;
+  const error = useGameStore.getState().saveError;
+  if (error) throw new Error(error);
+  return updated;
+}
 
 /** Deletes a game for good. If it was using a prepared bag, that can be used again. */
 export async function deleteSavedGame(id: string): Promise<void> {

@@ -276,7 +276,8 @@ export interface GameState {
   characterChanges: CharacterChange[];
   /** Set once the Storyteller confirms the game is over. */
   result: GameResult | null;
-  mvpId: PlayerId | null;
+  /** Undefined until decided. Null means the Storyteller chose no MVP. */
+  mvpId: PlayerId | null | undefined;
   /** Evil Twin: the good player who is the other Twin. */
   goodTwinId: PlayerId | null;
   /**

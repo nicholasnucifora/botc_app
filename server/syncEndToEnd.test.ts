@@ -513,6 +513,22 @@ describe('looking at a host without its password', () => {
       '2026-11-01T11:00:00.000Z',
     );
 
+  it('refuses a retrospective decision on an unfinished game or for a missing player', async () => {
+    const phone = device('phone');
+    const playing = game('in-progress');
+    const done = finished('ended');
+    await phone.store.putGame(playing);
+    await phone.store.putGame(done);
+    await expect(
+      phone.store.setPastMvp(playing, { type: 'MvpSet', playerId: null, declined: true }),
+    ).rejects.toThrow(/in progress/);
+    await expect(
+      phone.store.setPastMvp(done, { type: 'MvpSet', playerId: 'absent' }),
+    ).rejects.toThrow(/unknown player/);
+    expect(await phone.store.getGame(playing.id)).toEqual(playing);
+    expect(await phone.store.getGame(done.id)).toEqual(done);
+  });
+
   it('shows an MVP awarded after the finished game was already shared', async () => {
     const phone = device('phone');
     const guest = viewer('guest');
@@ -529,9 +545,20 @@ describe('looking at a host without its password', () => {
     await syncAll(phone, guest);
     expect(await gameIds(guest)).toEqual(['award']);
     const award = { type: 'MvpSet', playerId: 'mia' } as const;
-    await phone.store.putGame(appendAction(over, [award], '2026-11-01T11:02:00.000Z'));
+    const other = device('other');
+    await syncAll(other);
+    const declined = { type: 'MvpSet', playerId: null, declined: true } as const;
+    const noAward = await other.store.setPastMvp(over, declined);
+    await syncAll(other, guest, phone);
+    expect((await guest.store.getGame('award'))?.events.at(-1)?.event).toEqual(declined);
+    expect(await other.store.remoteGameIds()).toContain('award');
+    await expect(phone.store.setPastMvp(over, award)).rejects.toThrow(/changed/);
+    await phone.store.setPastMvp(noAward, award);
     await syncAll(phone, guest);
     expect((await guest.store.getGame('award'))?.events.at(-1)?.event).toEqual(award);
+    await other.store.deleteGame('award');
+    await expect(other.store.setPastMvp(noAward, award)).rejects.toThrow();
+    expect(await other.store.getGame('award')).toBeUndefined();
   });
 
   it('sees finished games and the players, never a game being played or a prepared bag', async () => {

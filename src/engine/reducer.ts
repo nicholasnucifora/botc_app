@@ -98,7 +98,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       executions: [],
       characterChanges: [],
       result: null,
-      mvpId: null,
+      mvpId: undefined,
       goodTwinId: null,
       nominationsOpen: false,
       dayFlags: {},
@@ -839,7 +839,9 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     case 'MvpSet':
       if (!state.result) throw new InvalidEventError(event, 'the game is still in progress');
       if (event.playerId !== null) requirePlayer(state, event, event.playerId);
-      return { ...state, mvpId: event.playerId };
+      if (event.declined && event.playerId !== null)
+        throw new InvalidEventError(event, 'cannot both award and decline MVP');
+      return { ...state, mvpId: event.declined ? null : (event.playerId ?? undefined) };
     case 'GameEnded':
       if (state.result) throw new InvalidEventError(event, 'the game is already over');
       return { ...state, result: { winner: event.winner, reason: event.reason } };

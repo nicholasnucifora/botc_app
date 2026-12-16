@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useBackgroundSync } from '../../../app/backgroundSync';
-import { useGameStore } from '../../../app/gameStore';
+import { viewingOnly } from '../../../app/hostSession';
+import { saveReviewedMvp, useGameStore } from '../../../app/gameStore';
 import { getGame } from '../../../app/persistence/db';
 import type { SavedGame } from '../../../app/persistence/saveFormat';
 import { getScript } from '../../../data/scripts';
 import { gameRecap, type RecapEntry } from '../../../engine/history/recap';
+import type { MvpChoice } from '../../../engine/model/events';
 
 export interface Recap {
   /** Null while it's loading, or if it's gone. */
@@ -15,12 +17,11 @@ export interface Recap {
   entries: RecapEntry[];
   /** Who ran it (older games didn't note it, so just "Storyteller"). */
   storytellerName: string;
+  /** A guest can read a decision but can't make one. */
+  chooseMvp: ((choice: MvpChoice) => Promise<void>) | null;
 }
 
-/**
- * A saved game, to look back over. It's only read, never opened as the game being run: that stays
- * whichever it was.
- */
+/** Look back at a game without replacing the one currently being run. */
 export function useRecap(gameId: string): Recap {
   // One that's just finished is still the open one, and might not be saved quite yet.
   const open = useGameStore((s) => (s.game?.id === gameId ? s.game : null));
@@ -46,6 +47,15 @@ export function useRecap(gameId: string): Recap {
   );
   return {
     game,
+    chooseMvp:
+      game && !viewingOnly()
+        ? async (choice) => {
+            const updated = await saveReviewedMvp(game, choice);
+            if (!open) setSaved(updated);
+            // Stats and Previous games stay mounted underneath both kinds of review.
+            useBackgroundSync.setState((s) => ({ revision: s.revision + 1 }));
+          }
+        : null,
     missing: !open && saved === null,
     entries,
     storytellerName: entries.at(-1)?.state.storyteller?.name ?? '',

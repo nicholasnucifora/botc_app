@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GrimoireView } from '../../components/GrimoireView';
 import { RecapBeat } from '../../components/RecapBeat';
+import { MvpAward } from './MvpAward';
 import { RecapPage } from './RecapPage';
 import { phaseLabel } from './phaseLabel';
 import { useRecap } from './useRecap';
@@ -32,6 +33,13 @@ export function RecapStepsScreen({ gameId }: { gameId: string }) {
             <section className="card">
               <RecapBeat entry={entry} large />
             </section>
+            {entry.kind === 'over' && (
+              <MvpAward
+                key={recap.game?.updatedAt}
+                state={entry.state}
+                onChoose={recap.chooseMvp}
+              />
+            )}
             <GrimoireView
               state={entry.state}
               storytellerName={storytellerName}

@@ -27,7 +27,7 @@ Hosting: Cloudflare Pages, connected to the private GitHub repo. Every push to `
 
 Database: Cloudflare D1 (`wrangler.toml`), with separate databases for production and for preview URLs. Change it with a new file in `migrations/`, applied before deploying: `npx wrangler d1 migrations apply botc-storyteller --remote`, and `npx wrangler d1 migrations apply botc-storyteller-preview --remote --env preview`.
 
-- The live site, https://botc-storyteller.pages.dev, is the one the group uses, with their real players, games and stats. A push to `main` is live there within a few minutes, so check before pushing (see "Finishing a task").
+- The live site, https://botc-storyteller.pages.dev, is the one the group uses, with their real players, games and stats. A push to `main` is live there within a few minutes: push once the checks pass, then confirm it's live (see "Finishing a task").
 - The test site, https://cloud-hosts.botc-storyteller.pages.dev, follows the `cloud-hosts` branch. It and every other branch's preview link use the preview database, a copy of the group's data, so they're the place to try something out before it goes live.
 - `wrangler` on the owner's PC is logged in to the right Cloudflare account. The production database (`botc-storyteller`) holds the group's real data: only ever change it by applying a migration, as above.
 
@@ -109,13 +109,17 @@ It's used at the table, on a phone, mid-game: every extra tap, list or bit of re
 - The dev server sometimes serves a half-written file ("does not provide an export named ..."): touch the file, or restart it. A new port is a new origin, so saved games start empty there.
 - Gotchas: the BOTC wiki refuses `curl` (HTTP 418), so read it through a browser. Port 5173 may be taken by another program on the owner's PC. On Windows, Python writes CRLF line endings unless files are opened with `newline=''`. In Git Bash, set `MSYS_NO_PATHCONV=1` when passing `BASE_PATH=/x/`.
 
-## Finishing a task
+## Finishing a task: take it all the way
 
-- `npm run check` passes, and the files you changed are formatted.
-- A rules change has its source in the rules doc and a scenario test. A character added to a script has its guide entry.
-- Anything you can see in the app has been tried in a browser at phone size, and in player mode too where it applies (which must never show grimoire info).
-- Commit messages say in plain words what changed for the people using the app, then a few short points.
-- Then tell the owner what changed, what you checked and what you couldn't, in plain words.
+The owner wants fixes live, not just written. Once something's done, check it, push it and confirm it's live, without waiting to be asked.
+
+1. **Fix the cause, everywhere it applies.** Reproduce it first (with a test, or in the browser). Then fix it for every case it covers (every script, every character it could apply to), not just the one reported, with a test that fails without the fix.
+2. **Check it.** `npm run check` passes, and the files you changed are formatted (`npx prettier --write`). A rules change has its source in the rules doc and a scenario test. A character added to a script has its guide entry. Anything you can see in the app has been tried in a browser at phone size, and in player mode too where it applies (which must never show grimoire info). Take screenshots of what changed.
+3. **Commit it**, with a message that says in plain words what changed for the people using the app, then a few short points. Never commit passwords, keys or tokens.
+4. **Push it to `main` as soon as the checks pass**: there's no need to ask. If the push is refused because `main` has moved on, pull with rebase, run the checks again, then push. Never force-push. If the change needs a database migration, apply it to both databases first (see "Sites and data"); if you can't, stop and tell the owner instead of pushing. For something risky (a database change, how saving or backups work), try it on the test site first: push to `cloud-hosts`, check it there, then push to `main`. If you can't push from where you're running, say so plainly, and what the owner needs to do (merge the pull request, say).
+5. **Confirm it's live.** Cloudflare takes a couple of minutes. Then check that https://botc-storyteller.pages.dev serves the new version (the page's main `assets/index-*.js` file changes: look in it for some new text from your change), and that https://botc-storyteller.pages.dev/api/hosts still answers. If you can see GitHub Actions, check its run passed, and if it failed, fix it straight away.
+6. **Tell the owner**, in plain words: what was wrong, what changed, what you checked and what you couldn't, with the screenshots. Say it's live, and that a phone gets it when someone taps Update.
+7. **Write down anything new** the owner settled (a preference, a rule) in this file, and push that too.
 
 ## Reporting an issue
 
@@ -127,4 +131,4 @@ The owner reports issues like this. If something that matters is missing, ask ra
 - **Where:** which script and screen (setup, a night step, the day, the review), and the live or test site
 - **Screenshot:** if possible
 
-Reproduce it first (with a test, or in the browser), then fix it, then check it's fixed.
+Then take it all the way, as in "Finishing a task".

@@ -2,7 +2,8 @@ import { findCharacter } from '../../../data/characters';
 import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
 import type { NightContext } from '../../night/behaviour';
-import { playerLabel, seatedPlayers, stepCharacterId, TWICE } from '../../selectors/players';
+import { playerLabel, seatedPlayers, stepCharacterId } from '../../selectors/players';
+import { stepActor } from '../bmr/woke';
 import { abilityOf, abilityWorks, impairment, vortoxWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
@@ -26,23 +27,17 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
     }
   };
   const vortox = vortoxWorks(state);
-  for (const step of state.completedSteps) {
+  for (const [index, step] of state.completedSteps.entries()) {
     if (step.night !== night || step.result.kind === 'done' || step.result.kind === 'declined') {
       continue;
     }
-    // A gained ability's step: "dreamer-philosopher", "monk-apprentice".
-    const gained = /-(philosopher|apprentice)$/.test(step.stepId.replace(TWICE, ''));
     const characterId = stepCharacterId(step.stepId);
-    const actor = seatedPlayers(state).find((p) =>
-      gained
-        ? p.gainedAbility === characterId
-        : p.believedCharacterId === characterId && !p.gainedAbility,
-    );
+    const actor = stepActor(state, step.stepId);
     const def = findCharacter(characterId);
     if (!actor || !def) continue;
     // Their character changed tonight: they may not be who woke for this step.
     const changed = state.characterChanges.some(
-      (c) => c.playerId === actor.id && c.phase.kind === 'night' && c.phase.night === night,
+      (c) => c.playerId === actor.id && c.afterStep >= index,
     );
     if (changed) continue;
     const why = impairment(state, actor.id);
@@ -58,7 +53,7 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
       const attacked = state.completedSteps.some(
         (s) =>
           s.night === night &&
-          findCharacter(s.stepId)?.team === 'demon' &&
+          findCharacter(stepCharacterId(s.stepId))?.team === 'demon' &&
           s.result.kind === 'choice' &&
           s.result.playerIds.includes(p.id),
       );

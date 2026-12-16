@@ -1,3 +1,4 @@
+import { notMe, notMeEvent } from '../characters/travellers/cacklejack';
 import type { GameEvent } from '../model/events';
 import type { Execution, GameResult, GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
@@ -40,6 +41,7 @@ import {
  * nominations and votes themselves are only recorded where it matters (see day/nominations.ts).
  */
 export type DayAction =
+  | { kind: 'cacklejack'; actorId: PlayerId; playerId: PlayerId }
   | { kind: 'execute'; playerId: PlayerId }
   | { kind: 'exile'; playerId: PlayerId }
   | { kind: 'slayer'; slayerId: PlayerId; targetId: PlayerId }
@@ -170,6 +172,32 @@ export function proposeDayAction(
   const player = (id: PlayerId) => state.players[id]!;
 
   switch (action.kind) {
+    case 'cacklejack': {
+      const { actorId, playerId } = action;
+      if (state.players[actorId]?.characterId !== 'cacklejack' || !hasAbility(state, actorId))
+        return blocked('The Cacklejack has no ability.');
+      if (
+        !state.seating.includes(playerId) ||
+        state.deaths.some((d) => d.playerId === playerId && d.cause === 'left')
+      )
+        return blocked('That player has left.');
+      const previous = notMe(state, actorId);
+      if (previous?.playerId === playerId) return blocked('Already marked “Not Me”.');
+      const events: GameEvent[] = [];
+      if (previous) events.push({ type: 'ReminderRemoved', reminderId: previous.id });
+      events.push(notMeEvent(actorId, playerId, newId()));
+      return {
+        events,
+        decisions: [],
+        win: null,
+        lines: [
+          {
+            tone: 'info',
+            text: `Tonight, choose someone other than ${label(playerId)} for the Cacklejack’s change. The mark comes off at dawn.`,
+          },
+        ],
+      };
+    }
     case 'execute': {
       const target = player(action.playerId);
       if (isTraveller(target)) {

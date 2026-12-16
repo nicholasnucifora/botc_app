@@ -410,6 +410,10 @@ function picked(s: StepScene, characterId: CharacterId, pick: CharacterId): Note
   const { me, chosen, them } = s;
   const it = named(pick);
   switch (characterId) {
+    case 'cacklejack': {
+      const change = s.take('CharacterChanged', (e) => e.cause === 'cacklejack')[0];
+      return change ? [note`${s.who(change.playerId)} ${strong('became the ', it)}`] : [];
+    }
     case 'cerenovus':
       return [note`${me} made ${them} ${strong('mad')} that they're the ${it}`];
     case 'pithag': {

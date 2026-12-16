@@ -5,7 +5,14 @@ import { chooseCount, choosePrompt } from '../../night/behaviour';
 import { YES_NO, allAnswered, type Decision } from '../../resolution/decisions';
 import { killPlayer } from '../../resolution/kill';
 import { deathsDuring } from '../../selectors/life';
-import { alignmentOf, characterOf, characterSummary, seatedPlayers } from '../../selectors/players';
+import {
+  alignmentOf,
+  characterOf,
+  characterSummary,
+  seatedPlayers,
+  firstNightWith,
+  stepIdOf,
+} from '../../selectors/players';
 import { possibleAlignments } from '../../selectors/registration';
 import { startingEvilInfo } from '../../selectors/storyteller';
 import type { SetupIssue } from '../../setup/issues';
@@ -185,7 +192,7 @@ export const lunatic: CharacterModule = {
   ],
   wakes: ({ state, player, night }) => {
     if (!player.alive) return false;
-    if (night === 1) return startingEvilInfo(state);
+    if (night === firstNightWith(player)) return startingEvilInfo(state);
     // A Lunatic who thinks they're the Zombuul only "attacks" when nobody died today.
     return player.believedCharacterId === 'zombuul' ? nobodyDiedToday(state, night - 1) : true;
   },
@@ -210,12 +217,14 @@ export const lunatic: CharacterModule = {
     },
     count: (ctx) => {
       const believed = ctx.actor.believedCharacterId;
-      if (believed === 'po') return poCharged(ctx.state, 'lunatic', ctx.night) ? 3 : 1;
+      if (believed === 'po')
+        return poCharged(ctx.state, stepIdOf(ctx.actor, 'lunatic'), ctx.night) ? 3 : 1;
       const demon = believed ? characterModule(believed).night : undefined;
       return demon?.kind === 'choose' ? chooseCount(demon, ctx) : 1;
     },
     optional: (ctx) =>
-      ctx.actor.believedCharacterId === 'po' && !poCharged(ctx.state, 'lunatic', ctx.night),
+      ctx.actor.believedCharacterId === 'po' &&
+      !poCharged(ctx.state, stepIdOf(ctx.actor, 'lunatic'), ctx.night),
     allowSelf: true,
     notices: (ctx) => [
       {

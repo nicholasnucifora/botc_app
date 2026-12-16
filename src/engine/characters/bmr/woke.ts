@@ -1,19 +1,20 @@
 import { findCharacter } from '../../../data/characters';
 import type { GameState, PlayerState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
-import { seatedPlayers, stepCharacterId, TWICE } from '../../selectors/players';
+import { seatedPlayers, stepCharacterId, stepIdOf } from '../../selectors/players';
 import { nightBehaviour } from '../registry';
 
 /** Who woke for a night step with their own ability: e.g. "dreamer-philosopher" → the Philosopher. */
 export function stepActor(state: GameState, stepId: string): PlayerState | undefined {
-  const gained = /-(philosopher|apprentice)$/.exec(stepId.replace(TWICE, ''));
+  const base = stepId.replace(/-twice$/, '');
   const characterId = stepCharacterId(stepId);
-  return seatedPlayers(state).find((p) =>
-    gained
-      ? p.gainedAbility === characterId && p.characterId === gained[1]
-      : characterId === 'lunatic'
-        ? p.characterId === 'lunatic'
-        : p.believedCharacterId === characterId,
+  return seatedPlayers(state).find(
+    (p) =>
+      stepIdOf(p, characterId) === base &&
+      (p.gainedAbility === characterId ||
+        (p.characterId === 'lunatic'
+          ? characterId === 'lunatic'
+          : p.believedCharacterId === characterId)),
   );
 }
 

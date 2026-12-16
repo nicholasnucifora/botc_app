@@ -257,7 +257,19 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return updatePlayer(state, event, (p) => {
         if (p.characterId !== 'drunk' && p.characterId !== 'lunatic')
           throw new InvalidEventError(event, 'player is not the Drunk or the Lunatic');
-        return { ...p, believedCharacterId: event.believedCharacterId };
+        const duplicate =
+          p.characterId === 'drunk' &&
+          p.newRole &&
+          state.seating.some(
+            (id) =>
+              id !== p.id && state.players[id]?.believedCharacterId === event.believedCharacterId,
+          );
+        return {
+          ...p,
+          believedCharacterId: event.believedCharacterId,
+          ...(duplicate &&
+            p.newRole && { newRole: { ...p.newRole, copy: state.characterChanges.length } }),
+        };
       });
     case 'TravellerAlignmentSet': {
       const next = updatePlayer(state, event, (p) => ({
@@ -558,6 +570,20 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             gainedAbility: null,
             gainedBy: null,
             gainedNight: null,
+            newRole:
+              event.cause === 'cacklejack' && state.phase.kind === 'night'
+                ? {
+                    night: state.phase.night,
+                    copy: state.seating.some(
+                      (id) =>
+                        id !== player.id &&
+                        (state.players[id]?.characterId === event.characterId ||
+                          state.players[id]?.believedCharacterId === event.characterId),
+                    )
+                      ? state.characterChanges.length + 1
+                      : null,
+                  }
+                : undefined,
           },
         },
         characterChanges: [...state.characterChanges, change],

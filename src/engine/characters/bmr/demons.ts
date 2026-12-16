@@ -5,7 +5,7 @@ import type { AsleepBehaviour, ChoiceOutcome, NightContext } from '../../night/b
 import { applyEvent } from '../../reducer';
 import { allAnswered, type Answers, type Decision } from '../../resolution/decisions';
 import { resolveDemonKills } from '../../resolution/demonKill';
-import { characterSummary } from '../../selectors/players';
+import { characterSummary, stepIdOf } from '../../selectors/players';
 import { hasAbility } from '../../selectors/status';
 import { demonDayNotices, demonKill, type ChooseBehaviour } from '../demon';
 import type { CharacterModule } from '../types';
@@ -158,7 +158,10 @@ export const pukka: CharacterModule = {
 /** The dead players the Shabaloth chose last night, who might be regurgitated. */
 function regurgitable(ctx: NightContext): PlayerId[] {
   const step = ctx.state.completedSteps.find(
-    (s) => s.night === ctx.night - 1 && s.stepId === 'shabaloth' && s.result.kind === 'choice',
+    (s) =>
+      s.night === ctx.night - 1 &&
+      s.stepId === stepIdOf(ctx.actor, 'shabaloth') &&
+      s.result.kind === 'choice',
   );
   if (step?.result.kind !== 'choice') return [];
   return [...new Set(step.result.playerIds)].filter((id) => !ctx.state.players[id]?.alive);
@@ -244,7 +247,7 @@ export const shabaloth: CharacterModule = {
 
 const poBase: ChooseBehaviour = demonKill({
   notices: (ctx) =>
-    poCharged(ctx.state, 'po', ctx.night)
+    poCharged(ctx.state, stepIdOf(ctx.actor, 'po'), ctx.night)
       ? [
           {
             tone: 'warning',
@@ -263,8 +266,8 @@ export const po: CharacterModule = {
   night: {
     ...poBase,
     prompt: 'You may choose a player to kill (or no-one: then next time, 3).',
-    count: (ctx) => (poCharged(ctx.state, 'po', ctx.night) ? 3 : 1),
-    optional: (ctx) => !poCharged(ctx.state, 'po', ctx.night),
+    count: (ctx) => (poCharged(ctx.state, stepIdOf(ctx.actor, 'po'), ctx.night) ? 3 : 1),
+    optional: (ctx) => !poCharged(ctx.state, stepIdOf(ctx.actor, 'po'), ctx.night),
     sequential: true,
     decisions: (ctx, choices, answers) =>
       resolveDemonKills(ctx.state, ctx.actor.id, attacks(ctx, choices), answers, ctx.newId)

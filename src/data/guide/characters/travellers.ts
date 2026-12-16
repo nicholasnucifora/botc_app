@@ -159,11 +159,13 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   cacklejack: {
     tip: 'The Cacklejack picks who stays the same. You pick who changes and what they become.',
     run: [
-      'Each day, take their choice in private or in front of the group. Mark that player “Not Me”.',
-      'That night, give someone else a different character. Wake them and show them their new token. Their alignment stays the same.',
+      'Start on day one. Take their choice privately or publicly. In Things to watch, tap “Mark Not Me” and pick that player on the circle. They’re safe from this change until dawn.',
+      'From night two, leave the Cacklejack asleep. If you missed the mark, record their daytime choice now. Pick someone else, alive or dead, then tap their new character. You can pick a character already in play.',
+      'Confirm the change, then wake the player and show them their new token. They keep their alignment.',
     ],
     edge: [
       'The new ability starts fresh. For example, a new Chef gets their number that night, even halfway through the game.',
+      'A Traveller can become another Traveller. Everyone else changes to a different character on the script.',
     ],
   },
   gangster: {

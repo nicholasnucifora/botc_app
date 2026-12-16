@@ -251,7 +251,11 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
           ? behaviour.givesInfo === true
           : behaviour !== undefined && !['grimoire', 'decide', 'gain'].includes(behaviour.kind);
       // The Lunatic has no ability to be drunk or poisoned out of.
-      const status = actor.characterId === 'lunatic' ? [] : statusNotices(state, actor, info);
+      const status =
+        actor.characterId === 'lunatic' ||
+        (behaviour?.kind === 'decide' && behaviour.sequential && ctx.sober)
+          ? []
+          : statusNotices(state, actor, info);
       const again: Notice[] = [];
       if (!actor.alive && regained(state, actor.id)) {
         again.push({

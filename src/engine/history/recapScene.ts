@@ -156,6 +156,8 @@ function lasting(reminder: EventOf<'ReminderAdded'>, { who, because }: Scene): N
   const drunk = strong('drunk');
   const poisoned = strong('poisoned');
   switch (`${reminder.sourceCharacterId}: ${reminder.label}`) {
+    case 'cacklejack: Not Me':
+      return note`${them} was marked “Not Me”${because('cacklejack')}`;
     case 'sweetheart: Drunk':
       return note`${them} is ${drunk} from now on${because('sweetheart')}`;
     case 'philosopher: Drunk':

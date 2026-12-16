@@ -16,6 +16,7 @@ import {
   characterSummary,
   firstNightWith,
   seatedPlayers,
+  stepIdOf,
 } from '../../selectors/players';
 import { registersAs, registersAsTeam } from '../../selectors/registration';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
@@ -177,10 +178,11 @@ export const exorcist: CharacterModule = {
     prompt: 'Choose a player (not the one you chose last night).',
     count: 1,
     allowSelf: true,
-    canChoose: (ctx, id) => id !== chosenLastNight(ctx.state, 'exorcist', ctx.night),
+    canChoose: (ctx, id) =>
+      id !== chosenLastNight(ctx.state, stepIdOf(ctx.actor, 'exorcist'), ctx.night),
     chooseHint: "You can't choose the same player as last night.",
     notices(ctx) {
-      const last = chosenLastNight(ctx.state, 'exorcist', ctx.night);
+      const last = chosenLastNight(ctx.state, stepIdOf(ctx.actor, 'exorcist'), ctx.night);
       return last
         ? [{ tone: 'info', text: `Last night they chose ${ctx.label(last)}: not allowed tonight.` }]
         : [];

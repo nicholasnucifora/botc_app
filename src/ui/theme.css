@@ -923,6 +923,18 @@ button:active {
   overflow-wrap: anywhere;
 }
 
+.night-role-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-height: 759px) {
+  .night-role-choice .character-picker.tight .character-grid {
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  }
+}
+
 .character-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));

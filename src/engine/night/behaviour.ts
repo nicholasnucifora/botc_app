@@ -230,6 +230,8 @@ export type NightBehaviour = {
   | {
       /** The Storyteller decides everything (the Barista), then tells whoever it affects. */
       kind: 'decide';
+      /** Each answer determines the next question. Show one at a time. */
+      sequential?: boolean;
       decisions(ctx: NightContext, answers: Answers): Decision[];
       resolve(ctx: NightContext, answers: Answers): ChoiceOutcome;
     }

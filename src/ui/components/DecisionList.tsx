@@ -14,6 +14,7 @@ export function DecisionList({
   answers,
   onAnswer,
   onAsk,
+  advanceOnPick = false,
 }: {
   state: GameState;
   decisions: readonly Decision[];
@@ -21,6 +22,8 @@ export function DecisionList({
   onAnswer: (id: string, value: string) => void;
   /** Hand the phone to the player a question is for (the Harlot's chosen player). */
   onAsk?: (decision: Decision) => void;
+  /** Picking immediately opens the next question, so there's no selection to display. */
+  advanceOnPick?: boolean;
 }) {
   return (
     <>
@@ -54,9 +57,11 @@ export function DecisionList({
                     disabled: !onCircle.some((o) => o.value === p.id),
                   })}
                 />
-                <span className={picked ? '' : 'muted'} style={{ textAlign: 'center' }}>
-                  {picked ? <RichText text={picked.label} state={state} /> : 'Tap a player.'}
-                </span>
+                {!advanceOnPick && (
+                  <span className={picked ? '' : 'muted'} style={{ textAlign: 'center' }}>
+                    {picked ? <RichText text={picked.label} state={state} /> : 'Tap a player.'}
+                  </span>
+                )}
               </>
             )}
             {asButtons.length > 0 && (

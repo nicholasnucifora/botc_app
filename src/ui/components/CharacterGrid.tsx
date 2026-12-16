@@ -37,20 +37,23 @@ export function CharacterGrid({
   choices,
   onPick,
   tight = false,
+  compact = false,
   children,
 }: {
   choices: readonly CharacterChoice[];
   onPick: (character: CharacterDef) => void;
   tight?: boolean;
+  /** Small tokens like a player choice, but with the Storyteller's ability toggle. */
+  compact?: boolean;
   children?: ReactNode;
 }) {
   const [showAbilities, setShowAbilities] = useState(false);
   const teams = [...new Set(choices.map((c) => c.character.team))];
   // A whole script needs a little more squeezing to fit.
-  const tokenSize = !tight ? 52 : choices.length > 20 ? 38 : 44;
+  const tokenSize = !tight && !compact ? 52 : choices.length > 20 ? 38 : 44;
 
   return (
-    <div className={`character-picker${tight ? ' tight' : ''}`}>
+    <div className={`character-picker${tight || compact ? ' tight' : ''}`}>
       {!tight && (
         <button
           className="chip"

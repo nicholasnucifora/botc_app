@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { getCharacter } from '../../../data/characters';
 import { evilInfoCard, officialReminder } from '../../../engine/night/brief';
 import type { Notice } from '../../../engine/night/behaviour';
-import { allAnswered } from '../../../engine/resolution/decisions';
+import { allAnswered, type Decision } from '../../../engine/resolution/decisions';
 import { StartingInfoEditor } from '../setup/StartingInfoEditor';
 import { useSetup } from '../setup/useSetup';
 import { useGame } from '../../useGame';
 import { DecisionList } from '../../components/DecisionList';
+import { Sheet } from '../../components/Sheet';
 import { NoteParts } from '../../components/NoteParts';
 import { AnswerPicker } from './AnswerPicker';
 import { decideOutcome, gainOutcome, type StepEnv } from './stepEnv';
@@ -223,23 +224,44 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         const answered = allAnswered(decisions, runner.decisions);
         body = (
           <>
-            <DecisionList
-              state={env.state}
-              decisions={decisions}
-              answers={runner.decisions}
-              onAnswer={(id, value) => env.set({ decisions: { ...runner.decisions, [id]: value } })}
-            />
+            {behaviour.sequential ? (
+              <DecisionSteps env={env} decisions={decisions} />
+            ) : (
+              <DecisionList
+                state={env.state}
+                decisions={decisions}
+                answers={runner.decisions}
+                onAnswer={(id, value) =>
+                  env.set({ decisions: { ...runner.decisions, [id]: value } })
+                }
+              />
+            )}
             {answered && outcome?.outcome.summary && (
               <p className="notice info">
                 <RichText text={outcome.outcome.summary} />
               </p>
             )}
+            {outcome?.win && (
+              <p className="notice warning">
+                The game ends and {outcome.win.winner} wins. {outcome.win.reason}
+              </p>
+            )}
           </>
         );
         primary = {
-          label: 'Confirm: next step',
+          label: outcome?.win
+            ? `Confirm: ${outcome.win.winner} wins`
+            : behaviour.sequential && decisions.length
+              ? 'Confirm character change'
+              : 'Confirm: next step',
           enabled: outcome !== null,
-          onClick: () => outcome && env.complete(outcome.result, outcome.outcome.events),
+          onClick: () =>
+            outcome &&
+            env.complete(
+              outcome.result,
+              outcome.outcome.events,
+              outcome.win ? [{ type: 'GameEnded', ...outcome.win }] : [],
+            ),
         };
       } else if (behaviour.kind === 'gain') {
         const picked = runner.picked;
@@ -363,17 +385,22 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       break;
   }
 
+  const sequential =
+    step.kind === 'character' && behaviour?.kind === 'decide' && behaviour.sequential;
+  const showActions = !sequential || primary?.enabled !== false;
   return (
     <>
-      <ul className="issue-list">
-        {notices.map((n, i) => (
-          <li key={i} className={`notice night-note ${n.tone}`}>
-            {n.parts ? <NoteParts parts={n.parts} state={env.state} roleIcons={false} /> : n.text}
-          </li>
-        ))}
-      </ul>
+      {(!sequential || !Object.keys(runner.decisions).length) && (
+        <ul className="issue-list">
+          {notices.map((n, i) => (
+            <li key={i} className={`notice night-note ${n.tone}`}>
+              {n.parts ? <NoteParts parts={n.parts} state={env.state} roleIcons={false} /> : n.text}
+            </li>
+          ))}
+        </ul>
+      )}
       {/* The 1-of-2 info editor has its own grimoire to pick on. */}
-      {step.kind !== 'dusk' && behaviour?.kind !== 'oneOfTwo' && (
+      {step.kind !== 'dusk' && behaviour?.kind !== 'oneOfTwo' && !sequential && (
         <BriefGrimoire
           state={env.state}
           step={step}
@@ -386,23 +413,77 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         />
       )}
       {body}
-      <div className="sticky-actions">
-        {primary && (
-          <button
-            className="primary"
-            onClick={primary.onClick}
-            disabled={primary.enabled === false}
-            style={{ opacity: primary.enabled === false ? 0.5 : 1 }}
-          >
-            {primary.label}
-          </button>
-        )}
-        {(step.kind === 'told' || (step.kind === 'character' && behaviour)) && (
-          <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
-            Skip this step
-          </button>
-        )}
-      </div>
+      {showActions && (
+        <div className="sticky-actions">
+          {primary && (
+            <button
+              className="primary"
+              onClick={primary.onClick}
+              disabled={primary.enabled === false}
+              style={{ opacity: primary.enabled === false ? 0.5 : 1 }}
+            >
+              {primary.label}
+            </button>
+          )}
+          {(step.kind === 'told' || (step.kind === 'character' && behaviour && !sequential)) && (
+            <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
+              Skip this step
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A dependent sequence, with one circle or token grid visible at a time. Back clears later answers. */
+function DecisionSteps({ env, decisions }: { env: StepEnv; decisions: Decision[] }) {
+  const { runner, state } = env;
+  const next = decisions.findIndex((d) => !allAnswered([d], runner.decisions));
+  const index = next < 0 ? decisions.length : next;
+  const current = decisions[index];
+  const previous = decisions[index - 1];
+  const answer = (id?: string, value?: string) => {
+    const kept = decisions
+      .slice(0, id ? index : index - 1)
+      .map((d) => [d.id, runner.decisions[d.id]!]);
+    env.set({ decisions: { ...Object.fromEntries(kept), ...(id && value && { [id]: value }) } });
+    window.scrollTo(0, 0);
+  };
+  const back = previous && (
+    <button className="link-button" onClick={() => answer()}>
+      ‹ Back to previous choice
+    </button>
+  );
+  if (current?.pick === 'character')
+    return (
+      <Sheet key={current.id} label="New character" tall onClose={() => answer()}>
+        <section className="night-role-choice">
+          {back}
+          <strong>
+            <RichText text={current.question} state={state} />
+          </strong>
+          <CharacterGrid
+            key={current.id}
+            compact
+            choices={current.options.map((o) => ({ character: getCharacter(o.value) }))}
+            onPick={(c) => answer(current.id, c.id)}
+          />
+        </section>
+      </Sheet>
+    );
+  return (
+    <>
+      {back}
+      {current && (
+        <DecisionList
+          state={state}
+          decisions={[current]}
+          advanceOnPick
+          answers={runner.decisions}
+          onAnswer={answer}
+        />
+      )}
     </>
   );
 }

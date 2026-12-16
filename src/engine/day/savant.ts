@@ -1,9 +1,10 @@
 import { getCharacter } from '../../data/characters';
 import { getScript } from '../../data/scripts';
+import { stepActor } from '../characters/bmr/woke';
 import type { StepResult } from '../model/events';
 import type { CompletedStep, GameState, PlayerState } from '../model/state';
 import { startingAlignment, type CharacterId, type PlayerId } from '../model/types';
-import { alignmentOf, characterOf, seatedPlayers } from '../selectors/players';
+import { alignmentOf, characterOf, isStepOf, seatedPlayers } from '../selectors/players';
 import {
   abilityStatus,
   hasAbility,
@@ -277,9 +278,9 @@ const lastNight = (t: Table): CompletedStep[] =>
 
 const stepFor = (t: Table, id: CharacterId) => lastNight(t).find((s) => s.stepId === id);
 
-/** The players someone chose at a step (the Barista's are the Storyteller's choice). */
+/** Only players chosen by a player, excluding the Storyteller's decisions. */
 function chosenAt(step: CompletedStep): PlayerId[] {
-  if (step.stepId === 'barista') return [];
+  if (isStepOf(step.stepId, 'barista') || isStepOf(step.stepId, 'cacklejack')) return [];
   const { result }: { result: StepResult } = step;
   return result.kind === 'choice' ||
     result.kind === 'yesno' ||
@@ -291,8 +292,7 @@ function chosenAt(step: CompletedStep): PlayerId[] {
 
 /** Who a step woke, going by who has that ability. A step id can be "dreamer-philosopher". */
 function actorAt(t: Table, step: CompletedStep): PlayerState | undefined {
-  const ability = step.stepId.split('-')[0];
-  return t.everyone.find((p) => (p.gainedAbility ?? p.believedCharacterId) === ability);
+  return stepActor(t.state, step.stepId);
 }
 
 /** Yesterday's nominations, when the Storyteller recorded them. */

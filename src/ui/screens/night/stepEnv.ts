@@ -153,12 +153,24 @@ export function completeChoiceStep(env: StepEnv): boolean {
  * The Storyteller's own decisions (the Barista): what confirming would record. Null until
  * every question is answered.
  */
-export function decideOutcome(env: StepEnv): { result: StepResult; outcome: ChoiceOutcome } | null {
+export function decideOutcome(
+  env: StepEnv,
+): { result: StepResult; outcome: ChoiceOutcome; win?: GameResult | null } | null {
   const { behaviour, runner, state, ctx, night } = env;
   if (behaviour?.kind !== 'decide' || !ctx) return null;
   const decisions = behaviour.decisions(ctx, runner.decisions);
   if (!allAnswered(decisions, runner.decisions)) return null;
   const outcome = behaviour.resolve(nightContext(state, night, ctx.actor, newId), runner.decisions);
+  if (behaviour.sequential && !decisions.length) return { result: { kind: 'done' }, outcome };
+  const changed = outcome.events.find((e) => e.type === 'CharacterChanged');
+  if (changed) {
+    const win = detectWin(outcome.events.reduce(applyEvent, state));
+    return {
+      result: { kind: 'picked', playerIds: [changed.playerId], characterId: changed.characterId },
+      outcome,
+      win,
+    };
+  }
   const playerIds = Object.values(runner.decisions).filter((v) => state.players[v]);
   return { result: { kind: 'choice', playerIds }, outcome };
 }

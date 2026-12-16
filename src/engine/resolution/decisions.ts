@@ -13,7 +13,7 @@ export interface Decision {
    * "player": options whose value is a player id are picked on the grimoire (anyone else greyed
    * out); any other options are shown as buttons.
    */
-  pick?: 'player';
+  pick?: 'player' | 'character';
   /**
    * The player answers it themself, on the phone (the Harlot's chosen player). The Storyteller
    * can still answer it for them, if they nodded or shook their head.

@@ -31,14 +31,14 @@ export function StartingInfoEditor({
   const isDrunk = holder.characterId === 'drunk';
   const sober = abilityWorks(state, holder.id);
   const key = infoKeyFor(holder, rules.holderId);
-  const gained = holder.gainedAbility === rules.holderId;
+  const personal = key !== rules.holderId;
   const info = state.startingInfo[key];
   const shownId = info?.shownCharacterId;
   const isZero = info !== undefined && shownId === null && info.playerIds.length === 0;
   const picked = info?.playerIds ?? [];
   const options = script.characterIds.map(getCharacter).filter((c) => c.team === rules.team);
   const shown = shownId ? getCharacter(shownId) : undefined;
-  const whose = { characterId: rules.holderId, ...(gained && { playerId: holder.id }) };
+  const whose = { characterId: rules.holderId, ...(personal && { playerId: holder.id }) };
 
   const set = (shownCharacterId: string | null, playerIds: string[]) =>
     dispatch({ type: 'StartingInfoSet', ...whose, shownCharacterId, playerIds });

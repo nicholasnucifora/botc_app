@@ -79,7 +79,9 @@ export { isStepOf, stepIdOf };
 
 /** What the step's character does tonight (on someone's first night with it, what it does then). */
 export function stepBehaviour(step: NightStep, night: number): NightBehaviour | undefined {
-  return step.characterId ? nightBehaviour(step.characterId, night, step.first) : undefined;
+  return step.kind === 'character' && step.characterId
+    ? nightBehaviour(step.characterId, night, step.first)
+    : undefined;
 }
 
 /**
@@ -128,17 +130,25 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     // doesn't run itself (another script's) still wakes them, with the official reminder.
     if (module.wakes ? !module.wakes(ctx) : !hasAbility(state, player.id)) continue;
     const actorIds = module.actors?.(ctx) ?? [player.id];
-    let step: NightStep = { id: wakesAs, kind: 'character', characterId: wakesAs, actorIds };
+    let step: NightStep = {
+      id: stepIdOf(player, wakesAs),
+      kind: 'character',
+      characterId: wakesAs,
+      actorIds,
+    };
     let slot: string;
     if (player.gainedAbility && player.characterId) {
       // The Philosopher (or Apprentice) wakes when that character would; it may be in play too.
       step = {
         ...step,
-        id: stepIdOf(player, wakesAs),
         holder: player.characterId,
         ...(night > 1 && night === firstNightWith(player) && { first: true }),
       };
       slot = gainedSlot(order, firstOrder, night, player);
+    } else if (player.newRole?.night === night && firstOrder.includes(wakesAs)) {
+      // Starting information follows the new token. Recurring roles keep their normal slot.
+      step = { ...step, first: true };
+      slot = order.includes(wakesAs) ? wakesAs : 'cacklejack';
     } else {
       // Their first night in play, with no slot on tonight's sheet (an Apprentice who joined
       // later): straight after dusk.
@@ -354,7 +364,10 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
         id: n === 1 ? `youare-${change.playerId}` : `youare-${change.playerId}-${n}`,
         kind: 'youare',
         // A new Drunk is shown the Townsfolk they think they are.
-        characterId: change.to === 'drunk' ? (player?.believedCharacterId ?? change.to) : change.to,
+        characterId:
+          change.to === 'drunk' || change.to === 'lunatic'
+            ? (player?.believedCharacterId ?? change.to)
+            : change.to,
         actorIds: [change.playerId],
       },
     });
@@ -395,17 +408,20 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
   }
   // The real Demon learns who the Lunatic chose.
   for (const done of state.completedSteps) {
-    if (done.night !== night || done.stepId !== 'lunatic' || night === 1) continue;
+    if (done.night !== night || !isStepOf(done.stepId, 'lunatic') || night === 1) continue;
     if (done.result.kind !== 'choice' && done.result.kind !== 'declined') continue;
-    const lunatic = seatedPlayers(state).find((p) => p.characterId === 'lunatic');
+    const lunatic = seatedPlayers(state).find(
+      (p) =>
+        p.characterId === 'lunatic' && stepIdOf(p, 'lunatic') === done.stepId.replace(TWICE, ''),
+    );
     const demons = seatedPlayers(state).filter((p) => p.alive && characterOf(p)?.team === 'demon');
-    if (!lunatic || demons.length === 0) continue;
+    if (!lunatic || night === firstNightWith(lunatic) || demons.length === 0) continue;
     const chose = done.result.kind === 'choice' ? done.result.playerIds : [];
     const names = chose.map((id) => state.players[id]?.name ?? '?');
     steps.push({
-      after: ['lunatic'],
+      after: [done.stepId],
       step: {
-        id: 'lunatic-told',
+        id: `${done.stepId}-told`,
         kind: 'told',
         characterId: 'lunatic',
         actorIds: demons.map((p) => p.id),

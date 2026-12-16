@@ -47,9 +47,11 @@ export function theyAre(player: PlayerState, characterId: CharacterId): string {
 
 /** The id of a player's step for an ability: "monk", or "monk-apprentice" for one they gained. */
 export function stepIdOf(player: PlayerState, characterId: CharacterId): string {
-  return player.gainedAbility === characterId && player.characterId
-    ? `${characterId}-${player.characterId}`
-    : characterId;
+  const base =
+    player.gainedAbility === characterId && player.characterId
+      ? `${characterId}-${player.characterId}`
+      : characterId;
+  return player.newRole?.copy ? `${base}@${player.newRole.copy}` : base;
 }
 
 /**
@@ -65,7 +67,10 @@ export const TWICE = '-twice';
 
 /** The character whose ability a step is: "dreamer" for "dreamer-philosopher-twice". */
 export function stepCharacterId(stepId: string): string {
-  return stepId.replace(/-twice$/, '').replace(/-(philosopher|apprentice)$/, '');
+  return stepId
+    .replace(/-twice$/, '')
+    .replace(/@\d+$/, '')
+    .replace(/-(philosopher|apprentice)$/, '');
 }
 
 /**
@@ -73,7 +78,7 @@ export function stepCharacterId(stepId: string): string {
  * Apprentice who joined later). Abilities that only work on the first night work then.
  */
 export function firstNightWith(player: PlayerState): number {
-  return (player.gainedAbility && player.gainedNight) || 1;
+  return (player.gainedAbility && player.gainedNight) || player.newRole?.night || 1;
 }
 
 /**

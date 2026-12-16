@@ -23,7 +23,7 @@ export interface OneOfTwoRules {
  * gained its ability (an Apprentice), so it's never mixed up with the real one's.
  */
 export function infoKeyFor(player: PlayerState, holderId: CharacterId): string {
-  return infoKey(holderId, player.gainedAbility === holderId ? player.id : null);
+  return infoKey(holderId, player.newRole || player.gainedAbility === holderId ? player.id : null);
 }
 
 /**
@@ -34,8 +34,7 @@ export function oneOfTwoHolders(
   players: readonly PlayerState[],
   holderId: CharacterId,
 ): PlayerState[] {
-  const believer = players.find((p) => p.believedCharacterId === holderId);
-  return [...(believer ? [believer] : []), ...players.filter((p) => p.gainedAbility === holderId)];
+  return players.filter((p) => p.believedCharacterId === holderId || p.gainedAbility === holderId);
 }
 
 const TEAM_WORDS: Record<OneOfTwoRules['team'], { one: string; many: string }> = {

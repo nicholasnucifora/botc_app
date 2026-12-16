@@ -23,6 +23,8 @@ export function picksFirst(start: ActionStart): boolean {
 export function pickPrompt(state: GameState, start: ActionStart): string {
   const actor = start.actorId ? (state.players[start.actorId]?.name ?? '?') : '';
   switch (start.kind) {
+    case 'cacklejack':
+      return 'Who did the Cacklejack choose for “Not Me”?';
     case 'execute':
       return 'Who was executed?';
     case 'exile':
@@ -57,6 +59,8 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
   const actor = start.actorId ? (state.players[start.actorId]?.name ?? '?') : '';
   const name = state.players[playerId]?.name ?? '?';
   switch (start.kind) {
+    case 'cacklejack':
+      return `Mark ${name} “Not Me”`;
     case 'execute':
       return `Execute ${name}`;
     case 'exile':
@@ -87,6 +91,8 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
 export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
   const actorId = start.actorId ?? '';
   switch (start.kind) {
+    case 'cacklejack':
+      return { kind: 'cacklejack', actorId, playerId };
     case 'execute':
     case 'exile':
     case 'witch':

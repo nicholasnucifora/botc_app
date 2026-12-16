@@ -30,7 +30,9 @@ interface Series {
   name: string;
   photo: string | null;
   color: string;
-  points: number[];
+  games: number;
+  points: (number | null)[];
+  missed: Set<number>;
 }
 
 export function WinRateChart({
@@ -42,7 +44,6 @@ export function WinRateChart({
   everyone: PlayerStats[];
   person: (player: PlayerStats) => { name: string; photo: string | null };
 }) {
-  const chart = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<RateMode>('rolling');
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [focus, setFocus] = useState<string | null>(null);
@@ -58,10 +59,12 @@ export function WinRateChart({
   );
   const series = useMemo(
     () =>
-      winRateHistory(stats, mode).map(({ player, points }): Series => ({
+      winRateHistory(stats, mode).map(({ player, points, missed }): Series => ({
         ...person(player),
         key: player.key,
+        games: player.games,
         points,
+        missed,
         color: palette.get(player.key) ?? 'var(--accent)',
       })),
     [stats, mode, person, palette],
@@ -82,7 +85,7 @@ export function WinRateChart({
     setFocus(null);
   };
   return (
-    <section ref={chart} className="card win-history" aria-label="Win rate over time">
+    <section className="card win-history" aria-label="Win rate over time">
       <div className="trend-heading">
         <h2>Win rate</h2>
         <div className="segmented compact" role="group" aria-label="Win rate calculation">
@@ -98,7 +101,7 @@ export function WinRateChart({
         {mode === 'rolling'
           ? `Each point uses up to that player’s last ${ROLLING_GAMES} games.`
           : 'Each point uses all of that player’s games up to then.'}{' '}
-        Players appear after {MIN_TREND_GAMES} games.
+        Players need {MIN_TREND_GAMES} games to appear. Missed games keep the line flat.
       </p>
       <div className="trend-body">
         <div>
@@ -110,7 +113,7 @@ export function WinRateChart({
             </div>
           )}
           <p className="muted stats-note trend-help">
-            Tap a line to hide it. Tap a name to hide or bring it back.
+            Tap a line to hide it or a name to toggle it.
             {shown.length > 1 ? ' Shared lines alternate colours.' : ''}
           </p>
         </div>
@@ -130,7 +133,6 @@ export function WinRateChart({
           <div className="trend-people">
             {series.map((s) => {
               const visible = !hidden.has(s.key);
-              const alone = visible && shown.length === 1;
               return (
                 <div
                   className="trend-person"
@@ -143,7 +145,7 @@ export function WinRateChart({
                   <button
                     className="trend-toggle"
                     aria-pressed={visible}
-                    aria-label={`${visible ? 'Hide' : 'Show'} ${s.name}, ${percent(s.points.at(-1)!)}, ${s.points.length} games`}
+                    aria-label={`${visible ? 'Hide' : 'Show'} ${s.name}, ${percent(s.points.at(-1)!)}, ${s.games} games`}
                     onClick={() => toggle(s.key)}
                     onFocus={() => {
                       if (visible) setFocus(s.key);
@@ -154,28 +156,10 @@ export function WinRateChart({
                     <Avatar name={s.name} size={30} {...(s.photo && { photo: s.photo })} />
                     <span className="trend-identity">
                       <span className="rank-name">{s.name}</span>
-                      <small>{s.points.length} games</small>
+                      <small>{s.games} games</small>
                     </span>
                     <strong style={{ color: s.color }}>{percent(s.points.at(-1)!)}</strong>
                   </button>
-                  {series.length > 1 && (
-                    <button
-                      className="trend-only"
-                      aria-label={alone ? 'Show all players' : `Only show ${s.name}`}
-                      onClick={() => {
-                        if (alone) return showAll();
-                        if (chart.current && chart.current.getBoundingClientRect().top < 0) {
-                          chart.current.scrollIntoView({ block: 'start' });
-                        }
-                        setHidden(
-                          new Set(series.filter((row) => row.key !== s.key).map((row) => row.key)),
-                        );
-                        setFocus(null);
-                      }}
-                    >
-                      {alone ? 'All' : 'Only'}
-                    </button>
-                  )}
                 </div>
               );
             })}
@@ -187,7 +171,7 @@ export function WinRateChart({
 }
 
 function ticks(count: number, width: number) {
-  const slots = Math.max(2, Math.floor(width / 46));
+  const slots = Math.max(2, Math.floor(width / (count < 10 ? 24 : 46)));
   const step = Math.ceil((count - 1) / slots);
   const values = [1];
   for (let n = step === 1 ? 2 : step; n < count; n += step) {
@@ -199,15 +183,17 @@ function ticks(count: number, width: number) {
 /** Interleave colours along identical segments without moving anyone off their real rate.
  * Batch strokes of the same style into one path even in long histories. */
 function paths(lines: Series[], width: number, height: number) {
-  const count = Math.max(...lines.map((s) => s.points.length));
+  const count = lines[0]!.points.length;
   const x = (index: number) => 43 + ((width - 56) * index) / (count - 1);
   const y = (value: number) => 14 + (height - 51) * (1 - value);
   const strokes = new Map<string, { color: string; d: string; dash: string; offset: number }>();
-  const coords = lines.map((s) => s.points.map((p, i) => `${x(i).toFixed(2)},${y(p).toFixed(2)}`));
+  const coords = lines.map((s) =>
+    s.points.map((p, i) => (p === null ? null : `${x(i).toFixed(2)},${y(p).toFixed(2)}`)),
+  );
   for (let i = 1; i < count; i++) {
     const shared = new Map<string, string[]>();
     coords.forEach((points, j) => {
-      if (i >= points.length) return;
+      if (points[i - 1] == null) return;
       const segment = `M${points[i - 1]}L${points[i]}`;
       const colors = shared.get(segment) ?? [];
       colors.push(lines[j]!.color);
@@ -237,7 +223,14 @@ function paths(lines: Series[], width: number, height: number) {
     end.colors.push(s.color);
     ends.set(key, end);
   }
-  return { x, y, count, strokes: [...strokes.values()], coords, ends: [...ends.values()] };
+  return {
+    x,
+    y,
+    count,
+    strokes: [...strokes.values()],
+    polylines: coords.map((points) => points.join(' ').trim()),
+    ends: [...ends.values()],
+  };
 }
 
 function Plot({
@@ -261,24 +254,26 @@ function Plot({
     return () => observer.disconnect();
   }, []);
   const { width, height } = size;
-  const { x, y, count, strokes, coords, ends } = useMemo(
+  const { x, y, count, strokes, polylines, ends } = useMemo(
     () => paths(lines, width, height),
     [lines, width, height],
   );
   const selected = lines.length === 1 ? 0 : lines.findIndex((s) => s.key === (focus ?? hover?.key));
   const active = lines[selected];
+  const start = active?.points.findIndex((p) => p !== null) ?? 0;
   const index =
     active && hover?.key === active.key
-      ? Math.min(hover.index, active.points.length - 1)
-      : (active?.points.length ?? 1) - 1;
+      ? Math.max(start, Math.min(hover.index, count - 1))
+      : count - 1;
   const value = active?.points[index];
   const px = x(index);
+  const compact = width < 500;
   return (
-    <div className="trend-plot">
+    <div className={compact ? 'trend-plot compact' : 'trend-plot'}>
       <svg
         ref={ref}
         role="img"
-        aria-label={`Win rate from 0 to 100 percent across ${count} games played. ${lines.map((s) => s.name + ' ' + percent(s.points.at(-1)!)).join(', ')}`}
+        aria-label={`Win rate from 0 to 100 percent across ${count} group games. ${lines.map((s) => s.name + ' ' + percent(s.points.at(-1)!)).join(', ')}`}
         onPointerLeave={() => setHover(null)}
       >
         {[1, 0.75, 0.5, 0.25, 0].map((rate) => (
@@ -329,14 +324,15 @@ function Plot({
             </g>
           ))}
         </g>
-        {active && value !== undefined && (
+        {active && value != null && (
           <g pointerEvents="none">
+            <circle cx={x(start)} cy={y(active.points[start]!)} r={4} fill={active.color} />
             <polyline
               stroke={active.color}
               fill="none"
               strokeWidth={3.5}
               strokeLinejoin="round"
-              points={coords[selected]!.join(' ')}
+              points={polylines[selected]}
             />
             <line
               x1={px}
@@ -360,7 +356,7 @@ function Plot({
         {lines.map((s, i) => (
           <polyline
             key={s.key}
-            points={coords[i]!.join(' ')}
+            points={polylines[i]}
             strokeWidth="13"
             stroke="transparent"
             fill="none"
@@ -380,24 +376,27 @@ function Plot({
           />
         ))}
       </svg>
-      {active && value !== undefined && (
+      <div className="trend-axis">Group game number</div>
+      {active && value != null && (
         <div
           className="trend-callout"
           style={{
             borderColor: active.color,
-            left: Math.max(0, Math.min(width - 184, px - 92)),
-            top: y(value) + (value > 0.5 ? 14 : -72),
+            left: compact ? 0 : Math.max(0, Math.min(width - 184, px - 92)),
+            top: compact ? '100%' : y(value) + (y(value) < 84 ? 14 : -72),
           }}
         >
           <Avatar name={active.name} size={30} {...(active.photo && { photo: active.photo })} />
           <span className="trend-identity">
             <strong className="rank-name">{active.name}</strong>
-            <small>Game {index + 1}</small>
+            <small>
+              Game {index + 1}
+              {active.missed.has(index) ? ' · Missed' : ''}
+            </small>
           </span>
           <strong style={{ color: active.color }}>{percent(value)}</strong>
         </div>
       )}
-      <div className="trend-axis">Games played</div>
     </div>
   );
 }

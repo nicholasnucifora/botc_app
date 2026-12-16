@@ -416,20 +416,32 @@ export const MIN_TREND_GAMES = 3;
 export const ROLLING_GAMES = 10;
 export type RateMode = 'rolling' | 'overall';
 
-/** One point per personal appearance. Apply script and night filters before counting
- * games, so a missed night never changes a player's denominator. */
+/** Each column is a group game in the filtered period. Only appearances advance
+ * the player's window. A null rate leaves the chart blank before their first game. */
 export function winRateHistory(stats: Stats, mode: RateMode) {
   if (stats.games.length < MIN_TREND_GAMES) return [];
   return stats.players
     .filter((p) => p.games >= MIN_TREND_GAMES)
     .map((player) => {
       let wins = 0;
-      const points = player.results.map((result, i, results) => {
-        if (result.won) wins++;
-        if (mode === 'rolling' && i >= ROLLING_GAMES && results[i - ROLLING_GAMES]!.won) wins--;
-        return wins / (mode === 'rolling' ? Math.min(i + 1, ROLLING_GAMES) : i + 1);
+      let played = 0;
+      const missed = new Set<number>();
+      const points = stats.games.map((game, index) => {
+        if (player.results[played]?.gameId !== game.id) missed.add(index);
+        while (player.results[played]?.gameId === game.id) {
+          if (player.results[played]!.won) wins++;
+          if (
+            mode === 'rolling' &&
+            played >= ROLLING_GAMES &&
+            player.results[played - ROLLING_GAMES]!.won
+          )
+            wins--;
+          played++;
+        }
+        if (!played) return null;
+        return wins / (mode === 'rolling' ? Math.min(played, ROLLING_GAMES) : played);
       });
-      return { player, points };
+      return { player, points, missed };
     });
 }
 

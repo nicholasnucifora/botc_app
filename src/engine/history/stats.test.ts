@@ -317,7 +317,7 @@ describe('stats across games', () => {
     30 * 60 * 1000,
   )!;
 
-  it('only shows qualifying players, with their own games in time order', () => {
+  it('only shows qualifying players on the filtered group timeline', () => {
     const absent = {
       ...won,
       id: 'absent',
@@ -335,6 +335,7 @@ describe('stats across games', () => {
     const stats = gameStats([lost, absent, won, { ...won, id: 'end', endedAt: 12 * HOUR }]);
     expect(winRateHistory(stats, 'rolling').find((s) => s.player.name === 'Mia')?.points).toEqual([
       1,
+      1,
       1 / 2,
       2 / 3,
     ]);
@@ -344,6 +345,31 @@ describe('stats across games', () => {
       { ...won, id: 'y', players: [] },
     ]);
     expect(winRateHistory(scattered, 'rolling')).toEqual([]);
+  });
+
+  it('starts at group game three, carries over game six and extends to the last game', () => {
+    const games = [null, null, won, lost, won, null, lost, null].map((game, i) => ({
+      ...(game ?? won),
+      players: game?.players ?? won.players.filter((p) => p.name !== 'Mia'),
+      id: String(i + 1),
+      endedAt: i,
+    }));
+    const stats = gameStats(games.toReversed());
+    for (const mode of ['rolling', 'overall'] as const) {
+      const mia = winRateHistory(stats, mode).find((s) => s.player.name === 'Mia')!;
+      expect(mia.player.games).toBe(4);
+      expect(mia.missed.has(5)).toBe(true);
+      expect(mia.missed.has(6)).toBe(false);
+      expect(mia.points).toEqual([null, null, 1, 1 / 2, 2 / 3, 2 / 3, 1 / 2, 1 / 2]);
+      const filtered = gameStats(games.slice(3));
+      expect(winRateHistory(filtered, mode).find((s) => s.player.name === 'Mia')!.points).toEqual([
+        0,
+        1 / 2,
+        1 / 2,
+        1 / 3,
+        1 / 3,
+      ]);
+    }
   });
 
   it('drops the oldest personal result on game eleven only for the rolling rate', () => {
@@ -357,6 +383,17 @@ describe('stats across games', () => {
       winRateHistory(stats, mode).find((s) => s.player.name === 'Mia')!.points;
     expect(mia('rolling').slice(-2)).toEqual([1 / 10, 0]);
     expect(mia('overall').slice(-2)).toEqual([1 / 10, 1 / 11]);
+    const skipped = Array.from({ length: 12 }, (_, i) => ({
+      ...lost,
+      players: [],
+      id: 'skip' + i,
+      endedAt: 9.5,
+    }));
+    const withBreak = winRateHistory(gameStats([...games, ...skipped]), 'rolling').find(
+      (s) => s.player.name === 'Mia',
+    )!;
+    expect(withBreak.points.slice(9, 22)).toEqual(Array(13).fill(1 / 10));
+    expect(withBreak.points[22]).toBe(0);
   });
 
   it('counts only the final MVP per game, including on the losing team', () => {

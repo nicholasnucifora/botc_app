@@ -104,13 +104,11 @@ export function StatsScreen() {
           ) : (
             <>
               <Overview stats={stats} period={period} person={person} />
-              <div className="stats-columns">
-                <Leaderboard stats={stats} person={person} onOpen={setOpenKey} />
-                <div className="stats-secondary">
-                  <FunFacts stats={stats} person={person} />
-                  <Endings stats={stats} />
-                  {stats.demons.length > 0 && <Demons stats={stats} />}
-                </div>
+              <Leaderboard stats={stats} person={person} onOpen={setOpenKey} />
+              <FunFacts stats={stats} person={person} />
+              <div className="stats-breakdowns">
+                <Endings stats={stats} />
+                {stats.demons.length > 0 && <Demons stats={stats} />}
               </div>
               <WinRateChart stats={stats} everyone={allStats.players} person={person} />
             </>
@@ -413,10 +411,24 @@ function Leaderboard({
 
   return (
     <section className="stats-section" aria-label="Players">
-      <div className="row">
-        <h2 className="section-title grow" style={{ margin: 0 }}>
-          Players
-        </h2>
+      <div className="rank-heading">
+        <h2>Player rankings</h2>
+        <select
+          className="rank-metric"
+          aria-label="Ranking statistic"
+          value={metricId}
+          onChange={(event) => {
+            const next = event.target.value as MetricId;
+            setMetricId(next);
+            if (next === 'mvps') setBy('count');
+          }}
+        >
+          {METRICS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
         <div className="segmented compact" role="group" aria-label="Rank by">
           <button aria-pressed={by === 'rate'} onClick={() => setBy('rate')}>
             By %
@@ -425,21 +437,6 @@ function Leaderboard({
             By count
           </button>
         </div>
-      </div>
-      <div className="chip-row" role="group" aria-label="Stat">
-        {METRICS.map((m) => (
-          <button
-            key={m.id}
-            className={`chip${m.id === metricId ? ' selected' : ''}`}
-            aria-pressed={m.id === metricId}
-            onClick={() => {
-              setMetricId(m.id);
-              if (m.id === 'mvps') setBy('count');
-            }}
-          >
-            {m.label}
-          </button>
-        ))}
       </div>
       <p className="muted stats-note">
         {metric.about} Tap someone for all their stats.
@@ -596,9 +593,7 @@ function FunFacts({ stats, person }: { stats: Stats; person: (player: PlayerStat
 
   return (
     <section className="stats-section" aria-label="Fun facts">
-      <h2 className="section-title" style={{ margin: 0 }}>
-        Fun facts
-      </h2>
+      <h2>Fun facts</h2>
       <div className="fact-grid">
         {facts.map((f) => (
           <div key={f.label} className="card fact">

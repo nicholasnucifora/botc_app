@@ -101,3 +101,28 @@ describe('game log', () => {
     expect(finishedGame({ ...ended, events: ended.events.slice(1) })).toBeNull();
   });
 });
+
+it('saves an MVP separately so undo keeps the end time and the game result', () => {
+  let game = newGame('mvp', 'trouble-brewing', T, [
+    { type: 'PlayerSeated', playerId: 'ben', seatIndex: 0, name: 'Ben' },
+    { type: 'CharacterAssigned', playerId: 'ben', characterId: 'chef' },
+    { type: 'NightStarted', night: 1 },
+  ]);
+  game = appendAction(
+    game,
+    [{ type: 'GameEnded', winner: 'evil', reason: 'Two left' }],
+    '2026-10-05T10:05:00.000Z',
+  );
+  const awarded = readSavedGame(
+    JSON.parse(
+      JSON.stringify(
+        appendAction(game, [{ type: 'MvpSet', playerId: 'ben' }], '2026-10-05T10:07:00.000Z'),
+      ),
+    ),
+  );
+  expect(finishedGame(awarded)).toMatchObject({
+    duration: 300000,
+    players: [{ name: 'Ben', mvp: true }],
+  });
+  expect(finishedGame(undoLastAction(awarded, T))).toEqual(finishedGame(game));
+});

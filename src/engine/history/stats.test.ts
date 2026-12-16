@@ -4,7 +4,14 @@ import type { GameResult, GameState } from '../model/state';
 import { replay } from '../reducer';
 import { detectWin, duskWin, executionWin, klutzResult, saintLoss } from '../resolution/wins';
 import { seatEvents, until, type SeatSpec } from '../testing/builders';
-import { gameNights, gameStats, playedGame, type Ending, type PlayedGame } from './stats';
+import {
+  gameNights,
+  gameStats,
+  winRateHistory,
+  playedGame,
+  type Ending,
+  type PlayedGame,
+} from './stats';
 
 const night = (n: number): GameEvent => ({ type: 'NightStarted', night: n });
 const dawn = (n: number): GameEvent => ({ type: 'DawnReached', night: n });
@@ -309,6 +316,60 @@ describe('stats across games', () => {
     11 * HOUR,
     30 * 60 * 1000,
   )!;
+
+  it('only shows qualifying players, with their own games in time order', () => {
+    const absent = {
+      ...won,
+      id: 'absent',
+      endedAt: won.endedAt + 1,
+      players: won.players.filter((p) => p.name !== 'Mia'),
+    };
+    expect(winRateHistory(gameStats([won, lost]), 'rolling')).toEqual([]);
+    const third = gameStats([lost, absent, won]);
+    expect(winRateHistory(third, 'rolling').some((s) => s.player.name === 'Mia')).toBe(false);
+    expect(winRateHistory(third, 'rolling').find((s) => s.player.name === 'Pat')?.points).toEqual([
+      0,
+      0,
+      1 / 3,
+    ]);
+    const stats = gameStats([lost, absent, won, { ...won, id: 'end', endedAt: 12 * HOUR }]);
+    expect(winRateHistory(stats, 'rolling').find((s) => s.player.name === 'Mia')?.points).toEqual([
+      1,
+      1 / 2,
+      2 / 3,
+    ]);
+    const scattered = gameStats([
+      won,
+      { ...won, id: 'x', players: lost.players },
+      { ...won, id: 'y', players: [] },
+    ]);
+    expect(winRateHistory(scattered, 'rolling')).toEqual([]);
+  });
+
+  it('drops the oldest personal result on game eleven only for the rolling rate', () => {
+    const games = Array.from({ length: 11 }, (_, i) => ({
+      ...(i === 0 ? won : lost),
+      id: String(i),
+      endedAt: i,
+    }));
+    const stats = gameStats(games);
+    const mia = (mode: 'rolling' | 'overall') =>
+      winRateHistory(stats, mode).find((s) => s.player.name === 'Mia')!.points;
+    expect(mia('rolling').slice(-2)).toEqual([1 / 10, 0]);
+    expect(mia('overall').slice(-2)).toEqual([1 / 10, 1 / 11]);
+  });
+
+  it('counts only the final MVP per game, including on the losing team', () => {
+    const end = endWith(SEVEN_PLAYED, detectWin);
+    const awarded = play(
+      [...end, { type: 'MvpSet', playerId: 'mia' }, { type: 'MvpSet', playerId: 'zoe' }],
+      'award',
+    )!;
+    const stats = gameStats([won, awarded]);
+    expect(stats.players.filter((p) => p.mvps)).toMatchObject([{ name: 'Zoe', mvps: 1 }]);
+    expect(() => replay([...SEVEN_PLAYED, { type: 'MvpSet', playerId: 'mia' }])).toThrow();
+    expect(() => replay([...end, { type: 'MvpSet', playerId: 'absent' }])).toThrow();
+  });
 
   it('adds up wins, first deaths and the final three, with how many games each played', () => {
     const stats = gameStats([lost, won]);

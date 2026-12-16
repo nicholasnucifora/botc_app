@@ -513,6 +513,27 @@ describe('looking at a host without its password', () => {
       '2026-11-01T11:00:00.000Z',
     );
 
+  it('shows an MVP awarded after the finished game was already shared', async () => {
+    const phone = device('phone');
+    const guest = viewer('guest');
+    const over = appendAction(
+      game('award'),
+      [
+        { type: 'PlayerSeated', playerId: 'mia', name: 'Mia', seatIndex: 0 },
+        { type: 'NightStarted', night: 1 },
+        { type: 'GameEnded', winner: 'good', reason: 'Over' },
+      ],
+      '2026-11-01T11:00:00.000Z',
+    );
+    await phone.store.putGame(over);
+    await syncAll(phone, guest);
+    expect(await gameIds(guest)).toEqual(['award']);
+    const award = { type: 'MvpSet', playerId: 'mia' } as const;
+    await phone.store.putGame(appendAction(over, [award], '2026-11-01T11:02:00.000Z'));
+    await syncAll(phone, guest);
+    expect((await guest.store.getGame('award'))?.events.at(-1)?.event).toEqual(award);
+  });
+
   it('sees finished games and the players, never a game being played or a prepared bag', async () => {
     const phone = device('phone');
     await phone.store.putGame(finished('done'));

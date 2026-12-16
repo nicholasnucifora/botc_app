@@ -61,6 +61,7 @@ export interface PlayerResult {
   /** Their team when the game ended. Null: a Traveller whose side was never chosen. */
   alignment: Alignment | null;
   won: boolean;
+  mvp: boolean;
   /** They were a Demon at some point. */
   demon: boolean;
   /** The first to die at night (or one of them, if more died that night). */
@@ -134,6 +135,7 @@ export function playedGame({
 
   const { result, deaths, executions, phase } = state;
   const seated = participants(state);
+  const mvp = state.mvpId;
   const killedFirst = firstKilledAtNight(deaths);
   const players = seated.map((p): PlayerResult => {
     const alignment = alignmentOf(p);
@@ -144,6 +146,7 @@ export function playedGame({
       traveller: isTraveller(p),
       alignment,
       won: alignment === result.winner,
+      mvp: mvp === p.id,
       demon: demons.has(p.id),
       killedFirst: killedFirst.has(p.id),
       executedFirst: executions[0]?.playerId === p.id,
@@ -219,6 +222,7 @@ export interface PlayerStats {
   name: string;
   games: number;
   wins: number;
+  mvps: number;
   good: { games: number; wins: number };
   evil: { games: number; wins: number };
   killedFirst: number;
@@ -236,7 +240,7 @@ export interface PlayerStats {
   /** The characters they were dealt, most often first. */
   characters: Array<{ characterId: CharacterId; count: number }>;
   /** Each of their games, oldest first. */
-  results: Array<{ gameId: string; alignment: Alignment | null; won: boolean }>;
+  results: Array<{ gameId: string; alignment: Alignment | null; won: boolean; mvp: boolean }>;
 }
 
 export interface Stats {
@@ -292,6 +296,7 @@ export function gameStats(played: readonly PlayedGame[]): Stats {
       p.name = r.name;
       p.games++;
       if (r.won) p.wins++;
+      if (r.mvp) p.mvps++;
       if (r.alignment) {
         p[r.alignment].games++;
         if (r.won) p[r.alignment].wins++;
@@ -303,7 +308,7 @@ export function gameStats(played: readonly PlayedGame[]): Stats {
       if (r.demon) p.demon++;
       p.killedByDemon += r.killedByDemon;
       p.executed += r.executed;
-      p.results.push({ gameId: game.id, alignment: r.alignment, won: r.won });
+      p.results.push({ gameId: game.id, alignment: r.alignment, won: r.won, mvp: r.mvp });
       if (r.characterId) {
         p.dealt.set(r.characterId, (p.dealt.get(r.characterId) ?? 0) + 1);
         if (!r.traveller) characters.set(r.characterId, (characters.get(r.characterId) ?? 0) + 1);
@@ -345,6 +350,7 @@ function newPlayer(
     name: '',
     games: 0,
     wins: 0,
+    mvps: 0,
     good: { games: 0, wins: 0 },
     evil: { games: 0, wins: 0 },
     killedFirst: 0,
@@ -405,6 +411,27 @@ function counted(counts: ReadonlyMap<CharacterId, number>) {
 
 /** A gap this long between games starts a new game night. */
 const NEW_NIGHT_GAP = 6 * 60 * 60 * 1000;
+
+export const MIN_TREND_GAMES = 3;
+export const ROLLING_GAMES = 10;
+export type RateMode = 'rolling' | 'overall';
+
+/** One point per personal appearance. Apply script and night filters before counting
+ * games, so a missed night never changes a player's denominator. */
+export function winRateHistory(stats: Stats, mode: RateMode) {
+  if (stats.games.length < MIN_TREND_GAMES) return [];
+  return stats.players
+    .filter((p) => p.games >= MIN_TREND_GAMES)
+    .map((player) => {
+      let wins = 0;
+      const points = player.results.map((result, i, results) => {
+        if (result.won) wins++;
+        if (mode === 'rolling' && i >= ROLLING_GAMES && results[i - ROLLING_GAMES]!.won) wins--;
+        return wins / (mode === 'rolling' ? Math.min(i + 1, ROLLING_GAMES) : i + 1);
+      });
+      return { player, points };
+    });
+}
 
 /** Games grouped into game nights, oldest first. */
 export function gameNights(games: readonly PlayedGame[]): PlayedGame[][] {

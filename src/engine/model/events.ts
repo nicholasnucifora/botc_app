@@ -394,6 +394,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
   z.object({ type: z.literal('StorytellerCharacterRemoved'), characterId: id }),
   /** The Storyteller confirmed the game is over. */
+  /** The host's optional award after play. A correction replaces the previous choice. */
+  z.object({ type: z.literal('MvpSet'), playerId: id.nullable() }),
   z.object({ type: z.literal('GameEnded'), winner: alignment, reason: z.string() }),
 ]);
 

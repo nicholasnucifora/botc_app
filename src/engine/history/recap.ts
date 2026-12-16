@@ -51,6 +51,12 @@ export function gameRecap(log: readonly LoggedEvent[], script: Script): RecapEnt
     const after: GameState = events.reduce<GameState | null>(applyEvent, before)!;
     state = after;
     if (!before) continue;
+    // A post-game award belongs with the result, not in a new turn after the end.
+    const last = beats.at(-1);
+    if (before.result && last && events.every((e) => e.type === 'MvpSet')) {
+      last.state = after;
+      continue;
+    }
     const scene = sceneOf(before, after, events);
     for (const [key, told] of publicly(scene, nominated)) {
       // Keep the original position but use the latest snapshot. A later nominee

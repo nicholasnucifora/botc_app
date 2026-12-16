@@ -98,6 +98,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       executions: [],
       characterChanges: [],
       result: null,
+      mvpId: null,
       goodTwinId: null,
       nominationsOpen: false,
       dayFlags: {},
@@ -835,6 +836,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...state,
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };
+    case 'MvpSet':
+      if (!state.result) throw new InvalidEventError(event, 'the game is still in progress');
+      if (event.playerId !== null) requirePlayer(state, event, event.playerId);
+      return { ...state, mvpId: event.playerId };
     case 'GameEnded':
       if (state.result) throw new InvalidEventError(event, 'the game is already over');
       return { ...state, result: { winner: event.winner, reason: event.reason } };

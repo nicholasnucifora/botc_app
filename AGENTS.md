@@ -95,6 +95,8 @@ It's used at the table, on a phone, mid-game: every extra tap, list or bit of re
 - **By day the phone sits on the table as the timer**, in view of the players: anything that could give a character away stays hidden until asked for.
 - **A detected win ends the game straight away** (Undo to go back).
 - **To check one thing against another, put them side by side**, so a mistake stands out.
+- **Stats can use the full desktop width.** Keep the script and date filters pinned. At the bottom, show win rates only for players with three games in the filtered set. Default to each player's rolling last ten games, with an overall option and reversible player visibility.
+- **MVP is optional after each game.** The Storyteller can award one participant. Show their award in review and include MVP counts and tied leaders in Stats.
 - **Looking back is for skimming**: the picture first (who was who), then short lines with icons, and what matters in colour. The detailed way is optional, at the end.
 - **"Random" fills in everything it can** (a random bag picks the Demon's bluffs too), keeping whatever was picked by hand.
 

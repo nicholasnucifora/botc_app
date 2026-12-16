@@ -55,6 +55,7 @@ export function RecapScreen({ gameId }: { gameId: string }) {
               bluffs="show"
               showRoles
             />
+            {entries.at(-1)?.state.mvpId && <MvpResult entry={entries.at(-1)!} />}
             <Aside entries={entries} start={start} />
           </section>
           {byPhase(entries.slice(1)).map(({ phase, entries: beats }) => (
@@ -126,6 +127,14 @@ function Aside({ entries, start }: { entries: readonly RecapEntry[]; start: Reca
           ))}
         </span>
       )}
+    </div>
+  );
+}
+
+function MvpResult({ entry: { state } }: { entry: RecapEntry }) {
+  return (
+    <div className="mvp-result">
+      <strong>★ MVP</strong> <NoteParts parts={[who(state.mvpId!)]} state={state} />
     </div>
   );
 }

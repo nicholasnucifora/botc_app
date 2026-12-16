@@ -7,6 +7,7 @@ import { listGames } from '../../app/persistence/db';
 import { findCharacter } from '../../data/characters';
 import { SCRIPT_LISTINGS, scriptName } from '../../data/scripts';
 import {
+  MIN_TREND_GAMES,
   ENDING_LABELS,
   gameNights,
   gameStats,
@@ -14,6 +15,7 @@ import {
   type PlayerStats,
   type Stats,
 } from '../../engine/history/stats';
+import { WinRateChart } from './WinRateChart';
 import { Avatar } from '../components/Avatar';
 import { CharacterToken } from '../components/CharacterToken';
 import { Sheet } from '../components/Sheet';
@@ -35,10 +37,20 @@ export function StatsScreen() {
     () => (period === 'latest' ? (nights[nights.length - 1] ?? []) : (all ?? [])),
     [all, nights, period],
   );
+  // Give each player the same chart colour as the filters change.
+  const allStats = useMemo(() => gameStats(all ?? []), [all]);
   const stats = useMemo(
-    () => gameStats(scriptId ? inPeriod.filter((g) => g.scriptId === scriptId) : inPeriod),
-    [inPeriod, scriptId],
+    () =>
+      period === 'all' && !scriptId
+        ? allStats
+        : gameStats(scriptId ? inPeriod.filter((g) => g.scriptId === scriptId) : inPeriod),
+    [allStats, inPeriod, period, scriptId],
   );
+  const scripts = new Map(
+    SCRIPT_LISTINGS.filter((s) => s.status === 'ready').map((s) => [s.id, s.name]),
+  );
+  for (const game of all ?? [])
+    if (!scripts.has(game.scriptId)) scripts.set(game.scriptId, scriptName(game.scriptId));
   const open = stats.players.find((p) => p.key === openKey);
 
   return (
@@ -65,13 +77,13 @@ export function StatsScreen() {
                 selected={scriptId === null}
                 onClick={() => setScriptId(null)}
               />
-              {SCRIPT_LISTINGS.filter((l) => l.status === 'ready').map((l) => (
+              {[...scripts].map(([id, name]) => (
                 <FilterChip
-                  key={l.id}
-                  label={l.name}
-                  count={inPeriod.filter((g) => g.scriptId === l.id).length}
-                  selected={scriptId === l.id}
-                  onClick={() => setScriptId(l.id)}
+                  key={id}
+                  label={name}
+                  count={inPeriod.filter((g) => g.scriptId === id).length}
+                  selected={scriptId === id}
+                  onClick={() => setScriptId(id)}
                 />
               ))}
             </div>
@@ -91,11 +103,16 @@ export function StatsScreen() {
             </p>
           ) : (
             <>
-              <Overview stats={stats} period={period} />
-              <Leaderboard stats={stats} person={person} onOpen={setOpenKey} />
-              <FunFacts stats={stats} person={person} />
-              <Endings stats={stats} />
-              {stats.demons.length > 0 && <Demons stats={stats} />}
+              <Overview stats={stats} period={period} person={person} />
+              <div className="stats-columns">
+                <Leaderboard stats={stats} person={person} onOpen={setOpenKey} />
+                <div className="stats-secondary">
+                  <FunFacts stats={stats} person={person} />
+                  <Endings stats={stats} />
+                  {stats.demons.length > 0 && <Demons stats={stats} />}
+                </div>
+              </div>
+              <WinRateChart stats={stats} everyone={allStats.players} person={person} />
             </>
           )}
         </>
@@ -174,11 +191,22 @@ function FilterChip({
 }
 
 /** The games at a glance: how many, how long, who won, and each game as a square. */
-function Overview({ stats, period }: { stats: Stats; period: Period }) {
+function Overview({
+  stats,
+  period,
+  person,
+}: {
+  stats: Stats;
+  period: Period;
+  person: (player: PlayerStats) => Person;
+}) {
   const navigate = useNavigation((s) => s.navigate);
   const [selected, setSelected] = useState<string | null>(null);
   const { games } = stats;
   const game = games.find((g) => g.id === selected);
+  const recipient =
+    game && stats.players.find((p) => p.results.some((r) => r.gameId === game.id && r.mvp));
+  const mvp = recipient && person(recipient);
   // Dated by the first game: the latest night's last game may end after midnight.
   const since = dateLabel(games[0]!.endedAt);
 
@@ -235,6 +263,13 @@ function Overview({ stats, period }: { stats: Stats; period: Period }) {
               {dateLabel(game.endedAt)} · {scriptName(game.scriptId)} · {game.playerCount} players
               {game.duration !== null && ` · ${formatDuration(game.duration)}`}
             </div>
+            {mvp && (
+              <span className="mvp-result">
+                <strong>★ MVP</strong>{' '}
+                <Avatar name={mvp.name} {...(mvp.photo && { photo: mvp.photo })} size={24} />
+                {mvp.name}
+              </span>
+            )}
           </div>
           <button className="chip" onClick={() => navigate({ name: 'recap', gameId: game.id })}>
             Review ›
@@ -249,7 +284,8 @@ function Overview({ stats, period }: { stats: Stats; period: Period }) {
   );
 }
 
-type MetricId = 'wins' | 'killedFirst' | 'executedFirst' | 'finalThree' | 'evil' | 'played';
+type MetricId =
+  'mvps' | 'wins' | 'killedFirst' | 'executedFirst' | 'finalThree' | 'evil' | 'played';
 
 interface Metric {
   id: MetricId;
@@ -261,6 +297,12 @@ interface Metric {
 
 const METRICS: readonly Metric[] = [
   { id: 'wins', label: 'Wins', about: 'Games their team won.', count: (p) => p.wins },
+  {
+    id: 'mvps',
+    label: 'MVP',
+    about: 'Awards from the Storyteller, one per game.',
+    count: (p) => p.mvps,
+  },
   {
     id: 'killedFirst',
     label: 'Killed first',
@@ -293,9 +335,6 @@ const METRICS: readonly Metric[] = [
   },
 ];
 
-/** Below this many games a percentage says little, so those players are ranked after the rest. */
-const FEW_GAMES = 3;
-
 interface Row {
   player: PlayerStats;
   count: number;
@@ -324,14 +363,16 @@ function Leaderboard({
     return { player, count, of, rate: of > 0 ? count / of : 0 };
   });
   const order = (a: Row, b: Row) =>
-    by === 'rate' ? b.rate - a.rate || b.count - a.count : b.count - a.count || b.rate - a.rate;
+    by === 'rate'
+      ? b.rate - a.rate || b.count - a.count
+      : b.count - a.count || (metric.id === 'mvps' ? 0 : b.rate - a.rate);
   const sorted = [...rows].sort(
     (a, b) => order(a, b) || person(a.player).name.localeCompare(person(b.player).name),
   );
   const splitFew =
-    by === 'rate' && metric.id !== 'played' && rows.some((r) => r.player.games >= FEW_GAMES);
-  const ranked = splitFew ? sorted.filter((r) => r.player.games >= FEW_GAMES) : sorted;
-  const few = splitFew ? sorted.filter((r) => r.player.games < FEW_GAMES) : [];
+    by === 'rate' && metric.id !== 'played' && rows.some((r) => r.player.games >= MIN_TREND_GAMES);
+  const ranked = splitFew ? sorted.filter((r) => r.player.games >= MIN_TREND_GAMES) : sorted;
+  const few = splitFew ? sorted.filter((r) => r.player.games < MIN_TREND_GAMES) : [];
   const scale = Math.max(1, ...rows.map((r) => r.count));
 
   const row = (r: Row, rank: number | null) => {
@@ -391,7 +432,10 @@ function Leaderboard({
             key={m.id}
             className={`chip${m.id === metricId ? ' selected' : ''}`}
             aria-pressed={m.id === metricId}
-            onClick={() => setMetricId(m.id)}
+            onClick={() => {
+              setMetricId(m.id);
+              if (m.id === 'mvps') setBy('count');
+            }}
           >
             {m.label}
           </button>
@@ -415,7 +459,7 @@ function Leaderboard({
       <ol className="rank-list">{withRanks(ranked, order).map(([r, rank]) => row(r, rank))}</ol>
       {few.length > 0 && (
         <>
-          <h3 className="stats-subtitle">Fewer than {FEW_GAMES} games</h3>
+          <h3 className="stats-subtitle">Fewer than {MIN_TREND_GAMES} games</h3>
           <ol className="rank-list few">{few.map((r) => row(r, null))}</ol>
         </>
       )}
@@ -445,6 +489,27 @@ function FunFacts({ stats, person }: { stats: Stats; person: (player: PlayerStat
   const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
   const when = (g: PlayedGame) => `${dateLabel(g.endedAt)} · ${scriptName(g.scriptId)}`;
 
+  const mvp = most((p) => p.mvps);
+  if (mvp.best > 0) {
+    const leaders = stats.players.filter((p) => p.mvps === mvp.best);
+    facts.push({
+      label: 'Most MVP awards',
+      value: (
+        <span className="mvp-leaders">
+          {leaders.map((p) => {
+            const { name, photo } = person(p);
+            return (
+              <span key={p.key}>
+                <Avatar name={name} size={26} {...(photo && { photo })} />
+                {name}
+              </span>
+            );
+          })}
+        </span>
+      ),
+      detail: `${mvp.best} ${mvp.best === 1 ? 'award' : 'awards'}${leaders.length > 1 ? ' each' : ''}`,
+    });
+  }
   const streak = most((p) => p.bestStreak);
   if (streak.best >= 2) {
     facts.push({
@@ -641,6 +706,7 @@ function PlayerSheet({
         <MiniTile label="Alive at the end" value={share(player.aliveAtEnd)} />
         <MiniTile label="Was the Demon" value={share(player.demon)} />
         <MiniTile label="Best win streak" value={String(player.bestStreak)} />
+        <MiniTile label="MVP awards" value={String(player.mvps)} />
       </div>
       {streak.length > 0 && (
         <p style={{ margin: 0 }}>

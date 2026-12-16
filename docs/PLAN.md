@@ -134,7 +134,10 @@ _Stats_ on the home screen adds up every finished game on the phone (deleted gam
 
 - **Overview**: games, time played, average length, good vs evil wins, and every game as a square coloured by who won (tap one for how it was won and a link to its review).
 - **Players**, ranked by one stat at a time, as a percentage of the games each played (anyone with fewer than 3 games goes after the rest) or as a count: wins (split as good / as evil), killed first (the first to die at night; leaving doesn't count), executed first, made the final 3 (alive when only 3 players were left, Travellers not counted), games as evil, games played. Tap someone for all their stats, streaks, results and characters dealt.
+- **MVP** is an optional Storyteller choice on the game over screen. Pick one participant on the circle, including a Traveller who left early. The latest choice replaces the previous one. The review shows the award, and Stats includes the total per player and everyone tied for the most awards.
 - **Fun facts** (win streaks, the Demon the most, the Demon's favourite target, longest and quickest games…), **how games were won**, and **how each Demon did**.
+
+- **Win rate** sits at the bottom. Pin both filters across Stats and use the full desktop width. After filtering, show players who played at least three games. Plot one point per appearance from their first game, using up to their last ten results through that point by default. Overall uses all their results through that point. Players who missed a game keep their own game numbering. Alternate colours on tied stretches and let the viewer hide, restore or isolate players.
 
 It's all worked out from the games' event logs (`engine/history/stats.ts`): nothing extra is saved.
 

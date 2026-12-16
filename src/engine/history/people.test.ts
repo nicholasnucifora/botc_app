@@ -34,6 +34,23 @@ const TABLE: SeatSpec[] = [
 ];
 
 describe('who a game notes', () => {
+  it('keeps an MVP with the same player when the game is moved and renamed', () => {
+    const log = logged([
+      ...seated(TABLE),
+      { type: 'NightStarted', night: 1 },
+      { type: 'GameEnded', winner: 'good', reason: 'Over' },
+      { type: 'MvpSet', playerId: 'nick' },
+    ]);
+    const moved = withPeople(log, found({ nick: person('Nicholas') }));
+    const review = gameRecap(moved, TROUBLE_BREWING);
+    expect(review.at(-1)?.kind).toBe('over');
+    const state = review.at(-1)!.state;
+    expect(state.players[state.mvpId!]!.name).toBe('Nicholas');
+    const stats = playedGame({ id: 'g', events: eventsOf(moved), endedAt: 0, duration: 0 });
+    expect(stats?.players.filter((p) => p.mvp)).toMatchObject([
+      { name: 'Nicholas', rosterId: 'id-Nicholas' },
+    ]);
+  });
   it('is the players in seat order, then the Storyteller and whoever made the bag', () => {
     const state = replay([
       ...seated(TABLE),

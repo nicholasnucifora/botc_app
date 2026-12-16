@@ -4,6 +4,10 @@ Phone-first PWA that runs Blood on the Clocktower games for the Storyteller. Pla
 
 These are the instructions for any AI agent working on this project. Codex reads this file, and Claude Code reads it through `CLAUDE.md`. When the owner settles something new (a preference, a rule), add it here.
 
+## Automatically publish each completed change
+
+After each completed change, including instruction updates, follow “Finishing a task” below. Run the checks, commit and push to this GitHub repo's `main` branch automatically, then verify the live deployment. The owner should be able to test without asking for a push or running Git themselves. A push to the test site alone is only an intermediate step.
+
 ## Who you're working for
 
 - The owner is the Storyteller for a group of friends who play Blood on the Clocktower, and doesn't write code. You build; they test on an **Android** phone and direct.
@@ -123,7 +127,7 @@ It's used at the table, on a phone, mid-game: every extra tap, list or bit of re
 
 ## Finishing a task: take it all the way
 
-The owner wants fixes live, not just written. Once something's done, check it, push it and confirm it's live, without waiting to be asked.
+Before reporting success, verify that `git ls-remote origin refs/heads/main` matches the commit you pushed and that Cloudflare serves it. Include the GitHub commit link and live status in your reply. If a step is blocked, say which changes reached GitHub and which are live.
 
 1. **Fix the cause, everywhere it applies.** Reproduce it first (with a test, or in the browser). Then fix it for every case it covers (every script, every character it could apply to), not just the one reported, with a test that fails without the fix.
 2. **Check it.** `npm run check` passes, and the files you changed are formatted (`npx prettier --write`). A rules change has its source in the rules doc and a scenario test. A character added to a script has its guide entry. Anything you can see in the app has been tried in a browser at phone size, and in player mode too where it applies (which must never show grimoire info). Take screenshots of what changed.

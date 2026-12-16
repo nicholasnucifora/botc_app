@@ -299,6 +299,34 @@ describe('Who can nominate and vote', () => {
     expect(canNominate(apply(after, nominate('b', 'gus', 'ann')), 'gus', 1)).toBe(false);
   });
 
+  it('gives just the Butcher one fresh vote, even for a previous nominee', () => {
+    const seats = SEATS.map((s): SeatSpec => (s[0] === 'Gus' ? ['Gus', 'butcher', 'good'] : s));
+    const first = buildGame(
+      seats,
+      [
+        ...until({ kind: 'day', day: 1 }),
+        { type: 'NominationsOpened' },
+        nominate('a', 'ann', 'eve'),
+        nominate('b', 'ben', 'cat'),
+        ...['ann', 'ben', 'cat', 'dan', 'eve'].map((id) => vote('b', id)),
+        { type: 'Executed', playerId: 'cat' },
+      ],
+      'sects-and-violets',
+    );
+    expect(canNominate(first, 'dan', 1)).toBe(false);
+    expect(canNominate(first, 'gus', 1)).toBe(true);
+    expect(canBeNominated(first, 'eve', 1)).toBe(true);
+    expect(canBeNominated(first, 'gus', 1)).toBe(false);
+    expect(theBlock(first, 1)).toBeNull();
+    const extra = apply(first, nominate('c', 'gus', 'eve'), vote('c', 'ann'), vote('c', 'ben'));
+    expect(canNominate(extra, 'gus', 1)).toBe(false);
+    expect(theBlock(extra, 1)).toBeNull();
+    expect(theBlock(apply(extra, vote('c', 'eve')), 1)).toEqual({ nomineeId: 'eve', votes: 3 });
+    expect(
+      canNominate(apply(extra, { type: 'NominationRemoved', nominationId: 'c' }), 'gus', 1),
+    ).toBe(true);
+  });
+
   it('anyone but a Traveller can be nominated, once a day, dead or alive', () => {
     const state = game(
       { type: 'PlayerDied', playerId: 'eve', cause: 'other' },

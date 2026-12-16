@@ -129,11 +129,14 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   butcher: {
-    tip: 'Each day, after the first execution, may nominate again.',
+    tip: 'After the first execution each day, the Butcher can make one extra nomination.',
     run: [
-      'Each day, after the first execution, they may nominate again: a second execution today is allowed.',
+      'Ask the Butcher straight away, even if the executed player survived. They can nominate someone already nominated today.',
+      'Count this vote on its own. If it passes, tap “Butcher execution” to record the second execution.',
     ],
-    edge: ['Only after the first execution.'],
+    edge: [
+      'An exile doesn’t count. If the Butcher passes or the vote fails, end the day as usual.',
+    ],
   },
   bonecollector: {
     tip: 'Once a game, at night, gives a dead player their ability back until dusk.',

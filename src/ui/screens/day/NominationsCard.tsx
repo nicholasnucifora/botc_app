@@ -77,9 +77,10 @@ export function NominationList({
               <span className="grow">
                 {name(n.nominatorId)} → <strong>{name(n.nomineeId)}</strong>
               </span>
-              {block?.nomineeId === n.nomineeId && (
-                <span className="nomination-block">On the block</span>
-              )}
+              {block?.nomineeId === n.nomineeId &&
+                n.afterExecution === today.at(-1)?.afterExecution && (
+                  <span className="nomination-block">On the block</span>
+                )}
               <span className="muted">{plural(voteCount(state, n), 'vote')}</span>
             </button>
           </li>

@@ -9,6 +9,7 @@ import { characterSummary, seatedPlayers } from '../../selectors/players';
 import { abilityUsed, hasAbility } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { note, strong, who } from '../../day/note';
+import { butcherTurn } from '../../day/nominations';
 
 /**
  * "Each night, until dusk, 1) a player becomes sober, healthy & gets true info, or 2) their
@@ -190,15 +191,16 @@ export const bonecollector: CharacterModule = {
 export const butcher: CharacterModule = {
   id: 'butcher',
   dayNoticesWhen: 'nominations',
-  dayNotices: (ctx) =>
-    ctx.executionToday && ctx.sober
-      ? [
-          {
-            tone: 'info',
-            parts: note`${who(ctx.player)} may nominate again: ${strong('a second execution today is allowed')}.`,
-          },
-        ]
-      : [],
+  dayNotices: (ctx) => {
+    const turn = butcherTurn(ctx.state);
+    if (turn?.player.id !== ctx.player.id || turn.nomination) return [];
+    return [
+      {
+        tone: 'info',
+        parts: note`${who(ctx.player)} may nominate again, even someone nominated earlier. ${strong('Count this vote separately.')}`,
+      },
+    ];
+  },
 };
 
 /** "If you were funny today, you cannot die by exile." Asked when they're exiled. */

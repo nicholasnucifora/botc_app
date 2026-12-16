@@ -6,6 +6,7 @@ import { mayorWin } from '../resolution/wins';
 import { abilityUsed } from '../selectors/status';
 import { apply, buildGame, until, type SeatSpec } from '../testing/builders';
 import { dayActors, dayIsOver, proposeDayAction, type DayAction } from './actions';
+import { dayNotices } from './notices';
 
 let ids = 0;
 const newId = () => `r${++ids}`;
@@ -274,4 +275,50 @@ describe('the day ends with its execution', () => {
       true,
     );
   });
+
+  it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
+    'offers a Butcher execution and reminder only between executions on %s',
+    (script) => {
+      const start = buildGame(
+        [...seats, ['Nick', 'butcher', 'evil']],
+        [
+          ...until({ kind: 'day', day: 1 }),
+          { type: 'NominationsOpened' },
+          { type: 'NominationMade', nominationId: 'a', nominatorId: 'ben', nomineeId: 'mia' },
+        ],
+        script,
+      );
+      const reminder = (s: GameState) => dayNotices(s).some((n) => n.characterId === 'butcher');
+      expect(reminder(start)).toBe(false);
+      expect(dayActors(start).butcher).toBeUndefined();
+      // First execution counts even with no death.
+      const first = apply(start, { type: 'Executed', playerId: 'mia', survived: true });
+      expect(reminder(first)).toBe(true);
+      expect(dayActors(first).butcher?.player.name).toBe('Nick');
+      expect(dayIsOver(first)).toBe(false);
+      const second = act(first, { kind: 'execute', playerId: 'sam' });
+      expect(dayIsOver(second)).toBe(true);
+      expect(reminder(second)).toBe(false);
+      expect(dayActors(second).butcher).toBeUndefined();
+      expect(propose(second, { kind: 'execute', playerId: 'ben' }).blocked).toBeTruthy();
+      for (const event of [
+        poison('nick'),
+        ...kill('nick'),
+        { type: 'Exiled', playerId: 'nick' } as const,
+      ]) {
+        const inactive = apply(first, event);
+        expect(dayActors(inactive).butcher).toBeUndefined();
+        expect(reminder(inactive)).toBe(false);
+        expect(dayIsOver(inactive)).toBe(true);
+      }
+      const tomorrow = apply(
+        first,
+        { type: 'NightStarted', night: 2 },
+        { type: 'DawnReached', night: 2 },
+        { type: 'NominationsOpened' },
+      );
+      expect(dayActors(tomorrow).butcher).toBeUndefined();
+      expect(reminder(tomorrow)).toBe(false);
+    },
+  );
 });

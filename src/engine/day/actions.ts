@@ -15,7 +15,7 @@ import {
 } from '../resolution/decisions';
 import { detectWin, executionWin, klutzResult } from '../resolution/wins';
 import { executionOn, samePhase } from '../selectors/life';
-import { firstVote, gunslingerCanShoot, nominationsOn } from './nominations';
+import { butcherTurn, firstVote, gunslingerCanShoot, nominationsOn } from './nominations';
 import {
   actsAs,
   alignmentOf,
@@ -88,6 +88,8 @@ export interface DayActors {
   judge: PlayerState | null;
   /** Today's execution, if there's been one. */
   execution: Execution | undefined;
+  /** The extra nomination or its vote, while a second execution is still possible. */
+  butcher: ReturnType<typeof butcherTurn>;
 }
 
 export function dayActors(state: GameState): DayActors {
@@ -125,6 +127,7 @@ export function dayActors(state: GameState): DayActors {
     judge:
       able.find((p) => p.characterId === 'judge' && !abilityUsed(state, p.id, 'judge')) ?? null,
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,
+    butcher: butcherTurn(state),
   };
 }
 
@@ -132,13 +135,6 @@ export function dayActors(state: GameState): DayActors {
 export function matronSwapsLeft(state: GameState, matronId: PlayerId): number {
   const today = state.seatSwaps.filter((s) => samePhase(s.phase, state.phase)).length;
   return Math.max(0, (actsTwice(state, matronId) ? 6 : 3) - today);
-}
-
-/** A living Butcher whose ability works: one more nomination after the day's first execution. */
-function workingButcher(state: GameState): PlayerState | undefined {
-  return seatedPlayers(state).find(
-    (p) => p.alive && p.characterId === 'butcher' && abilityWorks(state, p.id),
-  );
 }
 
 /**
@@ -149,10 +145,7 @@ function workingButcher(state: GameState): PlayerState | undefined {
  */
 export function dayIsOver(state: GameState): boolean {
   if (state.phase.kind !== 'day') return false;
-  const day = state.phase.day;
-  const today = state.executions.filter((e) => e.day === day).length;
-  if (today === 0) return false;
-  return !workingButcher(state) || today >= 2;
+  return !!executionOn(state, state.phase.day) && !butcherTurn(state);
 }
 
 /**
@@ -206,7 +199,7 @@ export function proposeDayAction(
       const done = executionOn(state, day);
       if (done && dayIsOver(state)) {
         return blocked(
-          `${label(done.playerId)} was already executed today. There's only one execution a day${workingButcher(state) ? ' (plus one from the Butcher’s extra nomination)' : ''}.`,
+          `${label(done.playerId)} was already executed today. No more executions are allowed today.`,
         );
       }
 

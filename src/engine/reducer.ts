@@ -13,6 +13,7 @@ import {
 } from './model/state';
 import { startingAlignment, type CharacterId, type PlayerId } from './model/types';
 import { canJuggleToday } from './selectors/juggler';
+import { executionOn } from './selectors/life';
 import { alignmentOf, appearsAlive, characterOf } from './selectors/players';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
@@ -608,6 +609,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const nomination: Nomination = {
         id: event.nominationId,
         day,
+        afterExecution: executionOn(state, day) !== undefined,
         nominatorId: event.nominatorId,
         nomineeId: event.nomineeId,
         nomineeAlignment: alignmentOf(state.players[event.nomineeId]!),

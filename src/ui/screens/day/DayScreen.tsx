@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
-import { dayActors, dayIsOver } from '../../../engine/day/actions';
+import { dayActors, dayIsOver, type DayActors } from '../../../engine/day/actions';
+import { note, who } from '../../../engine/day/note';
 import {
   canBeNominated,
   canNominate,
@@ -19,6 +20,7 @@ import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
 import { appearsAlive, isTraveller } from '../../../engine/selectors/players';
 import { witchCurse } from '../../../engine/selectors/status';
 import { GameClock } from '../../components/GameClock';
+import { NoteParts } from '../../components/NoteParts';
 import { GrimoireView, type SeatExtras } from '../../components/GrimoireView';
 import { Sheet } from '../../components/Sheet';
 import { useGame } from '../../useGame';
@@ -93,6 +95,8 @@ export function DayScreen({ day }: { day: number }) {
   const grimoireRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLElement>(null);
   const open = state.nominationsOpen;
+  const actors = dayActors(state);
+  const { butcher, execution } = actors;
   /** Today’s execution has happened (and the Butcher can’t add one): night is next. */
   const over = dayIsOver(state);
   const changeStage = (event: 'NominationsOpened' | 'NominationsClosed') => {
@@ -155,7 +159,9 @@ export function DayScreen({ day }: { day: number }) {
     setSeat(null);
     setAction(null);
     setToolPick(null);
-    setNominating({ step: 'nominator' });
+    setNominating(
+      butcher ? { step: 'nominee', nominatorId: butcher.player.id } : { step: 'nominator' },
+    );
     showCircle();
   };
   const tapDuringNomination = (id: PlayerId) => {
@@ -255,7 +261,9 @@ export function DayScreen({ day }: { day: number }) {
       />
       {open && (
         <>
-          <VoteLine state={state} alive={aliveCount(state, { travellers: true })} block={block} />
+          {!execution && (
+            <VoteLine state={state} alive={aliveCount(state, { travellers: true })} block={block} />
+          )}
           <SpeechTimerPanel gameId={state.id} dawnSeq={dawnSeq} />
         </>
       )}
@@ -308,7 +316,9 @@ export function DayScreen({ day }: { day: number }) {
         ) : (
           tracking &&
           open &&
-          !over && <NominationsBar state={state} day={day} onStart={startNomination} />
+          (!execution || (revealed && butcher && !butcher.nomination)) && (
+            <NominationsBar state={state} day={day} onStart={startNomination} />
+          )
         )}
         {toolPick && (
           <div className="pick-banner">
@@ -387,21 +397,50 @@ export function DayScreen({ day }: { day: number }) {
       {revealed && (
         <DayActions
           state={state}
+          actors={actors}
+          over={over}
           day={day}
           onAction={startAction}
           onJoin={() => setJoining(true)}
           onFabled={() => setFabled(true)}
         />
       )}
-      {over && (
+      {revealed && butcher && (
+        <section className="notice warning" style={{ lineHeight: 1.65 }}>
+          <NoteParts
+            state={state}
+            roleIcons={false}
+            parts={
+              butcher.nomination
+                ? note`${who(butcher.player)} (Butcher) nominated ${who(butcher.nomination.nomineeId)}. If the vote passed, record the second execution.`
+                : note`Does ${who(butcher.player)} (Butcher) want to nominate? Count this vote separately.`
+            }
+          />
+          {tracking && open && !butcher.nomination && !nominationStep && (
+            <button className="link-button" style={{ display: 'block' }} onClick={startNomination}>
+              Record nomination
+            </button>
+          )}
+        </section>
+      )}
+      {revealed && over && (
         <p className="notice info" style={{ margin: 0 }}>
           That’s today’s execution, so the day is over: no more nominations. End the day when you’re
           ready.
         </p>
       )}
-      {open || over ? (
+      {open || execution ? (
         <>
-          <EndDay state={state} day={day} hidden={!revealed} onReveal={() => setRevealed(true)} />
+          <EndDay
+            state={state}
+            day={day}
+            hidden={!revealed}
+            hasButcherTurn={!!butcher}
+            onReveal={() => {
+              setRevealed(true);
+              requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
+            }}
+          />
           {open && (
             <button onClick={() => changeStage('NominationsClosed')}>‹ Back to the day</button>
           )}
@@ -537,18 +576,21 @@ function DayTools({
 
 function DayActions({
   state,
+  actors,
+  over,
   day,
   onAction,
   onJoin,
   onFabled,
 }: {
   state: GameState;
+  actors: DayActors;
+  over: boolean;
   day: number;
   onAction: (start: ActionStart) => void;
   onJoin: () => void;
   onFabled: () => void;
 }) {
-  const actors = dayActors(state);
   const open = state.nominationsOpen;
   const today = deathsDuring(state, { kind: 'day', day });
   const name = (id: PlayerId) => state.players[id]?.name ?? '?';
@@ -573,13 +615,15 @@ function DayActions({
       )}
       <div className="action-grid">
         {/* Breaking madness can get someone executed before nominations start. */}
-        {(open || actors.mad.length > 0) && (
+        {(open || actors.mad.length > 0 || actors.butcher) && (
           <button
-            onClick={() => onAction({ kind: 'execute' })}
-            disabled={actors.execution !== undefined}
-            style={{ opacity: actors.execution ? 0.5 : 1 }}
+            onClick={() =>
+              onAction({ kind: 'execute', playerId: actors.butcher?.nomination?.nomineeId })
+            }
+            disabled={over}
+            style={{ opacity: over ? 0.5 : 1 }}
           >
-            {actors.execution ? 'Executed today' : 'Execution'}
+            {actors.butcher ? 'Butcher execution' : over ? 'Executed today' : 'Execution'}
           </button>
         )}
         {actors.slayer && (
@@ -647,17 +691,19 @@ const CAUSE: Record<DeathCause, string> = {
 /**
  * Ends the day. If someone wins at dusk (the Vortox with no execution, or the Mayor with 3
  * alive), that ends the game. While the grimoire is hidden the button gives nothing away: if a
- * win is waiting, it shows the grimoire (and the warning) instead.
+ * win or Butcher turn is waiting, it shows the grimoire and the warning first.
  */
 function EndDay({
   state,
   day,
   hidden,
+  hasButcherTurn,
   onReveal,
 }: {
   state: GameState;
   day: number;
   hidden: boolean;
+  hasButcherTurn: boolean;
   onReveal: () => void;
 }) {
   const { dispatch } = useGame();
@@ -666,7 +712,9 @@ function EndDay({
     return (
       <button
         className="primary"
-        onClick={() => (win ? onReveal() : dispatch({ type: 'NightStarted', night: day + 1 }))}
+        onClick={() =>
+          win || hasButcherTurn ? onReveal() : dispatch({ type: 'NightStarted', night: day + 1 })
+        }
       >
         End the day
       </button>

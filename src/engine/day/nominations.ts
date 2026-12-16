@@ -61,6 +61,19 @@ export function workingVoudon(state: GameState): PlayerState | undefined {
   return working(state, 'voudon');
 }
 
+/** After one execution the Butcher may nominate once, then that vote can cause one execution. */
+export function butcherTurn(state: GameState) {
+  if (state.phase.kind !== 'day' || state.result) return;
+  const day = state.phase.day;
+  if (state.executions.filter((e) => e.day === day).length !== 1) return;
+  const player = working(state, 'butcher');
+  if (!player) return;
+  const nomination = nominationsOn(state, day).find(
+    (n) => n.afterExecution && n.nominatorId === player.id,
+  );
+  return { player, nomination };
+}
+
 /**
  * Living players nominate, once a day. The Butcher may nominate again after the day's first
  * execution. With the Bishop, only the Storyteller nominates: as often as they like, recorded as
@@ -69,17 +82,23 @@ export function workingVoudon(state: GameState): PlayerState | undefined {
 export function canNominate(state: GameState, playerId: PlayerId, day: number): boolean {
   const player = state.players[playerId];
   if (!player || !appearsAlive(player)) return false;
+  if (executionOn(state, day)) {
+    const turn = butcherTurn(state);
+    return turn?.player.id === playerId && !turn.nomination;
+  }
   const bishop = working(state, 'bishop');
   if (bishop) return playerId === bishop.id;
-  const made = nominationsOn(state, day).filter((n) => n.nominatorId === playerId).length;
-  if (made === 0) return true;
-  return made === 1 && player.characterId === 'butcher' && executionOn(state, day) !== undefined;
+  return !nominationsOn(state, day).some((n) => n.nominatorId === playerId);
 }
 
 /** Anyone can be nominated once a day, dead or alive. Travellers are exiled instead. */
 export function canBeNominated(state: GameState, playerId: PlayerId, day: number): boolean {
   const player = state.players[playerId];
   if (!player || isTraveller(player)) return false;
+  if (executionOn(state, day)) {
+    const turn = butcherTurn(state);
+    return !!turn && !turn.nomination;
+  }
   return !nominationsOn(state, day).some((n) => n.nomineeId === playerId);
 }
 
@@ -146,7 +165,9 @@ export interface Block {
 export function theBlock(state: GameState, day: number): Block | null {
   const needed = (n: Nomination) => (workingVoudon(state) ? 1 : n.votesNeeded);
   let block: Block | null = null;
+  const afterExecution = !!executionOn(state, day);
   for (const n of nominationsOn(state, day)) {
+    if (n.afterExecution !== afterExecution) continue;
     const votes = voteCount(state, n);
     if (votes < needed(n)) continue;
     if (!block || votes > block.votes) block = { nomineeId: n.nomineeId, votes };

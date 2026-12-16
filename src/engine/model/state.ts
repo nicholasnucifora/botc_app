@@ -116,7 +116,7 @@ export interface Death {
   seeming?: boolean;
 }
 
-/** The day's execution (at most one a day). */
+/** An execution. A Butcher can allow a second one that day. */
 export interface Execution {
   /** The day it counts as that day's execution; null for a night execution (madness). */
   day: number | null;
@@ -162,6 +162,8 @@ export interface JugglerGuesses {
 export interface Nomination {
   id: string;
   day: number;
+  /** A separate vote after the first execution, even if the nominee was nominated earlier. */
+  afterExecution: boolean;
   nominatorId: PlayerId;
   nomineeId: PlayerId;
   /** Their side when nominated, for the Bishop's daily reminder. */

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { newId } from '../../../app/ids';
 import { getCharacter } from '../../../data/characters';
 import { dayActors } from '../../../engine/day/actions';
+import { deadVoteToken, deadVoteChange, workingVoudon } from '../../../engine/day/nominations';
 import type { PlayerId } from '../../../engine/model/types';
 import { characterOf, characterSummary, playerLabel } from '../../../engine/selectors/players';
 import { abilityUsed, impairment, remindersOn } from '../../../engine/selectors/status';
@@ -32,6 +33,8 @@ export function DaySeatSheet({
   const def = characterOf(player);
   const believed = player.believedCharacterId ? getCharacter(player.believedCharacterId) : def;
   const actors = dayActors(state);
+  const token = state.nominationsOpen && deadVoteToken(state, playerId);
+  const change = deadVoteChange(state, playerId);
   const why = impairment(state, player.id);
   const reminders = remindersOn(state, player.id);
 
@@ -126,7 +129,33 @@ export function DaySeatSheet({
           ✕
         </button>
       </div>
-      {!player.alive && <p className="notice info">Dead.</p>}
+      {token ? (
+        <div className="row">
+          <span className="grow">
+            {token === 'given'
+              ? 'Vote given to the Beggar.'
+              : token === 'counted'
+                ? 'Dead vote used. Edit its nomination to undo.'
+                : token === 'manual'
+                  ? 'Dead vote used.'
+                  : 'Dead vote available.'}
+            {workingVoudon(state) && ' Voting is free with the Voudon.'}
+          </span>
+          {change && (
+            <button
+              className="chip"
+              onClick={() => {
+                dispatch(change);
+                onClose();
+              }}
+            >
+              {change.spent ? 'Use dead vote' : 'Restore vote'}
+            </button>
+          )}
+        </div>
+      ) : (
+        !player.alive && <p className="notice info">Dead.</p>
+      )}
       {why && player.alive && (
         <p className="notice warning">{why.replace("they're", 'They are')}.</p>
       )}

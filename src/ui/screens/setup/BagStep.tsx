@@ -310,7 +310,9 @@ export function BagStep({ next }: { next: ReactNode }) {
           <StorytellerCharactersRow onEdit={() => setPickingFabled(true)} />
           {pickingFabled && <StorytellerCharactersPicker onClose={() => setPickingFabled(false)} />}
 
-          <GameRedHerring />
+          <GameRedHerring
+            onRandomPick={(id) => setSaid({ picked: { ...said.picked, redHerring: id } })}
+          />
           <GameBluffs />
 
           <IssueList issues={issues.filter((i) => i.section === 'bag')} />

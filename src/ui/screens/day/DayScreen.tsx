@@ -13,6 +13,8 @@ import {
   canBeNominated,
   canNominate,
   canVote,
+  deadVoteToken,
+  deadVoteChange,
   currentNomination,
   theBlock,
 } from '../../../engine/day/nominations';
@@ -20,7 +22,6 @@ import type { DeathCause, GameState, PlayerState } from '../../../engine/model/s
 import type { PlayerId } from '../../../engine/model/types';
 import { duskWin } from '../../../engine/resolution/wins';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
-import { appearsAlive } from '../../../engine/selectors/players';
 import { witchCurse } from '../../../engine/selectors/status';
 import { GameClock } from '../../components/GameClock';
 import { NoteParts } from '../../components/NoteParts';
@@ -237,34 +238,100 @@ export function DayScreen({ day }: { day: number }) {
       });
     }
   };
+  // The public circle never reveals a dead player's role between taps. On the
+  // private circle a single tap still opens their sheet after the double-tap window.
+  const pendingTap = useRef<{ id: PlayerId; timer: number } | null>(null);
+  // Keep the short tap window across hand counts, but never across nominations.
+  const tapScope = voting?.id ?? state;
+  const idleCircle =
+    !nominationStep &&
+    !picking &&
+    !toolPick &&
+    !seat &&
+    !action &&
+    !tool &&
+    !joining &&
+    !fabled &&
+    !arrival &&
+    !matron.draft &&
+    !showingBluffs &&
+    !savantCard;
+  const cancelTap = () => {
+    if (pendingTap.current) window.clearTimeout(pendingTap.current.timer);
+    pendingTap.current = null;
+  };
+  useEffect(() => {
+    document.addEventListener('visibilitychange', cancelTap);
+    return () => {
+      cancelTap();
+      document.removeEventListener('visibilitychange', cancelTap);
+    };
+  }, [tapScope, idleCircle, revealed]);
+  const tapPlayer = (id: PlayerId) => {
+    const previous = pendingTap.current;
+    cancelTap();
+    const token = open && deadVoteToken(state, id);
+    if (token && (idleCircle || voting)) {
+      if (previous?.id === id) {
+        // While counting hands the first tap already recorded the vote.
+        if (!voting) {
+          const change = deadVoteChange(state, id);
+          if (change) dispatch(change);
+        }
+        return;
+      }
+      pendingTap.current = {
+        id,
+        timer: window.setTimeout(() => {
+          pendingTap.current = null;
+          if (idleCircle && revealed && !document.hidden) setSeat(id);
+        }, 350),
+      };
+      if (!voting) return;
+    }
+    if (nominationStep) {
+      tapDuringNomination(id);
+    } else if (toolPick) {
+      setTool({ kind: toolPick, playerId: id });
+      setToolPick(null);
+    } else if (picking) {
+      setAction({ ...action, playerId: id });
+    } else {
+      setRevealed(true);
+      setSeat(id);
+    }
+  };
+  const showTokens = open && state.seating.some((id) => deadVoteToken(state, id));
   /** What a seat looks like right now, hidden or not: valid picks, who has voted. */
   const seatLook = (p: PlayerState): SeatExtras => {
-    if (nominationStep?.step === 'nominator') return { disabled: !canNominate(state, p.id, day) };
+    const token = showTokens && deadVoteToken(state, p.id);
+    const marker = token ? { voteToken: token === 'available' } : {};
+    if (nominationStep?.step === 'nominator')
+      return { ...marker, disabled: !canNominate(state, p.id, day) };
     if (nominationStep?.step === 'nominee') {
       return {
+        ...marker,
         disabled: !canBeNominated(state, p.id, day),
         highlight: p.id === nominationStep.nominatorId,
       };
     }
-    const noVote = tracking && open && !appearsAlive(p) && !canVote(state, null, p.id);
-    const badge = noVote ? { badge: <span className="seat-badge no-vote">NO VOTE</span> } : {};
     if (voting) {
       return {
-        ...badge,
+        ...marker,
         disabled: !canVote(state, voting, p.id),
         highlight: voting.voterIds.includes(p.id),
       };
     }
     // Anyone can claim to be using one, and greying anyone out here could give someone away.
-    if (toolPick) return badge;
+    if (toolPick) return marker;
     if (picking) {
       return {
-        ...badge,
+        ...marker,
         disabled: Boolean(preview(state, action, p.id).blocked),
       };
     }
     return {
-      ...badge,
+      ...marker,
       highlight: p.id === seat || p.id === action?.playerId,
     };
   };
@@ -415,34 +482,23 @@ export function DayScreen({ day }: { day: number }) {
               !toolPick && {
                 onShowBluffs: () => setShowingBluffs(true),
               })}
-            onPlayerTap={(id) => {
-              if (nominationStep) tapDuringNomination(id);
-              else if (toolPick) {
-                setTool({ kind: toolPick, playerId: id });
-                setToolPick(null);
-              } else if (picking) {
-                setAction({ ...action, playerId: id });
-              } else setSeat(id);
-            }}
+            onPlayerTap={tapPlayer}
             seat={seatLook}
           />
         ) : (
-          <TownSquare
-            state={state}
-            seat={seatLook}
-            onPlayerTap={(id) => {
-              if (nominationStep) tapDuringNomination(id);
-              else if (toolPick) {
-                setTool({ kind: toolPick, playerId: id });
-                setToolPick(null);
-              } else {
-                setRevealed(true);
-                setSeat(id);
-              }
-            }}
-          />
+          <TownSquare state={state} seat={seatLook} onPlayerTap={tapPlayer} />
         )}
-        {revealed && !picking && !nominationStep && !toolPick && (
+        {showTokens && (idleCircle || voting) && (
+          <div className="vote-key">
+            Dead votes <span className="vote-token available" />
+            Available <span className="vote-token" />
+            Used
+            {idleCircle && state.seating.some((id) => deadVoteChange(state, id)) && (
+              <div>Double-tap a dead player to mark or undo a vote.</div>
+            )}
+          </div>
+        )}
+        {!showTokens && revealed && !picking && !nominationStep && !toolPick && (
           <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
             Tap a player to record what happened to them.
           </p>

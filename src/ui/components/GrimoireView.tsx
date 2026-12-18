@@ -8,7 +8,9 @@ import { CharacterToken } from './CharacterToken';
 import { SeatCircle, type RingTone, type SeatGaps, type SeatView } from './SeatCircle';
 import { grimoireSeat } from './grimoireSeat';
 
-export type SeatExtras = Partial<Pick<SeatView, 'highlight' | 'disabled' | 'ring' | 'badge'>>;
+export type SeatExtras = Partial<
+  Pick<SeatView, 'highlight' | 'disabled' | 'ring' | 'badge' | 'voteToken'>
+>;
 
 export interface LegendItem {
   tone: RingTone;

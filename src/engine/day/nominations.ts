@@ -180,12 +180,31 @@ export function beggarTokens(state: GameState, id: PlayerId) {
   return state.donatedTokens.filter((t) => t.beggarId === id && !t.spentOn).length;
 }
 
-/** A dead player votes once more in the whole game. */
+/** Keep the source so correcting a manual mark never undoes a donation or a counted hand. */
+function spentToken(state: GameState, playerId: PlayerId) {
+  if (state.donatedTokens.some((t) => t.donorId === playerId)) return 'given';
+  if (state.nominations.some((n) => n.ghostVoterIds.includes(playerId))) return 'counted';
+  if (state.manualDeadVotes.includes(playerId)) return 'manual';
+  return null;
+}
+
 export function ghostVoteUsed(state: GameState, playerId: PlayerId): boolean {
-  return (
-    state.donatedTokens.some((t) => t.donorId === playerId) ||
-    state.nominations.some((n) => n.ghostVoterIds.includes(playerId))
-  );
+  return spentToken(state, playerId) !== null;
+}
+
+/** The public token stays as it was even when voting is free under the Voudon. */
+export function deadVoteToken(state: GameState, playerId: PlayerId) {
+  const player = state.players[playerId];
+  if (!player || appearsAlive(player) || hasLeft(state, playerId)) return null;
+  return spentToken(state, playerId) ?? 'available';
+}
+
+export function deadVoteChange(state: GameState, playerId: PlayerId) {
+  if (state.phase.kind !== 'day' || !state.nominationsOpen || state.result || workingVoudon(state))
+    return null;
+  const token = deadVoteToken(state, playerId);
+  if (token !== 'available' && token !== 'manual') return null;
+  return { type: 'DeadVoteSet', playerId, spent: token === 'available' } as const;
 }
 
 /**

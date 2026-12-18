@@ -13,11 +13,45 @@ import {
   preparedBagProblem,
   preparedBagStatus,
   randomExtras,
+  redHerringChoices,
+  redHerringPlayers,
+  pickRedHerring,
   randomReadyBag,
   type PreparedBagContents,
 } from './preparedBags';
 
 const SEVEN = ['imp', 'poisoner', 'chef', 'empath', 'monk', 'slayer', 'virgin'];
+
+it('random red herrings cover every good token in the bag, then use actual alignment on the circle', () => {
+  const options = redHerringChoices([
+    'imp',
+    'chef',
+    'recluse',
+    'spy',
+    'fortuneteller',
+    'drunk',
+    'judge',
+  ]);
+  expect(options).toEqual(['chef', 'recluse', 'fortuneteller', 'drunk']);
+  expect(options.map((_, i) => pickRedHerring(options, () => (i + 0.5) / options.length))).toEqual(
+    options,
+  );
+  expect(pickRedHerring([])).toBeNull();
+  const state = buildGame(
+    [
+      ['Bea', 'fortuneteller'],
+      ['Cal', 'recluse'],
+      ['Dax', 'judge', 'good'],
+      ['Ed', 'spy'],
+      ['Fay', 'imp'],
+    ],
+    [
+      { type: 'AlignmentChanged', playerId: 'cal', alignment: 'evil', cause: 'mezepheles' },
+      { type: 'AlignmentChanged', playerId: 'ed', alignment: 'good', cause: 'snakecharmer' },
+    ],
+  );
+  expect(redHerringPlayers(state)).toEqual(['bea', 'dax', 'ed']);
+});
 
 const contents = (changes: Partial<PreparedBagContents> = {}): PreparedBagContents => ({
   playerCount: 7,

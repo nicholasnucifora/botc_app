@@ -107,12 +107,13 @@ It's used at the table, on a phone, mid-game: every extra tap, list or bit of re
 - **MVP is optional and can be decided later in Previous games.** Put it below the winner and reason. Leaving the question unanswered keeps both choices available. Only an explicit No MVP closes it without an award. The Storyteller can correct a decision. Guests only see the result. Include MVP counts and tied leaders in Stats.
 - **Looking back is for skimming**: the picture first (who was who), then short lines with icons, and what matters in colour. The detailed way is optional, at the end.
 - **"Random" fills in everything it can** (a random bag picks the Demon's bluffs too), keeping whatever was picked by hand.
+- **Fortune Teller** offers Random first when picking a red herring for a bag or on the setup circle. Draw from the same good choices as a manual pick and leave the rest of the bag alone.
 
 ## What's in scope
 
 - Live: Trouble Brewing, Sects & Violets and Bad Moon Rising, every Traveller (any can join any script), and the Fabled and Loric. Custom scripts are "coming later": the owner wants to build scripts from any official characters, experimental ones too, with the night order from the official night sheet.
 - **Test every Traveller on every script.** Keep the full list available across scripts. Check mid-game arrivals, departures and role changes as well as setup. Exercise mixed character lists in the rules tests ahead of custom scripts.
-- Day tracking is deliberately small. Nominations and votes are only recorded on scripts where the app needs them (those with the Flowergirl or Town Crier: Sects & Violets). On Trouble Brewing and Bad Moon Rising the group keeps track of those themselves.
+- Day tracking is deliberately small. Record full nominations and hands only for scripts with the Flowergirl or Town Crier. On every script during nominations, show a small filled or hollow dead vote token. Double-tap a dead player on either day circle to spend or restore a manual vote without revealing roles. Counted hands and donations already spend the token.
 - House rules the owner asked for, knowing they aren't official (don't argue them): Travellers drawn at random from the bag, and, set per player when seating, re-rolls (1 by default, at most 3) and making someone good or evil (they draw from that side while any is left).
 - Players leaving early happens in this group: making them Travellers is how it's handled.
 - The rules docs record each decision with its source, including the cases the wiki leaves open. Check there before changing how a character works.

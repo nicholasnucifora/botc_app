@@ -16,6 +16,8 @@ import {
   tracksNominations,
   canBeNominated,
   canVote,
+  deadVoteToken,
+  deadVoteChange,
   theBlock,
   voteCount,
 } from '../../day/nominations';
@@ -70,6 +72,70 @@ const act = (
   playerId = 'vic',
   answers: Record<string, string> = {},
 ) => proposeDayAction(state, { kind, actorId: 'vic', playerId }, answers, id);
+
+it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
+  'tracks dead votes separately from a full tally on %s',
+  (script) => {
+    const dead = game('beggar', [died('cara')], script);
+    expect(deadVoteChange(dead, 'cara')).toBeNull();
+    const ready = apply(dead, open);
+    expect(deadVoteToken(ready, 'anna')).toBeNull();
+    expect(deadVoteChange(ready, 'anna')).toBeNull();
+    expect(deadVoteToken(ready, 'cara')).toBe('available');
+    const spent = apply(ready, deadVoteChange(ready, 'cara')!);
+    expect(canVote(spent, null, 'cara')).toBe(false);
+    expect(act(spent, 'beggar', 'cara').blocked).toBeTruthy();
+    expect(spent.nominations).toEqual([]);
+    const later = apply(
+      spent,
+      { type: 'NightStarted', night: 2 },
+      { type: 'DawnReached', night: 2 },
+      open,
+    );
+    expect(deadVoteToken(later, 'cara')).toBe('manual');
+    expect(canVote(apply(later, deadVoteChange(later, 'cara')!), null, 'cara')).toBe(true);
+    for (const revive of [
+      { type: 'PlayerRevived' },
+      { type: 'PlayerResurrected', cause: 'professor' },
+    ] as const) {
+      const alive = apply(later, { ...revive, playerId: 'cara' });
+      expect(deadVoteToken(alive, 'cara')).toBeNull();
+      expect(deadVoteToken(apply(alive, died('cara')), 'cara')).toBe('available');
+    }
+  },
+);
+
+it('respects a counted hand, a gift, a free vote and an apparent death', () => {
+  const dead = game('beggar', [open, died('cara'), nom()]);
+  const counted = apply(dead, vote('cara'));
+  expect(deadVoteChange(counted, 'cara')).toBeNull();
+  expect(deadVoteToken(counted, 'cara')).toBe('counted');
+  expect(deadVoteToken(apply(counted, vote('cara', 'a', false)), 'cara')).toBe('available');
+  expect(
+    deadVoteToken(apply(counted, { type: 'NominationRemoved', nominationId: 'a' }), 'cara'),
+  ).toBe('available');
+  const gift = apply(dead, ...act(dead, 'beggar', 'cara').events);
+  expect(deadVoteToken(gift, 'cara')).toBe('given');
+  expect(deadVoteChange(gift, 'cara')).toBeNull();
+  const free = game('voudon', [open, died('cara'), nom(), vote('cara')]);
+  expect(deadVoteChange(free, 'cara')).toBeNull();
+  expect(deadVoteToken(free, 'cara')).toBe('available');
+  expect(deadVoteChange(apply(free, exile), 'cara')).toBeTruthy();
+  expect(deadVoteChange(apply(free, exile), 'vic')).toBeTruthy();
+  const seeming = buildGame(
+    [['Zo', 'zombuul']],
+    [...dawn, open, { type: 'PlayerSeemedToDie', playerId: 'zo', cause: 'execution' }],
+    'bad-moon-rising',
+  );
+  expect(deadVoteToken(seeming, 'zo')).toBe('available');
+  expect(canVote(apply(seeming, deadVoteChange(seeming, 'zo')!), null, 'zo')).toBe(false);
+  expect(
+    deadVoteToken(
+      game('butcher', [open, { type: 'PlayerDied', playerId: 'anna', cause: 'left' }]),
+      'anna',
+    ),
+  ).toBeNull();
+});
 
 it('the Beggar cannot vote until a dead player gives up their token', () => {
   const state = game('beggar', [died('cara'), open, nom()], 'sects-and-violets');

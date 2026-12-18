@@ -356,9 +356,11 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     voterId: id,
     voted: z.boolean(),
   }),
-  /** A nomination recorded by mistake. */
+  /** A dead vote counted at the table, independently of recorded nominations. */
+  z.object({ type: z.literal('DeadVoteSet'), playerId: id, spent: z.boolean() }),
   z.object({ type: z.literal('VoteTokenGiven'), beggarId: id, playerId: id, alignment }),
   z.object({ type: z.literal('BeggarVoted'), beggarId: id }),
+  /** A nomination recorded by mistake. */
   z.object({ type: z.literal('NominationRemoved'), nominationId: id }),
   /** A Judge's declaration. Execution and the spent ability are recorded separately. */
   z.object({

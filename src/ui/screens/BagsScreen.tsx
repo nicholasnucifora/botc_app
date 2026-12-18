@@ -443,7 +443,10 @@ function BagEditor({
               ? 'A good character in the bag (even the Fortune Teller): whoever gets it is the red herring.'
               : "Optional: the Drunk only thinks they're the Fortune Teller. Whoever gets the one you choose is the red herring."
           }
-          onChange={setRedHerring}
+          onChange={(id, random) => {
+            setRedHerring(id);
+            setPicked({ ...picked, redHerring: random ? id : null });
+          }}
         />
       )}
       {withBluffs ? (

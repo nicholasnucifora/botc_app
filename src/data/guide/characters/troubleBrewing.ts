@@ -55,7 +55,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'Each night: picks 2 players and learns if either is a Demon. Comes with a red herring, a good player who looks like a Demon to them.',
     run: [
       'Each night: they choose 2 players. Nod if either is the Demon or the red herring; shake your head if not.',
-      'Choose the red herring when you make the bag: a good player who reads as a Demon to them all game.',
+      'When making the bag, tap Random or choose a good character. Whoever draws it is the red herring and reads as a Demon to the Fortune Teller all game.',
     ],
     edge: [
       'They can choose dead players, and themself. The red herring can be the Fortune Teller.',

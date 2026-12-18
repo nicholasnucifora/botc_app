@@ -1,5 +1,5 @@
 import { findCharacter } from '../data/characters';
-import { voteWeight, workingVoudon } from './day/nominations';
+import { deadVoteChange, voteWeight, workingVoudon } from './day/nominations';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
 import {
@@ -104,6 +104,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       dayFlags: {},
       exileCalls: [],
       nominations: [],
+      manualDeadVotes: [],
       donatedTokens: [],
       pardons: [],
       jugglerGuesses: [],
@@ -498,13 +499,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           ...state.players,
           [player.id]: { ...player, alive: true, registersDead: false },
         },
-        donatedTokens: state.donatedTokens.map((t) =>
-          t.donorId === player.id ? { ...t, donorId: null } : t,
-        ),
-        nominations: state.nominations.map((n) => ({
-          ...n,
-          ghostVoterIds: n.ghostVoterIds.filter((id) => id !== player.id),
-        })),
+        ...resetDeadVote(state, player.id),
         resurrections: [
           ...state.resurrections,
           { playerId: player.id, cause: event.cause, phase: state.phase },
@@ -551,6 +546,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return {
         ...state,
         players: { ...state.players, [player.id]: { ...player, alive: true } },
+        ...resetDeadVote(state, player.id),
         deaths: state.deaths.filter((_, i) => i !== last),
       };
     }
@@ -686,6 +682,16 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         day,
         byMinion ? { minionNominated: true } : {},
       );
+    }
+    case 'DeadVoteSet': {
+      if (deadVoteChange(state, event.playerId)?.spent !== event.spent)
+        throw new InvalidEventError(event, 'this dead vote cannot be changed');
+      return {
+        ...state,
+        manualDeadVotes: event.spent
+          ? [...state.manualDeadVotes, event.playerId]
+          : state.manualDeadVotes.filter((id) => id !== event.playerId),
+      };
     }
     case 'VoteTokenGiven': {
       requirePlayer(state, event, event.beggarId);
@@ -897,6 +903,20 @@ function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameStat
     players: { ...state.players, [playerId]: { ...player, alive: false } },
     donatedTokens: discardTokens(state, playerId),
     deaths: [...state.deaths, { playerId, cause, phase: state.phase }],
+  };
+}
+
+/** A later death gives a fresh token. Keep previous tallies and gifts already received. */
+function resetDeadVote(state: GameState, playerId: PlayerId) {
+  return {
+    manualDeadVotes: state.manualDeadVotes.filter((id) => id !== playerId),
+    donatedTokens: state.donatedTokens.map((t) =>
+      t.donorId === playerId ? { ...t, donorId: null } : t,
+    ),
+    nominations: state.nominations.map((n) => ({
+      ...n,
+      ghostVoterIds: n.ghostVoterIds.filter((id) => id !== playerId),
+    })),
   };
 }
 

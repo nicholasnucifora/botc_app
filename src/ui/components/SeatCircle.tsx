@@ -30,6 +30,8 @@ export interface SeatView {
   highlight?: boolean;
   /** Dead players get a shroud, like in a physical grimoire. */
   dead?: boolean;
+  /** Public voting token during nominations. Omit outside the day circle. */
+  voteToken?: boolean;
   /** Greyed out and can't be tapped (not a valid pick right now). */
   disabled?: boolean;
   /** A coloured outline pointing the player out (see RingTone). */
@@ -194,7 +196,11 @@ export function SeatCircle({
               width: `${tokenPct}%`,
               touchAction: draggable ? 'none' : undefined,
             }}
-            aria-label={label}
+            aria-label={
+              seat.voteToken === undefined
+                ? label
+                : label + (seat.voteToken ? ', dead vote available' : ', dead vote used')
+            }
             disabled={!tap && !draggable}
             {...(draggable
               ? dragHandlers({ kind: 'seat', index: i }, tap && (() => tap(i)))
@@ -211,6 +217,12 @@ export function SeatCircle({
                 ))}
             </span>
             {seat.dead && <Shroud />}
+            {seat.voteToken !== undefined && (
+              <span
+                className={`vote-token${seat.voteToken ? ' available' : ''}`}
+                aria-hidden="true"
+              />
+            )}
             {seat.badge}
           </button>
         );

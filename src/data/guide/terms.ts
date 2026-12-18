@@ -71,7 +71,7 @@ export const TERMS: readonly Term[] = [
     word: 'Vote',
     group: 'life',
     means:
-      'Raising a hand for a nomination. Living players can vote as often as they like; a dead player has just one vote left for the rest of the game.',
+      'Raising a hand for a nomination. A dead player usually has one vote left. During nominations, double-tap a dead player to spend or restore that vote. If you count hands in the app, it tracks dead votes for you.',
   },
   {
     id: 'block',

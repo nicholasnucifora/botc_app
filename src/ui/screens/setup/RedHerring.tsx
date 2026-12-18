@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { getCharacter } from '../../../data/characters';
-import { alignmentOf, playerLabel, seatedPlayers } from '../../../engine/selectors/players';
+import { playerLabel, seatedPlayers } from '../../../engine/selectors/players';
 import { effectiveBag } from '../../../engine/setup/bag';
-import { fortuneTellerIn, redHerringChoices } from '../../../engine/setup/preparedBags';
+import {
+  fortuneTellerIn,
+  redHerringChoices,
+  pickRedHerring,
+  redHerringPlayers,
+} from '../../../engine/setup/preparedBags';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
@@ -13,7 +18,7 @@ import { useSetup } from './useSetup';
  * The Fortune Teller's red herring, chosen with the characters (a prepared bag brings its own):
  * a good character in the bag, and whoever gets it is the red herring.
  */
-export function GameRedHerring() {
+export function GameRedHerring({ onRandomPick }: { onRandomPick: (id: string | null) => void }) {
   const { state, dispatch } = useSetup();
   const bag = effectiveBag(state);
   if (!fortuneTellerIn(bag.characterIds, bag.drunkBelieves)) return null;
@@ -29,7 +34,10 @@ export function GameRedHerring() {
           ? 'A good character in the bag (even the Fortune Teller): whoever gets it is the red herring, for the whole game.'
           : "Optional: the Drunk only thinks they're the Fortune Teller. Whoever gets the one you choose is the red herring."
       }
-      onChange={(characterId) => dispatch({ type: 'RedHerringRoleSet', characterId })}
+      onChange={(characterId, random) => {
+        onRandomPick(random ? characterId : null);
+        dispatch({ type: 'RedHerringRoleSet', characterId });
+      }}
     />
   );
 }
@@ -42,6 +50,7 @@ export function PrepRedHerring() {
   const { state, issues, dispatch } = useSetup();
   const [changing, setChanging] = useState(false);
   const players = seatedPlayers(state);
+  const eligible = redHerringPlayers(state);
   const realFortuneTeller = players.find((p) => p.characterId === 'fortuneteller');
   const drunkFortuneTeller = players.find(
     (p) => p.characterId === 'drunk' && p.believedCharacterId === 'fortuneteller',
@@ -80,6 +89,16 @@ export function PrepRedHerring() {
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {heading}
+      <button
+        className="chip"
+        disabled={!eligible.length}
+        onClick={() => {
+          dispatch({ type: 'RedHerringSet', playerId: pickRedHerring(eligible) });
+          setChanging(false);
+        }}
+      >
+        Random
+      </button>
       <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
         {redHerring
           ? `Red herring: ${redHerring.name}. Tap them again to clear it.`
@@ -93,7 +112,7 @@ export function PrepRedHerring() {
         }
         seat={(p) => ({
           highlight: p.id === state.redHerringId,
-          disabled: alignmentOf(p) !== 'good',
+          disabled: !eligible.includes(p.id),
           ...(p.believedCharacterId === 'fortuneteller' && { ring: 'actor' as const }),
         })}
         legend={[{ tone: 'actor', label: 'Fortune Teller' }]}

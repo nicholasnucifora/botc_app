@@ -289,6 +289,8 @@ export interface GameState {
   dayFlags: Record<number, DayFlags>;
   /** Nominations recorded so far, oldest first (only on scripts that track them). */
   nominations: Nomination[];
+  /** Dead votes counted at the table without logging the whole nomination. */
+  manualDeadVotes: PlayerId[];
   /** Includes unsuccessful calls and exiles where the Traveller survived. */
   exileCalls: PlayerId[];
   /** Donor is released on resurrection, holder on death or a manually counted vote. */

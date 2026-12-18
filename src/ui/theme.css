@@ -2678,11 +2678,36 @@ button.timer-clock {
   gap: 2px;
 }
 
-.seat-badge.no-vote {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+.vote-token {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--text-muted);
+  box-shadow: 0 0 0 2px var(--bg);
+  pointer-events: none;
+  vertical-align: -1px;
+}
+.vote-token.available {
+  background: var(--accent);
+  border-color: #ffe1a0;
+}
+.seat .vote-token {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: clamp(11px, 29%, 16px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.vote-key {
+  text-align: center;
   color: var(--text-muted);
-  font-size: 0.5rem;
+  font-size: 0.85rem;
+}
+.vote-key .vote-token {
+  margin: 0 4px 0 10px;
 }
 
 .day-tools {

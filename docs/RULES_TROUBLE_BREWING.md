@@ -40,7 +40,7 @@ No duplicate characters in Trouble Brewing.
 3. Assign each seat the character they drew from the bag.
 4. **Drunk** ⚠: the Drunk never goes in the bag. The ST puts a **Townsfolk token that is not otherwise in play** in the bag instead. The player who draws it _is_ the Drunk and _thinks_ they are that Townsfolk. In the app, the ST assigns "Drunk" and also picks the believed Townsfolk. The grimoire shows both.
 5. **Fortune Teller red herring** ★: if a Fortune Teller is in play, pick one **good** player. Any good player is allowed, **including the Fortune Teller themself**. It is fixed for the whole game.
-   - App: it can be picked as a good character with the bag, before anyone has theirs. Whoever ends up with that character is the red herring, fixed from night 1.
+   - [Fortune Teller](https://wiki.bloodontheclocktower.com/Fortune_Teller#How_to_Run). Random is an explicit Storyteller choice. In a bag it draws from the actual Townsfolk and Outsider tokens, including the Fortune Teller. It follows the role through setup. On the circle, draw from the eligible good players by current alignment. Once play begins the red herring stays with that person.
 6. **Demon bluffs** ★: pick 3 **good characters not in play** (Townsfolk or Outsiders). These are only shown if there are 7+ players (see 2.2).
    - Warn (but allow) if a bluff is the Drunk's believed character. It is technically "not in play", but it will clash with the Drunk's claim.
 7. **Washerwoman / Librarian / Investigator info** ★ is chosen at their night-1 step (after the Poisoner, so it's known whether they're poisoned). See section 3 for what's legal.
@@ -302,6 +302,9 @@ She takes over when she's alive, sober and healthy, **and** 5+ non-traveller pla
 ### 4.5a Votes (shown, not tracked)
 
 A nominee needs votes from at least half the living players to be "on the block" (Rules Explanation: "at least 50% of the living players or no execution occurs"). The app shows that number. A later nominee needs more to replace them; the same number is a tie and nobody is executed.
+
+- [Dead players](https://wiki.bloodontheclocktower.com/Glossary) and [Travellers](https://wiki.bloodontheclocktower.com/Travellers) have one vote after death. A new death after resurrection gives a fresh token. The [Zombuul](https://wiki.bloodontheclocktower.com/Zombuul) gets the usual token when they appear to die. Supporting an exile costs nothing.
+- During nominations on any script a double-tap can record a dead vote counted at the table or correct that manual mark. A hand recorded on a nomination already spends the token. Correct that hand on its nomination. A token given to the [Beggar](https://wiki.bloodontheclocktower.com/Beggar) cannot be spent again. With a working [Voudon](https://wiki.bloodontheclocktower.com/Voudon), dead players vote freely and keep their token status.
 
 ### 4.6 Win checks (after every death, and at end of day)
 

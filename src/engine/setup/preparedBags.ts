@@ -4,6 +4,7 @@ import type { GameEvent } from '../model/events';
 import type { Bag, GameState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { evilInfoWith } from '../selectors/storyteller';
+import { alignmentOf, seatedPlayers } from '../selectors/players';
 import { bagEvents, effectiveBag, randomBag, type RandomBagOptions } from './bag';
 import {
   EVIL_INFO_MIN_PLAYERS,
@@ -78,6 +79,18 @@ export function redHerringChoices(characterIds: readonly CharacterId[]): Charact
   });
 }
 
+/** Once seated, actual alignment matters, including a good Traveller. */
+export function redHerringPlayers(state: GameState) {
+  return seatedPlayers(state)
+    .filter((p) => alignmentOf(p) === 'good')
+    .map((p) => p.id);
+}
+
+/** Draw from the same options as a manual pick, only on the Storyteller's request. */
+export function pickRedHerring(choices: readonly string[], random = Math.random) {
+  return choices.length ? choices[Math.floor(random() * choices.length)]! : null;
+}
+
 /** What goes with a bag's characters for night 1. */
 export type NightOneExtras = Pick<PreparedBagContents, 'bluffs' | 'redHerring'>;
 
@@ -124,7 +137,7 @@ export function randomExtras(
   // With only a Drunk who thinks they're the Fortune Teller it's optional: left to be chosen.
   const redHerring =
     !herringByHand && characterIds.includes('fortuneteller')
-      ? (shuffle(canBeHerring, random)[0] ?? null)
+      ? pickRedHerring(canBeHerring, random)
       : null;
 
   return {

@@ -38,6 +38,7 @@ export function CharacterGrid({
   onPick,
   tight = false,
   compact = false,
+  firstAction,
   children,
 }: {
   choices: readonly CharacterChoice[];
@@ -45,24 +46,34 @@ export function CharacterGrid({
   tight?: boolean;
   /** Small tokens like a player choice, but with the Storyteller's ability toggle. */
   compact?: boolean;
+  /** Optional action before manual choices, beside Show abilities. */
+  firstAction?: ReactNode;
   children?: ReactNode;
 }) {
   const [showAbilities, setShowAbilities] = useState(false);
   const teams = [...new Set(choices.map((c) => c.character.team))];
   // A whole script needs a little more squeezing to fit.
   const tokenSize = !tight && !compact ? 52 : choices.length > 20 ? 38 : 44;
+  const toggle = !tight && (
+    <button
+      className="chip"
+      style={{ alignSelf: 'flex-end' }}
+      aria-pressed={showAbilities}
+      onClick={() => setShowAbilities((v) => !v)}
+    >
+      {showAbilities ? 'Hide abilities' : 'Show abilities'}
+    </button>
+  );
 
   return (
     <div className={`character-picker${tight || compact ? ' tight' : ''}`}>
-      {!tight && (
-        <button
-          className="chip"
-          style={{ alignSelf: 'flex-end' }}
-          aria-pressed={showAbilities}
-          onClick={() => setShowAbilities((v) => !v)}
-        >
-          {showAbilities ? 'Hide abilities' : 'Show abilities'}
-        </button>
+      {firstAction ? (
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          {firstAction}
+          {toggle}
+        </div>
+      ) : (
+        toggle
       )}
       {children}
       {teams.map((team) => (

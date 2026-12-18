@@ -1,4 +1,5 @@
 import { getCharacter } from '../../data/characters';
+import { pickRedHerring } from '../../engine/setup/preparedBags';
 import { CharacterGrid } from './CharacterGrid';
 import { CharacterToken } from './CharacterToken';
 
@@ -17,7 +18,7 @@ export function RedHerringPicker({
   chosen: string | null;
   /** What it is, under the heading. */
   hint: string;
-  onChange: (characterId: string | null) => void;
+  onChange: (characterId: string | null, random: boolean) => void;
 }) {
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -32,7 +33,17 @@ export function RedHerringPicker({
       </div>
       <CharacterGrid
         choices={choices.map((id) => ({ character: getCharacter(id), selected: chosen === id }))}
-        onPick={(c) => onChange(chosen === c.id ? null : c.id)}
+        onPick={(c) => onChange(chosen === c.id ? null : c.id, false)}
+        firstAction={
+          <button
+            type="button"
+            className="chip"
+            disabled={!choices.length}
+            onClick={() => onChange(pickRedHerring(choices), true)}
+          >
+            Random
+          </button>
+        }
       />
     </section>
   );

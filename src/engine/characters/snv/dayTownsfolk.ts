@@ -3,6 +3,7 @@ import { characterOf } from '../../selectors/players';
 import type { DayContext } from '../../day/notices';
 import type { CharacterModule } from '../types';
 import { note } from '../../day/note';
+import { canUseFibbin } from '../storyteller/fibbin';
 
 /**
  * What they're told must be false: the Vortox, "Even if they are drunk or poisoned, it must be
@@ -32,7 +33,7 @@ export const savant: CharacterModule = {
     return [
       {
         tone: 'info',
-        parts: note`${ctx.subject} may visit you today for ${told}. "Savant visit" has ideas.`,
+        parts: note`${ctx.subject} may visit you today for ${told}. "Savant visit" has ideas.${canUseFibbin(ctx.state, ctx.player) ? ' The Fibbin lets you give two true or two false statements.' : ''}`,
       },
     ];
   },
@@ -44,11 +45,13 @@ export const artist: CharacterModule = {
   dayNoticesWhen: 'discussion',
   dayNotices: (ctx) => {
     if (abilityUsed(ctx.state, ctx.player.id, 'artist')) return [];
-    const answer = toldFalse(ctx)
-      ? 'The Vortox is in play, so your answer must be false.'
-      : ctx.sober
-        ? 'Answer truthfully: yes, no, or "I don’t know" if it can’t be answered.'
-        : `${ctx.impairment?.replace("they're", "They're")}, so any answer is your call.`;
+    const answer = canUseFibbin(ctx.state, ctx.player)
+      ? 'You may spend the Fibbin to give an incorrect answer. Otherwise, answer truthfully.'
+      : toldFalse(ctx)
+        ? 'The Vortox is in play, so your answer must be false.'
+        : ctx.sober
+          ? 'Answer truthfully: yes, no, or "I don’t know" if it can’t be answered.'
+          : `${ctx.impairment?.replace("they're", "They're")}, so any answer is your call.`;
     return [
       {
         tone: 'info',

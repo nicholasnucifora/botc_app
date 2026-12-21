@@ -25,6 +25,8 @@ export interface NightContext {
   trueInfo: boolean;
   /** The Vortox: they're a Townsfolk (or think so), so any info they get must be false. */
   falseInfo: boolean;
+  /** Private draft for this answer only. It never disables the player's ability. */
+  fibbin?: boolean;
   /**
    * The Goon was chosen at this position among several attacks (the Shabaloth's, the Po's):
    * attacks from there on fail. Undefined when it doesn't apply.

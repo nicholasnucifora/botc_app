@@ -4,6 +4,7 @@ import type { PlayerId } from '../../model/types';
 import type { NightContext } from '../../night/behaviour';
 import { playerLabel, seatedPlayers, stepCharacterId } from '../../selectors/players';
 import { stepActor } from '../bmr/woke';
+import { fibbinUse } from '../../selectors/storyteller';
 import { abilityOf, abilityWorks, impairment, vortoxWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
@@ -27,6 +28,14 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
     }
   };
   const vortox = vortoxWorks(state);
+  const used = fibbinUse(state);
+  if (
+    used &&
+    ((used.phase.kind === 'night' && used.phase.night === night) ||
+      (used.phase.kind === 'day' && used.phase.day === night - 1))
+  ) {
+    add(used.playerId, 'The Fibbin changed their information');
+  }
   for (const [index, step] of state.completedSteps.entries()) {
     if (step.night !== night || step.result.kind === 'done' || step.result.kind === 'declined') {
       continue;
@@ -115,15 +124,17 @@ export const mathematician: CharacterModule = {
       })),
     answer(ctx) {
       const count = abnormalSinceDawn(ctx.state, ctx.night, ctx.actor.id).length;
-      const why = ctx.falseInfo
-        ? 'The Vortox is in play: the number you give must be false.'
-        : ctx.sober
-          ? `Your call. The cases listed suggest ${count}.`
-          : "They're drunk or poisoned: any number is your call.";
+      const why = ctx.fibbin
+        ? 'Decide the correct count first, then give a different number.'
+        : ctx.falseInfo
+          ? 'The Vortox is in play: the number you give must be false.'
+          : ctx.sober
+            ? `Your call. The cases listed suggest ${count}.`
+            : "They're drunk or poisoned: any number is your call.";
       return {
         truth: null,
         options: [],
-        ...(ctx.sober && !ctx.falseInfo
+        ...(ctx.sober && !ctx.falseInfo && !ctx.fibbin
           ? {
               suggestions: [
                 { value: count, reason: `${count} case${count === 1 ? '' : 's'} listed` },

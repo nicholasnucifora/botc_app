@@ -34,6 +34,8 @@ export interface RunnerState {
    * 2 players).
    */
   answer: number | boolean | string | string[] | null;
+  /** Pending until the Storyteller records the answer. */
+  fibbin?: boolean;
   /** A character the player chose (Philosopher, Cerenovus, Pit-Hag). */
   picked: string | null;
   /** The player chose not to use their ability tonight (Seamstress, Philosopher…). */

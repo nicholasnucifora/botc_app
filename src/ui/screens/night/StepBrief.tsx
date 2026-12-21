@@ -14,11 +14,13 @@ import { decideOutcome, gainOutcome, type StepEnv } from './stepEnv';
 import { EvilInfoView, PeopleView, TokensView } from './PlayerCards';
 import { FakeDemonInfo } from './FakeDemonInfo';
 import { FiascoReminder } from './FiascoReminder';
+import { NightFibbin } from '../game/FibbinReminder';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { BriefGrimoire } from './BriefGrimoire';
 import { infoKeyFor, oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
+import { characterAnswer } from '../../../engine/night/characterInfo';
 import { WinCard } from '../game/WinCard';
 import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
 import { amigoChoices, pendingGnome } from '../../../engine/day/gnome';
@@ -32,8 +34,8 @@ import { angelAtDawn, angelDawnEvents } from '../../../engine/selectors/angel';
  */
 export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] }) {
   const { dispatch } = useGame();
-  const { issues } = useSetup();
   const { step, behaviour, ctx, night, runner } = env;
+  const { issues } = useSetup(ctx?.fibbin ? ctx.actor.id : undefined);
   const announceAngelRemoval = step.kind === 'dawn' && angelAtDawn(env.state) === 'announce';
   const actorName = ctx?.actor.name;
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
@@ -193,7 +195,10 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         const answer = behaviour.answer(ctx);
         const selected = Array.isArray(runner.answer) ? runner.answer : [];
         const avoid = answer.avoid ?? [];
-        const canPick = (id: string) => behaviour.canPick?.(ctx, id) ?? true;
+        const canPick = (id: string) =>
+          (!ctx.fibbin || !avoid.includes(id)) && (behaviour.canPick?.(ctx, id) ?? true);
+        const showRole = ctx.fibbin && behaviour.showCharacters;
+        const target = selected[0] ? env.state.players[selected[0]] : undefined;
         picking = {
           selected,
           canPick,
@@ -203,6 +208,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
               answer: selected.includes(id)
                 ? selected.filter((s) => s !== id)
                 : [...selected, id].slice(-behaviour.count),
+              picked: null,
             }),
         };
         const name = (id: string) => env.state.players[id]?.name ?? '?';
@@ -212,6 +218,14 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
               Tap {behaviour.count} player{behaviour.count === 1 ? '' : 's'} on the grimoire to show
               them.
             </p>
+            {showRole && target && (
+              <CharacterAnswerPicker
+                state={env.state}
+                answer={characterAnswer(ctx, target)}
+                value={runner.picked}
+                onChange={(picked) => env.set({ picked })}
+              />
+            )}
             {answer.truth !== null && (
               <p className="notice ok">
                 Include {name(answer.truth)}
@@ -250,7 +264,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         );
         primary = {
           label: `Show ${actorName} the player${behaviour.count === 1 ? '' : 's'}`,
-          enabled: selected.length === behaviour.count,
+          enabled: selected.length === behaviour.count && (!showRole || !!runner.picked),
           onClick: () => env.set({ stage: 'player' }),
         };
       } else if (behaviour.kind === 'decide') {
@@ -456,7 +470,10 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         />
       )}
       {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
-        <FiascoReminder env={env} />
+        <>
+          <NightFibbin env={env} />
+          {!ctx?.fibbin && <FiascoReminder env={env} />}
+        </>
       )}
       {body}
       {showActions && (
@@ -563,14 +580,14 @@ function OfficialReminder({
 
 /** Washerwoman / Librarian / Investigator: the info prepared at setup, editable here. */
 function OneOfTwoBrief({ env }: { env: StepEnv }) {
-  const { issues } = useSetup();
   const { behaviour, ctx } = env;
+  const { issues } = useSetup(ctx?.fibbin ? ctx.actor.id : undefined);
   if (behaviour?.kind !== 'oneOfTwo' || !ctx) return null;
   const key = infoKeyFor(ctx.actor, behaviour.rules.holderId);
   const topicIssues = issues.filter((i) => i.topic === key);
   return (
     <>
-      <StartingInfoEditor rules={behaviour.rules} holder={ctx.actor} />
+      <StartingInfoEditor rules={behaviour.rules} holder={ctx.actor} fibbin={!!ctx.fibbin} />
       {hasBlockingIssues(topicIssues) && (
         <p className="notice warning">Fix the info above before showing it.</p>
       )}

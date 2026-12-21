@@ -4,6 +4,9 @@ import { getCharacter } from '../../data/characters';
 import { getScript } from '../../data/scripts';
 import { publicJinxes, scriptExtras } from '../../engine/setup/jinxes';
 import { JinxList } from './JinxList';
+import { fibbinUse } from '../../engine/selectors/storyteller';
+import { playerMark } from '../../engine/day/note';
+import { RichText } from './RichText';
 import type { GameState, PlayerState } from '../../engine/model/state';
 import type { PlayerId } from '../../engine/model/types';
 import { seatedPlayers } from '../../engine/selectors/players';
@@ -62,6 +65,7 @@ export function GrimoireView({
   const script = getScript(state.scriptId);
   const extras = scriptExtras(script, state.storytellerCharacters);
   const infoDef = info && extras.includes(info) ? getCharacter(info) : null;
+  const spent = fibbinUse(state);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
@@ -80,9 +84,13 @@ export function GrimoireView({
               <button
                 key={id}
                 type="button"
-                className={`storyteller-character${info === id ? ' selected' : ''}`}
+                className={`storyteller-character${info === id ? ' selected' : ''}${id === 'fibbin' && spent ? ' spent' : ''}`}
                 onClick={() => setInfo(info === id ? null : id)}
-                aria-label={`${getCharacter(id).name} (tap for its ability)`}
+                aria-label={
+                  id === 'fibbin' && spent
+                    ? 'Fibbin used (tap for details)'
+                    : `${getCharacter(id).name} (tap for its ability)`
+                }
               >
                 <CharacterToken character={getCharacter(id)} size="100%" />
               </button>
@@ -100,7 +108,14 @@ export function GrimoireView({
                 ({infoDef.team === 'loric' ? 'Loric' : 'Fabled'})
               </span>
             </strong>
-            {infoDef.id === 'djinn' ? (
+            {infoDef.id === 'fibbin' && spent ? (
+              <span>
+                <RichText
+                  state={state}
+                  text={`Used on ${playerMark(spent.playerId)}${spent.phase.kind === 'night' ? ` on night ${spent.phase.night}` : spent.phase.kind === 'day' ? ` on day ${spent.phase.day}` : ''}. The Fibbin is spent.`}
+                />
+              </span>
+            ) : infoDef.id === 'djinn' ? (
               <JinxList pairs={publicJinxes(script)} />
             ) : (
               <span style={{ fontSize: '0.9rem' }}>{infoDef.ability}</span>

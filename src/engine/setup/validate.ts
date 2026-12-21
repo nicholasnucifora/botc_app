@@ -28,9 +28,10 @@ import type { SetupContext, SetupIssue } from './issues';
  * Checks a game's setup against the rules (docs/RULES_TROUBLE_BREWING.md §1). Errors block
  * starting the game; warnings are shown but don't.
  */
-export function validateSetup(state: GameState, script: Script): SetupIssue[] {
+export function validateSetup(state: GameState, script: Script, fibbinFor?: string): SetupIssue[] {
   const players = seatedPlayers(state);
   const ctx: SetupContext = {
+    ...(fibbinFor && { fibbinFor }),
     state,
     script,
     players,

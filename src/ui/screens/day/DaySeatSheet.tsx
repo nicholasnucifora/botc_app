@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
+import { FibbinReminder } from '../game/FibbinReminder';
+import { canUseFibbin, spendFibbin } from '../../../engine/characters/storyteller/fibbin';
 import { newId } from '../../../app/ids';
 import { getCharacter } from '../../../data/characters';
 import { dayActors } from '../../../engine/day/actions';
@@ -29,6 +31,7 @@ export function DaySeatSheet({
 }) {
   const { state, dispatch } = useGame();
   const [reviving, setReviving] = useState(false);
+  const [fibbin, setFibbin] = useState(false);
   const player = state.players[playerId];
   if (!player) return null;
   const def = characterOf(player);
@@ -100,8 +103,9 @@ export function DaySeatSheet({
   const hasQuestion =
     holders(state, 'artist').some((p) => p.id === player.id) &&
     !abilityUsed(state, player.id, 'artist');
+  const offerFibbin = hasQuestion && canUseFibbin(state, player);
   const questionAsked = () => {
-    dispatch({
+    dispatch(...(fibbin && offerFibbin ? spendFibbin(state, player, newId) : []), {
       type: 'ReminderAdded',
       reminderId: newId(),
       playerId: player.id,
@@ -165,18 +169,33 @@ export function DaySeatSheet({
         <p className="notice info">
           Reminders:{' '}
           {reminders
-            .map((r) => `${r.label} (${getCharacter(r.sourceCharacterId).name})`)
+            .map((r) =>
+              r.sourceCharacterId === 'fibbin'
+                ? 'Fibbin used here'
+                : `${r.label} (${getCharacter(r.sourceCharacterId).name})`,
+            )
             .join(', ')}
         </p>
       )}
 
       {(actions.length > 0 || hasQuestion) && <div className="section-title">What happened?</div>}
       <div className="list">
+        {offerFibbin && (
+          <FibbinReminder
+            selected={fibbin}
+            onChange={setFibbin}
+            hint="Give the wrong answer, then mark the Artist’s question below."
+          />
+        )}
         {hasQuestion && (
           <button className="list-button" onClick={questionAsked}>
             <span className="action-text">
               Asked their question (Artist)
-              <span className="action-hint">It's used up</span>
+              <span className="action-hint">
+                {fibbin && offerFibbin
+                  ? 'Record both the Artist and Fibbin as used'
+                  : "It's used up"}
+              </span>
             </span>
           </button>
         )}

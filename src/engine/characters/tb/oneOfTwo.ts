@@ -118,6 +118,15 @@ function validateHolder(
   // Truth. A drunk or poisoned holder's info can be anything (Storyteller's choice).
   if (!sober) return issues;
 
+  if (ctx.fibbinFor === holder.id) {
+    const trueClue =
+      info.shownCharacterId === null
+        ? !ctx.players.some((p) => findTeam(p) === rules.team)
+        : info.playerIds.some((id) => ctx.state.players[id]?.characterId === info.shownCharacterId);
+    if (trueClue) issues.push(issue('error', 'This clue is true. Change it or cancel the Fibbin.'));
+    return issues;
+  }
+
   if (info.shownCharacterId === null) {
     const inPlay = ctx.players.filter((p) => findTeam(p) === rules.team);
     if (inPlay.length > 0) {

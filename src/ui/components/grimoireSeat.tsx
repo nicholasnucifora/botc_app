@@ -10,7 +10,7 @@ export function remindersFor(player: PlayerState, state: GameState): SeatReminde
   return [
     ...remindersOn(state, player.id).map((r) => ({
       key: r.id,
-      label: r.label,
+      label: r.sourceCharacterId === 'fibbin' ? 'Fibbin used' : r.label,
       characterId: r.sourceCharacterId,
     })),
     ...(state.redHerringId === player.id

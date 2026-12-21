@@ -8,6 +8,11 @@ export function hasStorytellerCharacter(state: GameState, id: CharacterId): bool
   return state.storytellerCharacters.includes(id);
 }
 
+/** This mark belongs to the Fabled, not to the recipient's own ability. */
+export function fibbinUse(state: GameState) {
+  return state.reminders.find((r) => r.sourceCharacterId === 'fibbin' && r.label === 'No Ability');
+}
+
 /** The Buddhist's silence starts at dawn and is part of the discussion. */
 export function veteranSilenceMs(state: GameState): number {
   return state.phase.kind === 'day' &&

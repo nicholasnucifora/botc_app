@@ -6,7 +6,7 @@ import { seatedPlayers } from '../selectors/players';
 import type { Answer, NightContext } from './behaviour';
 import { characterChoices } from './characterInfo';
 
-type InfoContext = Pick<NightContext, 'sober' | 'trueInfo' | 'falseInfo'>;
+type InfoContext = Pick<NightContext, 'sober' | 'trueInfo' | 'falseInfo' | 'fibbin'>;
 
 /**
  * Turns the true answer (what a sober, healthy player would get) into what this player may be
@@ -31,7 +31,7 @@ export function inform<T>(
     suggest(truth)
       .filter((v) => v !== truth && !avoid.includes(v))
       .slice(0, 3);
-  if (ctx.falseInfo) {
+  if (ctx.falseInfo || ctx.fibbin) {
     // With Spy/Recluse registration in play, some registration makes any answer false.
     const avoid = answer.options.length === 0 ? [truth] : [];
     return {
@@ -40,10 +40,16 @@ export function inform<T>(
       reference: truth,
       avoid,
       suggestions: others(avoid).map((value) => ({ value, reason: 'False' })),
-      note:
-        avoid.length > 0
-          ? 'The Vortox is in play: their info must be false.'
-          : 'The Vortox is in play: their info must be false (pick how players register so that it is).',
+      ...(ctx.fibbin
+        ? avoid.length
+          ? {}
+          : { note: 'Choose how the players register so the answer is incorrect.' }
+        : {
+            note:
+              avoid.length > 0
+                ? 'The Vortox is in play: their info must be false.'
+                : 'The Vortox is in play: their info must be false (pick how players register so that it is).',
+          }),
     };
   }
   if (!ctx.sober) {

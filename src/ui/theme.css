@@ -2036,6 +2036,35 @@ button.timer-clock {
   border-top: 1px solid var(--border);
 }
 
+.fibbin-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.fibbin-reminder > div {
+  flex: 1 1 13rem;
+}
+.fibbin-reminder button {
+  margin-left: auto;
+  min-height: 40px;
+}
+.storyteller-character.spent {
+  position: relative;
+}
+.storyteller-character.spent::after {
+  content: '✓';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  color: var(--bg);
+  background: var(--accent);
+  font-size: 0.8rem;
+  line-height: 1.15rem;
+  width: 1.15rem;
+  border-radius: 50%;
+}
 .fiasco-reminder {
   font-size: 0.89rem;
 }

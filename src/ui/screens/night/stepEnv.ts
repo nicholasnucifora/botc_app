@@ -18,6 +18,7 @@ export interface StepEnv {
   night: number;
   step: NightStep;
   runner: RunnerState;
+  offerFibbin?: boolean;
   behaviour: NightBehaviour | undefined;
   /** For character steps: context for the waking player. */
   ctx: NightContext | undefined;
@@ -49,7 +50,13 @@ export function completeShownStep(env: StepEnv): void {
   } else if (behaviour?.kind === 'yesno' && typeof runner.answer === 'boolean') {
     env.complete({ kind: 'yesno', playerIds: [], value: runner.answer });
   } else if (behaviour?.kind === 'players') {
-    env.complete({ kind: 'players', playerIds: ids(runner.answer) });
+    env.complete({
+      kind: 'players',
+      playerIds: ids(runner.answer),
+      ...(ctx?.fibbin &&
+        behaviour.showCharacters &&
+        runner.picked && { shownCharacterId: runner.picked }),
+    });
   } else if (behaviour?.kind === 'fakeDemonInfo') {
     const picked = ids(runner.answer);
     env.complete({
@@ -103,20 +110,14 @@ export function choiceOutcome(env: StepEnv): {
   effects: GameEvent[];
   win: GameResult | null;
 } | null {
-  const { behaviour, runner, state, ctx, night } = env;
+  const { behaviour, runner, state, ctx } = env;
   if (behaviour?.kind !== 'choose' || !ctx) return null;
   if (runner.declined) return { result: { kind: 'declined' }, effects: [], win: null };
   const answers = runner.decisions;
   const decisions = choiceDecisions(ctx, behaviour, runner.choices, answers, runner.picked);
   if (!allAnswered(decisions, answers)) return null;
-  // A fresh context, so any reminders recorded get their final ids.
-  const outcome = resolveChoice(
-    nightContext(state, night, ctx.actor, newId),
-    behaviour,
-    runner.choices,
-    answers,
-    runner.picked,
-  );
+  // Keep the same information rules as the preview. resolveChoice generates fresh ids.
+  const outcome = resolveChoice(ctx, behaviour, runner.choices, answers, runner.picked);
   const yesNo = typeof runner.answer === 'boolean' ? runner.answer : outcome.yesNo?.truth;
   const character = typeof runner.answer === 'string' ? runner.answer : outcome.character?.truth;
   let result: StepResult;

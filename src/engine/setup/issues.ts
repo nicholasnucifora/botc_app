@@ -24,6 +24,8 @@ export interface SetupIssue {
 
 /** What character modules get when validating setup. */
 export interface SetupContext {
+  /** Check only this player's current starting clue as a Fibbin answer. */
+  fibbinFor?: PlayerId;
   state: GameState;
   script: Script;
   /** Players in seat order. */

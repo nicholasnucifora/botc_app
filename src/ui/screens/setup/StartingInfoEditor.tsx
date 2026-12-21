@@ -22,11 +22,13 @@ import { useSetup } from './useSetup';
 export function StartingInfoEditor({
   rules,
   holder,
+  fibbin = false,
 }: {
   rules: OneOfTwoRules;
   holder: PlayerState;
+  fibbin?: boolean;
 }) {
-  const { state, script, issues, dispatch } = useSetup();
+  const { state, script, issues, dispatch } = useSetup(fibbin ? holder.id : undefined);
   const def = getCharacter(rules.holderId);
   const isDrunk = holder.characterId === 'drunk';
   const sober = abilityWorks(state, holder.id);
@@ -134,12 +136,12 @@ export function StartingInfoEditor({
       {!oneOfTwoComplete(info, rules) && (
         <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
           Pick the character shown{rules.allowsZero ? ' (or 0)' : ''} and 2 players, in any order
-          {sober ? ', or tap Suggest true info' : ''}.
+          {sober && !fibbin ? ', or tap Suggest true info' : ''}.
         </p>
       )}
 
       <div className="row">
-        {sober && (
+        {sober && !fibbin && (
           <button className="grow" onClick={suggest}>
             Suggest true info
           </button>

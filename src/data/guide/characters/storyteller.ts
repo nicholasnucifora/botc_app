@@ -59,10 +59,11 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'One good player’s information can be wrong once, even on a sheet with little other misinformation.',
     run: [
       'Tell everyone there is a chance of a single false result. Choose a particular piece of information a good player would receive.',
-      'Give a plausible incorrect answer and mark the use privately. You may leave it unused.',
+      'Tap Use Fibbin before giving the answer. Choose a plausible wrong answer. Once you record it, the grimoire marks who received it and the prompts stop. You may leave it unused.',
     ],
     edge: [
       'The player keeps their ability. Future answers follow the ordinary rules. This is a legal false answer, so leave it in place.',
+      'A Savant could get two true statements or two false ones. A Grandmother could learn a different character for their actual grandchild. A Monk still protects normally.',
     ],
   },
   fiddler: {

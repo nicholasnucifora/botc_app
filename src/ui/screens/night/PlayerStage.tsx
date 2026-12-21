@@ -163,7 +163,8 @@ export function PlayerStage({ env }: { env: StepEnv }) {
               people={ids.map((id) => ({
                 playerId: id,
                 ...(state.players[id]?.characterId && {
-                  characterId: state.players[id].characterId,
+                  characterId:
+                    ctx?.fibbin && runner.picked ? runner.picked : state.players[id].characterId,
                 }),
               }))}
             />
@@ -410,7 +411,8 @@ export function AskedPlayer({ env }: { env: StepEnv }) {
 export function ChoiceHandBack({ env }: { env: StepEnv }) {
   const { state, runner } = env;
   const players = runner.choices.flatMap((id) => (state.players[id] ? [state.players[id]] : []));
-  const character = runner.picked ? getCharacter(runner.picked) : null;
+  const character =
+    runner.picked && env.behaviour?.kind === 'choose' ? getCharacter(runner.picked) : null;
   const nothing = !runner.declined && players.length === 0 && !character;
   return (
     <PlayerMode

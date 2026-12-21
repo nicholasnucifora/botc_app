@@ -115,8 +115,7 @@ export function ReferenceNote({ text, forbidden = false }: { text: string; forbi
         </>
       ) : (
         <>
-          For reference only: if they were sober, the true answer would be <strong>{text}</strong>.
-          They aren't, so tell them whatever you like.
+          For reference, the usual answer is <strong>{text}</strong>.
         </>
       )}
     </p>

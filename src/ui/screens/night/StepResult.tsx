@@ -6,6 +6,7 @@ import { AnswerPicker } from './AnswerPicker';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { PairPicker } from './PairPicker';
 import { FiascoReminder } from './FiascoReminder';
+import { NightFibbin } from '../game/FibbinReminder';
 import {
   choiceOutcome,
   completeChoiceStep,
@@ -21,7 +22,18 @@ export function StepResultView({ env }: { env: StepEnv }) {
   const { step, behaviour, runner, state, ctx } = env;
   const showAgain = () => env.set({ stage: 'player' });
   const backToBrief = (
-    <button onClick={() => env.set({ stage: 'brief', view: 'prompt' })}>Back to the brief</button>
+    <button
+      onClick={() =>
+        env.set({
+          stage: 'brief',
+          view: 'prompt',
+          fibbin: false,
+          answer: ctx?.fibbin ? null : runner.answer,
+        })
+      }
+    >
+      Back to the brief
+    </button>
   );
   const chooseAgain = (
     <button
@@ -33,6 +45,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           decisions: {},
           picked: null,
           declined: false,
+          fibbin: false,
           answer: null,
         })
       }
@@ -156,7 +169,12 @@ export function StepResultView({ env }: { env: StepEnv }) {
           <RichText text={preview.summary} state={state} />
         </p>
       )}
-      {answered && (yesNo || character || pair || number) && <FiascoReminder env={env} />}
+      {answered && (yesNo || character || pair || number) && (
+        <>
+          <NightFibbin env={env} />
+          {!ctx.fibbin && <FiascoReminder env={env} />}
+        </>
+      )}
       {yesNo && (
         <>
           <AnswerPicker

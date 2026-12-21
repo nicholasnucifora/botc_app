@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AngelProtection } from '../game/AngelProtection';
 import { AngelNotes } from '../game/AngelNotes';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
@@ -122,6 +123,12 @@ export function DayScreen({ day }: { day: number }) {
   const [nominating, setNominating] = useState<Nominating | null>(null);
   /** The phone is with the Savant, showing them what they were told. */
   const [savantCard, setSavantCard] = useState<string[] | null>(null);
+  const setLocked = useNavigation((s) => s.setLocked);
+  useEffect(() => {
+    if (!savantCard) return;
+    setLocked(true);
+    return () => setLocked(false);
+  }, [savantCard, setLocked]);
   /** The phone is with the Demon, showing them their bluffs. */
   const [showingBluffs, setShowingBluffs] = useState(false);
   const showCircle = () =>
@@ -356,7 +363,11 @@ export function DayScreen({ day }: { day: number }) {
 
   return (
     // Room at the bottom so the floating Hide button never covers "End the day".
-    <main ref={topRef} className="screen" style={revealed ? { paddingBottom: 88 } : undefined}>
+    <main
+      ref={topRef}
+      className="screen"
+      style={savantCard ? { display: 'none' } : revealed ? { paddingBottom: 88 } : undefined}
+    >
       <header className="screen-header">
         <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
           ‹
@@ -634,7 +645,12 @@ export function DayScreen({ day }: { day: number }) {
       )}
       {joining && <TravellerJoinSheet onJoin={handoff} onClose={() => setJoining(false)} />}
       {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
-      {savantCard && <SavantCard statements={savantCard} onDone={() => setSavantCard(null)} />}
+      {/* Keep the discussion timer running, with private controls out of reach during handoff. */}
+      {savantCard &&
+        createPortal(
+          <SavantCard statements={savantCard} onDone={() => setSavantCard(null)} />,
+          document.body,
+        )}
       {showingBluffs && (
         <DemonBluffs bluffs={state.bluffs} onDone={() => setShowingBluffs(false)} />
       )}

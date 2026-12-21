@@ -17,6 +17,7 @@ import { angelDueRound, canProtect } from './selectors/angel';
 import { executionOn } from './selectors/life';
 import { alignmentOf, appearsAlive, characterOf, isTraveller } from './selectors/players';
 import { reminderActive } from './selectors/status';
+import { fibbinUse } from './selectors/storyteller';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
 export class InvalidEventError extends Error {
@@ -413,6 +414,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       };
     case 'ReminderAdded': {
       requirePlayer(state, event, event.playerId);
+      // The Fibbin's spent token belongs to the game, even on a second device.
+      if (event.sourceCharacterId === 'fibbin' && fibbinUse(state)) return state;
       const { reminderId, playerId, label, sourceCharacterId, sourcePlayerId, expires } = event;
       const reminder = {
         id: reminderId,
@@ -457,7 +460,9 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           donatedTokens: discardTokens(state, player.id),
           angelProtected: state.angelProtected.filter((id) => id !== player.id),
           reminders: state.reminders.filter(
-            (r) => r.playerId !== player.id && r.sourcePlayerId !== player.id,
+            (r) =>
+              r.sourceCharacterId === 'fibbin' ||
+              (r.playerId !== player.id && r.sourcePlayerId !== player.id),
           ),
         },
         state.seats.filter((id) => id !== player.id),

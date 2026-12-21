@@ -6,6 +6,7 @@ import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { runnerFor, useRunnerStore } from '../../../app/nightRunner';
 import { nightContext, stepNotices } from '../../../engine/night/brief';
+import { fibbinAtNight, fibbinForAnswer } from '../../../engine/characters/storyteller/fibbin';
 import { buildNightPlan, currentStep, stepBehaviour, stepTitle } from '../../../engine/night/plan';
 import { GrimoireView } from '../../components/GrimoireView';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -44,18 +45,36 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   useEffect(() => () => setLocked(false), [setLocked]);
 
   const actor = step.actorIds[0] ? state.players[step.actorIds[0]] : undefined;
+  const behaviour = stepBehaviour(step, night);
+  const ctx =
+    actor && step.kind === 'character' ? nightContext(state, night, actor, newId) : undefined;
+  const offerFibbin =
+    !!ctx && !step.asleep && !runner.declined && fibbinAtNight(ctx, behaviour, runner.choices);
+  if (ctx && offerFibbin && runner.fibbin === true) ctx.fibbin = true;
   const env: StepEnv = {
     state,
     night,
     step,
     runner,
-    behaviour: stepBehaviour(step, night),
-    ctx: actor && step.kind === 'character' ? nightContext(state, night, actor, newId) : undefined,
+    behaviour,
+    ctx,
+    offerFibbin,
     set: (patch) => update({ ...runner, ...patch }),
     complete: (result, effects = [], then = []) => {
       // If this is undone, the step reopens at its brief (not mid-way, on the player screen).
-      update({ ...runner, stage: 'brief', view: 'prompt' });
-      dispatch(...effects, { type: 'NightStepCompleted', night, stepId: step.id, result }, ...then);
+      update({
+        ...runner,
+        stage: 'brief',
+        view: 'prompt',
+        fibbin: false,
+        answer: ctx?.fibbin ? null : runner.answer,
+      });
+      dispatch(
+        ...fibbinForAnswer(ctx, result),
+        ...effects,
+        { type: 'NightStepCompleted', night, stepId: step.id, result },
+        ...then,
+      );
       window.scrollTo(0, 0);
     },
   };

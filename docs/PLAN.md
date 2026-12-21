@@ -166,7 +166,8 @@ The first screen is **Who's hosting?**: a list of hosts (a person or a place). T
 - Every one with a slot in the official night order gets a night step showing its official reminder (Angel, Buddhist, Toymaker, Storm Catcher, Tor, Duchess).
 - The Angel's players are chosen by consent during Night 1 prep and announced at the Angel step. Deaths open separate decisions. The Storyteller can write a consequence, adapt an example or dismiss it. Reminders follow the person to their night step, day or nominations and can be edited from the private grimoire. The Angel leaves before the final day's discussion.
 - With the Buddhist, the first two minutes of each discussion are for newer players. Show the countdown and the time reserved for everyone afterward. When veterans can join in, show it on the timer and use the configured sound and vibration.
-- Announce Deus ex Fiasco before play. One private reminder follows the game through discussion, nominations and night information. A correction can be held for announcement at dawn. Dismissing it hides the reminder everywhere for this game.
+- Before night one, the Storyteller gets a read-aloud explanation of every Fabled and Loric in play, both after handout and in setup review. Keep private details out of the announcements.
+- For Deus ex Fiasco, one private reminder follows the game through discussion, nominations and night information. A correction can be held for announcement at dawn. Dismissing it hides the reminder everywhere for this game.
 - The ones that change what the app does are built in: **Toymaker** (Minion and Demon info even with fewer than 7 players, so bluffs are needed; a reminder at the Imp's step that the Demon may choose not to attack), **Tor** (no Minion or Demon info), **Sentinel** (1 more or 1 fewer Outsider is accepted), **Doomsayer** (a day note while 4+ are alive).
 - The rest are reference only for now (their ability and night reminder): the Storyteller runs them.
 

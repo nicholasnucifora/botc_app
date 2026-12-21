@@ -1,0 +1,94 @@
+import { getCharacter } from '../../data/characters';
+import jinxes from '../../data/official/jinxes.json';
+import type { CharacterDef } from '../../data/schema';
+import type { Script } from '../../data/scripts';
+import { listOf, note, type NotePart } from '../day/note';
+import type { GameState } from '../model/state';
+
+interface Announcement {
+  character: CharacterDef;
+  words: NotePart[];
+  /** Instructions for the Storyteller, separate from the words everyone hears. */
+  prompt?: string;
+  rules?: string[];
+}
+
+/** Spoken from the Storyteller's perspective. Never read the private night instructions aloud. */
+const explanations: Readonly<Record<string, string>> = {
+  angel:
+    'Something bad might happen to whoever is most responsible for a protected player’s death.',
+  buddhist:
+    'Veterans, please listen in silence for the first two minutes of each day. That includes private chats.',
+  deusexfiasco:
+    'At least once this game, I’ll make a mistake, fix it and tell everyone I’ve fixed it.',
+  djinn: 'There are special rules for how certain characters interact.',
+  doomsayer:
+    'While at least four players are alive, each living player can publicly call for a death once per game. I choose someone on their team to die.',
+  duchess:
+    'Each day, three of you may visit me together. That night, I’ll tell each visitor how many of them are evil. One will get a wrong number.',
+  ferryman: 'On the final day, everyone who’s dead gets their vote back.',
+  fibbin: 'Once this game, one good player might receive false information.',
+  fiddler:
+    'Once this game, the Demon secretly chooses an opponent. Everyone votes on which of the two wins the game for their team.',
+  hellslibrarian: 'If you speak when I’ve asked for silence, something bad might happen to you.',
+  revolutionary:
+    'Two neighbours are on the same team. Once this game, one of them will register as a different character or alignment, or both.',
+  sentinel: 'There might be one more or one fewer Outsider than usual.',
+  spiritofivory: 'There can be at most one extra evil player.',
+  toymaker:
+    'The Demon can skip an attack and must do so at least once. Evil players get their usual starting information.',
+  bigwig:
+    'If you’re nominated, choose someone to defend you. Until voting, only they can speak. They must try to convince us you’re good or they might die.',
+  bootlegger: 'We’re playing with custom characters or rules.',
+  gardener: 'I assign everyone’s character.',
+  godofug:
+    'Whoever wears the Ug hat votes twice but can only use one-syllable words. Slip up and you pass the hat on.',
+  hindu:
+    'The first four players to die immediately come back as Travellers on the same team as before.',
+  knaves:
+    'You have two Storytellers. One lies and one tells the truth. Once this game, they might swap at dusk.',
+  pope: 'Some good characters are in play more than once. They may also be Demon bluffs.',
+  stormcatcher:
+    'I’ll name a good character. If they’re in play, only execution can kill them, and evil players learn who they are.',
+  tor: 'You won’t know your character or your team until you die.',
+  ventriloquist:
+    'While you’re nominated, try to convince us you’re a character you haven’t claimed before. If you do, you might survive execution today.',
+  zenomancer:
+    'I’ll give one or more players a private goal. Reach yours and I’ll tell you something true about the game.',
+};
+
+const prompts: Readonly<Record<string, string>> = {
+  buddhist: 'Name the veterans this applies to.',
+  bootlegger: 'Explain the custom rules and characters.',
+  revolutionary: 'Name the two neighbours without giving away their team.',
+  stormcatcher: 'Name the character. Keep the player and whether the character is in play secret.',
+};
+
+/** The Djinn uses the whole public sheet. Filtering by the bag would reveal secret roles. */
+function publicJinxes(script: Script) {
+  const ids = new Set(script.characterIds);
+  return jinxes.flatMap(({ id, jinx }) =>
+    ids.has(id) ? jinx.filter((pair) => ids.has(pair.id)).map((pair) => pair.reason) : [],
+  );
+}
+
+export function openingAnnouncements(state: GameState, script: Script): Announcement[] {
+  if (state.phase.kind !== 'setup') return [];
+  return state.storytellerCharacters.map((id) => {
+    const character = getCharacter(id);
+    const explanation = explanations[id] ?? character.ability;
+    const words =
+      id === 'angel' && state.angelProtected.length
+        ? note`I’m protecting ${listOf(state.angelProtected)}. ${explanation}`
+        : [explanation];
+    const announcement: Announcement = { character, words };
+    if (prompts[id]) announcement.prompt = prompts[id];
+    if (id === 'djinn') {
+      announcement.rules = publicJinxes(script);
+      if (!announcement.rules.length)
+        announcement.prompt =
+          'No jinxes are listed on this script. Explain any special rule you’re using.';
+    }
+    return announcement;
+  });
+}

@@ -6,7 +6,7 @@ import type { SetupIssue, SetupSection } from '../../../engine/setup/issues';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { isTraveller, seatedPlayers } from '../../../engine/selectors/players';
 import { IssueList } from '../../components/IssueList';
-import { StartNightOne } from '../game/GnomeAnnouncement';
+import { StartNightOne } from './StartNightOne';
 import { useSetup } from './useSetup';
 
 const SECTIONS: ReadonlyArray<[SetupSection, SetupStep, string]> = [

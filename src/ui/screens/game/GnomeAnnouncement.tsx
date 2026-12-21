@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { newId } from '../../../app/ids';
-import { amigoChoices, announceAmigo, pendingGnome } from '../../../engine/day/gnome';
+import { amigoChoices, announceAmigo } from '../../../engine/day/gnome';
 import { note, who } from '../../../engine/day/note';
 import type { PlayerState } from '../../../engine/model/state';
 import { alignmentOf } from '../../../engine/selectors/players';
@@ -8,41 +8,6 @@ import { GrimoireView } from '../../components/GrimoireView';
 import { NoteParts } from '../../components/NoteParts';
 import { Sheet } from '../../components/Sheet';
 import { useGame } from '../../useGame';
-import { fiascoAtStart } from '../../../engine/characters/storyteller/deusExFiasco';
-
-/** Both ways into night one ask for the announcement after everyone has a character. */
-export function StartNightOne({
-  onStart,
-  blocked = false,
-}: {
-  onStart: () => void;
-  blocked?: boolean;
-}) {
-  const { state } = useGame();
-  const actor = !blocked && pendingGnome(state);
-  if (actor) return <GnomeAnnouncement key={actor.id} actor={actor} />;
-  return (
-    <>
-      {!blocked && fiascoAtStart(state) && (
-        <div className="notice info">
-          <strong>Before everyone closes their eyes</strong>
-          <div>
-            Tell the group “Deus ex Fiasco is in play. At least once, I’ll make a mistake, fix it
-            and let you know.”
-          </div>
-        </div>
-      )}
-      <button
-        className="primary"
-        onClick={onStart}
-        disabled={blocked}
-        style={{ opacity: blocked ? 0.5 : 1, minHeight: 56 }}
-      >
-        {blocked ? 'Fix the red items to start' : 'Start night 1'}
-      </button>
-    </>
-  );
-}
 
 /** Private grimoire. Read just the quoted sentence aloud, then record the pair. */
 export function GnomeAnnouncement({ actor }: { actor: PlayerState }) {

@@ -4,7 +4,7 @@ import type { GameState } from '../../model/state';
 import { apply, buildGame, until, type SeatSpec } from '../../testing/builders';
 import { nightBehaviour } from '../registry';
 import { nightContext } from '../../night/brief';
-import { fiascoAtNight, fiascoAtStart, canAddFabled } from './deusExFiasco';
+import { fiascoAtNight, canAddFabled } from './deusExFiasco';
 
 const seats: SeatSpec[] = [
   ['Ben', 'empath'],
@@ -29,7 +29,6 @@ it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
   'shares one dismissible Fiasco reminder across discussion, nominations and nights on %s',
   (script) => {
     const setup = buildGame(seats, [add], script);
-    expect(fiascoAtStart(setup)).toBe(true);
     const night = apply(setup, first);
     expect(info(night)).toBeTruthy();
     const day = apply(night, dawn);
@@ -52,7 +51,9 @@ it('offers a brief cue at info steps only and can save just the public announcem
   expect(info(night, 'poisoner')).toBeNull();
   const later = apply(night, { type: 'FiascoReminderSet', mode: 'announce' });
   expect(info(later)).toBeNull();
-  expect(fiascoAtNight(later, 'dawn')?.text).toContain('corrected');
+  const publicCue = fiascoAtNight(later, 'dawn')?.text;
+  expect(publicCue).toContain('Tell everyone “I made a mistake and corrected it.”');
+  expect(publicCue).not.toMatch(/Fiasco|Empath|Ben|deliberate|accident/i);
   expect(notice(apply(later, dawn))?.mark).toBeDefined();
   const done = apply(later, { type: 'FiascoReminderSet', mode: 'hidden' });
   expect(notice(apply(done, dawn))).toBeUndefined();
@@ -61,7 +62,6 @@ it('offers a brief cue at info steps only and can save just the public announcem
 it('allows setup and old logs but does not offer a mid-game addition', () => {
   const setup = buildGame(seats);
   expect(canAddFabled(setup, id)).toBe(true);
-  expect(fiascoAtStart(setup)).toBe(false);
   const night = apply(setup, first);
   expect(info(night)).toBeNull();
   const day = apply(night, dawn);

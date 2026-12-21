@@ -13,10 +13,6 @@ export function canAddFabled(state: GameState, characterId: string) {
   return characterId !== id || state.phase.kind === 'setup';
 }
 
-export function fiascoAtStart(state: GameState) {
-  return state.phase.kind === 'setup' && hasStorytellerCharacter(state, id);
-}
-
 export const deusExFiasco: CharacterModule = {
   id,
   tableNotices: (state) => {
@@ -67,7 +63,7 @@ export function fiascoAtNight(
   )
     return null;
   return {
-    text: 'Make at least one mistake this game. You could signal a wrong answer, correct it here and admit the mistake at dawn.',
+    text: 'At least once this game, make a mistake. You could signal a wrong answer, correct it privately and tell everyone at dawn that you fixed a mistake.',
     canDefer: true,
   };
 }

@@ -4,7 +4,7 @@ import { useGameStore } from '../../../app/gameStore';
 import { handoutFor, useHandout, type HandoutState } from '../../../app/handout';
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
 import { NotOpened } from '../game/NotOpened';
-import { StartNightOne } from '../game/GnomeAnnouncement';
+import { StartNightOne } from '../setup/StartNightOne';
 import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
 import { storytellerEvents, useGameStoryteller } from '../../../app/storyteller';

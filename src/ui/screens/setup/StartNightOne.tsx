@@ -1,0 +1,57 @@
+import { pendingGnome } from '../../../engine/day/gnome';
+import { openingAnnouncements } from '../../../engine/setup/announcements';
+import { CharacterToken } from '../../components/CharacterToken';
+import { NoteParts } from '../../components/NoteParts';
+import { useGame } from '../../useGame';
+import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
+
+/** Both routes to night one end here, after the Storyteller has the phone back. */
+export function StartNightOne({
+  onStart,
+  blocked = false,
+}: {
+  onStart: () => void;
+  blocked?: boolean;
+}) {
+  const { state, script } = useGame();
+  const actor = !blocked && pendingGnome(state);
+  if (actor) return <GnomeAnnouncement key={actor.id} actor={actor} />;
+  const announcements = blocked ? [] : openingAnnouncements(state, script);
+  return (
+    <>
+      {announcements.length > 0 && (
+        <section className="card opening-announcements" aria-label="Read aloud before night 1">
+          <h2 className="section-title">Read aloud before night 1</h2>
+          {announcements.map(({ character, words, prompt, rules }) => (
+            <div className="opening-announcement" key={character.id}>
+              <div className="row">
+                <CharacterToken character={character} size={32} tight />
+                <strong className="grow">{character.name}</strong>
+                <small className="muted">{character.team === 'loric' ? 'Loric' : 'Fabled'}</small>
+              </div>
+              <div>
+                <NoteParts state={state} parts={words} roleIcons={false} />
+              </div>
+              {rules?.map((rule) => (
+                <div key={rule}>{rule}</div>
+              ))}
+              {prompt && (
+                <small className="muted">
+                  <em>{prompt}</em>
+                </small>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+      <button
+        className="primary"
+        onClick={onStart}
+        disabled={blocked}
+        style={{ opacity: blocked ? 0.5 : 1, minHeight: 56 }}
+      >
+        {blocked ? 'Fix the red items to start' : 'Start night 1'}
+      </button>
+    </>
+  );
+}

@@ -2017,6 +2017,21 @@ button.timer-clock {
   color: var(--text);
 }
 
+.opening-announcements .section-title {
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.opening-announcement {
+  display: grid;
+  gap: 6px;
+  line-height: 1.45;
+}
+.opening-announcement + .opening-announcement {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 .fiasco-reminder {
   font-size: 0.89rem;
 }

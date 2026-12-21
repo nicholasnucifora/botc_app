@@ -442,7 +442,12 @@ function BagEditor({
         </section>
       )}
       <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />
-      <FabledLoricRow script={script} chosen={fabled} onEdit={() => setPickingFabled(true)} />
+      <FabledLoricRow
+        script={script}
+        playerCount={playerCount}
+        chosen={fabled}
+        onEdit={() => setPickingFabled(true)}
+      />
       {pickingFabled && (
         <FabledLoricPicker
           script={script}

@@ -105,6 +105,7 @@ Anyone whose character changes at night is told straight away: "YOU ARE" and the
 All: each night* choose a player: they die. Choosing a dead player does nothing; choosing themself kills themself (no starpass in S&V).
 
 - **Fang Gu** [+1 Outsider] ⚠: the first time it kills an Outsider (that would die), the Fang Gu dies instead and that Outsider becomes an evil Fang Gu (told "You are" Fang Gu + thumbs down). Only once per game. The new Fang Gu counts as the Demon.
+  - With [Spirit of Ivory](RULES_TROUBLE_BREWING.md#fabled-and-loric-storyteller-characters) at its limit, resolve a normal attack on a good Outsider and keep the jump available.
 - **Vigormortis** [−1 Outsider] ★: a Minion it kills dies but keeps their ability, and one neighbouring Townsfolk is poisoned (1.3).
 - **No Dashii**: its 2 Townsfolk neighbours are poisoned (1.3).
 - **Vortox** ⚠: Townsfolk info is false; no execution in a day means evil wins at dusk (1.4).

@@ -322,7 +322,7 @@ export function BagStep({ next }: { next: ReactNode }) {
             </section>
           )}
 
-          <StorytellerCharactersRow onEdit={() => setPickingFabled(true)} />
+          <StorytellerCharactersRow playerCount={counted} onEdit={() => setPickingFabled(true)} />
           {pickingFabled && <StorytellerCharactersPicker onClose={() => setPickingFabled(false)} />}
 
           <GameRedHerring

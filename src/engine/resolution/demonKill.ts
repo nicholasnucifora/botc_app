@@ -1,4 +1,5 @@
 import { findCharacter, getCharacter } from '../../data/characters';
+import { ivoryBlocks } from '../characters/storyteller/spiritOfIvory';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
@@ -210,6 +211,20 @@ function ordinaryAttack(
     characterOf(target)?.team === 'outsider' &&
     !fangGuJumped(state)
   ) {
+    if (ivoryBlocks(state, target)) {
+      const result = dies(state, target, answers, newId);
+      return {
+        ...result,
+        decisions: [...asked, ...result.decisions],
+        lines: [
+          {
+            tone: 'info',
+            text: 'Spirit of Ivory · The evil team is full. Resolve the attack normally. The Fang Gu keeps its jump.',
+          },
+          ...result.lines,
+        ],
+      };
+    }
     const result = fangGuJump(state, demon, target, answers, newId);
     return { ...result, decisions: [...asked, ...result.decisions] };
   }

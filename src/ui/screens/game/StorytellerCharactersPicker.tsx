@@ -5,6 +5,7 @@ import { CharacterToken } from '../../components/CharacterToken';
 import { JinxList } from '../../components/JinxList';
 import type { CharacterId } from '../../../engine/model/types';
 import { canAddFabled } from '../../../engine/characters/storyteller/deusExFiasco';
+import { ivoryBagNote } from '../../../engine/characters/storyteller/spiritOfIvory';
 import { CharactersPicker, ChosenCharacters } from '../../components/CharactersPicker';
 import { useGame } from '../../useGame';
 
@@ -73,19 +74,29 @@ export function FabledLoricPicker({
 export function FabledLoricRow({
   script,
   chosen,
+  playerCount,
   onEdit,
 }: {
   script: Script;
   chosen: readonly CharacterId[];
+  playerCount: number;
   onEdit: () => void;
 }) {
+  const ivory = chosen.includes('spiritofivory') && ivoryBagNote(playerCount);
   return (
     <ChosenCharacters
       title="Fabled & Loric"
       hint="Optional: Storyteller characters that change the rules for everyone."
       chosen={scriptExtras(script, chosen).map(getCharacter)}
       onEdit={onEdit}
-    />
+    >
+      {ivory && (
+        <div className="muted">
+          {chosen.length > 1 && 'Spirit of Ivory · '}
+          {ivory}
+        </div>
+      )}
+    </ChosenCharacters>
   );
 }
 
@@ -114,7 +125,20 @@ export function StorytellerCharactersPicker({ onClose }: { onClose: () => void }
 }
 
 /** This game's Fabled and Loric, small, with a button to change them. */
-export function StorytellerCharactersRow({ onEdit }: { onEdit: () => void }) {
+export function StorytellerCharactersRow({
+  playerCount,
+  onEdit,
+}: {
+  playerCount: number;
+  onEdit: () => void;
+}) {
   const { state, script } = useGame();
-  return <FabledLoricRow script={script} chosen={state.storytellerCharacters} onEdit={onEdit} />;
+  return (
+    <FabledLoricRow
+      script={script}
+      playerCount={playerCount}
+      chosen={state.storytellerCharacters}
+      onEdit={onEdit}
+    />
+  );
 }

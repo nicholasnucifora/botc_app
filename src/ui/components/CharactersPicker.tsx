@@ -64,8 +64,10 @@ export function ChosenCharacters({
   hint,
   chosen,
   onEdit,
+  children,
 }: {
   title: string;
+  children?: ReactNode;
   /** What they are, while there aren't any. */
   hint: string;
   chosen: readonly CharacterDef[];
@@ -93,6 +95,7 @@ export function ChosenCharacters({
           ))}
         </div>
       )}
+      {children}
     </section>
   );
 }

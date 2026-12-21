@@ -567,9 +567,9 @@ export const EXAMPLES: Readonly<Record<string, { situation: string; ruling: stri
   },
   spiritofivory: {
     situation:
-      'One good player has already joined evil. Another ability would turn a second good player evil.',
+      'Eight players on a mixed script. The Fang Gu jumps to a good Outsider. The next night, a Minion is first to pick the good Goon.',
     ruling:
-      'Keep the second player good while the first extra evil player remains evil. Executing the first one alone does not free a place.',
+      'The dead Fang Gu, the new Fang Gu and the Minion make three evil players. The Goon stays good. The Minion still gets drunk until dusk.',
   },
   toymaker: {
     situation:

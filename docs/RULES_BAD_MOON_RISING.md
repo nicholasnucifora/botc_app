@@ -45,6 +45,8 @@ When the Exorcist (sober) chooses the Demon, the Demon is woken to learn who the
 
 ### 1.5 The Goon ⚠
 
+With [Spirit of Ivory](RULES_TROUBLE_BREWING.md#fabled-and-loric-storyteller-characters) at its limit, a good Goon stays good. Only the change to evil is blocked.
+
 Each night, the **first** player to choose the Goon with their own ability (not the Storyteller) is drunk until dusk, and the Goon turns to that player's alignment straight away (changing back and forth while alive). That player's ability fails tonight and tomorrow; targets chosen **before** the Goon in the same action still count (a Shabaloth choosing the Gambler, then the Goon: the Gambler dies). A chooser who was already drunk or poisoned still triggers it. App choice: a drunk or poisoned Goon does nothing.
 
 ### 1.6 The Lunatic ⚠

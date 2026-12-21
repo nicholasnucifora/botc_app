@@ -17,6 +17,7 @@ import { possibleAlignments } from '../../selectors/registration';
 import { startingEvilInfo } from '../../selectors/storyteller';
 import type { SetupIssue } from '../../setup/issues';
 import { characterModule } from '../registry';
+import { ivoryBlocks } from '../storyteller/spiritOfIvory';
 import type { CharacterModule } from '../types';
 import { note, role, who } from '../../day/note';
 
@@ -134,7 +135,9 @@ export const goon: CharacterModule = {
   dayNotices: (ctx) => [
     {
       tone: 'info',
-      parts: note`${who(ctx.player)} is ${alignmentOf(ctx.player) ?? 'on no side yet'} now: the first player each night to choose them is drunk until dusk, and they join that player's side.`,
+      parts: ivoryBlocks(ctx.state, ctx.player)
+        ? note`${who(ctx.player)} stays good while the Spirit of Ivory limit is reached. The first player to choose them each night still gets drunk until dusk.`
+        : note`${who(ctx.player)} is ${alignmentOf(ctx.player) ?? 'on no side yet'} now: the first player each night to choose them is drunk until dusk, and they join that player's side.`,
     },
   ],
 };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AngelProtection } from '../game/AngelProtection';
+import { SpiritOfIvory } from '../game/SpiritOfIvory';
 import { AngelNotes } from '../game/AngelNotes';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { currentHostId } from '../../../app/hostSession';
@@ -429,6 +430,7 @@ export function DayScreen({ day }: { day: number }) {
             <>
               <AngelNotes autoOpen={idleCircle} />
               <AngelProtection />
+              <SpiritOfIvory />
             </>
           )}
           <DayNotesCard

@@ -2,6 +2,7 @@ import { getCharacter } from '../../data/characters';
 import { publicJinxes, scriptExtras } from './jinxes';
 import type { CharacterDef } from '../../data/schema';
 import type { Script } from '../../data/scripts';
+import { ivoryAnnouncement } from '../characters/storyteller/spiritOfIvory';
 import { listOf, note, type NotePart } from '../day/note';
 import type { GameState } from '../model/state';
 
@@ -35,7 +36,6 @@ const explanations: Readonly<Record<string, string>> = {
   revolutionary:
     'Two neighbours are on the same team. Once this game, one of them will register as a different character or alignment, or both.',
   sentinel: 'There might be one more or one fewer Outsider than usual.',
-  spiritofivory: 'There can be at most one extra evil player.',
   toymaker:
     'The Demon may choose not to attack and must skip at least once this game. Minions and Demon learn who each other are. The Demon also learns three characters out of play.',
   bigwig:
@@ -69,10 +69,11 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
   if (state.phase.kind !== 'setup') return [];
   return scriptExtras(script, state.storytellerCharacters).map((id) => {
     const character = getCharacter(id);
-    const explanation =
-      id === 'toymaker' && state.storytellerCharacters.includes('tor')
-        ? 'The Demon must skip at least one attack. Tor keeps everyone’s identity secret, so there are no introductions or bluffs.'
-        : (explanations[id] ?? character.ability);
+    let explanation = explanations[id] ?? character.ability;
+    if (id === 'spiritofivory') explanation = ivoryAnnouncement(state);
+    if (id === 'toymaker' && state.storytellerCharacters.includes('tor'))
+      explanation =
+        'The Demon must skip at least one attack. Tor keeps everyone’s identity secret, so there are no introductions or bluffs.';
     const words =
       id === 'angel' && state.angelProtected.length
         ? note`I’m protecting ${listOf(state.angelProtected)}. ${explanation}`

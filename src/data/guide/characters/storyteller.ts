@@ -118,13 +118,16 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   spiritofivory: {
-    tip: 'Keep conversions from producing more than one extra evil player at a time.',
+    tip: 'With 8 players, you normally have 1 Demon and 1 Minion. That’s 2 evil players. Spirit of Ivory lets the team grow to 3 and stops a fourth joining.',
     run: [
-      'Note the starting allowance of evil players. Before any alignment change, compare the resulting number with that allowance plus one.',
-      'If a change would push the total too high, prevent that extra conversion. Recheck if someone later turns good.',
+      'Use the usual bag. Add the Demon and Minion counts on the setup sheet, then add one for the limit. Announce the limit. Keep the current count private.',
+      'In Bad Moon Rising, the Goon can turn evil if an evil player picks them first at night. In Sects & Violets, the Fang Gu can turn a good Outsider into an evil Demon.',
+      'Check the private grimoire. Dead evil players still count. Travellers are separate. At the limit, a good player stays good. If someone turns good, there’s room again.',
     ],
     edge: [
-      'A dead evil player is still evil. A change in character alone need not be a change in alignment.',
+      'You can usually leave this out of Trouble Brewing. The Scarlet Woman is already evil when she takes over. A Recluse who appears evil to someone is still good.',
+      'The Snake Charmer can still swap teams with the Demon at the limit. One joins evil and one leaves.',
+      'On a mixed script, if the evil team is full, a good Outsider can die from a Fang Gu attack. The Fang Gu keeps its jump. It can still jump to an already evil Outsider.',
     ],
   },
   toymaker: {

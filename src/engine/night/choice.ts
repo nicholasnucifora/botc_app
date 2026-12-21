@@ -1,3 +1,4 @@
+import { ivoryBlocks } from '../characters/storyteller/spiritOfIvory';
 import type { GameEvent } from '../model/events';
 import type { PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
@@ -70,12 +71,11 @@ export function resolveChoice(
   if (!trigger) return outcome;
   const { goon } = trigger;
   const became = ctx.state.characterChanges.findLast((c) => c.playerId === goon.id);
-  const blocked =
-    became?.to === 'goon' &&
-    became.cause === 'pithag' &&
-    became.wasEvil &&
-    alignmentOf(ctx.actor) === 'good';
-  const side = blocked ? null : alignmentOf(ctx.actor);
+  const chooserSide = alignmentOf(ctx.actor);
+  const pitHagBlocked =
+    became?.to === 'goon' && became.cause === 'pithag' && became.wasEvil && chooserSide === 'good';
+  const ivoryBlocked = chooserSide === 'evil' && ivoryBlocks(ctx.state, goon);
+  const side = pitHagBlocked || ivoryBlocked ? null : chooserSide;
   const events: GameEvent[] = [
     {
       type: 'ReminderAdded',
@@ -90,11 +90,13 @@ export function resolveChoice(
       ? [{ type: 'AlignmentChanged' as const, playerId: goon.id, alignment: side, cause: 'goon' }]
       : []),
   ];
-  const turned = blocked
-    ? ` The Pit-Hag made ${goon.name} an evil Goon, so this ability can't turn them good.`
-    : side && side !== alignmentOf(goon)
-      ? ` ${goon.name} turns ${side}.`
-      : '';
+  const turned = ivoryBlocked
+    ? ` Spirit of Ivory · The evil team is full, so ${goon.name} stays good.`
+    : pitHagBlocked
+      ? ` The Pit-Hag made ${goon.name} an evil Goon, so this ability can't turn them good.`
+      : side && side !== alignmentOf(goon)
+        ? ` ${goon.name} turns ${side}. Wake them and show thumbs ${side === 'evil' ? 'down' : 'up'}.`
+        : '';
   return {
     ...outcome,
     summary: ctx.trueInfo

@@ -3,6 +3,8 @@ import { alivePlayers } from '../../selectors/life';
 import { characterOf } from '../../selectors/players';
 import { remindersOn, vortoxWorks } from '../../selectors/status';
 import { demonDayNotices, demonKill } from '../demon';
+import { ivoryBlocks } from '../storyteller/spiritOfIvory';
+import type { Notice } from '../../night/behaviour';
 import type { CharacterModule } from '../types';
 import { ends, note, who, wins } from '../../day/note';
 
@@ -25,20 +27,25 @@ export const fanggu: CharacterModule = {
         ];
       }
       const outsiders = alivePlayers(ctx.state).filter((p) => characterOf(p)?.team === 'outsider');
-      return outsiders.length > 0
-        ? [
-            {
-              tone: 'info',
-              text: `If they attack an Outsider (${outsiders.map((p) => ctx.label(p.id)).join(', ')}), that player becomes an evil Fang Gu and the Fang Gu dies instead (once per game).`,
-            },
-          ]
-        : [];
+      const eligible = outsiders.filter((p) => !ivoryBlocks(ctx.state, p));
+      const notices: Notice[] = [];
+      if (eligible.length < outsiders.length)
+        notices.push({
+          tone: 'warning',
+          text: 'Spirit of Ivory · The evil team is full. A good Outsider can die, but the Fang Gu can’t jump to them.',
+        });
+      if (eligible.length)
+        notices.push({
+          tone: 'info',
+          text: `If the attack would kill one of these Outsiders (${eligible.map((p) => ctx.label(p.id)).join(', ')}), they become an evil Fang Gu and the old Fang Gu dies instead (once per game).`,
+        });
+      return notices;
     },
     highlights: (ctx) =>
       fangGuJumped(ctx.state)
         ? []
         : alivePlayers(ctx.state)
-            .filter((p) => characterOf(p)?.team === 'outsider')
+            .filter((p) => characterOf(p)?.team === 'outsider' && !ivoryBlocks(ctx.state, p))
             .map((p) => ({ playerId: p.id, tone: 'info' as const, label: 'Outsider (jump)' })),
   }),
   dayNotices: demonDayNotices,

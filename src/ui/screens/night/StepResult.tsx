@@ -5,6 +5,7 @@ import { DecisionList } from '../../components/DecisionList';
 import { AnswerPicker } from './AnswerPicker';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { PairPicker } from './PairPicker';
+import { FiascoReminder } from './FiascoReminder';
 import {
   choiceOutcome,
   completeChoiceStep,
@@ -155,6 +156,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           <RichText text={preview.summary} state={state} />
         </p>
       )}
+      {answered && (yesNo || character || pair || number) && <FiascoReminder env={env} />}
       {yesNo && (
         <>
           <AnswerPicker

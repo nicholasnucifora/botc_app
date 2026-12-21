@@ -14,6 +14,20 @@ export const CHARACTER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   ...BAD_MOON_RISING_GUIDE,
   ...SECTS_AND_VIOLETS_GUIDE,
   ...TRAVELLERS_GUIDE,
+  deusexfiasco: {
+    tip: 'Make a real or deliberate mistake, put it right and tell the group. Nobody needs to know which kind it was.',
+    run: [
+      'Include Deus ex Fiasco in the bag or setup and announce it before play. You can’t add it after a slip.',
+      'One honest mistake is enough. If the game is nearly over and you haven’t made one, choose something small you can fix quickly.',
+      'At night you could signal the wrong number to the Empath, then show the right number on the phone. Choose Remind at dawn if you still need to tell everyone.',
+      'By day you could miscount a raised hand, then correct the total before anyone acts on it. A wrong ruling that you correct also works.',
+    ],
+    edge: [
+      'You can say “I made a mistake and corrected it.” Explain privately to the person affected. Keep their character and the details out of the announcement.',
+      'Giving misleading information because a player is drunk or poisoned, or because the Vortox requires it, is following the rules. That alone doesn’t count.',
+      'Hide for this game clears the reminders. If you make another mistake, fix it and tell the group again.',
+    ],
+  },
   angel: {
     tip: 'Help newcomers get a chance to play. Someone who causes a protected player’s death may face a consequence.',
     run: [

@@ -401,6 +401,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
   z.object({ type: z.literal('StorytellerCharacterRemoved'), characterId: id }),
+  z.object({ type: z.literal('FiascoReminderSet'), mode: z.enum(['announce', 'hidden']) }),
   z.object({ type: z.literal('AngelProtectionSet'), playerIds: z.array(id) }),
   z.object({
     type: z.literal('AngelConsequenceSet'),

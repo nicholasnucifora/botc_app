@@ -8,6 +8,7 @@ import { GrimoireView } from '../../components/GrimoireView';
 import { NoteParts } from '../../components/NoteParts';
 import { Sheet } from '../../components/Sheet';
 import { useGame } from '../../useGame';
+import { fiascoAtStart } from '../../../engine/characters/storyteller/deusExFiasco';
 
 /** Both ways into night one ask for the announcement after everyone has a character. */
 export function StartNightOne({
@@ -21,14 +22,25 @@ export function StartNightOne({
   const actor = !blocked && pendingGnome(state);
   if (actor) return <GnomeAnnouncement key={actor.id} actor={actor} />;
   return (
-    <button
-      className="primary"
-      onClick={onStart}
-      disabled={blocked}
-      style={{ opacity: blocked ? 0.5 : 1, minHeight: 56 }}
-    >
-      {blocked ? 'Fix the red items to start' : 'Start night 1'}
-    </button>
+    <>
+      {!blocked && fiascoAtStart(state) && (
+        <div className="notice info">
+          <strong>Before everyone closes their eyes</strong>
+          <div>
+            Tell the group “Deus ex Fiasco is in play. At least once, I’ll make a mistake, fix it
+            and let you know.”
+          </div>
+        </div>
+      )}
+      <button
+        className="primary"
+        onClick={onStart}
+        disabled={blocked}
+        style={{ opacity: blocked ? 0.5 : 1, minHeight: 56 }}
+      >
+        {blocked ? 'Fix the red items to start' : 'Start night 1'}
+      </button>
+    </>
   );
 }
 

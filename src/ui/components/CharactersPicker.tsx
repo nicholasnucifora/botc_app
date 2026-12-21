@@ -12,6 +12,7 @@ export function CharactersPicker({
   characters,
   chosen,
   chosenNote,
+  setupOnly = [],
   onToggle,
   onClose,
 }: {
@@ -22,6 +23,8 @@ export function CharactersPicker({
   chosen: readonly string[];
   /** Shown on the chosen ones, e.g. "In play". */
   chosenNote: string;
+  /** Characters that can no longer be introduced once play has started. */
+  setupOnly?: readonly string[];
   onToggle: (character: CharacterDef) => void;
   onClose: () => void;
 }) {
@@ -35,7 +38,7 @@ export function CharactersPicker({
           Done
         </button>
       </div>
-      <div className="overlay-body">
+      <div className="overlay-body extra-characters">
         <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
           {hint}
         </p>
@@ -43,6 +46,8 @@ export function CharactersPicker({
           choices={characters.map((c) => ({
             character: c,
             selected: chosen.includes(c.id),
+            disabled: setupOnly.includes(c.id),
+            ...(setupOnly.includes(c.id) && { note: 'Setup only' }),
             ...(chosen.includes(c.id) && { note: chosenNote }),
           }))}
           onPick={onToggle}

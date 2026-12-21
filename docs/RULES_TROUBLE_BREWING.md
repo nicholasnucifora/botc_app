@@ -255,6 +255,10 @@ Other Travellers available on every script
 
 ### Fabled and Loric (Storyteller characters)
 
+**[Deus ex Fiasco](https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#How_to_Run)** must be announced at the start. It cannot be introduced during play. At least once before the game ends, the Storyteller must make a mistake, put it right, and tell everyone it was fixed. An accident counts. If needed, create a small, reversible mistake deliberately. Keep the details and intent private, explaining a correction to the affected player as needed. Correct and acknowledge every further mistake too. Information given correctly under another rule (drunkenness, poisoning or the Vortox) is not a mistake.
+
+The private reminder covers discussion, nominations and night information. A correction can be queued for public acknowledgement at dawn. Hiding the reminder affects only this game and leaves the Fabled in play. The Storyteller decides what counts and how to put it right. Answer suggestions and restrictions stay unchanged.
+
 **[Angel](https://wiki.bloodontheclocktower.com/Angel#How_to_Run)** applies on every script. Choose consenting newcomers by person once seated, then announce who is protected. A real death (including by execution) can prompt a consequence for the one player most responsible. ★ The Storyteller decides who, whether, what and when. Prefer a light, short effect. The official examples include missing an attack or losing voting rights for a day. Redirecting an attack or limiting speech are optional table ideas. Notes are reminders and never apply a penalty automatically. Correcting a mistaken death cancels its reminder. A resurrection is a new life.
 
 For an attack reminder the Storyteller can stop one attack, redirect it to a living Minion, or resolve it normally. Stopping or redirecting clears that reminder on confirmation. Resolve normal protections and death effects for the new target. Keep the Demon's original choice for abilities triggered by choosing someone.

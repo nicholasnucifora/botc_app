@@ -13,6 +13,7 @@ import { AnswerPicker } from './AnswerPicker';
 import { decideOutcome, gainOutcome, type StepEnv } from './stepEnv';
 import { EvilInfoView, PeopleView, TokensView } from './PlayerCards';
 import { FakeDemonInfo } from './FakeDemonInfo';
+import { FiascoReminder } from './FiascoReminder';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { BriefGrimoire } from './BriefGrimoire';
 import { infoKeyFor, oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
@@ -424,6 +425,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         </ul>
       )}
       {step.kind === 'storyteller' && step.characterId === 'angel' && <AngelProtection announce />}
+      {step.kind === 'dawn' && <FiascoReminder env={env} />}
       {announceAngelRemoval && (
         <div className="notice warning angel-stack">
           <strong>Before discussion begins</strong>
@@ -442,6 +444,9 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
             ...(picking.canPick && { canPick: picking.canPick }),
           })}
         />
+      )}
+      {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
+        <FiascoReminder env={env} />
       )}
       {body}
       {showActions && (

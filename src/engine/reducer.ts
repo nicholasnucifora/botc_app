@@ -92,6 +92,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       bluffs: [],
       storytellerCharacters: [],
       angelProtected: [],
+      fiascoReminder: 'pending',
       startingInfo: {},
       reminders: [],
       completedSteps: [],
@@ -849,6 +850,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...(event.characterId === 'angel' && { angelProtected: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };
+    case 'FiascoReminderSet':
+      return { ...state, fiascoReminder: event.mode };
     case 'AngelProtectionSet': {
       const ids = event.playerIds;
       if (

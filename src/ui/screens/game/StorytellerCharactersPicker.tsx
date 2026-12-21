@@ -1,5 +1,6 @@
 import { CHARACTERS, getCharacter } from '../../../data/characters';
 import type { CharacterId } from '../../../engine/model/types';
+import { canAddFabled } from '../../../engine/characters/storyteller/deusExFiasco';
 import { CharactersPicker, ChosenCharacters } from '../../components/CharactersPicker';
 import { useGame } from '../../useGame';
 
@@ -15,12 +16,14 @@ const STORYTELLER_CHARACTERS = CHARACTERS.filter(
 export function FabledLoricPicker({
   chosen,
   chosenNote,
+  setupOnly = [],
   onToggle,
   onClose,
 }: {
   chosen: readonly CharacterId[];
   /** Shown on the chosen ones, e.g. "In play". */
   chosenNote: string;
+  setupOnly?: readonly string[];
   onToggle: (id: CharacterId) => void;
   onClose: () => void;
 }) {
@@ -31,6 +34,7 @@ export function FabledLoricPicker({
       characters={STORYTELLER_CHARACTERS}
       chosen={chosen}
       chosenNote={chosenNote}
+      setupOnly={setupOnly}
       onToggle={(c) => onToggle(c.id)}
       onClose={onClose}
     />
@@ -62,6 +66,9 @@ export function StorytellerCharactersPicker({ onClose }: { onClose: () => void }
   return (
     <FabledLoricPicker
       chosen={inPlay}
+      setupOnly={STORYTELLER_CHARACTERS.filter(
+        (c) => !inPlay.includes(c.id) && !canAddFabled(state, c.id),
+      ).map((c) => c.id)}
       chosenNote="In play"
       onToggle={(id) =>
         dispatch(

@@ -260,6 +260,8 @@ export interface GameState {
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];
   angelProtected: PlayerId[];
+  /** Shared by day and night. Hiding the cue leaves the Fabled in play. */
+  fiascoReminder: 'pending' | 'announce' | 'hidden';
   /**
    * Prepared first-night info, keyed by the character it's for (e.g. "washerwoman"), or for an
    * ability someone gained (an Apprentice's), by the character and the player (`infoKey`).

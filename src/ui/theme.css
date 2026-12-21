@@ -1001,6 +1001,12 @@ button:active {
   color: var(--warn);
 }
 
+/* Keep the reason an extra character is unavailable legible. */
+.extra-characters .character-tile:disabled {
+  opacity: 0.75;
+  text-decoration: none;
+}
+
 .character-tile.taken {
   opacity: 0.45;
 }
@@ -2009,6 +2015,22 @@ button.timer-clock {
 /* A warning's words are amber already: there, what matters stands out in white. */
 .notice.warning .note-em.strong {
   color: var(--text);
+}
+
+.fiasco-reminder {
+  font-size: 0.89rem;
+}
+.fiasco-reminder strong {
+  color: var(--accent);
+}
+.fiasco-reminder .row {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  column-gap: 22px;
+  margin-top: 4px;
+}
+.fiasco-reminder .link-button {
+  min-height: 32px;
 }
 
 /* The night brief's notes: room for the players' photos. */

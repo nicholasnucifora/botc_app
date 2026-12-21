@@ -1,10 +1,18 @@
 import { findCharacter, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
-import type { GameEvent } from '../model/events';
+import type { GameEvent, OutsiderChoices } from '../model/events';
 import type { Bag, GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { seatedPlayers } from '../selectors/players';
-import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts, type TeamCounts } from './counts';
+import {
+  bagCounts,
+  duplicateCharacter,
+  legalTeamCounts,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  sameCounts,
+  type TeamCounts,
+} from './counts';
 import type { SetupIssue } from './issues';
 import { randomDealAround, shuffle } from './randomDeal';
 
@@ -108,6 +116,7 @@ export function bagEvents(
 }
 
 export interface RandomBagOptions {
+  outsiderChoices?: OutsiderChoices;
   /** Characters to build around (the ones the Storyteller picked). */
   keep?: readonly CharacterId[];
   /** Keep this as the Drunk's token if the Drunk ends up in and it's still legal. */
@@ -131,11 +140,20 @@ export function randomBag(
     keep = [],
     drunkBelieves = null,
     storytellerCharacters = [],
+    outsiderChoices,
     avoid = [],
     random = Math.random,
   }: RandomBagOptions = {},
 ): { bag: Bag } | { problem: string } {
-  const result = randomDealAround(script, playerCount, keep, storytellerCharacters, random, avoid);
+  const result = randomDealAround(
+    script,
+    playerCount,
+    keep,
+    storytellerCharacters,
+    random,
+    avoid,
+    outsiderChoices,
+  );
   if ('problem' in result) return result;
   const ids = result.deal.map((d) => d.characterId);
   // The Drunk's token is kept only if the Drunk was one of the picks.
@@ -144,6 +162,7 @@ export function randomBag(
   return {
     bag: {
       characterIds: ids,
+      ...(outsiderChoices && { outsiderChoices }),
       drunkBelieves:
         keptBelief ?? result.deal.find((d) => d.believedCharacterId)?.believedCharacterId ?? null,
       pinned: [...keep],
@@ -167,6 +186,8 @@ export function validateBag(state: GameState, script: Script): SetupIssue[] {
   const error = (message: string) => issues.push({ severity: 'error', section: 'bag', message });
   const defs = bag.characterIds.map(getCharacter);
   const people = state.seats.length;
+  const duplicate = duplicateCharacter(bag.characterIds);
+  if (duplicate) error(duplicate);
 
   if (bag.characterIds.length !== people) {
     const diff = people - bag.characterIds.length;
@@ -202,16 +223,28 @@ export function validateBag(state: GameState, script: Script): SetupIssue[] {
     );
   } else if (bag.characterIds.length === people) {
     // Only once the number is right; while picking, the counts bar shows progress.
-    const legal = legalTeamCounts(counted, bag.characterIds, state.storytellerCharacters);
-    const expected = legal[0]!;
-    const actual: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
-    for (const d of defs) if (d.team in actual) actual[d.team as keyof TeamCounts]++;
+    const legal = legalTeamCounts(
+      counted,
+      bag.characterIds,
+      state.storytellerCharacters,
+      script,
+      bag.outsiderChoices,
+    );
+    const expected = legal[0];
+    if (!expected) {
+      error('This split doesn’t fit the script. Change the Outsider choices.');
+      return issues;
+    }
+    const actual = bagCounts(bag.characterIds);
     const off = (Object.keys(expected) as Array<keyof TeamCounts>).filter(
       (t) => expected[t] !== actual[t],
     );
     if (!legal.some((c) => sameCounts(c, actual))) {
       const baron = bag.characterIds.includes('baron') ? ' with the Baron' : '';
-      const sentinel = legal.length > 1 ? ' (the Sentinel allows 1 Outsider more or fewer)' : '';
+      const sentinel =
+        legal.length > 1
+          ? ` (possible Outsider counts: ${[...new Set(legal.map((c) => c.outsider))].sort((a, b) => a - b).join(', ')})`
+          : '';
       error(
         `For ${counted} players${baron} you need ${off.map((t) => `${expected[t]} ${teamName(t, expected[t])}`).join(', ')} (you have ${off.map((t) => actual[t]).join(', ')})${sentinel}.`,
       );

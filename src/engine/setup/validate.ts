@@ -186,8 +186,12 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
     unassigned.length === 0 && !ctx.state.seats.includes(null) && ctx.state.bag === null;
   if (complete && counted >= MIN_PLAYERS && counted <= MAX_PLAYERS) {
     const inPlay = players.flatMap((p) => (p.characterId ? [p.characterId] : []));
-    const legal = legalTeamCounts(counted, inPlay, ctx.state.storytellerCharacters);
-    const expected = legal[0]!;
+    const legal = legalTeamCounts(counted, inPlay, ctx.state.storytellerCharacters, ctx.script);
+    const expected = legal[0];
+    if (!expected) {
+      error('This split doesn’t fit the script. Change the Outsider choices.');
+      return issues;
+    }
     const actual = countTeams(players.filter((p) => !isTraveller(p)));
     const mismatches = (Object.keys(expected) as Array<keyof TeamCounts>).filter(
       (team) => expected[team] !== actual[team],

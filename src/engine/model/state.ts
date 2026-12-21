@@ -1,4 +1,4 @@
-import type { AngelReminder, StepResult } from './events';
+import type { AngelReminder, StepResult, OutsiderChoices } from './events';
 import type { Alignment, CharacterId, PlayerId } from './types';
 
 export interface PlayerState {
@@ -49,6 +49,7 @@ export function infoKey(characterId: CharacterId, playerId?: PlayerId | null): s
 
 /** The characters in play, as chosen before dealing. */
 export interface Bag {
+  outsiderChoices?: OutsiderChoices;
   characterIds: CharacterId[];
   /** The Townsfolk the Drunk believes they are (the token put in the bag instead). */
   drunkBelieves: CharacterId | null;

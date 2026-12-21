@@ -11,11 +11,10 @@ import { seatedPlayers } from '../../../engine/selectors/players';
 import { startingEvilInfo } from '../../../engine/selectors/storyteller';
 import { bagEvents, effectiveBag } from '../../../engine/setup/bag';
 import {
-  legalTeamCounts,
-  MAX_PLAYERS,
+  bagCountGuide,
+  bagCounts,
+  changeOutsiderChoice,
   MIN_PLAYERS,
-  sameCounts,
-  type TeamCounts,
 } from '../../../engine/setup/counts';
 import {
   emptyBagEvents,
@@ -102,7 +101,12 @@ export function BagStep({ next }: { next: ReactNode }) {
       ids.includes('drunk') && bag.drunkBelieves && !ids.includes(bag.drunkBelieves)
         ? bag.drunkBelieves
         : null;
-    update({ characterIds: ids, drunkBelieves: believes, pinned });
+    update({
+      characterIds: ids,
+      drunkBelieves: believes,
+      pinned,
+      outsiderChoices: changeOutsiderChoice(bag.outsiderChoices, character.id, undefined),
+    });
   };
 
   /** How many players the bag is for: everyone but the Travellers. */
@@ -112,6 +116,7 @@ export function BagStep({ next }: { next: ReactNode }) {
   const randomise = () => {
     const random = randomReadyBag(script, counted, {
       keep: bag.pinned.filter((id) => !travellerIds.includes(id)),
+      outsiderChoices: bag.outsiderChoices,
       drunkBelieves: bag.drunkBelieves,
       storytellerCharacters: state.storytellerCharacters,
       now: { bluffs: state.bluffs, redHerring: state.redHerringRole },
@@ -134,14 +139,15 @@ export function BagStep({ next }: { next: ReactNode }) {
     );
   };
 
-  const actual: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
-  for (const d of defs) if (d.team in actual) actual[d.team as keyof TeamCounts]++;
-  // The legal counts (the Godfather and Sentinel allow more than one): the one matching, if any.
-  const legal =
-    counted >= MIN_PLAYERS && counted <= MAX_PLAYERS
-      ? legalTeamCounts(counted, bag.characterIds, state.storytellerCharacters)
-      : [];
-  const expected = legal.find((c) => sameCounts(c, actual)) ?? legal[0] ?? null;
+  const actual = bagCounts(bag.characterIds);
+  const guide = bagCountGuide(
+    script,
+    counted,
+    bag.characterIds,
+    state.storytellerCharacters,
+    actual,
+    bag.outsiderChoices,
+  );
 
   // --- Prepared bags ---
   const using = bagForGame(prepared, state);
@@ -275,7 +281,16 @@ export function BagStep({ next }: { next: ReactNode }) {
               )}
             </div>
             {problem && <p className="notice warning">{problem}</p>}
-            <TeamCountsBar actual={actual} expected={expected} />
+            <TeamCountsBar
+              actual={actual}
+              guide={guide}
+              onChange={(id, delta) => {
+                setProblem(null);
+                const choices = changeOutsiderChoice(bag.outsiderChoices, id, delta);
+                if (state.bag) dispatch({ type: 'BagOutsidersSet', choices });
+                else update({ ...bag, outsiderChoices: choices });
+              }}
+            />
           </div>
           {!using && (
             <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>

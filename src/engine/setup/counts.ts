@@ -1,3 +1,6 @@
+import { findCharacter } from '../../data/characters';
+import type { Script } from '../../data/scripts';
+import type { OutsiderChoices } from '../model/events';
 import { characterModule } from '../characters/registry';
 import type { CharacterId } from '../model/types';
 
@@ -42,28 +45,167 @@ export function baseTeamCounts(playerCount: number): TeamCounts {
   return { ...counts };
 }
 
-/** Counts after setup abilities of the characters in play (e.g. Baron: +2 Outsiders). */
-/**
- * Every legal set of counts: the standard one, plus any a Fabled or Loric allows (the Sentinel:
- * 1 more or 1 fewer Outsider).
- */
+interface Adjustment {
+  id: CharacterId;
+  delta: number;
+  /** The Storyteller can set one of these directly, or let their picks determine it. */
+  choices?: readonly (-1 | 0 | 1)[];
+}
+interface CountPlan {
+  counts: TeamCounts;
+  changes: Adjustment[];
+}
+
+const BOTH = [-1, 1] as const;
+const OPTIONAL = [-1, 0, 1] as const;
+
+/** Carry each change alongside the totals so opposite effects are still visible. */
+function countPlans(
+  playerCount: number,
+  inPlay: Iterable<CharacterId>,
+  extras: readonly CharacterId[],
+) {
+  const roles = [...new Set(inPlay)].map(characterModule);
+  const add = (
+    plan: CountPlan,
+    id: string,
+    counts: TeamCounts,
+    choices?: Adjustment['choices'],
+  ): CountPlan => ({
+    counts,
+    changes: [...plan.changes, { id, delta: counts.outsider - plan.counts.outsider, choices }],
+  });
+  let fixed: CountPlan = { counts: baseTeamCounts(playerCount), changes: [] };
+  for (const role of roles)
+    if (role.setupModifier) fixed = add(fixed, role.id, role.setupModifier(fixed.counts));
+  let plans = [fixed];
+  for (const { id, setupChoices } of roles)
+    if (setupChoices)
+      plans = plans.flatMap((p) => setupChoices(p.counts).map((c) => add(p, id, c, BOTH)));
+  for (const id of new Set(extras)) {
+    const variants = characterModule(id).setupVariants;
+    if (variants)
+      plans = plans.flatMap((p) =>
+        [p.counts, ...variants(p.counts)].map((c) => add(p, id, c, OPTIONAL)),
+      );
+  }
+  return plans;
+}
+
+function matches(plan: CountPlan, picks: OutsiderChoices) {
+  return plan.changes.every(
+    (c) => !c.choices || picks[c.id] === undefined || picks[c.id] === c.delta,
+  );
+}
+
+/** Counts only the four types on the setup sheet. Travellers sit outside it. */
+export function bagCounts(ids: Iterable<CharacterId>): TeamCounts {
+  const counts: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
+  for (const id of ids) {
+    const team = findCharacter(id)?.team;
+    if (team && team in counts) counts[team as keyof TeamCounts]++;
+  }
+  return counts;
+}
+function fits({ counts }: CountPlan, limit: TeamCounts) {
+  return (Object.keys(limit) as (keyof TeamCounts)[]).every(
+    (k) => counts[k] >= 0 && counts[k] <= limit[k],
+  );
+}
+
+/** Every legal set of counts, optionally limited to the characters printed on this sheet. */
 export function legalTeamCounts(
   playerCount: number,
   inPlay: Iterable<CharacterId>,
   storytellerCharacters: readonly CharacterId[] = [],
+  script?: Script,
+  picks: OutsiderChoices = {},
 ): TeamCounts[] {
-  let options = [expectedTeamCounts(playerCount, inPlay)];
-  // Setup abilities where the Storyteller picks one of several (the Godfather).
-  for (const id of new Set(inPlay)) {
-    const choices = characterModule(id).setupChoices;
-    if (choices) options = options.flatMap((c) => choices(c));
-  }
-  return [
-    ...options,
-    ...storytellerCharacters.flatMap((id) =>
-      options.flatMap((c) => characterModule(id).setupVariants?.(c) ?? []),
-    ),
-  ];
+  const limit = script && bagCounts(new Set(script.characterIds));
+  return countPlans(playerCount, inPlay, storytellerCharacters)
+    .filter((p) => matches(p, picks) && (!limit || fits(p, limit)))
+    .map((p) => p.counts);
+}
+
+export function duplicateCharacter(ids: readonly string[]) {
+  const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
+  return duplicate
+    ? `Include ${findCharacter(duplicate)?.name ?? duplicate} only once. Choose a different character.`
+    : null;
+}
+
+export function changeOutsiderChoice(
+  picks: OutsiderChoices | undefined,
+  id: string,
+  delta: -1 | 0 | 1 | undefined,
+) {
+  const next = { ...picks };
+  if (delta === undefined) delete next[id];
+  else next[id] = delta;
+  return next;
+}
+
+/** The pinned counts are a live target. Without an explicit choice, follow the tokens
+ * as soon as they rule out a count, even if the rest of the bag is incomplete. */
+export function bagCountGuide(
+  script: Script,
+  playerCount: number,
+  ids: readonly string[],
+  extras: readonly string[],
+  actual: TeamCounts,
+  picks: OutsiderChoices = {},
+) {
+  if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) return null;
+  const base = baseTeamCounts(playerCount);
+  const plans = countPlans(playerCount, ids, extras);
+  const limit = bagCounts(new Set(script.characterIds));
+  const allowed = plans.filter((p) => fits(p, limit));
+  const chosen = allowed.filter((p) => matches(p, picks));
+  const fitting = chosen.filter(
+    ({ counts: c }) => c.outsider >= actual.outsider && c.townsfolk >= actual.townsfolk,
+  );
+  const candidates = fitting.length ? fitting : chosen;
+  const target = candidates[0];
+  const first = target ?? allowed[0] ?? plans[0];
+  const changes = (first?.changes ?? []).map((change, i) => {
+    const { id, choices } = change;
+    const unique = new Set(candidates.map((p) => p.changes[i]!.delta));
+    const selected = choices ? picks[id] : undefined;
+    const name = findCharacter(id)?.name ?? id;
+    const options = choices?.map((delta) => {
+      const withChoice = changeOutsiderChoice(picks, id, delta);
+      const possible = plans.filter((p) => matches(p, withChoice));
+      if (possible.some((p) => fits(p, limit))) return { delta, reason: null };
+      const conflict = first?.changes.find(
+        (other) =>
+          other.id !== id &&
+          picks[other.id] !== undefined &&
+          allowed.some((p) => matches(p, changeOutsiderChoice(withChoice, other.id, undefined))),
+      );
+      const minimum = Math.min(...possible.map((p) => p.counts.outsider));
+      let reason = 'There aren’t enough different characters for this split.';
+      if (conflict)
+        reason = `Change the ${findCharacter(conflict.id)?.name ?? conflict.id} choice first.`;
+      else if (possible.length && minimum > limit.outsider)
+        reason = `You’d need ${minimum} Outsiders. ${script.name} has ${limit.outsider}, and each can appear only once.`;
+      else if (delta === -1) reason = 'There’s no Outsider to remove.';
+      return { delta, reason };
+    });
+    return {
+      id,
+      name,
+      selected,
+      options,
+      delta: selected ?? (!choices || unique.size === 1 ? change.delta : null),
+    };
+  });
+  return {
+    base,
+    playerCount,
+    expected: target?.counts ?? null,
+    changes,
+    problem: target ? null : 'This split doesn’t fit the script. Change the Outsider choices.',
+  };
 }
 
 export function sameCounts(a: TeamCounts, b: TeamCounts): boolean {

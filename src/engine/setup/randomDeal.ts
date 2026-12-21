@@ -1,6 +1,7 @@
 import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
-import type { GameEvent } from '../model/events';
+import { characterModule } from '../characters/registry';
+import type { GameEvent, OutsiderChoices } from '../model/events';
 import type { CharacterId, PlayerId } from '../model/types';
 import type { Team } from '../../data/schema';
 import { baseTeamCounts, legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS } from './counts';
@@ -41,12 +42,21 @@ export function randomDealAround(
   storytellerCharacters: readonly CharacterId[] = [],
   random: () => number = Math.random,
   avoid: readonly CharacterId[] = [],
+  outsiderChoices?: OutsiderChoices,
 ): { deal: DealtCharacter[] } | { problem: string } {
   // Some picks only fit with the right random Minion (e.g. 2 Outsiders need the Baron at 7
   // players), so try a few times before saying it can't be done.
   let first: { problem: string } | undefined;
   for (let attempt = 0; attempt < 50; attempt++) {
-    const result = dealAround(script, playerCount, keep, storytellerCharacters, random, avoid);
+    const result = dealAround(
+      script,
+      playerCount,
+      keep,
+      storytellerCharacters,
+      random,
+      avoid,
+      outsiderChoices,
+    );
     if ('deal' in result) return result;
     first ??= result;
   }
@@ -60,11 +70,18 @@ function dealAround(
   storytellerCharacters: readonly CharacterId[],
   random: () => number,
   avoid: readonly CharacterId[],
+  outsiderChoices?: OutsiderChoices,
 ): { deal: DealtCharacter[] } | { problem: string } {
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     return { problem: `${script.name} needs ${MIN_PLAYERS}–${MAX_PLAYERS} players.` };
   }
-  const kept = [...new Set(keep)].filter((id) => script.characterIds.includes(id));
+  // Choosing the Godfather's effect by hand keeps that Minion on a re-roll too.
+  const modifiers = script.characterIds.filter(
+    (id) => outsiderChoices?.[id] !== undefined && characterModule(id).setupChoices,
+  );
+  const kept = [...new Set([...keep, ...modifiers])].filter((id) =>
+    script.characterIds.includes(id),
+  );
   const keptOf = (team: Team) => kept.filter((id) => getCharacter(id).team === team);
   /** In random order, but the ones to avoid last. */
   const shuffled = (ids: readonly CharacterId[]) => {
@@ -94,7 +111,15 @@ function dealAround(
   const minions = fill('minion', base.minion);
   if (!minions) return tooMany('minion', base.minion);
 
-  const options = legalTeamCounts(playerCount, [...demons, ...minions], storytellerCharacters);
+  const options = legalTeamCounts(
+    playerCount,
+    [...demons, ...minions],
+    storytellerCharacters,
+    script,
+    outsiderChoices,
+  );
+  if (!options.length)
+    return { problem: 'This split doesn’t fit the script. Change the Outsider choices.' };
   const fitting = options.filter(
     (c) => keptOf('outsider').length <= c.outsider && keptOf('townsfolk').length <= c.townsfolk,
   );

@@ -116,6 +116,7 @@ It's used at the table, on a phone, mid-game: every extra tap, list or bit of re
 - **Looking back is for skimming**: the picture first (who was who), then short lines with icons, and what matters in colour. The detailed way is optional, at the end.
 - **"Random" fills in everything it can** (a random bag picks the Demon's bluffs too), keeping whatever was picked by hand.
 - **Fortune Teller** offers Random first when picking a red herring for a bag or on the setup circle. Draw from the same good choices as a manual pick and leave the rest of the bag alone.
+- **Show adjusted counts in both bag builders.** Mark Townsfolk and Outsider changes with signed numbers. Tapping either count (or hovering on desktop) explains the starting numbers, each character’s effect and the target. Keep the Sentinel choice private, respect it on Random and explain when the script runs out of distinct Outsiders.
 
 ## What's in scope
 

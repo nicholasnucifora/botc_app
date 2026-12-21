@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { z } from 'zod';
 import type { DocKind, SyncDoc } from '../../../server/protocol';
-import type { MvpChoice } from '../../engine/model/events';
+import { outsiderChoicesSchema, type MvpChoice } from '../../engine/model/events';
 import { replay } from '../../engine/reducer';
 import { appendAction } from '../gameLog';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../hostSession';
@@ -44,6 +44,7 @@ export function sameName(a: string, b: string): boolean {
  * engine/setup/preparedBags.ts).
  */
 export const preparedBagSchema = z.object({
+  outsiderChoices: outsiderChoicesSchema.optional().catch(undefined),
   id: z.string().min(1),
   scriptId: z.string().min(1),
   playerCount: z.number().int().min(1),

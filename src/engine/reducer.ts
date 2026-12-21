@@ -250,6 +250,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         gainedBy: null,
         gainedNight: null,
       }));
+    case 'BagOutsidersSet':
+      return state.bag
+        ? { ...state, bag: { ...state.bag, outsiderChoices: event.choices } }
+        : state;
     case 'BagChosen':
       return {
         ...state,
@@ -262,6 +266,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         }),
         bag: {
           characterIds: [...event.characterIds],
+          ...(event.outsiderChoices && { outsiderChoices: event.outsiderChoices }),
           drunkBelieves: event.drunkBelieves,
           pinned: [...(event.pinned ?? [])],
         },
@@ -927,6 +932,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     case 'StorytellerCharacterRemoved':
       return {
         ...state,
+        ...(state.bag?.outsiderChoices?.[event.characterId] !== undefined && {
+          bag: {
+            ...state.bag,
+            outsiderChoices: Object.fromEntries(
+              Object.entries(state.bag.outsiderChoices).filter(([id]) => id !== event.characterId),
+            ),
+          },
+        }),
         ...(event.characterId === 'duchess' && { duchess: null }),
         ...(event.characterId === 'angel' && { angelProtected: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),

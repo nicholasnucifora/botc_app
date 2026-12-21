@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legalTeamCounts, sameCounts } from '../../engine/setup/counts';
-import { bagCounts } from '../../engine/setup/preparedBags';
+import { bagCounts, legalTeamCounts, sameCounts } from '../../engine/setup/counts';
 import { CHARACTERS, getCharacter, TRAVELLERS } from '../characters';
 import { BAD_MOON_RISING, getScript, SECTS_AND_VIOLETS, TROUBLE_BREWING } from '../scripts';
 import { SCRIPT_ADVICE } from './advice';
@@ -105,7 +104,7 @@ describe('the example bags', () => {
         expect(bag.characterIds, where).toHaveLength(bag.players);
         expect(new Set(bag.characterIds).size, where).toBe(bag.players);
         for (const id of bag.characterIds) expect(script.characterIds, where).toContain(id);
-        const legal = legalTeamCounts(bag.players, bag.characterIds);
+        const legal = legalTeamCounts(bag.players, bag.characterIds, [], script);
         expect(
           legal.some((c) => sameCounts(c, bagCounts(bag.characterIds))),
           where,

@@ -12,6 +12,12 @@ import { z } from 'zod';
 
 const id = z.string().min(1);
 const alignment = z.enum(['good', 'evil']);
+/** Only manual choices belong in the bag. Automatic counts follow the characters. */
+export const outsiderChoicesSchema = z.record(
+  z.string(),
+  z.union([z.literal(-1), z.literal(0), z.literal(1)]),
+);
+export type OutsiderChoices = z.infer<typeof outsiderChoicesSchema>;
 
 /** What happened at a night step, for the game history and to know which steps are done. */
 export const stepResultSchema = z.discriminatedUnion('kind', [
@@ -140,11 +146,14 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    */
   z.object({
     type: z.literal('BagChosen'),
+    outsiderChoices: outsiderChoicesSchema.optional(),
     characterIds: z.array(id),
     drunkBelieves: id.nullable(),
     /** The ones the Storyteller picked themselves, which a random bag builds around. */
     pinned: z.array(id).optional(),
   }),
+  /** Changing a target alone never re-deals or unlocks the characters. */
+  z.object({ type: z.literal('BagOutsidersSet'), choices: outsiderChoicesSchema }),
   /**
    * The characters came from one of the Storyteller's prepared bags. It's only used up when the
    * game starts, so the Storyteller can still change their mind until then.

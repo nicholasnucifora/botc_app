@@ -109,9 +109,13 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'Players have to allow for an Outsider count one either side of the usual number.',
     run: [
       'Calculate the normal count with the other setup changes. Decide whether to exchange one Townsfolk and one Outsider in either direction or leave it alone.',
+      'Tap the Outsider count in the bag to see the changes. Choose −1, Same or +1 to set the Sentinel’s effect, or leave it on Auto to follow your picks.',
       'Announce the possible variation. Keep your actual choice secret.',
     ],
-    edge: ['Keep the total number of tokens unchanged. A count cannot drop below zero.'],
+    edge: [
+      'You can’t remove an Outsider if there are none left.',
+      'With nine players in Trouble Brewing, the Baron takes you from two Outsiders to four. You can keep four or drop to three. There are only four different Outsiders on the sheet, so you can’t add a fifth by using the Drunk twice.',
+    ],
   },
   spiritofivory: {
     tip: 'Keep conversions from producing more than one extra evil player at a time.',

@@ -198,6 +198,7 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
         scriptId,
         playerCount: contents.playerCount,
         characterIds: [...contents.characterIds],
+        ...(contents.outsiderChoices && { outsiderChoices: contents.outsiderChoices }),
         drunkBelieves: contents.drunkBelieves,
         storytellerCharacters: [...contents.storytellerCharacters],
         bluffs: [...contents.bluffs],

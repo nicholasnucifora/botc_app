@@ -9,9 +9,14 @@ import { getCharacter } from '../../data/characters';
 import type { CharacterDef } from '../../data/schema';
 import { getScript } from '../../data/scripts';
 import { manualExtras, scriptExtras } from '../../engine/setup/jinxes';
-import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts } from '../../engine/setup/counts';
 import {
+  bagCountGuide,
   bagCounts,
+  changeOutsiderChoice,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+} from '../../engine/setup/counts';
+import {
   bagHasBluffs,
   bluffChoices,
   fortuneTellerIn,
@@ -272,6 +277,7 @@ function BagEditor({
   const remove = usePreparedBags((s) => s.remove);
   const [playerCount, setPlayerCount] = useState(bag?.playerCount ?? defaultCount);
   const [ids, setIds] = useState<string[]>(bag?.characterIds ?? []);
+  const [outsiderChoices, setOutsiderChoices] = useState(bag?.outsiderChoices ?? {});
   /** The ones tapped in by hand: a random bag keeps them and fills the rest. */
   const [picks, setPicks] = useState<string[]>(bag?.characterIds ?? []);
   const [drunkBelieves, setDrunkBelieves] = useState<string | null>(bag?.drunkBelieves ?? null);
@@ -292,6 +298,7 @@ function BagEditor({
   const contents = {
     playerCount,
     characterIds: ids,
+    outsiderChoices,
     drunkBelieves,
     storytellerCharacters: fabled,
     // A character that went in the bag can't be a bluff any more.
@@ -304,8 +311,7 @@ function BagEditor({
   };
   const problem = preparedBagProblem(script, contents);
   const actual = bagCounts(ids);
-  const legal = legalTeamCounts(playerCount, ids, fabled);
-  const expected = legal.find((c) => sameCounts(c, actual)) ?? legal[0] ?? null;
+  const guide = bagCountGuide(script, playerCount, ids, fabled, actual, outsiderChoices);
   const scriptCharacters = script.characterIds.map(getCharacter);
   const drunkOptions = scriptCharacters.filter(
     (c) => c.team === 'townsfolk' && !ids.includes(c.id),
@@ -314,6 +320,7 @@ function BagEditor({
   const toggle = (c: CharacterDef) => {
     setMessage(null);
     const removing = ids.includes(c.id);
+    if (removing) setOutsiderChoices(changeOutsiderChoice(outsiderChoices, c.id, undefined));
     const next = removing ? ids.filter((id) => id !== c.id) : [...ids, c.id];
     setIds(next);
     setPicks(removing ? picks.filter((id) => id !== c.id) : [...picks, c.id]);
@@ -324,6 +331,7 @@ function BagEditor({
   const randomise = () => {
     const random = randomReadyBag(script, playerCount, {
       keep: picks,
+      outsiderChoices,
       drunkBelieves,
       storytellerCharacters: fabled,
       now: { bluffs, redHerring },
@@ -390,6 +398,7 @@ function BagEditor({
               className="chip"
               onClick={() => {
                 setIds([]);
+                setOutsiderChoices({});
                 setPicks([]);
                 setBluffs([]);
                 setRedHerring(null);
@@ -406,7 +415,14 @@ function BagEditor({
           </button>
         </div>
         {message && <p className="notice warning">{message}</p>}
-        <TeamCountsBar actual={actual} expected={expected} />
+        <TeamCountsBar
+          actual={actual}
+          guide={guide}
+          onChange={(id, delta) => {
+            setMessage(null);
+            setOutsiderChoices(changeOutsiderChoice(outsiderChoices, id, delta));
+          }}
+        />
       </div>
       <CharacterGrid
         choices={scriptCharacters.map((c) => ({
@@ -432,9 +448,12 @@ function BagEditor({
           script={script}
           chosen={fabled}
           chosenNote="In the bag"
-          onToggle={(id) =>
-            setFabled(fabled.includes(id) ? fabled.filter((f) => f !== id) : [...fabled, id])
-          }
+          onToggle={(id) => {
+            setMessage(null);
+            if (fabled.includes(id))
+              setOutsiderChoices(changeOutsiderChoice(outsiderChoices, id, undefined));
+            setFabled(fabled.includes(id) ? fabled.filter((f) => f !== id) : [...fabled, id]);
+          }}
           onClose={() => setPickingFabled(false)}
         />
       )}

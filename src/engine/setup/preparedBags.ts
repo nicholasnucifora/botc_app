@@ -1,7 +1,7 @@
 import { findCharacter } from '../../data/characters';
 import { manualExtras } from './jinxes';
 import type { Script } from '../../data/scripts';
-import type { GameEvent } from '../model/events';
+import type { GameEvent, OutsiderChoices } from '../model/events';
 import type { Bag, GameState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { evilInfoWith } from '../selectors/storyteller';
@@ -9,11 +9,12 @@ import { alignmentOf, seatedPlayers } from '../selectors/players';
 import { bagEvents, effectiveBag, randomBag, type RandomBagOptions } from './bag';
 import {
   EVIL_INFO_MIN_PLAYERS,
+  bagCounts,
+  duplicateCharacter,
   legalTeamCounts,
   MAX_PLAYERS,
   MIN_PLAYERS,
   sameCounts,
-  type TeamCounts,
 } from './counts';
 import { shuffle } from './randomDeal';
 
@@ -24,6 +25,7 @@ import { shuffle } from './randomDeal';
  * players, and gone once that game is over.
  */
 export interface PreparedBagContents {
+  outsiderChoices?: OutsiderChoices;
   playerCount: number;
   characterIds: CharacterId[];
   drunkBelieves: CharacterId | null;
@@ -216,6 +218,7 @@ export function preparedBagEvents(
   const characterIds = [...bag.characterIds, ...travellersIn(state)];
   const events = bagEvents(state, {
     characterIds,
+    ...(bag.outsiderChoices && { outsiderChoices: bag.outsiderChoices }),
     drunkBelieves: bag.drunkBelieves,
     pinned: [...bag.characterIds],
   });
@@ -253,16 +256,6 @@ export function emptyBagEvents(state: GameState, leaving?: PreparedBagContents):
   return events;
 }
 
-/** How many of each character type (Travellers aren't in prepared bags). */
-export function bagCounts(characterIds: readonly CharacterId[]): TeamCounts {
-  const counts: TeamCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
-  for (const id of characterIds) {
-    const team = findCharacter(id)?.team;
-    if (team && team in counts) counts[team as keyof TeamCounts]++;
-  }
-  return counts;
-}
-
 /** Why a prepared bag isn't ready to save yet, or null if it is. */
 export function preparedBagProblem(
   script: Script,
@@ -271,6 +264,7 @@ export function preparedBagProblem(
     characterIds,
     drunkBelieves,
     storytellerCharacters,
+    outsiderChoices,
     bluffs,
     redHerring,
   }: PreparedBagContents,
@@ -282,8 +276,18 @@ export function preparedBagProblem(
     return `Choose ${playerCount} characters (${characterIds.length} so far).`;
   }
   // Some Fabled change the counts (the Sentinel).
-  const legal = legalTeamCounts(playerCount, characterIds, storytellerCharacters);
-  if (!legal.some((c) => sameCounts(c, bagCounts(characterIds)))) {
+  const duplicate = duplicateCharacter(characterIds);
+  if (duplicate) return duplicate;
+  const legal = legalTeamCounts(
+    playerCount,
+    characterIds,
+    storytellerCharacters,
+    script,
+    outsiderChoices,
+  );
+  if (!legal.length) return 'This split doesn’t fit the script. Change the Outsider choices.';
+  const actual = bagCounts(characterIds);
+  if (!legal.some((c) => sameCounts(c, actual))) {
     return `The character types don't match ${playerCount} players.`;
   }
   if (characterIds.includes('drunk') && !drunkBelieves) {

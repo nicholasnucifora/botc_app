@@ -2036,6 +2036,25 @@ button.timer-clock {
   border-top: 1px solid var(--border);
 }
 
+.ferryman {
+  display: grid;
+  gap: 12px;
+  border: 2px solid var(--accent);
+}
+.ferryman h2 {
+  font-size: 1.18rem;
+}
+.ferryman .section-title {
+  color: var(--accent);
+}
+.ferryman-message {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  padding: 10px 12px;
+  background: var(--warn-bg);
+  border-radius: 10px;
+}
+
 .duchess-help summary {
   color: var(--accent);
   cursor: pointer;
@@ -2791,6 +2810,8 @@ button.timer-clock {
 }
 
 .vote-token {
+  position: relative;
+  flex: none;
   display: inline-block;
   width: 12px;
   height: 12px;
@@ -2805,11 +2826,50 @@ button.timer-clock {
   background: var(--accent);
   border-color: #ffe1a0;
 }
+.vote-token:not(.available)::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--text-muted);
+  transform: rotate(-45deg);
+}
+.sheet:has(.vote-control) {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.vote-control {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 12px;
+}
+.vote-control .vote-token {
+  height: 17px;
+  width: 17px;
+}
+.vote-mouse {
+  display: none;
+}
+@media (pointer: fine) {
+  .vote-touch {
+    display: none;
+  }
+  .vote-mouse {
+    display: inline;
+  }
+  .seat-circle .seat .vote-token {
+    width: clamp(15px, 30%, 21px);
+  }
+}
 .seat .vote-token {
   position: absolute;
   right: 0;
   top: 0;
-  width: clamp(11px, 29%, 16px);
+  width: clamp(13px, 29%, 17px);
   height: auto;
   aspect-ratio: 1;
 }

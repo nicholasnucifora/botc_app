@@ -38,8 +38,9 @@ import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
 import { WinCard } from '../game/WinCard';
 import { DayNotesCard } from './DayNotesCard';
 import { DuchessSheet } from '../game/Duchess';
+import { Ferryman } from '../game/Ferryman';
 import { DemonBluffs } from './DemonBluffs';
-import { DaySeatSheet } from './DaySeatSheet';
+import { DaySeatSheet, DeadVoteControl } from './DaySeatSheet';
 import { DayTimerPanel } from './DayTimerPanel';
 import {
   NominationBanner,
@@ -253,8 +254,7 @@ export function DayScreen({ day }: { day: number }) {
       });
     }
   };
-  // The public circle never reveals a dead player's role between taps. On the
-  // private circle a single tap still opens their sheet after the double-tap window.
+  // Wait for a possible double-tap. A single tap opens only the vote on the public circle.
   const pendingTap = useRef<{ id: PlayerId; timer: number } | null>(null);
   // Keep the short tap window across hand counts, but never across nominations.
   const tapScope = voting?.id ?? state;
@@ -267,6 +267,7 @@ export function DayScreen({ day }: { day: number }) {
     !tool &&
     !joining &&
     !fabled &&
+    !duchess &&
     !arrival &&
     !matron.draft &&
     !showingBluffs &&
@@ -285,7 +286,7 @@ export function DayScreen({ day }: { day: number }) {
   const tapPlayer = (id: PlayerId) => {
     const previous = pendingTap.current;
     cancelTap();
-    const token = open && deadVoteToken(state, id);
+    const token = deadVoteToken(state, id);
     if (token && (idleCircle || voting)) {
       if (previous?.id === id) {
         // While counting hands the first tap already recorded the vote.
@@ -299,7 +300,7 @@ export function DayScreen({ day }: { day: number }) {
         id,
         timer: window.setTimeout(() => {
           pendingTap.current = null;
-          if (idleCircle && revealed && !document.hidden) setSeat(id);
+          if (idleCircle && !document.hidden) setSeat(id);
         }, 350),
       };
       if (!voting) return;
@@ -316,7 +317,7 @@ export function DayScreen({ day }: { day: number }) {
       setSeat(id);
     }
   };
-  const showTokens = open && state.seating.some((id) => deadVoteToken(state, id));
+  const showTokens = state.seating.some((id) => deadVoteToken(state, id));
   /** What a seat looks like right now, hidden or not: valid picks, who has voted. */
   const seatLook = (p: PlayerState): SeatExtras => {
     const token = showTokens && deadVoteToken(state, p.id);
@@ -423,6 +424,7 @@ export function DayScreen({ day }: { day: number }) {
             </button>
           </section>
           {gnome && <GnomeAnnouncement key={gnome.id} actor={gnome} />}
+          <Ferryman />
           {!joining && !savantCard && !showingBluffs && (
             <>
               <AngelNotes autoOpen={idleCircle} />
@@ -523,8 +525,17 @@ export function DayScreen({ day }: { day: number }) {
             Dead votes <span className="vote-token available" />
             Available <span className="vote-token" />
             Used
-            {idleCircle && state.seating.some((id) => deadVoteChange(state, id)) && (
-              <div>Double-tap a dead player to mark or undo a vote.</div>
+            {idleCircle && (
+              <div>
+                <span className="vote-touch">Tap a dead player to check their vote.</span>
+                <span className="vote-mouse">Click a dead player to check their vote.</span>
+                {state.seating.some((id) => deadVoteChange(state, id)) && (
+                  <>
+                    <span className="vote-touch"> Double-tap to change it.</span>
+                    <span className="vote-mouse"> Double-click to change it.</span>
+                  </>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -626,7 +637,19 @@ export function DayScreen({ day }: { day: number }) {
       )}
       {seat && !action && (
         <Sheet label={state.players[seat]?.name ?? 'Player'} onClose={() => setSeat(null)}>
-          <DaySeatSheet playerId={seat} onAction={setAction} onClose={() => setSeat(null)} />
+          {revealed ? (
+            <DaySeatSheet playerId={seat} onAction={setAction} onClose={() => setSeat(null)} />
+          ) : (
+            <>
+              <div className="row">
+                <strong className="grow">
+                  <NoteParts state={state} parts={[who(seat)]} roleIcons={false} />
+                </strong>
+                <button onClick={() => setSeat(null)}>Close</button>
+              </div>
+              <DeadVoteControl playerId={seat} publicView onClose={() => setSeat(null)} />
+            </>
+          )}
         </Sheet>
       )}
       {tool && state.players[tool.playerId] && (

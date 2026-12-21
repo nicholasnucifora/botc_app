@@ -370,6 +370,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   }),
   /** A dead vote counted at the table, independently of recorded nominations. */
   z.object({ type: z.literal('DeadVoteSet'), playerId: id, spent: z.boolean() }),
+  /** The Storyteller decides which day is the final day, once at dawn or during the day. */
+  z.object({ type: z.literal('FerrymanDecided'), finalDay: z.boolean() }),
   z.object({ type: z.literal('VoteTokenGiven'), beggarId: id, playerId: id, alignment }),
   z.object({ type: z.literal('BeggarVoted'), beggarId: id }),
   /** A nomination recorded by mistake. */

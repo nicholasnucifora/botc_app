@@ -307,11 +307,18 @@ export interface GameState {
   /** Nominations recorded so far, oldest first (only on scripts that track them). */
   nominations: Nomination[];
   /** Dead votes counted at the table without logging the whole nomination. */
-  manualDeadVotes: PlayerId[];
+  manualDeadVotes: { playerId: PlayerId; day: number }[];
+  /** Null recipients mean the Storyteller deferred the Ferryman for this day. */
+  ferryman: { day: number; returned: PlayerId[] | null } | null;
   /** Includes unsuccessful calls and exiles where the Traveller survived. */
   exileCalls: PlayerId[];
   /** Donor is released on resurrection, holder on death or a manually counted vote. */
-  donatedTokens: { donorId: PlayerId | null; beggarId: PlayerId | null; spentOn: string | null }[];
+  donatedTokens: {
+    donorId: PlayerId | null;
+    beggarId: PlayerId | null;
+    spentOn: string | null;
+    day: number;
+  }[];
   /** Votes the Judge made fail, including nominations tracked at the table. */
   pardons: { day: number; nomineeId: PlayerId; afterExecution: boolean }[];
   jugglerGuesses: JugglerGuesses[];

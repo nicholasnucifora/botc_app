@@ -16,6 +16,8 @@ import { FakeDemonInfo } from './FakeDemonInfo';
 import { FiascoReminder } from './FiascoReminder';
 import { NightFibbin } from '../game/FibbinReminder';
 import { DuchessBrief } from '../game/Duchess';
+import { Ferryman } from '../game/Ferryman';
+import { ferrymanOffer } from '../../../engine/day/nominations';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { BriefGrimoire } from './BriefGrimoire';
 import { infoKeyFor, oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
@@ -66,8 +68,13 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         </>
       );
       if (actor && amigoChoices(env.state, actor).length) break;
+      const ferryman = ferrymanOffer(env.state);
+      if (ferryman?.prompt) break;
       primary = {
-        label: announceAngelRemoval ? 'Announced · Start the day' : `End night ${night}`,
+        label:
+          announceAngelRemoval || ferryman?.returned
+            ? 'Announced · Start the day'
+            : `End night ${night}`,
         onClick: () => dispatch(...angelDawnEvents(env.state, night)),
       };
       break;
@@ -453,6 +460,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       )}
       {step.kind === 'storyteller' && step.characterId === 'angel' && <AngelProtection announce />}
       {step.kind === 'dawn' && <FiascoReminder env={env} />}
+      {step.kind === 'dawn' && <Ferryman />}
       {announceAngelRemoval && (
         <div className="notice warning angel-stack">
           <strong>Before discussion begins</strong>

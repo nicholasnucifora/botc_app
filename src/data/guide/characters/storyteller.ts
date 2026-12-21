@@ -57,11 +57,13 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   ferryman: {
     tip: 'Give the dead another chance to vote when the final day arrives.',
     run: [
-      'At the start of the final day, announce the return of the dead players’ votes.',
-      'Restore each spent dead vote. On the nominations circle, double-tap a spent token to restore it.',
+      'Announce the Ferryman when you add it. At dawn, decide if this is likely to be the last day. The app asks when three players are left. For an earlier day, open the Ferryman question at dawn or in the day grimoire.',
+      'When you confirm, the app returns all missing votes together. Read the names aloud and hand each of those players one vote token.',
+      'On either day circle, gold means available and a crossed token means used. Tap or click a dead player to check their vote. Double-tap or double-click to correct a manual mark.',
     ],
     edge: [
-      'Someone who saved their vote still has just one. Returning votes does not bring anyone back to life.',
+      'Someone who saved a vote still has just one. Past votes and gifts to the Beggar stand. Returning votes does not bring anyone back to life.',
+      'Votes spent on the final day stay spent. Even if the game goes another day, the Ferryman only returns votes once.',
     ],
   },
   fibbin: {

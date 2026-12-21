@@ -15,6 +15,52 @@ import { holders } from './dayAbilities';
 import { outcomeHint, preview, type ActionStart } from './dayActions';
 import { RichText } from '../../components/RichText';
 
+/** Shared by the private grimoire and a public, vote-only sheet. No character details here. */
+export function DeadVoteControl({
+  playerId,
+  onClose,
+  publicView = false,
+}: {
+  playerId: PlayerId;
+  onClose: () => void;
+  publicView?: boolean;
+}) {
+  const { state, dispatch } = useGame();
+  const token = deadVoteToken(state, playerId);
+  if (!token) return null;
+  const change = deadVoteChange(state, playerId);
+  const available = token === 'available';
+  const reason = workingVoudon(state)
+    ? 'The dead can vote without spending a token.'
+    : token === 'counted'
+      ? 'Counted in a nomination. Correct the hand there.'
+      : token === 'given'
+        ? publicView
+          ? 'This token was given away.'
+          : 'Given to the Beggar.'
+        : null;
+  return (
+    <div className="vote-control">
+      <div className="row">
+        <span className={available ? 'vote-token available' : 'vote-token'} aria-hidden="true" />
+        <strong className="grow">{available ? 'Dead vote available' : 'Dead vote used'}</strong>
+        {change && (
+          <button
+            className="chip"
+            onClick={() => {
+              dispatch(change);
+              onClose();
+            }}
+          >
+            {change.spent ? 'Mark used' : 'Restore vote'}
+          </button>
+        )}
+      </div>
+      {reason && <span className="muted">{reason}</span>}
+    </div>
+  );
+}
+
 /**
  * A player tapped on the Day screen (shown in a pop-up): who they are, and what could happen to
  * them today, each with a hint of what it would do. Choosing one shows the full outcome to
@@ -37,8 +83,7 @@ export function DaySeatSheet({
   const def = characterOf(player);
   const believed = player.believedCharacterId ? getCharacter(player.believedCharacterId) : def;
   const actors = dayActors(state);
-  const token = state.nominationsOpen && deadVoteToken(state, playerId);
-  const change = deadVoteChange(state, playerId);
+  const token = deadVoteToken(state, playerId);
   const why = impairment(state, player.id);
   const reminders = remindersOn(state, player.id);
   const call = state.doomsayerCalls.find((c) => c.callerId === player.id);
@@ -149,31 +194,9 @@ export function DaySeatSheet({
       <AngelNotes playerId={player.id} />
       {call && <p className="notice info">Doomsayer call used on day {call.day}.</p>}
       {token ? (
-        <div className="row">
-          <span className="grow">
-            {token === 'given'
-              ? 'Vote given to the Beggar.'
-              : token === 'counted'
-                ? 'Dead vote used. Edit its nomination to undo.'
-                : token === 'manual'
-                  ? 'Dead vote used.'
-                  : 'Dead vote available.'}
-            {workingVoudon(state) && ' Voting is free with the Voudon.'}
-          </span>
-          {change && (
-            <button
-              className="chip"
-              onClick={() => {
-                dispatch(change);
-                onClose();
-              }}
-            >
-              {change.spent ? 'Use dead vote' : 'Restore vote'}
-            </button>
-          )}
-        </div>
+        <DeadVoteControl playerId={playerId} onClose={onClose} />
       ) : (
-        !player.alive && <p className="notice info">Dead.</p>
+        !player.alive && <p className="notice info">Left the game. No dead vote.</p>
       )}
       {why && player.alive && (
         <p className="notice warning">{why.replace("they're", 'They are')}.</p>

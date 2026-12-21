@@ -181,10 +181,14 @@ export function beggarTokens(state: GameState, id: PlayerId) {
 }
 
 /** Keep the source so correcting a manual mark never undoes a donation or a counted hand. */
-function spentToken(state: GameState, playerId: PlayerId) {
-  if (state.donatedTokens.some((t) => t.donorId === playerId)) return 'given';
-  if (state.nominations.some((n) => n.ghostVoterIds.includes(playerId))) return 'counted';
-  if (state.manualDeadVotes.includes(playerId)) return 'manual';
+function spentToken(state: GameState, playerId: PlayerId, since = 0) {
+  // Keep the original ballots and Beggar's gifts intact. After the Ferryman returns a
+  // token, only uses from the declared final day onward spend the new one.
+  if (state.ferryman?.returned?.includes(playerId)) since = Math.max(since, state.ferryman.day);
+  if (state.donatedTokens.some((t) => t.day >= since && t.donorId === playerId)) return 'given';
+  if (state.nominations.some((n) => n.day >= since && n.ghostVoterIds.includes(playerId)))
+    return 'counted';
+  if (state.manualDeadVotes.some((m) => m.day >= since && m.playerId === playerId)) return 'manual';
   return null;
 }
 
@@ -200,11 +204,35 @@ export function deadVoteToken(state: GameState, playerId: PlayerId) {
 }
 
 export function deadVoteChange(state: GameState, playerId: PlayerId) {
-  if (state.phase.kind !== 'day' || !state.nominationsOpen || state.result || workingVoudon(state))
-    return null;
+  if (state.phase.kind !== 'day' || state.result || workingVoudon(state)) return null;
   const token = deadVoteToken(state, playerId);
   if (token !== 'available' && token !== 'manual') return null;
   return { type: 'DeadVoteSet', playerId, spent: token === 'available' } as const;
+}
+
+/** The Storyteller judges the final day. Falling to three is a cue, never an automatic grant. */
+export function ferrymanOffer(state: GameState) {
+  if (
+    state.phase.kind === 'setup' ||
+    state.result ||
+    !state.storytellerCharacters.includes('ferryman')
+  )
+    return null;
+  const day = state.phase.kind === 'night' ? state.phase.night : state.phase.day;
+  if (state.ferryman?.returned)
+    return state.ferryman.day === day
+      ? { day, returned: true, ids: state.ferryman.returned, prompt: false }
+      : null;
+  const here = seatedPlayers(state).filter((p) => !hasLeft(state, p.id));
+  const dead = here.filter((p) => !appearsAlive(p));
+  if (!dead.length) return null;
+  const ids = dead
+    .filter((p) => ghostVoteUsed(state, p.id) && !spentToken(state, p.id, day))
+    .map((p) => p.id);
+  const likely =
+    here.filter((p) => appearsAlive(p) && !isTraveller(p)).length <= 3 ||
+    state.mastermind?.day === day - 1;
+  return { day, returned: false, ids, prompt: likely && state.ferryman?.day !== day };
 }
 
 /**

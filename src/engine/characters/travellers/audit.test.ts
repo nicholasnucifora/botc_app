@@ -77,7 +77,8 @@ it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
   'tracks dead votes separately from a full tally on %s',
   (script) => {
     const dead = game('beggar', [died('cara')], script);
-    expect(deadVoteChange(dead, 'cara')).toBeNull();
+    // The Storyteller can correct a token during discussion without starting nominations.
+    expect(deadVoteChange(dead, 'cara')?.spent).toBe(true);
     const ready = apply(dead, open);
     expect(deadVoteToken(ready, 'anna')).toBeNull();
     expect(deadVoteChange(ready, 'anna')).toBeNull();

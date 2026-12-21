@@ -63,7 +63,7 @@ export function ScriptOverview({ scriptId }: { scriptId: string }) {
       ))}
       {reading && (
         <Sheet label={getCharacter(reading).name} onClose={() => setReading(null)}>
-          <CharacterDetails id={reading} header />
+          <CharacterDetails id={reading} />
         </Sheet>
       )}
     </main>

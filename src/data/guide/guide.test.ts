@@ -6,6 +6,8 @@ import { BAD_MOON_RISING, getScript, SECTS_AND_VIOLETS, TROUBLE_BREWING } from '
 import { SCRIPT_ADVICE } from './advice';
 import { bagHints } from './bagHints';
 import { CHARACTER_GUIDE, GUIDE_GROUPS, OTHER_CHARACTER_IDS } from './characters';
+import { EXAMPLES } from './characters/examples';
+import { characterWiki, guideEdition, matchingJinxes } from './characters/reference';
 import { searchGuide } from './search';
 import { TERMS, TERM_GROUPS } from './terms';
 
@@ -27,17 +29,48 @@ describe('the words', () => {
 });
 
 describe('the characters', () => {
-  it('has running notes for every character on the three scripts and every Traveller', () => {
-    const covered = new Set([
-      ...SCRIPTS.flatMap((s) => s.characterIds),
-      ...TRAVELLERS.map((t) => t.id),
-    ]);
-    for (const id of covered) {
+  it('requires running notes and tricky cases for the entire official roster', () => {
+    for (const { id } of CHARACTERS) {
       const guide = CHARACTER_GUIDE[id];
       expect(guide?.tip, id).toBeTruthy();
       expect(guide?.run.length, id).toBeGreaterThan(0);
+      expect(guide?.edge.length, id).toBeGreaterThan(0);
     }
     for (const id of Object.keys(CHARACTER_GUIDE)) expect(getCharacter(id).id).toBe(id);
+  });
+
+  it('finds the Djinn by the name of its special rules', () => {
+    for (const query of ['jinx', 'jinxes', 'dijin'])
+      expect(searchGuide(query)).toContainEqual({ kind: 'character', characterId: 'djinn' });
+  });
+
+  it('has an original situation, a ruling and a matching official page for every character', () => {
+    const urls = new Set<string>();
+    const examples = new Set<string>();
+    for (const character of CHARACTERS) {
+      const id = character.id;
+      expect(EXAMPLES[id]?.situation.length, id).toBeGreaterThan(20);
+      expect(EXAMPLES[id]?.ruling.length, id).toBeGreaterThan(30);
+      examples.add(EXAMPLES[id]!.situation);
+      expect(guideEdition(character), id).toBeTruthy();
+      const url = new URL(characterWiki(character));
+      expect(url.origin).toBe('https://wiki.bloodontheclocktower.com');
+      expect(decodeURIComponent(url.pathname.slice(1)).replaceAll('_', ' ')).toBe(character.name);
+      urls.add(url.href);
+    }
+    expect(urls.size).toBe(CHARACTERS.length);
+    expect(examples.size).toBe(CHARACTERS.length);
+  });
+
+  it('looks up jinxes by either or both names and keeps unrelated pairs off character pages', () => {
+    const pair = matchingJinxes('djinn', 'spy magician');
+    expect(pair).toHaveLength(1);
+    expect(matchingJinxes('djinn', 'Magician and Spy')).toEqual(pair);
+    expect(matchingJinxes('magician', 'Spy')).toEqual(pair);
+    expect(matchingJinxes('spy', 'magician')).toEqual(pair);
+    expect(matchingJinxes('angel', 'spy')).toEqual([]);
+    expect(matchingJinxes('djinn', 'Pit Hag Heretic')).toHaveLength(1);
+    expect(matchingJinxes('djinn', 'unknown')).toEqual([]);
   });
 
   it('lists the Travellers on their own, since any of them can join any game', () => {

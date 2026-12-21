@@ -3280,10 +3280,6 @@ button.timer-clock {
   padding: 4px 0 8px 50px;
 }
 
-.guide-character-details h4 {
-  margin: 4px 0 0;
-}
-
 .guide-ability {
   margin: 0;
   font-style: italic;
@@ -3373,6 +3369,94 @@ button.timer-clock {
 
 .guide-tip {
   margin: 0;
+}
+
+.guide-character-details button {
+  margin-top: 8px;
+  color: var(--accent);
+}
+
+/* The full character page, one tap beyond the short summary. */
+.role-guide {
+  gap: 24px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.role-guide .screen-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding-block: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.role-guide h1 {
+  font-size: 1.42rem;
+}
+.role-guide h2 {
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+}
+.role-guide .section-title {
+  font-size: 0.71rem;
+  margin: 0 0 4px;
+}
+.role-guide p,
+.role-guide ul,
+.role-guide ol {
+  margin: 0;
+}
+.role-guide ul,
+.role-guide ol {
+  padding-left: 1.3em;
+}
+.role-guide li + li,
+.role-intro p + p,
+.role-case p {
+  margin-top: 9px;
+}
+.role-guide li::marker,
+.role-case h2,
+.role-guide .guide-ability {
+  color: var(--accent);
+}
+.role-case {
+  border-left: 3px solid var(--accent);
+}
+.role-reference {
+  display: grid;
+  gap: 14px;
+  padding-block: 14px;
+  border-block: 1px solid var(--border);
+}
+.role-jinxes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.role-jinxes h2 {
+  margin: 0;
+}
+.role-guide .jinx-list {
+  list-style: none;
+  padding: 0;
+}
+.jinx-list li + li {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.jinx-pair,
+.jinx-pair span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.jinx-pair {
+  flex-wrap: wrap;
+  column-gap: 14px;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 0.94rem;
 }
 
 /* A character in an example bag: tap for what its sheet says. */

@@ -1,5 +1,5 @@
 import { getCharacter } from '../../data/characters';
-import jinxes from '../../data/official/jinxes.json';
+import { publicJinxes } from './jinxes';
 import type { CharacterDef } from '../../data/schema';
 import type { Script } from '../../data/scripts';
 import { listOf, note, type NotePart } from '../day/note';
@@ -21,7 +21,8 @@ const explanations: Readonly<Record<string, string>> = {
     'Veterans, please listen in silence for the first two minutes of each day. That includes private chats.',
   deusexfiasco:
     'At least once this game, I’ll make a mistake, fix it and tell everyone I’ve fixed it.',
-  djinn: 'There are special rules for how certain characters interact.',
+  djinn:
+    'Our character sheet has special rules called jinxes. I’ll read them all, even for characters nobody drew.',
   doomsayer:
     'While at least four players are alive, each living player can publicly call for a death once per game. I choose someone on their team to die.',
   duchess:
@@ -64,17 +65,12 @@ const prompts: Readonly<Record<string, string>> = {
   stormcatcher: 'Name the character. Keep the player and whether the character is in play secret.',
 };
 
-/** The Djinn uses the whole public sheet. Filtering by the bag would reveal secret roles. */
-function publicJinxes(script: Script) {
-  const ids = new Set(script.characterIds);
-  return jinxes.flatMap(({ id, jinx }) =>
-    ids.has(id) ? jinx.filter((pair) => ids.has(pair.id)).map((pair) => pair.reason) : [],
-  );
-}
-
 export function openingAnnouncements(state: GameState, script: Script): Announcement[] {
   if (state.phase.kind !== 'setup') return [];
-  return state.storytellerCharacters.map((id) => {
+  const jinxes = publicJinxes(script);
+  const ids = new Set(state.storytellerCharacters);
+  if (jinxes.length) ids.add('djinn');
+  return [...ids].map((id) => {
     const character = getCharacter(id);
     const explanation = explanations[id] ?? character.ability;
     const words =
@@ -84,10 +80,13 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
     const announcement: Announcement = { character, words };
     if (prompts[id]) announcement.prompt = prompts[id];
     if (id === 'djinn') {
-      announcement.rules = publicJinxes(script);
-      if (!announcement.rules.length)
-        announcement.prompt =
-          'No jinxes are listed on this script. Explain any special rule you’re using.';
+      announcement.rules = jinxes.map(
+        ({ first, second, reason }) => `${first.name} and ${second.name} · ${reason}`,
+      );
+      if (!jinxes.length)
+        announcement.words = [
+          'The Djinn covers special rules for pairs of characters. This sheet has no jinxes, so we play as usual.',
+        ];
     }
     return announcement;
   });

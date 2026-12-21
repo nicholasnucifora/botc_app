@@ -76,6 +76,11 @@ const UNSTEMMED: ReadonlySet<string> = new Set(['made']);
 
 /** Other ways of saying it, and the nicknames players use: searching the left finds the right. */
 const ALSO_KNOWN_AS: Readonly<Record<string, readonly string[]>> = {
+  jinx: ['djinn'],
+  jinxes: ['djinn'],
+  dijin: ['djinn'],
+  dijinn: ['djinn'],
+  djinni: ['djinn'],
   madness: ['mad'],
   insane: ['mad'],
   crazy: ['mad'],

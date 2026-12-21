@@ -18,6 +18,7 @@ import { MoveScreen } from './screens/move/MoveScreen';
 import { HandoutScreen } from './screens/handout/HandoutScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
 import { GuideScreen } from './screens/GuideScreen';
+import { CharacterGuidePage } from './screens/CharacterGuidePage';
 import { InstallScreen } from './screens/InstallScreen';
 
 /** All someone can open when just looking at a host: nothing that changes anything. */
@@ -28,6 +29,7 @@ const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
   'recapSteps',
   'about',
   'guide',
+  'characterGuide',
   'script',
   // Who's coming and photos can be changed without the password (nothing else there can).
   'players',
@@ -38,7 +40,13 @@ const VIEWABLE_SCREENS: ReadonlySet<string> = new Set([
  * keeps running, a half-made bag keeps its picks, and the list of previous games stays open where
  * it was. Back goes straight to it.
  */
-const OPENS_OVER: ReadonlySet<string> = new Set(['guide', 'recap', 'recapSteps', 'move']);
+const OPENS_OVER: ReadonlySet<string> = new Set([
+  'guide',
+  'characterGuide',
+  'recap',
+  'recapSteps',
+  'move',
+]);
 
 const HOME: Screen = { name: 'home' };
 
@@ -91,6 +99,8 @@ function screenFor(screen: Screen): ReactNode {
       return <Home />;
     case 'script':
       return <ScriptOverview scriptId={screen.scriptId} />;
+    case 'characterGuide':
+      return <CharacterGuidePage characterId={screen.characterId} />;
     case 'bags':
       return <BagsScreen key={screen.scriptId} scriptId={screen.scriptId} />;
     case 'about':

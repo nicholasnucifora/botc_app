@@ -76,6 +76,7 @@ it('reads all Djinn rules for the public script independently of who drew what',
   const [djinn] = openingAnnouncements(game, script);
   expect(djinn?.rules).toHaveLength(2);
   expect(djinn?.rules?.join(' ')).toContain('Boffin');
+  expect(openingAnnouncements(buildGame([]), script)).toEqual([djinn]);
   const otherDeal = buildGame(
     [
       ['Ann', 'alchemist'],
@@ -84,5 +85,17 @@ it('reads all Djinn rules for the public script independently of who drew what',
     [add('djinn')],
   );
   expect(openingAnnouncements(otherDeal, script)).toEqual([djinn]);
-  expect(openingAnnouncements(game, TROUBLE_BREWING)[0]?.rules).toEqual([]);
+  for (const base of [TROUBLE_BREWING, SECTS_AND_VIOLETS, BAD_MOON_RISING]) {
+    const [unused] = openingAnnouncements(game, base);
+    expect(unused?.rules).toEqual([]);
+    expect(noteText(unused!.words, game)).toContain('no jinxes');
+  }
+});
+
+it('identifies both characters even for pairs with identical instructions', () => {
+  const script = { ...TROUBLE_BREWING, characterIds: ['heretic', 'pithag', 'spy'] };
+  const [djinn] = openingAnnouncements(buildGame([]), script);
+  expect(djinn?.rules).toHaveLength(2);
+  expect(new Set(djinn?.rules).size).toBe(2);
+  for (const line of djinn!.rules!) expect(line).toMatch(/Heretic.*(Spy|Pit-Hag)/);
 });

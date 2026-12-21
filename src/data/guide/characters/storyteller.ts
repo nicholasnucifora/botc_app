@@ -1,0 +1,234 @@
+import type { CharacterGuide } from './types';
+
+export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
+  djinn: {
+    tip: 'The Djinn tells everyone about jinxes. Each jinx is a published rule for two characters on the same sheet.',
+    run: [
+      'Check the full character sheet for pairs with a jinx. None of the three standard editions needs one on its own.',
+      'Check any setup restrictions before dealing. Read every matching pair and rule aloud, even if nobody drew either character. That keeps the bag secret.',
+      'Use the published exception when it comes up. The app finds the pairs. You handle their effects at the table.',
+    ],
+    edge: [
+      'Pit-Hag and Heretic can share a sheet, but only one can be in play. Check the bag and any later character changes.',
+      'If a Spy is or has been in play, the Damsel is poisoned. A Minion who read their token in the grimoire can’t win with that guess.',
+      'A Slayer can kill the Lleech’s host with a shot. If that happens, resolve the Lleech’s death too.',
+      'For a rule you’ve invented yourself, look up the Bootlegger.',
+    ],
+  },
+  buddhist: {
+    tip: 'Give newcomers the first two minutes to lead each day’s conversation.',
+    run: [
+      'Before play, agree who counts as a veteran and name them. Start the two minutes as the day begins.',
+      'Veterans listen, even in private chats. Let everyone know when the quiet time ends. It comes out of the normal discussion timer.',
+    ],
+    edge: [
+      'Restart the listening period each morning. Pausing the discussion clock preserves the time already spent.',
+    ],
+  },
+  doomsayer: {
+    tip: 'A living player can call for a death on their side without naming a victim.',
+    run: [
+      'With at least four alive, listen for a public call. Check the speaker is alive and hasn’t used it yet.',
+      'Choose a living player of the speaker’s alignment, resolve the death and record who used the call.',
+    ],
+    edge: [
+      'The choice of victim belongs to you. Announce the death without confirming either team. This leaves the normal execution available.',
+    ],
+  },
+  duchess: {
+    tip: 'Three visitors can compare numbers, knowing one report will be wrong.',
+    run: [
+      'Let a group of three visit during the day. Record who came and count the evil players among them, including whoever receives the answer.',
+      'That night, wake the visitors individually. Give two the count and one a different possible number.',
+    ],
+    edge: [
+      'Keep the mistaken visitor secret. Each count covers the same three visitors, even if one has died.',
+    ],
+  },
+  ferryman: {
+    tip: 'Give the dead another chance to vote when the final day arrives.',
+    run: [
+      'At the start of the final day, announce the return of the dead players’ votes.',
+      'Restore each spent dead vote. On the nominations circle, double-tap a spent token to restore it.',
+    ],
+    edge: [
+      'Someone who saved their vote still has just one. Returning votes does not bring anyone back to life.',
+    ],
+  },
+  fibbin: {
+    tip: 'One good player’s information can be wrong once, even on a sheet with little other misinformation.',
+    run: [
+      'Tell everyone there is a chance of a single false result. Choose a particular piece of information a good player would receive.',
+      'Give a plausible incorrect answer and mark the use privately. You may leave it unused.',
+    ],
+    edge: [
+      'The player keeps their ability. Future answers follow the ordinary rules. This is a legal false answer, so leave it in place.',
+    ],
+  },
+  fiddler: {
+    tip: 'Settle a stalled game with a final contest between the Demon and one opponent.',
+    run: [
+      'Announce the contest and pause character abilities. Have everyone close their eyes while the Demon privately chooses a good opponent.',
+      'Reveal the two contestants without identifying which is the Demon. Give both a chance to speak, then let the whole group vote on who should win.',
+    ],
+    edge: [
+      'The dead participate freely and voting powers do not modify the result. A tie gives evil the win.',
+    ],
+  },
+  hellslibrarian: {
+    tip: 'Give a clearly requested silence some teeth when the table keeps talking over important announcements.',
+    run: [
+      'Explain when you need quiet. Ask for silence unmistakably before you consider any consequence.',
+      'For someone who keeps talking, decide whether a small, proportionate consequence will help. Record what you chose and when it ends.',
+    ],
+    edge: ['You can let a slip pass. Keep the focus on making the game audible and accessible.'],
+  },
+  revolutionary: {
+    tip: 'A trusted neighbour can help another player because the whole group knows the pair share a team.',
+    run: [
+      'Agree the partnership, seat the two together and arrange for both to have the same alignment. Name the pair publicly.',
+      'Let them assist one another. Once during play, register one partner as a different character, alignment or both for an ability.',
+    ],
+    edge: [
+      'Keep track of the false registration. Their real team stays the same. If an effect would change just one’s team, change both or neither.',
+    ],
+  },
+  sentinel: {
+    tip: 'Players have to allow for an Outsider count one either side of the usual number.',
+    run: [
+      'Calculate the normal count with the other setup changes. Decide whether to exchange one Townsfolk and one Outsider in either direction or leave it alone.',
+      'Announce the possible variation. Keep your actual choice secret.',
+    ],
+    edge: ['Keep the total number of tokens unchanged. A count cannot drop below zero.'],
+  },
+  spiritofivory: {
+    tip: 'Keep conversions from producing more than one extra evil player at a time.',
+    run: [
+      'Note the starting allowance of evil players. Before any alignment change, compare the resulting number with that allowance plus one.',
+      'If a change would push the total too high, prevent that extra conversion. Recheck if someone later turns good.',
+    ],
+    edge: [
+      'A dead evil player is still evil. A change in character alone need not be a change in alignment.',
+    ],
+  },
+  toymaker: {
+    tip: 'Small games get normal evil introductions in exchange for a compulsory night off for the Demon.',
+    run: [
+      'Give Minions and Demon their usual introductions and the Demon three bluffs. Explain the need to skip an attack privately.',
+      'Track whether the Demon voluntarily passes. If a kill could finish the game and the pass is still owed, withhold the attack.',
+    ],
+    edge: [
+      'An attack that fails against protection is still an attack. Mark a pass only when the Demon actually skips.',
+    ],
+  },
+  bigwig: {
+    tip: 'Each nominee gets one advocate, who risks death for failing to make the case.',
+    run: [
+      'As soon as someone is nominated, ask them to choose their speaker. A dead player can speak for them.',
+      'Give that person the floor until voting starts. Judge whether they genuinely tried to convince the group that the nominee is good.',
+    ],
+    edge: [
+      'Losing the vote is fine. The risk comes from failing to make the argument, and even then you decide whether the speaker dies.',
+    ],
+  },
+  bootlegger: {
+    tip: 'Tell the table that this game has a house rule or an unofficial character.',
+    run: [
+      'Write the exact change before play. Say when it applies, who makes each decision and what happens if it conflicts with a normal rule.',
+      'Share the wording with everyone before they make decisions. Keep it available for reference.',
+    ],
+    edge: [
+      'An official jinx belongs to the Djinn. The Bootlegger is where your own variations belong. Agree them up front.',
+    ],
+  },
+  gardener: {
+    tip: 'Choose who plays each part to suit the group or a particular puzzle.',
+    run: [
+      'Make a legal bag first. Consider experience, accessibility and which combinations of neighbours will make interesting information.',
+      'Assign each role deliberately on the grimoire. Tell the group you arranged the deal, then show people their own roles privately.',
+    ],
+    edge: [
+      'Normal setup changes still apply. Avoid a pattern where experienced players always get the same team.',
+    ],
+  },
+  godofug: {
+    tip: 'The hat gives its wearer a double vote in return for speaking in one-syllable words.',
+    run: [
+      'Offer a single hat or visible substitute. Someone can decline. Tell the group how they can flag a slip.',
+      'While the wearer follows the rule, count their vote twice. On a longer word, pass the hat to another willing player.',
+    ],
+    edge: [
+      'Count syllables rather than letters. Let players call a slip in private conversation too.',
+    ],
+  },
+  hindu: {
+    tip: 'The first four deaths can turn familiar faces into Travellers.',
+    run: [
+      'Keep a running count of deaths in resolution order. For each of the first four, choose a Traveller and preserve the player’s alignment.',
+      'Tell the player privately and announce their new Traveller character publicly. Use the recommended Travellers when the script supplies them.',
+    ],
+    edge: [
+      'Resolve a game-ending Demon death normally. Count deaths in order even when you announce several together.',
+    ],
+  },
+  knaves: {
+    tip: 'Two Storytellers share the game. One gives true character information and the other lies.',
+    run: [
+      'Privately agree who does which job. Each time a player receives information, let them choose which Storyteller gives it.',
+      'Coordinate each answer. Once at dusk, you may secretly exchange jobs. Track the change together.',
+    ],
+    edge: [
+      'Both tell the truth about the game rules, public events and ordinary evil introductions. A drunk or poisoned player can get either answer.',
+    ],
+  },
+  pope: {
+    tip: 'A repeated good character can be genuine. It can also make a convincing bluff.',
+    run: [
+      'Build a bag with duplicate copies of one or more good characters. Announce the possibility without naming them.',
+      'Keep the copies separate in your records. Resolve each player’s own choices, information and reminders.',
+    ],
+    edge: [
+      'Evil can be given one of the repeated characters as a bluff. A matching claim alone settles very little.',
+    ],
+  },
+  stormcatcher: {
+    tip: 'One publicly named good character has a special survival rule. Evil gets private information about them.',
+    run: [
+      'Name a good character before play without confirming its presence. If present, mark its player as protected from all deaths except execution.',
+      'On the first night show each evil player the character and its player, or tell them privately the named character is absent.',
+    ],
+    edge: [
+      'An execution can kill them. Leave ordinary registration and information in place. The public announcement stays the same either way.',
+    ],
+  },
+  tor: {
+    tip: 'Players work out their roles and teams from what happens to them.',
+    run: [
+      'Set the roles privately. Skip the normal character reveal and the Minion and Demon introductions. Give only the prompts each ability requires.',
+      'On death, privately show the correct character and alignment. At night do this without revealing other deaths.',
+    ],
+    edge: [
+      'The death reveal is reliable even for a drunk or poisoned player. Avoid saying a character’s name or showing a labelled answer screen while they live.',
+    ],
+  },
+  ventriloquist: {
+    tip: 'A fresh character claim during a nomination might let the nominee survive.',
+    run: [
+      'Listen to earlier claims. While the person is nominated, judge whether they seriously try to sell a different character.',
+      'If they are executed that day, you may let them live. Announce the execution and the outcome normally.',
+    ],
+    edge: [
+      'A real effort gives you discretion. It never guarantees survival. Leave the reason for any survival unconfirmed.',
+    ],
+  },
+  zenomancer: {
+    tip: 'Give one or more players personal challenges that earn reliable information.',
+    run: [
+      'Privately set a specific, achievable goal. Decide how you’ll recognise success and keep a note for each player.',
+      'When you judge a goal complete, give its owner one true fact about the game privately.',
+    ],
+    edge: [
+      'The reward comes from the Zenomancer. It stays true even if the recipient’s normal ability is poisoned. Keep the challenge fun and voluntary.',
+    ],
+  },
+};

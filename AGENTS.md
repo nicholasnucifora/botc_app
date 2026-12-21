@@ -71,7 +71,8 @@ Database: Cloudflare D1 (`wrangler.toml`), with separate databases for productio
 - **Each game notes who's storytelling it** (`StorytellerSet`, when it's created and again at Start night 1), and who made its prepared bag. From setup on, show those (`useGameStoryteller`, `useGameStorytellerName`), never whoever has signed up for the next game (`useStoryteller`).
 - Never publish to an app store (the Community Created Content Policy forbids it). Keep the About screen attribution and CCC logo.
 - **The Storyteller's guide (`src/data/guide/`) is in our own words**, never copied from the wiki or rulebook, and agrees with the rules docs. A character added to a script needs an entry in `characters/` (what it means, how to run it, the tricky cases: a test checks), and example bags must stay legal (a test checks). Add tricky cases there as they come up in play. No dotted or hover-to-explain words in the app: explanations live in the guide.
-- **The guide's pictures and search cover the entire official character list**, including every Traveller, even mid-game. A character without extra notes still shows its ability. Keep the current script first.
+- **Every character needs a full in-app guide**, including future additions, experimental characters, Travellers, Fabled and Loric. Keep the current script first. Search, pictures, scripts and example bags open the short summary first. Only a second, explicit tap opens the full page with practical instructions, a worked example, tricky cases and the character's official wiki link. Keep the guide usable offline. Test coverage against the whole official roster.
+- **Djinn** explains the official exceptions for character pairs, called jinxes. Always use the public character sheet, never the deal, to identify what to announce. Say when none apply. Leave applying the exceptions to the Storyteller.
 
 ## The Storyteller's info: suggest, never pick
 

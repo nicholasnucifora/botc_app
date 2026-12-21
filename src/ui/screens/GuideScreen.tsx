@@ -121,7 +121,7 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
       <Fold
         id="characters"
         title="Characters"
-        hint="Tap a token for its ability and any running notes"
+        hint="Tap a token for a quick summary or open its full guide"
         startOpen={open === 'characters' || scriptId !== undefined}
       >
         {scripts.map((advice) => (
@@ -259,7 +259,7 @@ function SearchResults({ query }: { query: string }) {
       </ul>
       {reading && (
         <Sheet label={getCharacter(reading).name} onClose={() => setReading(null)}>
-          <CharacterDetails id={reading} header />
+          <CharacterDetails id={reading} />
         </Sheet>
       )}
     </>
@@ -355,55 +355,37 @@ function CharacterPictures({
       ))}
       {reading && (
         <Sheet label={getCharacter(reading).name} onClose={() => setReading(null)}>
-          <CharacterDetails id={reading} header />
+          <CharacterDetails id={reading} />
         </Sheet>
       )}
     </>
   );
 }
 
-/**
- * Everything the guide says about a character: its ability, what it means for the game, how to
- * run it and the tricky cases. `header` adds its token and name (in a pop-up).
- */
-export function CharacterDetails({ id, header = false }: { id: string; header?: boolean }) {
+/** One short stop for search, the picture grid, example bags and the script overview. */
+export function CharacterDetails({ id }: { id: string }) {
+  const navigate = useNavigation((s) => s.navigate);
   const character = getCharacter(id);
   const guide = CHARACTER_GUIDE[id];
   return (
-    <div className={`guide-character-details${header ? ' with-header' : ''}`}>
-      {header && (
-        <div className="guide-character-header">
-          <CharacterToken character={character} size={56} />
-          <div>
-            <h2>{character.name}</h2>
-            <span className="muted">
-              {character.team.charAt(0).toUpperCase() + character.team.slice(1)}
-            </span>
-          </div>
+    <div className="guide-character-details with-header">
+      <div className="guide-character-header">
+        <CharacterToken character={character} size={56} />
+        <div>
+          <h2>{character.name}</h2>
+          <span className="muted">
+            {character.team.charAt(0).toUpperCase() + character.team.slice(1)}
+          </span>
         </div>
-      )}
+      </div>
       <p className="guide-ability">{character.ability}</p>
-      {guide && (
-        <>
-          {header && <p className="muted guide-tip">{guide.tip}</p>}
-          <h4 className="section-title">How to run it</h4>
-          <ul className="guide-points">
-            {guide.run.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          {guide.edge.length > 0 && (
-            <>
-              <h4 className="section-title">Good to know</h4>
-              <ul className="guide-points">
-                {guide.edge.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </>
-      )}
+      {guide && <p className="muted guide-tip">{guide.tip}</p>}
+      <button className="row" onClick={() => navigate({ name: 'characterGuide', characterId: id })}>
+        <strong className="grow" style={{ textAlign: 'left' }}>
+          Full character guide
+        </strong>
+        <span aria-hidden="true">›</span>
+      </button>
     </div>
   );
 }
@@ -411,7 +393,6 @@ export function CharacterDetails({ id, header = false }: { id: string; header?: 
 /** An example bag: tap a character for what its sheet says it does. */
 function ExampleBagView({ example }: { example: ExampleBag }) {
   const [reading, setReading] = useState<string | null>(null);
-  const shown = reading ? getCharacter(reading) : null;
   return (
     <div className="guide-example-bag">
       <div>
@@ -437,15 +418,9 @@ function ExampleBagView({ example }: { example: ExampleBag }) {
       <p className="muted" style={{ margin: 0 }}>
         <strong>Watch for:</strong> {example.watch}
       </p>
-      {shown && (
-        <Sheet label={shown.name} onClose={() => setReading(null)}>
-          <div className="guide-character-details with-header">
-            <div className="guide-character-header">
-              <CharacterToken character={shown} size={56} />
-              <h2>{shown.name}</h2>
-            </div>
-            <p className="guide-ability">{shown.ability}</p>
-          </div>
+      {reading && (
+        <Sheet label={getCharacter(reading).name} onClose={() => setReading(null)}>
+          <CharacterDetails id={reading} />
         </Sheet>
       )}
     </div>

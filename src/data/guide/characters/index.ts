@@ -1,6 +1,11 @@
 import { CHARACTERS } from '../../characters';
 import { SCRIPT_LISTINGS } from '../../scripts';
 import { BAD_MOON_RISING_GUIDE } from './badMoonRising';
+import { TOWNSFOLK_GUIDE } from './townsfolk';
+import { OUTSIDER_GUIDE } from './outsider';
+import { MINION_GUIDE } from './minion';
+import { DEMON_GUIDE } from './demon';
+import { STORYTELLER_GUIDE } from './storyteller';
 import { SECTS_AND_VIOLETS_GUIDE } from './sectsAndViolets';
 import { TRAVELLERS_GUIDE } from './travellers';
 import { TROUBLE_BREWING_GUIDE } from './troubleBrewing';
@@ -8,8 +13,13 @@ import type { CharacterGuide } from './types';
 
 export type { CharacterGuide } from './types';
 
-/** Extra running notes for the three scripts and every Traveller. */
+/** A quick tip and detailed running notes for every official character. */
 export const CHARACTER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
+  ...TOWNSFOLK_GUIDE,
+  ...OUTSIDER_GUIDE,
+  ...MINION_GUIDE,
+  ...DEMON_GUIDE,
+  ...STORYTELLER_GUIDE,
   ...TROUBLE_BREWING_GUIDE,
   ...BAD_MOON_RISING_GUIDE,
   ...SECTS_AND_VIOLETS_GUIDE,
@@ -43,7 +53,7 @@ export const CHARACTER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   },
 };
 
-/** Browse the same roster as search, even when an ability has no extra notes yet. */
+/** Browsing and search use the same roster. */
 const byName = [...CHARACTERS].sort((a, b) => a.name.localeCompare(b.name));
 const onScripts = new Set(SCRIPT_LISTINGS.flatMap(({ script }) => script?.characterIds ?? []));
 

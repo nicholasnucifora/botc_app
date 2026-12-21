@@ -176,6 +176,16 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       : undefined;
   };
 
+  if (take('FiddlerRevealed').length && after.fiddler?.playerId) {
+    const { demonId, playerId } = after.fiddler;
+    add(
+      'Fiddler',
+      { characterId: 'fiddler' },
+      null,
+      ({ who }) => note`${who(demonId)} challenged ${who(playerId)} to the final contest.`,
+    );
+  }
+
   for (const { matronId, pairs, worked } of take('MatronChose')) {
     add(
       'Matron',

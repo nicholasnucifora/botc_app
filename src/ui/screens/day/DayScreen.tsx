@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AngelProtection } from '../game/AngelProtection';
+import { FiddlerButton } from '../game/FiddlerButton';
 import { SpiritOfIvory } from '../game/SpiritOfIvory';
 import { AngelNotes } from '../game/AngelNotes';
 import { LibrarianNotes } from '../game/LibrarianNotes';
@@ -828,6 +829,7 @@ function DayActions({
         {doomsayerCallers(state).length > 0 && (
           <button onClick={() => onAction({ kind: 'doomsayer' })}>Doomsayer call</button>
         )}
+        <FiddlerButton />
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>
         <button onClick={() => onAction({ kind: 'leave' })}>Someone left</button>
         <button onClick={onJoin}>Traveller joins</button>

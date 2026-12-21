@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
+import { FiddlerButton } from '../game/FiddlerButton';
 import { LibrarianAction, LibrarianNotes } from '../game/LibrarianNotes';
 import { FibbinReminder } from '../game/FibbinReminder';
 import { canUseFibbin, spendFibbin } from '../../../engine/characters/storyteller/fibbin';
@@ -218,6 +219,7 @@ export function DaySeatSheet({
 
       {(actions.length > 0 || hasQuestion) && <div className="section-title">What happened?</div>}
       <div className="list">
+        <FiddlerButton demonId={player.id} />
         <LibrarianAction playerId={player.id} onDone={onClose} />
         {offerFibbin && (
           <FibbinReminder

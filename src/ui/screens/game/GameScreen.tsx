@@ -5,12 +5,14 @@ import { NotOpened } from './NotOpened';
 import { DayScreen } from '../day/DayScreen';
 import { NightRunner } from '../night/NightRunner';
 import { GameOverScreen } from './GameOverScreen';
+import { FiddlerContest } from './FiddlerContest';
 
 /** A game in progress: loads it (e.g. after a reload) and shows the night, the day, or the result. */
 export function GameScreen({ gameId }: { gameId: string }) {
   const loadedId = useGameStore((s) => s.state?.id);
   const phase = useGameStore((s) => s.state?.phase);
   const ended = useGameStore((s) => Boolean(s.state?.result));
+  const contest = useGameStore((s) => Boolean(s.state?.fiddler));
   const open = useGameStore((s) => s.open);
   const { reset, replace } = useNavigation();
   const [missing, setMissing] = useState<'missing' | 'unreadable' | null>(null);
@@ -42,6 +44,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
     );
   }
   if (ended) return <GameOverScreen />;
+  if (contest) return <FiddlerContest key={gameId} />;
   if (phase.kind === 'night') return <NightRunner gameId={gameId} night={phase.night} />;
   return <DayScreen day={phase.day} />;
 }

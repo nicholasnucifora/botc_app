@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
+import { FiddlerButton } from '../game/FiddlerButton';
+import { fiddlerAvailable, fiddlerDemons } from '../../../engine/characters/storyteller/fiddler';
 import { LibrarianAction, LibrarianNotes } from '../game/LibrarianNotes';
 import { Person } from '../game/ConsequenceForm';
 import { canRecordSilence } from '../../../engine/selectors/consequences';
@@ -174,6 +176,11 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
 
       <AngelNotes step={step} />
       <LibrarianNotes step={step} />
+      {runner.stage === 'brief' &&
+        actor &&
+        (step.kind === 'demoninfo' || step.kind === 'character') && (
+          <FiddlerButton compact demonId={actor.id} />
+        )}
       {runner.stage === 'brief' ? (
         <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />
       ) : (
@@ -198,10 +205,15 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                 <GrimoireView
                   state={state}
                   onPlayerTap={(id) => {
-                    if (canRecordSilence(state, id)) setSelected(id);
+                    if (
+                      canRecordSilence(state, id) ||
+                      (fiddlerAvailable(state) && fiddlerDemons(state).some((p) => p.id === id))
+                    )
+                      setSelected(id);
                     else if (state.players[id]?.alive) setLeaving(id);
                   }}
                 />
+                <FiddlerButton allowAdd />
                 {hasStorytellerCharacter(state, 'toymaker') && (
                   <p className="notice info">Toymaker · {toymakerStatus(state)}</p>
                 )}
@@ -225,6 +237,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                       </button>
                     </div>
                     <LibrarianNotes playerId={selected} onDone={closeGrimoire} />
+                    <FiddlerButton demonId={selected} />
                     <LibrarianAction playerId={selected} onDone={closeGrimoire} />
                     {state.players[selected]?.alive && (
                       <button

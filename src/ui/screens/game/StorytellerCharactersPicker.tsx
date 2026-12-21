@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { fiddlerAnnouncement } from '../../../engine/setup/announcements';
+import { Sheet } from '../../components/Sheet';
 import { CHARACTERS, getCharacter } from '../../../data/characters';
 import type { Script } from '../../../data/scripts';
 import { isManualExtra, publicJinxes, scriptExtras } from '../../../engine/setup/jinxes';
@@ -104,6 +107,20 @@ export function FabledLoricRow({
 export function StorytellerCharactersPicker({ onClose }: { onClose: () => void }) {
   const { state, script, dispatch } = useGame();
   const inPlay = state.storytellerCharacters;
+  const [hadFiddler] = useState(inPlay.includes('fiddler'));
+  const [announce, setAnnounce] = useState(false);
+  if (announce)
+    return (
+      <Sheet label="Announce the Fiddler" onClose={onClose}>
+        <strong>Read aloud · Fiddler</strong>
+        <div>{fiddlerAnnouncement.words}</div>
+        <div className="muted">
+          {fiddlerAnnouncement.prompt} When it’s time, choose Fiddler contest under What happened
+          today?
+        </div>
+        <button onClick={onClose}>Continue playing</button>
+      </Sheet>
+    );
   return (
     <FabledLoricPicker
       script={script}
@@ -119,7 +136,11 @@ export function StorytellerCharactersPicker({ onClose }: { onClose: () => void }
             : { type: 'StorytellerCharacterAdded', characterId: id },
         )
       }
-      onClose={onClose}
+      onClose={() => {
+        if (state.phase.kind !== 'setup' && !hadFiddler && inPlay.includes('fiddler'))
+          setAnnounce(true);
+        else onClose();
+      }}
     />
   );
 }

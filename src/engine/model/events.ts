@@ -432,6 +432,14 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * everyone, added at setup or mid-game.
    */
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
+  z.object({ type: z.literal('FiddlerStarted'), demonId: id }),
+  z.object({ type: z.literal('FiddlerPicked'), playerId: id }),
+  z.object({ type: z.literal('FiddlerRevealed') }),
+  z.object({
+    type: z.literal('FiddlerCounted'),
+    index: z.union([z.literal(0), z.literal(1)]),
+    hands: z.number().int().nonnegative(),
+  }),
   z.object({ type: z.literal('StorytellerCharacterRemoved'), characterId: id }),
   z.object({ type: z.literal('FiascoReminderSet'), mode: z.enum(['announce', 'hidden']) }),
   z.object({

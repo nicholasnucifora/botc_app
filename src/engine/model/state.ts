@@ -270,6 +270,12 @@ export interface GameState {
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];
+  /** A private pick is checked on handback. Two separate counts start only after reveal. */
+  fiddler: {
+    demonId: PlayerId;
+    playerId: PlayerId | null;
+    hands: [number | null, number | null] | null;
+  } | null;
   angelProtected: PlayerId[];
   librarianCases: LibrarianCase[];
   /** Shared by day and night. Hiding the cue leaves the Fabled in play. */

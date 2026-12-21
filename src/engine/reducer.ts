@@ -1,4 +1,11 @@
 import { findCharacter } from '../data/characters';
+import {
+  canCallFiddler,
+  canPickFiddler,
+  fiddlerPair,
+  fiddlerPlayers,
+  fiddlerResult,
+} from './characters/storyteller/fiddler';
 import { doomsayerTargets } from './day/doomsayer';
 import { deadVoteChange, ferrymanOffer, voteWeight, workingVoudon } from './day/nominations';
 import { votesToPutOnBlock } from './day/votes';
@@ -95,6 +102,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       redHerringRole: null,
       bluffs: [],
       storytellerCharacters: [],
+      fiddler: null,
       angelProtected: [],
       librarianCases: [],
       fiascoReminder: 'pending',
@@ -128,7 +136,42 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
   }
   if (!state) throw new InvalidEventError(event, 'no GameCreated event first');
 
+  if (
+    state.fiddler &&
+    !state.result &&
+    event.type !== 'FiddlerPicked' &&
+    event.type !== 'FiddlerRevealed' &&
+    event.type !== 'FiddlerCounted' &&
+    event.type !== 'GameEnded'
+  )
+    throw new InvalidEventError(event, 'normal play has stopped for the Fiddler');
+
   switch (event.type) {
+    case 'FiddlerStarted':
+      if (!canCallFiddler(state, event.demonId))
+        throw new InvalidEventError(event, 'cannot start a Fiddler contest');
+      return { ...state, fiddler: { demonId: event.demonId, playerId: null, hands: null } };
+    case 'FiddlerPicked':
+      if (!state.fiddler || !canPickFiddler(state, event.playerId))
+        throw new InvalidEventError(event, 'choose another player at the table');
+      return { ...state, fiddler: { ...state.fiddler, playerId: event.playerId } };
+    case 'FiddlerRevealed':
+      if (!state.fiddler || state.fiddler.hands || !fiddlerPair(state))
+        throw new InvalidEventError(event, 'contestants must be on opposite teams');
+      return { ...state, fiddler: { ...state.fiddler, hands: [null, null] } };
+    case 'FiddlerCounted': {
+      if (
+        state.result ||
+        !state.fiddler?.hands ||
+        !Number.isInteger(event.hands) ||
+        event.hands < 0 ||
+        event.hands > fiddlerPlayers(state).length
+      )
+        throw new InvalidEventError(event, 'invalid Fiddler tally');
+      const hands: [number | null, number | null] = [...state.fiddler.hands];
+      hands[event.index] = event.hands;
+      return { ...state, fiddler: { ...state.fiddler, hands } };
+    }
     case 'PlayerSeated': {
       if (state.players[event.playerId]) throw new InvalidEventError(event, 'player exists');
       const player = newPlayer(event.playerId, event.name, event.rosterId ?? null);
@@ -1018,6 +1061,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return { ...state, mvpId: event.declined ? null : (event.playerId ?? undefined) };
     case 'GameEnded':
       if (state.result) throw new InvalidEventError(event, 'the game is already over');
+      if (state.fiddler && fiddlerResult(state)?.winner !== event.winner)
+        throw new InvalidEventError(event, 'the Fiddler vote must decide the winner');
       return { ...state, result: { winner: event.winner, reason: event.reason } };
     default:
       return assertNever(event);

@@ -15,6 +15,12 @@ interface Announcement {
 }
 
 /** Spoken from the Storyteller's perspective. Never read the private night instructions aloud. */
+export const fiddlerAnnouncement = {
+  words:
+    'If we run out of time or get stuck, I can call a final contest. Abilities stop. The Demon secretly chooses someone on the other team. Everyone, even the dead, votes. The winner’s team wins the game. Evil wins a tie.',
+  prompt: 'If there’s a time limit, tell everyone when the game must end.',
+};
+
 const explanations: Readonly<Record<string, string>> = {
   angel:
     'Something bad might happen to whoever is most responsible for a protected player’s death.',
@@ -30,8 +36,7 @@ const explanations: Readonly<Record<string, string>> = {
     'Each day, agree on exactly three volunteers and tell me before dusk. Dead players can join. With any other number, nobody visits. That night I’ll wake each visitor separately. Two learn how many of the three are evil. One gets a wrong number.',
   ferryman: 'On the final day, everyone who’s dead gets their vote back.',
   fibbin: 'Once this game, one good player might receive false information.',
-  fiddler:
-    'Once this game, the Demon secretly chooses an opponent. Everyone votes on which of the two wins the game for their team.',
+  fiddler: fiddlerAnnouncement.words,
   hellslibrarian: 'If you speak when I’ve asked for silence, something bad might happen to you.',
   revolutionary:
     'Two neighbours are on the same team. Once this game, one of them will register as a different character or alignment, or both.',
@@ -60,6 +65,7 @@ const explanations: Readonly<Record<string, string>> = {
 
 const prompts: Readonly<Record<string, string>> = {
   buddhist: 'Name the veterans this applies to.',
+  fiddler: fiddlerAnnouncement.prompt,
   bootlegger: 'Explain the custom rules and characters.',
   revolutionary: 'Name the two neighbours without giving away their team.',
   stormcatcher: 'Name the character. Keep the player and whether the character is in play secret.',

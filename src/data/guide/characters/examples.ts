@@ -545,9 +545,10 @@ export const EXAMPLES: Readonly<Record<string, { situation: string; ruling: stri
       'Use the Fibbin to give a one the first time. With no other changes, give a zero the second time. Let the players puzzle over the change.',
   },
   fiddler: {
-    situation: 'A dead player has spent their last vote and the contestants are tied.',
+    situation:
+      'The Voudon is in play. A dead player has already spent their token. Each contestant gets four hands.',
     ruling:
-      'They can still vote in this contest. Count their choice once, just like everyone else’s. The winning contestant wins for their team.',
+      'Everyone at the table can vote. Count each raised hand once and ignore the Voudon. At 4–4, evil wins even if the Demon is good.',
   },
   hellslibrarian: {
     situation: 'Two friends keep debating over the vote count after you call for silence.',

@@ -1,0 +1,83 @@
+.fiddler-pick {
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+}
+
+.fiddler-contest {
+  text-align: center;
+}
+
+.fiddler-contest .screen-header {
+  justify-content: space-between;
+}
+
+.fiddler-contest h1 {
+  font-size: 1.4rem;
+}
+
+.fiddler-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fiddler-pair .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 8px;
+  gap: 8px;
+}
+
+.fiddler-pair [aria-pressed='true'] {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.fiddler-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+}
+
+.fiddler-pair .fiddler-name {
+  font-size: 1.05rem;
+}
+
+.fiddler-count,
+.fiddler-clock {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+.fiddler-clock {
+  font-size: clamp(3.2rem, 17vw, 5rem);
+  margin-bottom: 12px;
+}
+
+.fiddler-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 8px;
+}
+
+.fiddler-numbers button {
+  padding: 4px;
+}
+
+.fiddler-contest .fiddler-correction {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

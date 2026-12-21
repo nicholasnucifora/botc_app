@@ -283,6 +283,12 @@ The private reminder covers discussion, nominations and night information. A cor
 
 For an attack reminder the Storyteller can stop one attack, redirect it to a living Minion, or resolve it normally. Stopping or redirecting clears that reminder on confirmation. Resolve normal protections and death effects for the new target. Keep the Demon's original choice for abilities triggered by choosing someone.
 
+**[Fiddler](https://wiki.bloodontheclocktower.com/Fiddler#How_to_Run)** works on every script. ★ The Storyteller can announce it at any time and set a deadline. Play carries on until the Storyteller calls the contest, for example when time runs out or the game stalls. This can happen during discussion, nominations or any night, including night one. All ordinary abilities then stop.
+
+- Put everyone to sleep. Wake the Demon to choose a player on the opposite team, using actual alignments. A good Demon challenges an evil player. The choice can be a dead player or a Traveller. Check the teams privately after the handback. Wake everyone and name the pair without revealing which is the Demon.
+- Allow a minute or two, then count a show of hands for each contestant. Everyone still at the table can vote, even Travellers and dead players who spent their token. Ignore voting abilities. This uses no dead votes and causes no nomination, execution or death. The higher count wins for that player’s team. Evil wins every tie.
+- App decisions where the wiki leaves details open. Use the current living Demon after a handover. If play continues with only dead Demons, allow one still at the table. ★ The Storyteller chooses among multiple candidates. Present the pair in seat order. Record the two counts separately, each capped at the number still present. The Storyteller manages individual hands at the table.
+
 **[Hell’s Librarian](https://wiki.bloodontheclocktower.com/Hell%27s_Librarian#How_to_Run)** can enter play at any time on every script. Announce it when introduced, ask for quiet for a specific period and give fair warning. ★ Only the Storyteller judges an interruption and whether any consequence is appropriate. A warning can be enough. The wiki favours light consequences and allows deferring the decision.
 
 - Use Broke silence on the private day or night grimoire. Each incident is independent. Decide later keeps a pending choice. No consequence closes it. The app makes no public requests for silence.

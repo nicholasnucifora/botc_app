@@ -78,13 +78,16 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   fiddler: {
-    tip: 'Settle a stalled game with a final contest between the Demon and one opponent.',
+    tip: 'You can call a final contest at any time, even on night one, if time runs out or the game stalls.',
     run: [
-      'Announce the contest and pause character abilities. Have everyone close their eyes while the Demon privately chooses a good opponent.',
-      'Reveal the two contestants without identifying which is the Demon. Give both a chance to speak, then let the whole group vote on who should win.',
+      'Announce the Fiddler and any deadline. You can add it mid-game under Fabled & Loric by day or in the grimoire at night. Keep playing until you need to end.',
+      'Choose Fiddler contest under What happened today? during discussion or nominations, or in the night grimoire. You can also tap the Demon in either private grimoire. Calling it stops all abilities.',
+      'Ask everyone to close their eyes. Wake the Demon alone to point or tap someone on the opposite team. Check the choice privately, put the Demon back to sleep and wake everyone. Announce just the two names.',
+      'Give them a minute or two to speak. Take a show of hands for each contestant. The player with more hands wins for their whole team. Evil wins a tie.',
     ],
     edge: [
-      'The dead participate freely and voting powers do not modify the result. A tie gives evil the win.',
+      'The Storyteller decides when to call it. The Demon only chooses an opponent once you do. A good Demon must choose an evil player.',
+      'A dead player or a Traveller can be challenged. Anyone still at the table can vote, even after spending their dead vote. Ignore voting abilities such as the Voudon and the Thief.',
     ],
   },
   hellslibrarian: {

@@ -32,6 +32,7 @@ export type Ending =
   | 'klutz'
   | 'twin'
   | 'mastermind'
+  | 'fiddler'
   | 'other';
 
 export const ENDING_LABELS: Record<Ending, string> = {
@@ -47,6 +48,7 @@ export const ENDING_LABELS: Record<Ending, string> = {
   klutz: 'The Klutz chose an evil player',
   twin: 'The good Twin was executed',
   mastermind: "The Mastermind's extra day",
+  fiddler: 'The Fiddler contest',
   other: 'Something else',
 };
 
@@ -214,6 +216,7 @@ function firstKilledAtNight(deaths: readonly Death[]): Set<PlayerId> {
 
 /** How the game was won, from the reason the app gave (see resolution/wins.ts). */
 function endingOf(state: GameState, reason: string): Ending {
+  if (state.fiddler) return 'fiddler';
   if (reason.includes("Mastermind's extra day")) return 'mastermind';
   if (reason.endsWith('is the Mayor.')) return 'mayor';
   if (reason.endsWith('the Vortox is in play.')) return 'vortox';

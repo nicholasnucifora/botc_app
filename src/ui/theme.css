@@ -1243,6 +1243,14 @@ button:active {
   color: var(--accent);
   background: var(--warn-bg);
 }
+.consequence-timing {
+  gap: 6px;
+}
+.consequence-timing .chip {
+  flex-grow: 1;
+  font-size: 0.88rem;
+  padding-inline: 7px;
+}
 .timer-card {
   display: flex;
   flex-direction: column;

@@ -14,7 +14,8 @@ import {
 } from './model/state';
 import { startingAlignment, type CharacterId, type PlayerId } from './model/types';
 import { canJuggleToday } from './selectors/juggler';
-import { angelDueRound, canProtect } from './selectors/angel';
+import { canProtect } from './selectors/angel';
+import { canRecordSilence, consequenceDueRound } from './selectors/consequences';
 import { executionOn } from './selectors/life';
 import { alignmentOf, appearsAlive, characterOf, isTraveller } from './selectors/players';
 import { reminderActive } from './selectors/status';
@@ -95,6 +96,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       bluffs: [],
       storytellerCharacters: [],
       angelProtected: [],
+      librarianCases: [],
       fiascoReminder: 'pending',
       startingInfo: {},
       reminders: [],
@@ -486,6 +488,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           players: { ...state.players, [player.id]: { ...player, alive: false } },
           donatedTokens: discardTokens(state, player.id),
           angelProtected: state.angelProtected.filter((id) => id !== player.id),
+          librarianCases: state.librarianCases.filter((c) => c.playerId !== player.id),
           reminders: state.reminders.filter(
             (r) =>
               r.sourceCharacterId === 'fibbin' ||
@@ -942,6 +945,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         }),
         ...(event.characterId === 'duchess' && { duchess: null }),
         ...(event.characterId === 'angel' && { angelProtected: [] }),
+        ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };
     case 'FiascoReminderSet':
@@ -968,11 +972,43 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         const due =
           death.angel?.when === reminder.when
             ? death.angel.due
-            : angelDueRound(state, reminder.when);
+            : consequenceDueRound(state, reminder.when);
         updated.angel = { ...reminder, due };
       } else delete updated.angel;
       deaths[deathIndex] = updated;
       return { ...state, deaths };
+    }
+    case 'LibrarianConsequenceSet': {
+      const { playerId, reminderId, reminder } = event;
+      const previous = state.librarianCases.find((c) => c.reminderId === reminderId);
+      if (
+        !canRecordSilence(state, playerId) ||
+        (previous && previous.playerId !== playerId) ||
+        (!previous && reminder === null)
+      )
+        throw new InvalidEventError(event, 'no matching Hell’s Librarian decision');
+      if (reminder === null)
+        return { ...state, librarianCases: state.librarianCases.filter((c) => c !== previous) };
+      const entry = {
+        reminderId,
+        playerId,
+        reminder:
+          reminder === 'later'
+            ? null
+            : {
+                ...reminder,
+                due:
+                  previous?.reminder?.when === reminder.when
+                    ? previous.reminder.due
+                    : consequenceDueRound(state, reminder.when),
+              },
+      };
+      return {
+        ...state,
+        librarianCases: previous
+          ? state.librarianCases.map((c) => (c === previous ? entry : c))
+          : [...state.librarianCases, entry],
+      };
     }
     case 'MvpSet':
       if (!state.result) throw new InvalidEventError(event, 'the game is still in progress');
@@ -1044,6 +1080,9 @@ function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameStat
   return {
     ...state,
     reminders,
+    ...(cause === 'left' && {
+      librarianCases: state.librarianCases.filter((c) => c.playerId !== playerId),
+    }),
     players: { ...state.players, [playerId]: { ...player, alive: false } },
     donatedTokens: discardTokens(state, playerId),
     deaths: [

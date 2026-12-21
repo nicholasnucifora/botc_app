@@ -552,7 +552,7 @@ export const EXAMPLES: Readonly<Record<string, { situation: string; ruling: stri
   hellslibrarian: {
     situation: 'Two friends keep debating over the vote count after you call for silence.',
     ruling:
-      'Pause, repeat the count and make sure both heard you. If necessary, tell a persistent interrupter privately they lose their next vote. That’s one possible ruling.',
+      'Pause and make sure both heard you. One stops, so leave it there. For the other, you could choose Skip one vote, tell them privately, then dismiss the reminder after that vote.',
   },
   revolutionary: {
     situation:

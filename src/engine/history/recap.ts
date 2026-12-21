@@ -303,7 +303,14 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
     if (death) {
       const { playerId, cause } = death;
       const shooter = seatedPlayers(before).find((p) => p.alive && p.characterId === 'gunslinger');
-      if (cause === 'witch') {
+      if (cause === 'hellslibrarian') {
+        add(
+          'Hell’s Librarian',
+          { characterId: cause },
+          null,
+          ({ who }) => note`${who(playerId)} broke silence and ${died}`,
+        );
+      } else if (cause === 'witch') {
         add(
           'Witch',
           { characterId: 'witch' },

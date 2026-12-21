@@ -88,12 +88,17 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   hellslibrarian: {
-    tip: 'Give a clearly requested silence some teeth when the table keeps talking over important announcements.',
+    tip: 'Use this when people keep talking over the vote count, a rules explanation or another moment when everyone needs to hear you. A warning can be enough.',
     run: [
-      'Explain when you need quiet. Ask for silence unmistakably before you consider any consequence.',
-      'For someone who keeps talking, decide whether a small, proportionate consequence will help. Record what you chose and when it ends.',
+      'Announce Hell’s Librarian when it enters play. Say when you need quiet and for how long. Give everyone a fair chance to hear the request.',
+      'If someone keeps interrupting, tap them in the private grimoire by day or night and choose Broke silence. You can let it go, decide later or set a reminder.',
+      'Try a small consequence, such as sitting out one vote. Adapt a suggestion or write your own. Pick when to see it and dismiss it once you’ve acted.',
     ],
-    edge: ['You can let a slip pass. Keep the focus on making the game audible and accessible.'],
+    edge: [
+      'You handle changes to votes, nominations and information yourself. For a Demon attack, you can decide whether to stop or redirect it after the Demon chooses.',
+      'Death is a severe option. Review immediate death shows who would survive, what happens next and whether the game ends. Confirm only if you want that outcome.',
+      'Dead players can still interrupt. Give them a separate reminder if needed. Removing Hell’s Librarian clears its outstanding reminders.',
+    ],
   },
   revolutionary: {
     tip: 'A trusted neighbour can help another player because the whole group knows the pair share a team.',

@@ -86,6 +86,10 @@ export function withPeople(
         return event.reminder
           ? { ...event, reminder: { ...event.reminder, note: reword(event.reminder.note) } }
           : event;
+      case 'LibrarianConsequenceSet':
+        return event.reminder && event.reminder !== 'later'
+          ? { ...event, reminder: { ...event.reminder, note: reword(event.reminder.note) } }
+          : event;
       case 'GameEnded':
         return { ...event, reason: reword(event.reason) };
       default:

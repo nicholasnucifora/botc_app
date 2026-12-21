@@ -1,4 +1,4 @@
-import type { AngelReminder, StepResult, OutsiderChoices } from './events';
+import type { AngelReminder, Consequence, StepResult, OutsiderChoices } from './events';
 import type { Alignment, CharacterId, PlayerId } from './types';
 
 export interface PlayerState {
@@ -105,11 +105,18 @@ export type DeathCause =
   | 'gnome'
   | 'gangster'
   | 'doomsayer'
+  | 'hellslibrarian'
   | 'witch'
   | 'assassin'
   /** Had to leave the game early. */
   | 'left'
   | 'other';
+
+export interface LibrarianCase {
+  reminderId: string;
+  playerId: PlayerId;
+  reminder: (Consequence & { due: number }) | null;
+}
 
 export interface Death {
   playerId: PlayerId;
@@ -264,6 +271,7 @@ export interface GameState {
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];
   angelProtected: PlayerId[];
+  librarianCases: LibrarianCase[];
   /** Shared by day and night. Hiding the cue leaves the Fabled in play. */
   fiascoReminder: 'pending' | 'announce' | 'hidden';
   /**

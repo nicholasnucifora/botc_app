@@ -283,6 +283,13 @@ The private reminder covers discussion, nominations and night information. A cor
 
 For an attack reminder the Storyteller can stop one attack, redirect it to a living Minion, or resolve it normally. Stopping or redirecting clears that reminder on confirmation. Resolve normal protections and death effects for the new target. Keep the Demon's original choice for abilities triggered by choosing someone.
 
+**[Hell’s Librarian](https://wiki.bloodontheclocktower.com/Hell%27s_Librarian#How_to_Run)** can enter play at any time on every script. Announce it when introduced, ask for quiet for a specific period and give fair warning. ★ Only the Storyteller judges an interruption and whether any consequence is appropriate. A warning can be enough. The wiki favours light consequences and allows deferring the decision.
+
+- Use Broke silence on the private day or night grimoire. Each incident is independent. Decide later keeps a pending choice. No consequence closes it. The app makes no public requests for silence.
+- Choose a suggestion or write a note. The Storyteller applies it and dismisses it when handled. Temporary silence, a single missed vote, speech restrictions and the same attack choices as Angel are optional table ideas. A note alone never changes an ability or a vote. Confirm an attack change separately and clear only that reminder.
+- Death requires a separate review and confirmation. Apply ordinary protection, death abilities and win checks. A death here does not use the daily execution. A dead player can still interrupt and receive a reminder.
+- App choices for timing and removal follow the person across character changes. Editing text preserves the due round. Leaving the game clears that person’s incidents. Removing the Fabled clears its remaining reminders. Undo restores them.
+
 Remove the Angel on the final day and announce it if anyone protected is still alive. The app uses dawn with three or fewer living non-Travellers, or the Mastermind's deciding day. The Storyteller can remove it earlier. Ending protection prevents new penalties. Previously chosen reminders can still be dismissed individually.
 
 Any of them can be added to the game; they belong to the Storyteller, never a player. Their night slots come from the official night sheet. The app applies these effects (from each character's official ability and night reminder):

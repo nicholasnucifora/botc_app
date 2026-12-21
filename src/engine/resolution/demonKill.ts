@@ -1,4 +1,5 @@
 import { findCharacter, getCharacter } from '../../data/characters';
+import { dismissLibrarian } from '../characters/storyteller/hellsLibrarian';
 import { ivoryBlocks } from '../characters/storyteller/spiritOfIvory';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
@@ -65,15 +66,37 @@ export function resolveDemonKill(
   // Resolve the actual attack, not the choice on the player's phone. This also covers
   // a Pukka's delayed kill and one attack out of a Shabaloth or Po turn.
   const night = state.phase.kind === 'night' ? state.phase.night : 0;
-  const angel = angelCases(state).find(
-    ({ reminder: r }) =>
-      r?.attack &&
-      r.playerId === demonId &&
-      r.due <= night &&
-      (r.when === 'night' || r.when === 'now'),
-  );
-  if (angel) {
-    const actionId = 'angel-' + angel.deathIndex;
+  const interventions = [
+    ...angelCases(state).flatMap(({ reminder, deathIndex, victimId }) =>
+      reminder?.attack && reminder.playerId === demonId
+        ? [
+            {
+              reminder,
+              id: 'angel-' + deathIndex,
+              source: 'Angel',
+              description: 'the reminder for ' + label(victimId),
+              dismiss: { type: 'AngelConsequenceSet' as const, deathIndex, reminder: null },
+            },
+          ]
+        : [],
+    ),
+    ...state.librarianCases.flatMap((entry) =>
+      entry.reminder?.attack && entry.playerId === demonId
+        ? [
+            {
+              reminder: entry.reminder,
+              id: 'librarian-' + entry.reminderId,
+              source: 'Hell’s Librarian',
+              description: 'this reminder',
+              dismiss: dismissLibrarian(entry),
+            },
+          ]
+        : [],
+    ),
+  ];
+  const decisions: Decision[] = [];
+  for (const { reminder, id: actionId, source, description, dismiss } of interventions) {
+    if (reminder.due > night || (reminder.when !== 'night' && reminder.when !== 'now')) continue;
     const targetKey = actionId + '-target';
     const minions = alivePlayers(state).filter(
       (p) => p.id !== targetId && characterOf(p)?.team === 'minion',
@@ -83,13 +106,11 @@ export function resolveDemonKill(
       { value: 'stop', label: 'Stop this attack' },
       ...(minions.length ? [{ value: 'redirect', label: 'Redirect to a Minion' }] : []),
     ];
-    const decisions: Decision[] = [
-      {
-        id: actionId,
-        question: `Angel · ${label(demonId)} attacks ${label(targetId)}. Changing this attack clears the reminder for ${label(angel.victimId)}.`,
-        options,
-      },
-    ];
+    decisions.push({
+      id: actionId,
+      question: `${source} · ${label(demonId)} attacks ${label(targetId)}. Changing this attack clears ${description}.`,
+      options,
+    });
     if (answers[actionId] === 'redirect')
       decisions.push({
         id: targetKey,
@@ -98,32 +119,30 @@ export function resolveDemonKill(
         options: minions.map((p) => ({ value: p.id, label: label(p.id) })),
       });
     if (!allAnswered(decisions, answers)) return { decisions, lines: [], events: [] };
-    const dismiss: GameEvent = {
-      type: 'AngelConsequenceSet',
-      deathIndex: angel.deathIndex,
-      reminder: null,
-    };
+    if (answers[actionId] === 'normal') continue;
     if (answers[actionId] === 'stop')
       return {
         decisions,
-        lines: [{ tone: 'ok', text: 'The Angel stops this attack.' }],
+        lines: [
+          {
+            tone: 'ok',
+            text:
+              source === 'Angel'
+                ? 'The Angel stops this attack.'
+                : 'Hell’s Librarian stops this attack.',
+          },
+        ],
         events: [dismiss],
       };
-    const redirect = answers[actionId] === 'redirect';
-    const next = ordinaryAttack(
-      state,
-      demonId,
-      redirect ? answers[targetKey]! : targetId,
-      answers,
-      newId,
-    );
+    const next = ordinaryAttack(state, demonId, answers[targetKey]!, answers, newId);
     return {
       ...next,
       decisions: [...decisions, ...next.decisions],
-      events: redirect ? [dismiss, ...next.events] : next.events,
+      events: [dismiss, ...next.events],
     };
   }
-  return ordinaryAttack(state, demonId, targetId, answers, newId);
+  const next = ordinaryAttack(state, demonId, targetId, answers, newId);
+  return decisions.length ? { ...next, decisions: [...decisions, ...next.decisions] } : next;
 }
 
 function nobody(text: string, decisions: Decision[] = []): KillResolution {

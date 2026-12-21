@@ -25,6 +25,7 @@ export type KillCause =
   | 'gnome'
   | 'gangster'
   | 'doomsayer'
+  | 'hellslibrarian'
   | 'witch'
   | 'assassin'
   | 'other';

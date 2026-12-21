@@ -12,6 +12,13 @@ import { z } from 'zod';
 
 const id = z.string().min(1);
 const alignment = z.enum(['good', 'evil']);
+const consequence = z.object({
+  note: z.string().trim().min(1),
+  when: z.enum(['now', 'night', 'day', 'nominations']),
+  /** Offer a separate decision at the next attack, never change it silently. */
+  attack: z.boolean().optional(),
+});
+export type Consequence = z.infer<typeof consequence>;
 /** Only manual choices belong in the bag. Automatic counts follow the characters. */
 export const outsiderChoicesSchema = z.record(
   z.string(),
@@ -271,6 +278,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
       'gnome',
       'gangster',
       'doomsayer',
+      'hellslibrarian',
       'gunslinger',
       'witch',
       'assassin',
@@ -292,6 +300,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
       'gnome',
       'gangster',
       'doomsayer',
+      'hellslibrarian',
       'gunslinger',
       'witch',
       'assassin',
@@ -434,15 +443,14 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('AngelConsequenceSet'),
     deathIndex: z.number().int().nonnegative(),
-    reminder: z
-      .object({
-        playerId: id,
-        note: z.string().trim().min(1),
-        when: z.enum(['now', 'night', 'day', 'nominations']),
-        /** Offer a separate decision at the next attack, never change it silently. */
-        attack: z.boolean().optional(),
-      })
-      .nullable(),
+    reminder: consequence.extend({ playerId: id }).nullable(),
+  }),
+  z.object({
+    type: z.literal('LibrarianConsequenceSet'),
+    playerId: id,
+    reminderId: id,
+    /** 'later' leaves a decision pending. null dismisses just this reminder. */
+    reminder: z.union([consequence, z.literal('later')]).nullable(),
   }),
   /** Older null awards meant "remove". Only an explicit decline closes the question. */
   z.object({

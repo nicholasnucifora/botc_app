@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
+import { LibrarianAction, LibrarianNotes } from '../game/LibrarianNotes';
+import { Person } from '../game/ConsequenceForm';
+import { canRecordSilence } from '../../../engine/selectors/consequences';
+import { Sheet } from '../../components/Sheet';
 import { AngelProtection } from '../game/AngelProtection';
 import { SpiritOfIvory } from '../game/SpiritOfIvory';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
@@ -34,6 +38,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const [showGrimoire, setShowGrimoire] = useState(false);
   /** A player tapped in the night's grimoire: they have to leave the game. */
   const [leaving, setLeaving] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const librarian = hasStorytellerCharacter(state, 'hellslibrarian');
+  const closeGrimoire = () => {
+    setShowGrimoire(false);
+    setLeaving(null);
+    setSelected(null);
+  };
 
   const plan = useMemo(() => buildNightPlan(state, script, night), [state, script, night]);
   const step = currentStep(state, plan, night) ?? plan[plan.length - 1]!;
@@ -162,6 +173,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
       )}
 
       <AngelNotes step={step} />
+      <LibrarianNotes step={step} />
       {runner.stage === 'brief' ? (
         <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />
       ) : (
@@ -174,31 +186,21 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
             <div className="grow" style={{ fontWeight: 600 }}>
               Grimoire
             </div>
-            <button
-              className="icon-button"
-              onClick={() => {
-                setShowGrimoire(false);
-                setLeaving(null);
-              }}
-              aria-label="Close"
-            >
+            <button className="icon-button" onClick={closeGrimoire} aria-label="Close">
               ✕
             </button>
           </div>
           <div className="overlay-body">
             {leaving ? (
-              <LeaveView
-                playerId={leaving}
-                onDone={() => {
-                  setLeaving(null);
-                  setShowGrimoire(false);
-                }}
-              />
+              <LeaveView playerId={leaving} onDone={closeGrimoire} />
             ) : (
               <>
                 <GrimoireView
                   state={state}
-                  onPlayerTap={(id) => state.players[id]?.alive && setLeaving(id)}
+                  onPlayerTap={(id) => {
+                    if (canRecordSilence(state, id)) setSelected(id);
+                    else if (state.players[id]?.alive) setLeaving(id);
+                  }}
                 />
                 {hasStorytellerCharacter(state, 'toymaker') && (
                   <p className="notice info">Toymaker · {toymakerStatus(state)}</p>
@@ -206,9 +208,36 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                 <AngelProtection />
                 <SpiritOfIvory />
                 <AngelNotes all />
+                <LibrarianNotes all onDone={closeGrimoire} />
                 <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>
-                  Someone has to leave? Tap them.
+                  {librarian
+                    ? 'Tap a player if they broke silence or need to leave.'
+                    : 'Someone has to leave? Tap them.'}
                 </p>
+                {selected && (
+                  <Sheet label="Player actions" onClose={() => setSelected(null)}>
+                    <div className="row">
+                      <strong className="grow">
+                        <Person id={selected} />
+                      </strong>
+                      <button className="chip" onClick={() => setSelected(null)}>
+                        Close
+                      </button>
+                    </div>
+                    <LibrarianNotes playerId={selected} onDone={closeGrimoire} />
+                    <LibrarianAction playerId={selected} onDone={closeGrimoire} />
+                    {state.players[selected]?.alive && (
+                      <button
+                        onClick={() => {
+                          setLeaving(selected);
+                          setSelected(null);
+                        }}
+                      >
+                        Left the game
+                      </button>
+                    )}
+                  </Sheet>
+                )}
               </>
             )}
           </div>

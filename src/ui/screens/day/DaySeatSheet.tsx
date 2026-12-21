@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
+import { LibrarianAction, LibrarianNotes } from '../game/LibrarianNotes';
 import { FibbinReminder } from '../game/FibbinReminder';
 import { canUseFibbin, spendFibbin } from '../../../engine/characters/storyteller/fibbin';
 import { newId } from '../../../app/ids';
@@ -192,6 +193,7 @@ export function DaySeatSheet({
         </button>
       </div>
       <AngelNotes playerId={player.id} />
+      <LibrarianNotes playerId={player.id} onDone={onClose} />
       {call && <p className="notice info">Doomsayer call used on day {call.day}.</p>}
       {token ? (
         <DeadVoteControl playerId={playerId} onClose={onClose} />
@@ -216,6 +218,7 @@ export function DaySeatSheet({
 
       {(actions.length > 0 || hasQuestion) && <div className="section-title">What happened?</div>}
       <div className="list">
+        <LibrarianAction playerId={player.id} onDone={onClose} />
         {offerFibbin && (
           <FibbinReminder
             selected={fibbin}

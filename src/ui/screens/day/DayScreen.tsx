@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AngelProtection } from '../game/AngelProtection';
 import { SpiritOfIvory } from '../game/SpiritOfIvory';
 import { AngelNotes } from '../game/AngelNotes';
+import { LibrarianNotes } from '../game/LibrarianNotes';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { currentHostId } from '../../../app/hostSession';
 import { newId } from '../../../app/ids';
@@ -429,6 +430,7 @@ export function DayScreen({ day }: { day: number }) {
           {!joining && !savantCard && !showingBluffs && (
             <>
               <AngelNotes autoOpen={idleCircle} />
+              <LibrarianNotes />
               <AngelProtection />
               <SpiritOfIvory />
             </>
@@ -842,6 +844,7 @@ const CAUSE: Record<DeathCause, string> = {
   gunslinger: 'shot by the Gunslinger',
   gangster: 'killed by the Gangster',
   doomsayer: 'died by Doomsayer',
+  hellslibrarian: 'died by Hell’s Librarian',
   gnome: 'killed by the Gnome',
   witch: 'died (cursed by the Witch)',
   assassin: 'died',

@@ -11,6 +11,9 @@ import {
   partnerTokens,
   givePartnerToken,
   pairDrawProblem,
+  pairDrawOptions,
+  readyForPairDraw,
+  individualDrawSide,
 } from '../../setup/handout';
 import {
   adjacentSeats,
@@ -21,6 +24,7 @@ import {
   oneOfTwoRegistrationProblem,
   registeredView,
   sameTeam,
+  revolutionaryProblem,
 } from './revolutionary';
 import { it, expect } from 'vitest';
 import { getScript } from '../../../data/scripts';
@@ -43,6 +47,9 @@ const pair = {
   type: 'RevolutionariesPaired',
   playerIds: ['steve', 'alex'] as [string, string],
 } as const;
+const random = { type: 'RevolutionaryDrawSet', draw: 'random' } as const;
+const good = { ...random, draw: 'good' } as const;
+const evil = { ...random, draw: 'evil' } as const;
 const night = { type: 'NightStarted', night: 1 } as const;
 const day = until({ kind: 'day', day: 1 });
 it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
@@ -55,7 +62,12 @@ it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
     expect(issues(state)).toHaveLength(1);
     expect(gameEventSchema.safeParse(pair).success).toBe(true);
     expect(() => apply(state, { ...pair, playerIds: ['steve', 'cara'] })).toThrow();
-    const both = apply(state, pair);
+    const neighbours = apply(state, pair);
+    expect(issues(neighbours)[0]?.message).toMatch(/Random, Good or Evil/);
+    expect(pairDrawProblem(neighbours)).toMatch(/Random/);
+    expect(readyForPairDraw(neighbours)).toBe(false);
+    expect(neighbours.revolutionaryDraw).toBeNull();
+    const both = apply(neighbours, random);
     expect(issues(both)).toHaveLength(0);
     expect(
       issues(apply(both, { type: 'CharactersSwapped', playerIds: ['eve', 'alex'] })),
@@ -84,7 +96,7 @@ const use = {
 } as const;
 const remove = { type: 'StorytellerCharacterRemoved', characterId: 'revolutionary' } as const;
 it('deals the pair first and keeps later draws and re-rolls away from their tokens', () => {
-  const base = buildGame(seats, [add, pair]);
+  const base = buildGame(seats, [add, pair, random]);
   expect(handoutOrder(base)).toEqual(['steve', 'alex', 'ben', 'cara', 'dan', 'eve']);
   for (const pos of [0, 0.2, 0.43, 0.6, 0.81, 0.99]) {
     const drawn = apply(base, ...handOutDraw(base, 0, () => pos));
@@ -105,7 +117,7 @@ it('deals the pair first and keeps later draws and re-rolls away from their toke
   }
   const small = buildGame(
     seats.filter(([name]) => name !== 'Dan'),
-    [add, pair],
+    [add, pair, random],
   );
   expect(pairDrawProblem(small)).toBeNull();
   expect(alignmentOf(apply(small, ...handOutDraw(small, 0, () => 0.999)).players.steve!)).toBe(
@@ -119,6 +131,7 @@ it('respects a reserved Traveller and checks both teams before drawing', () => {
     [
       add,
       pair,
+      random,
       { type: 'TravellerPlanned', characterId: 'matron', playerId: 'alex', alignment: 'evil' },
     ],
   );
@@ -127,7 +140,7 @@ it('respects a reserved Traveller and checks both teams before drawing', () => {
   expect(alignmentOf(drawn.players.steve!)).toBe('evil');
   expect(partnerTokens(drawn).map((p) => p.id)).toEqual(['alex']);
   expect(
-    pairDrawProblem(buildGame([...seats.slice(0, -1), ['Alex', 'matron']], [add, pair])),
+    pairDrawProblem(buildGame([...seats.slice(0, -1), ['Alex', 'matron']], [add, pair, random])),
   ).toMatch(/Traveller/);
 });
 it('keeps both marks after the Matron separates them, through death and a role change', () => {
@@ -261,7 +274,7 @@ it.each(['goon', 'snakecharmer', 'fanggu'])(
   },
 );
 it('won’t continue a changed deal that leaves the two partners on opposite sides', () => {
-  const table = buildGame(seats, [add, pair]);
+  const table = buildGame(seats, [add, pair, random]);
   const shown = {
     steve: { characterId: 'monk', alignment: null },
     alex: { characterId: 'empath', alignment: null },
@@ -342,3 +355,141 @@ it.each(['fortuneteller', 'dreamer', 'seamstress', 'ravenkeeper'])(
     expect(table.players.steve!.characterId).toBe('monk');
   },
 );
+it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
+  'respects the pair draw, including re-rolls and private seat preferences on %s',
+  (script) => {
+    const paired = buildGame(
+      seats,
+      [
+        add,
+        { type: 'DrawSideSet', playerId: 'steve', alignment: 'good' },
+        { type: 'DrawSideSet', playerId: 'alex', alignment: 'evil' },
+        pair,
+      ],
+      script,
+    );
+    expect(individualDrawSide(paired, 'steve')).toBeUndefined();
+    expect(pairDrawOptions(paired)).toEqual({ random: true, good: true, evil: true });
+    for (const choice of [good, evil, random]) {
+      const ready = apply(paired, choice);
+      const seen = new Set();
+      expect(pairDrawProblem(ready)).toBeNull();
+      for (const roll of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
+        const drawn = apply(ready, ...handOutDraw(ready, 0, () => roll));
+        seen.add(alignmentOf(drawn.players.steve!));
+        const redraw = apply(
+          drawn,
+          ...handOutReroll(drawn, 0, [drawn.players.steve!.characterId!], () => 1 - roll - 0.001),
+        );
+        if (choice !== random) expect(alignmentOf(redraw.players.steve!)).toBe(choice.draw);
+        const tokens = partnerTokens(redraw);
+        expect(tokens.length).toBeGreaterThan(0);
+        const dealt = apply(redraw, ...givePartnerToken(redraw, tokens[0]!.id));
+        const final = apply(
+          dealt,
+          ...handOutReroll(dealt, 1, [dealt.players.alex!.characterId!], () => roll),
+        );
+        expect(revolutionaryProblem(final)).toBeNull();
+        expect(alignmentOf(final.players.alex!)).toBe(alignmentOf(redraw.players.steve!));
+      }
+      expect(seen).toEqual(new Set(choice === random ? ['good', 'evil'] : [choice.draw]));
+      const words = noteText(
+        openingAnnouncements(ready, getScript(script)).find(
+          (a) => a.character.id === 'revolutionary',
+        )!.words,
+        ready,
+      );
+      expect(words).not.toMatch(/good|evil|random|re-roll/i);
+    }
+  },
+);
+it('does not fall back to another team, even for a reserved Traveller or a changed bag', () => {
+  const small = buildGame(
+    seats.filter(([name]) => name !== 'Dan'),
+    [add, pair, evil],
+  );
+  expect(pairDrawOptions(small).evil).toBe(false);
+  expect(pairDrawProblem(small)).toMatch(/No matching/);
+  expect(partnerTokens(small)).toHaveLength(0);
+  expect(revolutionaryProblem(small)).toMatch(/both evil/);
+  const fixed = buildGame(
+    [...seats.slice(0, -1), ['Alex', 'matron', 'evil']],
+    [
+      add,
+      pair,
+      good,
+      { type: 'TravellerPlanned', characterId: 'matron', playerId: 'alex', alignment: 'evil' },
+    ],
+  );
+  expect(pairDrawOptions(fixed)).toEqual({ random: true, good: false, evil: true });
+  expect(pairDrawProblem(fixed)).toMatch(/No matching/);
+  expect(pairDrawProblem(apply(fixed, evil))).toBeNull();
+  const assigned = apply(fixed, evil, { type: 'CharactersSwapped', playerIds: ['steve', 'eve'] });
+  expect(revolutionaryProblem(assigned)).toBeNull();
+  expect(revolutionaryProblem(apply(assigned, good))).toMatch(/both good/);
+});
+it('clears the decision for a replacement pair, keeps previous games playable and locks the deal after handout', () => {
+  const state = buildGame(seats, [add, pair, evil]);
+  const changed = apply(state, { ...pair, playerIds: ['ben', 'cara'] });
+  expect(changed.revolutionaryDraw).toBeNull();
+  expect(pairDrawProblem(changed)).toMatch(/Random/);
+  expect(apply(state, remove).revolutionaryDraw).toBeNull();
+  expect(apply(state, { type: 'PlayerRemoved', playerId: 'alex' }).revolutionaryDraw).toBeNull();
+  expect(gameEventSchema.safeParse(good).success).toBe(true);
+  expect(gameEventSchema.safeParse({ ...good, draw: 'auto' }).success).toBe(false);
+  expect(() => buildGame(seats, [add, good])).toThrow();
+  const older = buildGame(seats, [add, pair, { type: 'CharactersHandedOut' }]);
+  expect(revolutionaryProblem(older)).toBeNull();
+  expect(() => apply(older, evil)).toThrow();
+  expect(() => apply(state, night, good)).toThrow();
+  const interrupted = apply(state, good);
+  const shown = { steve: { characterId: 'monk', alignment: null } };
+  expect(canCarryOn(interrupted, 1, shown)).toBe(true);
+  expect(canCarryOn(state, 1, shown)).toBe(false);
+});
+it('uses the real alignment of a Lunatic and respects the token of another reserved Traveller', () => {
+  const base = buildGame(
+    [
+      ['Steve', 'lunatic'],
+      ['Sam', 'matron', 'evil'],
+      ['Eve', 'po'],
+      ['Alex', 'sailor'],
+    ],
+    [
+      add,
+      pair,
+      random,
+      { type: 'TravellerPlanned', characterId: 'matron', playerId: 'sam', alignment: 'evil' },
+    ],
+    'bad-moon-rising',
+  );
+  expect(pairDrawOptions(base)).toEqual({ random: true, good: true, evil: false });
+  expect(partnerTokens(base).map((p) => p.id)).toEqual(['alex']);
+  const drawn = apply(base, ...handOutDraw(base, 0, () => 0.95));
+  expect(drawn.players.sam!.characterId).toBe('matron');
+  expect(alignmentOf(drawn.players.steve!)).toBe('good');
+  expect(() => givePartnerToken(drawn, 'sam')).toThrow();
+});
+it('requires a real Traveller alignment before drawing and checks the choice again when a reservation changes', () => {
+  const table = buildGame(
+    [...seats.slice(0, -1), ['Alex', 'matron']],
+    [
+      add,
+      pair,
+      evil,
+      { type: 'TravellerPlanned', playerId: 'alex', characterId: 'matron', alignment: null },
+    ],
+  );
+  expect(pairDrawOptions(table).evil).toBe(true);
+  expect(pairDrawProblem(table)).toMatch(/Traveller teams/);
+  const decided = apply(table, {
+    type: 'TravellerAlignmentSet',
+    playerId: 'alex',
+    alignment: 'good',
+  });
+  expect(pairDrawOptions(decided).evil).toBe(false);
+  expect(readyForPairDraw(decided)).toBe(false);
+  expect(readyForPairDraw(apply(decided, good))).toBe(true);
+  expect(pairDrawProblem(decided)).toMatch(/No matching/);
+  expect(pairDrawProblem(apply(decided, good))).toBeNull();
+});

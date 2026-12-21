@@ -1,3 +1,4 @@
+import { pairDrawOptions } from '../../../engine/setup/handout';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { getCharacter } from '../../../data/characters';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -29,6 +30,46 @@ export function PairNames({ ids }: { ids: readonly string[] }) {
   return <NoteParts state={state} parts={listOf([...ids])} roleIcons={false} />;
 }
 
+/** Private and separate from the announcement. No team is preselected. */
+function PairDraw() {
+  const { state, dispatch } = useGame();
+  const draw = state.revolutionaryDraw;
+  const options = pairDrawOptions(state);
+  return (
+    <>
+      <strong>Private · How should the pair draw?</strong>
+      <div className="segmented three" role="group" aria-label="Revolutionary draw">
+        {(['random', 'good', 'evil'] as const).map((side) => (
+          <button
+            key={side}
+            aria-pressed={draw === side}
+            disabled={!options[side]}
+            style={{ paddingInline: 4, opacity: options[side] ? 1 : 0.45 }}
+            onClick={() => dispatch({ type: 'RevolutionaryDrawSet', draw: side })}
+          >
+            {side === 'random' ? 'Random' : side === 'good' ? 'Good' : 'Evil'}
+          </button>
+        ))}
+      </div>
+      <div className="muted">
+        {draw && draw !== 'random'
+          ? `Both must draw ${draw} tokens, including on re-rolls. This is a house rule.`
+          : 'Random lets the first token decide their team. You choose the second token to match.'}
+        {state.revolutionaries?.some((id) => state.drawSide[id]) &&
+          ' This replaces both players’ individual draw preferences for this deal.'}
+      </div>
+      {(!options.good || !options.evil) && (
+        <div className="notice warning">
+          {!options.random
+            ? 'No matching pair is available.'
+            : `There aren’t two available ${options.good ? 'evil' : 'good'} tokens for this pair.`}{' '}
+          Check the bag and any reserved Travellers.
+        </div>
+      )}
+    </>
+  );
+}
+
 export function RevolutionaryPairing() {
   const { state, dispatch } = useGame();
   const [open, setOpen] = useState(false);
@@ -40,12 +81,13 @@ export function RevolutionaryPairing() {
     second = picks[1];
   const allowed = (id: string) =>
     picks.includes(id) || (!second && (!first || canPair(state, first, id)));
-  const invalid = setup && pair && revolutionaryProblem(state, true);
+  const beforeDeal = setup && !state.handedOut;
+  const invalid = pair && !adjacentSeats(state, ...pair) && revolutionaryProblem(state, true);
   return (
     <section className="card angel-stack">
       <div className="row">
         <strong className="grow">Revolutionary</strong>
-        {pair && setup && (
+        {pair && beforeDeal && (
           <button
             className="chip"
             onClick={() => {
@@ -60,24 +102,17 @@ export function RevolutionaryPairing() {
       {pair ? (
         <>
           <div>
-            Before the draw, say “<PairNames ids={pair} /> are Revolutionaries. They’re on the same
-            team. Once this game, I can make one of them appear to be a different character, on the
-            other team, or both, for a single check.”
+            {beforeDeal ? 'Before the draw, say' : 'Announce'} “<PairNames ids={pair} /> are
+            Revolutionaries. They share a team. Once this game, I can make either of them appear to
+            be a different character, on the opposite team, or both, for one ability.”
           </div>
-          {invalid ? (
-            <div className="notice warning">{invalid}</div>
-          ) : (
-            <div className="muted">
-              Keep their team secret. Let the first player draw, then give their partner a token of
-              the same alignment.
-            </div>
-          )}
+          {invalid ? <div className="notice warning">{invalid}</div> : beforeDeal && <PairDraw />}
         </>
       ) : (
         <>
           <div>
             {setup
-              ? 'Before dealing, ask two neighbours if they both want to team up.'
+              ? 'Before dealing, ask two neighbours if they both want to team up. Choose one pair for this game.'
               : 'Record the two same-team neighbours announced before dealing.'}
           </div>
           <button

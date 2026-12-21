@@ -10,6 +10,7 @@ import { seatedPlayers } from '../../../engine/selectors/players';
 import { removePlayerEvents, travellerGivenTo } from '../../../engine/setup/travellers';
 import { CharacterToken } from '../../components/CharacterToken';
 import { TravellerPicker, TravellerSheet } from './Travellers';
+import { revolutionaryPair } from '../../../engine/characters/storyteller/revolutionary';
 import { useSetup } from './useSetup';
 
 /**
@@ -163,7 +164,13 @@ export function SeatSheet({
         </div>
         {/* Someone who's been given a Traveller doesn't draw a character. */}
         {player && !given && <RerollSetting player={player} />}
-        {player && !given && <SideSetting player={player} />}
+        {player &&
+          !given &&
+          (revolutionaryPair(state)?.includes(player.id) ? (
+            <span className="muted">Choose a team for both partners under Revolutionary.</span>
+          ) : (
+            <SideSetting player={player} />
+          ))}
       </>
     );
   }

@@ -278,6 +278,8 @@ export interface GameState {
   storytellerCharacters: CharacterId[];
   /** Follows the people when the seating order changes. One use shared between them. */
   revolutionaries: [PlayerId, PlayerId] | null;
+  /** A private deal choice for this pair. Null means nobody has answered yet. */
+  revolutionaryDraw: 'random' | Alignment | null;
   revolutionaryUse: RevolutionaryRegistration | null;
   /** A private pick is checked on handback. Two separate counts start only after reveal. */
   fiddler: {

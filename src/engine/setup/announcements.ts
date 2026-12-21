@@ -68,7 +68,7 @@ const prompts: Readonly<Record<string, string>> = {
   fiddler: fiddlerAnnouncement.prompt,
   bootlegger: 'Explain the custom rules and characters.',
   revolutionary:
-    'Keep their team secret. Ask privately whether they want to wake together for support.',
+    'Keep their team secret. Ask privately if they want to wake together. They may share roles and see each other’s night information.',
   stormcatcher: 'Name the character. Keep the player and whether the character is in play secret.',
 };
 

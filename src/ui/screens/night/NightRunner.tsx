@@ -1,4 +1,4 @@
-import { RevolutionaryStatus } from '../game/Revolutionary';
+import { PairNames, RevolutionaryStatus } from '../game/Revolutionary';
 import {
   registeredView,
   registrationForAnswer,
@@ -206,7 +206,8 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         step.actorIds.some((id) => pair.includes(id)) &&
         runner.stage === 'brief' && (
           <small className="muted">
-            Revolutionary · If they need support, you may wake the pair together.
+            Revolutionary · You may wake <PairNames ids={pair} /> together for support. They can
+            share roles and see this step. Only the acting player uses their ability.
           </small>
         )}
       <AngelNotes step={step} />

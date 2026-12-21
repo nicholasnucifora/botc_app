@@ -16,6 +16,7 @@ import { getScript } from '../../../data/scripts';
 import type { Alignment } from '../../../engine/model/types';
 import {
   handoutOrder,
+  individualDrawSide,
   partnerTokens,
   givePartnerToken,
   pairDrawProblem,
@@ -90,7 +91,7 @@ function Handout({ gameId }: { gameId: string }) {
   const pair = revolutionaryPair(state);
   const seats = handoutOrder(state);
   const seatNumber = state.seats.indexOf(seats[seat] ?? null) + 1;
-  const drawProblem = pair && seat === 0 ? pairDrawProblem(state) : null;
+  const drawProblem = seat === 0 ? pairDrawProblem(state) : null;
   const player = state.players[seats[seat] ?? ''];
   const photos = usePlayerPhotos(player ? [player] : []);
   /** Who's next, by name: "Mia", or "seat 3" if nobody's there. */
@@ -173,6 +174,20 @@ function Handout({ gameId }: { gameId: string }) {
         <p className="card">This game has started, so characters can't be handed out any more.</p>
         <button onClick={toGrimoire}>Back</button>
       </main>
+    );
+  }
+
+  // A saved handoff from before the draw question can reopen on a player's phone.
+  // Return privately to setup before revealing anyone's token.
+  if (
+    (stage === 'reveal' || stage === 'pass') &&
+    (drawProblem || (pair && !state.revolutionaryDraw))
+  ) {
+    return (
+      <PlayerMode
+        message="Hand the phone back to the Storyteller."
+        onStorytellerUnlock={toGrimoire}
+      />
     );
   }
 
@@ -375,7 +390,7 @@ function Handout({ gameId }: { gameId: string }) {
   // The Storyteller's options for the next seat.
   const sided = seats.slice(seat).flatMap((id) => {
     const p = id ? state.players[id] : undefined;
-    const side = p && !travellerGivenTo(state, p.id) ? state.drawSide[p.id] : undefined;
+    const side = p && !travellerGivenTo(state, p.id) ? individualDrawSide(state, p.id) : undefined;
     return p && side ? [`${p.name} (${side})`] : [];
   });
   const rerollers = seats.slice(seat).flatMap((id) => {
@@ -430,7 +445,7 @@ function Handout({ gameId }: { gameId: string }) {
         )}
         <span className="muted" style={{ fontSize: '0.9rem' }}>
           {pair
-            ? 'The pair draws first. Take the phone back after the first draw and choose the other player’s token privately. Follow the names on screen for the remaining draws.'
+            ? `${state.revolutionaryDraw === 'random' ? 'The first token decides the team.' : state.revolutionaryDraw ? `Both draw ${state.revolutionaryDraw}.` : ''} Take the phone back after the first draw and choose the matching token privately. Then follow the names on screen.`
             : passAlong
               ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
               : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}

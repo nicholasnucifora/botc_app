@@ -1,8 +1,4 @@
-import {
-  revolutionaryPair,
-  revolutionaryProblem,
-  sameTeam,
-} from '../characters/storyteller/revolutionary';
+import { revolutionaryPair, revolutionaryProblem } from '../characters/storyteller/revolutionary';
 import { alignmentOf, isTraveller } from '../selectors/players';
 import { findCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
@@ -47,14 +43,17 @@ function tokenSide(player: PlayerState): Alignment | null {
   return team ? startingAlignment(team) : null;
 }
 
+/** The pair makes one decision. Keep earlier seat preferences for a change of pair. */
+export function individualDrawSide(state: GameState, id: string) {
+  return revolutionaryPair(state)?.includes(id) ? undefined : state.drawSide[id];
+}
+
 /**
  * Another house rule (not in the official rules): someone set to be good (or evil) draws from
  * that side's characters, if any are left. If none are, they get whatever is.
  */
 function onTheirSide(state: GameState, playerId: PlayerId, pool: PlayerState[]): PlayerState[] {
-  const pair = revolutionaryPair(state);
-  const side =
-    state.drawSide[playerId] ?? (pair?.[0] === playerId ? state.drawSide[pair[1]] : undefined);
+  const side = individualDrawSide(state, playerId);
   if (!side) return pool;
   const theirs = pool.filter((p) => tokenSide(p) === side);
   return theirs.length > 0 ? theirs : pool;
@@ -68,16 +67,47 @@ function eligibleHolders(state: GameState, id: string) {
   );
 }
 
+/** A reserved Traveller only goes to their owner. A Traveller whose team has not
+ * been set yet can still make either draw possible during setup. */
+function firstTokens(state: GameState, side: Alignment) {
+  const pair = revolutionaryPair(state);
+  if (!pair) return [];
+  const fits = (p: PlayerState) => alignmentOf(p) === side || (isTraveller(p) && !alignmentOf(p));
+  const partners = eligibleHolders(state, pair[1]).filter(fits);
+  return eligibleHolders(state, pair[0]).filter(
+    (p) => fits(p) && partners.some((q) => q.id !== p.id),
+  );
+}
+
+export function pairDrawOptions(state: GameState) {
+  const good = firstTokens(state, 'good').length > 0;
+  const evil = firstTokens(state, 'evil').length > 0;
+  return { random: good || evil, good, evil };
+}
+
 function pairPool(state: GameState, index: number, pool: PlayerState[]) {
   const pair = revolutionaryPair(state);
   if (!pair || index > 1) return pool;
-  const [first, second] = pair;
-  if (index === 1) return pool.filter((p) => alignmentOf(p) === alignmentOf(state.players[first]!));
-  const others = eligibleHolders(state, second);
-  return pool.filter((p) =>
-    others.some(
-      (q) => q.id !== p.id && alignmentOf(p) !== null && alignmentOf(q) === alignmentOf(p),
-    ),
+  const draw = state.revolutionaryDraw;
+  if (!draw) return [];
+  const side = alignmentOf(state.players[pair[0]]!);
+  if (index === 1) {
+    if (!side || (draw !== 'random' && draw !== side)) return [];
+    return pool.filter((p) => alignmentOf(p) === side);
+  }
+  const allowed = new Set([
+    ...(draw === 'evil' ? [] : firstTokens(state, 'good')),
+    ...(draw === 'good' ? [] : firstTokens(state, 'evil')),
+  ]);
+  return pool.filter((p) => allowed.has(p));
+}
+
+/** Both phone dealing and manual placement need a possible draw. */
+export function readyForPairDraw(state: GameState) {
+  if (revolutionaryProblem(state, true)) return false;
+  return (
+    !revolutionaryPair(state) ||
+    !!(state.revolutionaryDraw && pairDrawOptions(state)[state.revolutionaryDraw])
   );
 }
 
@@ -87,8 +117,8 @@ export function pairDrawProblem(state: GameState) {
   if (problem || !pair) return problem;
   if (remaining(state, 0).some((p) => isTraveller(p) && !alignmentOf(p)))
     return 'Choose Traveller teams first so the pair can draw matching tokens.';
-  if (!pairPool(state, 0, eligibleHolders(state, pair[0])).length)
-    return 'No matching tokens for the pair. Check reserved Travellers and their teams.';
+  if (!readyForPairDraw(state))
+    return 'No matching tokens for this draw. Check Traveller teams or go back and change the pair’s draw.';
   return null;
 }
 
@@ -220,7 +250,7 @@ export function canCarryOn(
   if (pair && seatIndex > 0) {
     if (revolutionaryProblem(state, true)) return false;
     if (seatIndex === 1 && !partnerTokens(state).length) return false;
-    if (seatIndex > 1 && !sameTeam(state, ...pair)) return false;
+    if (seatIndex > 1 && revolutionaryProblem(state)) return false;
   }
   return (
     handoutOrder(state)

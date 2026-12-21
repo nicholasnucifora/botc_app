@@ -104,6 +104,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       bluffs: [],
       storytellerCharacters: [],
       revolutionaries: null,
+      revolutionaryDraw: null,
       revolutionaryUse: null,
       fiddler: null,
       angelProtected: [],
@@ -153,7 +154,16 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     case 'RevolutionariesPaired':
       if (!canPair(state, ...event.playerIds))
         throw new InvalidEventError(event, 'choose two adjacent Revolutionaries');
-      return { ...state, revolutionaries: [...event.playerIds] };
+      return { ...state, revolutionaries: [...event.playerIds], revolutionaryDraw: null };
+    case 'RevolutionaryDrawSet':
+      if (
+        state.phase.kind !== 'setup' ||
+        state.handedOut ||
+        !state.revolutionaries ||
+        !canPair(state, ...state.revolutionaries)
+      )
+        throw new InvalidEventError(event, 'choose a Revolutionary pair before dealing');
+      return { ...state, revolutionaryDraw: event.draw };
     case 'RevolutionaryRegistered':
       if (!validRegistration(state, event))
         throw new InvalidEventError(event, 'invalid or spent Revolutionary registration');
@@ -1000,7 +1010,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...(event.characterId === 'duchess' && { duchess: null }),
         ...(event.characterId === 'angel' && { angelProtected: [] }),
         ...(state.phase.kind === 'setup' &&
-          event.characterId === 'revolutionary' && { revolutionaries: null }),
+          event.characterId === 'revolutionary' && {
+            revolutionaries: null,
+            revolutionaryDraw: null,
+          }),
         ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };
@@ -1224,7 +1237,10 @@ function withoutPlayer(
       redHerringId: state.redHerringId === playerId ? null : state.redHerringId,
       angelProtected: state.angelProtected.filter((id) => id !== playerId),
       ...(state.phase.kind === 'setup' &&
-        state.revolutionaries?.includes(playerId) && { revolutionaries: null }),
+        state.revolutionaries?.includes(playerId) && {
+          revolutionaries: null,
+          revolutionaryDraw: null,
+        }),
       startingInfo,
       reminders: state.reminders.filter((r) => r.playerId !== playerId),
     },

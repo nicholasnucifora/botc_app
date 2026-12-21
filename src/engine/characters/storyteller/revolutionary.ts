@@ -55,8 +55,17 @@ export function revolutionaryProblem(state: GameState, beforeDraw = false) {
     return 'Choose and announce two consenting neighbours for the Revolutionary before dealing.';
   if (!adjacentSeats(state, ...pair))
     return 'The Revolutionary pair must sit together before play. Check the seats or choose the pair again.';
+  if (!state.handedOut && !state.revolutionaryDraw)
+    return 'Choose Random, Good or Evil for the Revolutionary pair before dealing.';
   if (!beforeDraw && !sameTeam(state, ...pair))
     return 'The Revolutionary pair must be on the same team. Check their roles and Traveller alignments.';
+  if (
+    !beforeDraw &&
+    state.revolutionaryDraw &&
+    state.revolutionaryDraw !== 'random' &&
+    alignmentOf(state.players[pair[0]]!) !== state.revolutionaryDraw
+  )
+    return `You chose both ${state.revolutionaryDraw}. Check the pair’s roles and Traveller alignments.`;
   return null;
 }
 

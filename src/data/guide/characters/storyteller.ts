@@ -108,11 +108,14 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'Two neighbours can trust each other and help one another play. Everyone knows who the pair are. Keep their alignment private.',
     run: [
       'Ask both privately if they want this. In the setup grimoire, choose the first player and then their immediate neighbour. Before anyone draws, say “Steve and Alex are Revolutionaries. They share a team. Once this game I can make one of them appear to be another character, on the other team, or both, to one ability.”',
-      'Let Steve draw first. Look at the token privately, then choose a token of the same alignment for Alex. A Poisoner and an Imp are fine together. Now deal to everyone else. You may wake the pair together if that helps them play.',
+      'Choose Random privately for the standard deal. Steve draws first. Check his token, then choose one of the same alignment for Alex. A Poisoner and an Imp work together. Everyone else draws afterwards.',
+      'Good and Evil are house rules. Both players draw from the chosen team, including on re-rolls. The pair’s setting takes priority over individual preferences.',
+      'Ask whether they want to wake together. They may share roles and see each other’s clues. If Steve is the Empath, Alex can see the number and help Steve interpret it. Only Steve gets an Empath reading. They can decide together or separately and each has their own vote.',
       'You have one optional use between them. Suppose Steve is the Monk and dies by execution. At the Undertaker step, tap Use Revolutionary and pick Chef. Even a sober Undertaker can learn Chef. Steve stays the Monk. An ordinary night death gives the Undertaker no check.',
       'For an ability you resolve yourself, open the private grimoire and tap Record a check at the table. Pick one partner and the character, team or both that the ability saw. Do this once for that check. The app keeps the record for you.',
     ],
     edge: [
+      'Use one pair per game. If one draws the Lunatic, their partner gets a good character. Sharing information may help the Lunatic figure it out.',
       'The Matron moves the marks with the players. The app keeps Steve and Alex paired even if separated. Try to keep them together if they need each other’s support. Death or a change of character does not pass the mark to a new neighbour.',
       'A real change of team is a separate decision. If an ability would turn one of them, you can let it change both or have the ability fail. Tell them privately if their team changes. This does not use the false registration.',
     ],

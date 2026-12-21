@@ -6,12 +6,9 @@ import { useGameStorytellerName } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../../engine/model/events';
 import { seatedPlayers } from '../../../engine/selectors/players';
-import { canCarryOn } from '../../../engine/setup/handout';
+import { canCarryOn, individualDrawSide, readyForPairDraw } from '../../../engine/setup/handout';
 import { RevolutionaryPairing } from '../game/Revolutionary';
-import {
-  revolutionaryPair,
-  revolutionaryProblem,
-} from '../../../engine/characters/storyteller/revolutionary';
+import { revolutionaryPair } from '../../../engine/characters/storyteller/revolutionary';
 import { travellerGivenTo } from '../../../engine/setup/travellers';
 import { andList } from '../../andList';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -20,7 +17,7 @@ import { SeatCircle, type SeatView } from '../../components/SeatCircle';
 import { storytellerSlotFor } from '../../components/seatLayout';
 import { grimoireSeat } from '../../components/grimoireSeat';
 import { SeatSheet } from './SeatSheet';
-import { TravellerAlignments } from './TravellerAlignments';
+import { TravellerAlignments, TravellersToCome } from './TravellerAlignments';
 import { useSetup } from './useSetup';
 
 /** What a drag moves: the person (their token stays at the seat) or the token (person stays). */
@@ -68,7 +65,9 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   const { state, issues, dispatch } = useSetup();
   const storytellerName = useGameStorytellerName(state);
   const [sheetFor, setSheetFor] = useState<number | null>(null);
-  const [stage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
+  const [requestedStage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
+  const readyToDeal = readyForPairDraw(state);
+  const stage = readyToDeal ? requestedStage : 'seats';
   const [mode, setMode] = useState<DragMode>('roles');
   const seats = state.seats;
   const photos = usePlayerPhotos(Object.values(state.players));
@@ -128,7 +127,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
     // out (a house rule).
     const traveller = travellerGivenTo(state, id);
     const rerolls = state.rerollsAllowed[id] ?? 0;
-    const side = state.drawSide[id];
+    const side = individualDrawSide(state, id);
     const houseRules = [
       side?.toUpperCase(),
       rerolls > 0 && `RE-ROLL${rerolls > 1 ? ` ×${rerolls}` : ''}`,
@@ -207,19 +206,20 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
         </span>
       </SeatCircle>
       <RevolutionaryPairing />
+      {stage === 'seats' && revolutionaryPair(state) && <TravellersToCome from={0} />}
 
       {stage === 'seats' ? (
-        <>
-          <div className="section-title" style={{ margin: 0 }}>
-            Then the characters
-          </div>
-          {!revolutionaryProblem(state, true) && <HandoutCard />}
-          {!revolutionaryProblem(state, true) && (
+        readyToDeal && (
+          <>
+            <div className="section-title" style={{ margin: 0 }}>
+              Then the characters
+            </div>
+            <HandoutCard />
             <button onClick={() => setStage('roles')}>
               Place the characters myself (drag them)
             </button>
-          )}
-        </>
+          </>
+        )
       ) : (
         <>
           <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>

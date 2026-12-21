@@ -1,4 +1,5 @@
 import { findCharacter } from '../data/characters';
+import { doomsayerTargets } from './day/doomsayer';
 import { deadVoteChange, voteWeight, workingVoudon } from './day/nominations';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
@@ -108,6 +109,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       nominationsOpen: false,
       dayFlags: {},
       duchess: null,
+      doomsayerCalls: [],
       exileCalls: [],
       nominations: [],
       manualDeadVotes: [],
@@ -554,6 +556,16 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         gainedBy: event.cause,
         gainedNight: state.phase.kind === 'night' ? state.phase.night : null,
       }));
+    case 'DoomsayerCalled': {
+      const { callerId, targetId, alignment } = event;
+      if (
+        state.phase.kind !== 'day' ||
+        !doomsayerTargets(state, callerId, alignment).some((p) => p.id === targetId)
+      )
+        throw new InvalidEventError(event, 'invalid Doomsayer call');
+      const record = { day: state.phase.day, callerId, targetId, alignment };
+      return { ...state, doomsayerCalls: [...state.doomsayerCalls, record] };
+    }
     case 'MoonchildChose': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
       requirePlayer(state, event, event.moonchildId);

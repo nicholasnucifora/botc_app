@@ -219,6 +219,7 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       ({ who }) => note`Too few players supported exiling ${who(playerId)}`,
     );
   const [exiled] = take('Exiled');
+  const [call] = take('DoomsayerCalled');
   for (const { judgeId, nomineeId, verdict, worked } of take('JudgeRuled')) {
     add(
       'Judge',
@@ -229,7 +230,18 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       { note: worked ? undefined : flawOf(before, judgeId, 'effect') },
     );
   }
-  if (virgin) {
+  if (call) {
+    const { callerId, targetId, alignment } = call;
+    const hit = take('PlayerDied', (e) => e.playerId === targetId).length > 0;
+    const seemed = take('PlayerSeemedToDie', (e) => e.playerId === targetId).length > 0;
+    add(
+      'Doomsayer',
+      { characterId: 'doomsayer' },
+      null,
+      ({ who }) =>
+        note`${who(callerId)} called as ${side(alignment)}. ${who(targetId)} ${hit ? died : seemed ? seemedToDie : positive('survived')}`,
+    );
+  } else if (virgin) {
     const { nominatorId, virginId } = virgin;
     add(
       'Virgin',

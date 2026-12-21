@@ -49,7 +49,19 @@ export function ProposalView({
             state={state}
             decisions={proposal.decisions}
             answers={answers}
-            onAnswer={(id, value) => setAnswers({ ...answers, [id]: value })}
+            onAnswer={(id, value) => {
+              if (start.kind === 'doomsayer' && answers[id] !== value) {
+                // Changing the caller's registration or victim can invalidate later choices.
+                const earlier = proposal.decisions.slice(
+                  0,
+                  proposal.decisions.findIndex((d) => d.id === id),
+                );
+                setAnswers({
+                  ...Object.fromEntries(earlier.map((d) => [d.id, answers[d.id]!])),
+                  [id]: value,
+                });
+              } else setAnswers({ ...answers, [id]: value });
+            }}
           />
           {proposal.lines.map((line, i) => (
             <p key={i} className={`notice ${line.tone}`}>

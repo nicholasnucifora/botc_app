@@ -20,6 +20,8 @@ export interface ActionStart {
 export function pickPrompt(state: GameState, start: ActionStart): string {
   const actor = start.actorId ? (state.players[start.actorId]?.name ?? '?') : '';
   switch (start.kind) {
+    case 'doomsayer':
+      return 'Which living player called the Doomsayer?';
     case 'gangster':
       return 'Which Gangster wants a deal?';
     case 'beggar':
@@ -60,6 +62,8 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
   const actor = start.actorId ? (state.players[start.actorId]?.name ?? '?') : '';
   const name = state.players[playerId]?.name ?? '?';
   switch (start.kind) {
+    case 'doomsayer':
+      return `${name} called the Doomsayer`;
     case 'gangster':
       return `${actor}’s Gangster deal`;
     case 'beggar':
@@ -105,6 +109,7 @@ export function toAction(start: ActionStart, playerId: PlayerId): DayAction {
     case 'gnome':
       return { kind: start.kind, actorId, playerId };
     case 'execute':
+    case 'doomsayer':
     case 'exile':
     case 'witch':
     case 'death':

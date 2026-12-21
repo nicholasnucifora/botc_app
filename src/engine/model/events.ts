@@ -227,6 +227,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('NominationsOpened') }),
   /** Back to the talking part of the day. Anything already recorded stays. */
   z.object({ type: z.literal('NominationsClosed') }),
+  /** The public call is spent even if the chosen player survives. */
+  z.object({ type: z.literal('DoomsayerCalled'), callerId: id, targetId: id, alignment }),
   /**
    * A player is executed (by vote, or straight away by the Virgin). At most one a day. Executing
    * a dead player still counts as the day's execution, but nobody dies.
@@ -259,6 +261,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
       'slayer',
       'gnome',
       'gangster',
+      'doomsayer',
       'gunslinger',
       'witch',
       'assassin',
@@ -279,6 +282,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
       'slayer',
       'gnome',
       'gangster',
+      'doomsayer',
       'gunslinger',
       'witch',
       'assassin',

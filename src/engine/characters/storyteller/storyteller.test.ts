@@ -101,6 +101,6 @@ describe('Fabled and Loric', () => {
 
   it('Doomsayer: a day note while 4 or more are alive', () => {
     const day = apply(buildGame(FIVE, [add('doomsayer')]), ...until({ kind: 'day', day: 1 }));
-    expect(dayNotices(day).some((n) => n.characterId === 'doomsayer')).toBe(true);
+    expect(dayNotices(day).find((n) => n.characterId === 'doomsayer')?.act?.kind).toBe('doomsayer');
   });
 });

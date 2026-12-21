@@ -1,6 +1,7 @@
-import { aliveCount } from '../../selectors/life';
+import { doomsayerCallers } from '../../day/doomsayer';
+import { listOf, named, note } from '../../day/note';
+import { appearsAlive, seatedPlayers } from '../../selectors/players';
 import type { CharacterModule } from '../types';
-import { note, role } from '../../day/note';
 
 /**
  * "If 4 or more players live, each living player may publicly choose (once per game) that a
@@ -8,14 +9,17 @@ import { note, role } from '../../day/note';
  */
 export const doomsayer: CharacterModule = {
   id: 'doomsayer',
-  tableNotices: (state) =>
-    aliveCount(state, { travellers: true }) >= 4
-      ? [
-          {
-            tone: 'info',
-            parts: note`${role('doomsayer')} Any living player may (once) call for a death: you choose a player of their alignment.`,
-            act: { label: 'Someone died', kind: 'death' as const },
-          },
-        ]
-      : [],
+  tableNotices(state) {
+    if (!doomsayerCallers(state).length) return [];
+    const used = seatedPlayers(state).filter(
+      (p) => appearsAlive(p) && state.doomsayerCalls.some((c) => c.callerId === p.id),
+    );
+    return [
+      {
+        tone: 'info',
+        parts: note`${named('doomsayer')} · With 4 or more alive, each living player can call publicly once per game. You choose who dies on their team.${used.length ? note` ${listOf(used)} already called.` : ''}`,
+        act: { label: 'Someone called the Doomsayer', kind: 'doomsayer' },
+      },
+    ];
+  },
 };

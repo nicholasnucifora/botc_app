@@ -6,6 +6,7 @@ import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { currentHostId } from '../../../app/hostSession';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
+import { doomsayerCallers } from '../../../engine/day/doomsayer';
 import { dayActors, dayIsOver, type DayActors } from '../../../engine/day/actions';
 import { note, who } from '../../../engine/day/note';
 import { pendingGnome } from '../../../engine/day/gnome';
@@ -608,7 +609,7 @@ export function DayScreen({ day }: { day: number }) {
       )}
 
       {action?.playerId && (
-        <Sheet label="What happens" onClose={done}>
+        <Sheet tall={action.kind === 'doomsayer'} label="What happens" onClose={done}>
           <ProposalView
             start={action}
             playerId={action.playerId}
@@ -797,6 +798,9 @@ function DayActions({
             Judge blocks execution
           </button>
         )}
+        {doomsayerCallers(state).length > 0 && (
+          <button onClick={() => onAction({ kind: 'doomsayer' })}>Doomsayer call</button>
+        )}
         <button onClick={() => onAction({ kind: 'death' })}>Someone died</button>
         <button onClick={() => onAction({ kind: 'leave' })}>Someone left</button>
         <button onClick={onJoin}>Traveller joins</button>
@@ -812,6 +816,7 @@ const CAUSE: Record<DeathCause, string> = {
   slayer: 'killed by the Slayer',
   gunslinger: 'shot by the Gunslinger',
   gangster: 'killed by the Gangster',
+  doomsayer: 'died by Doomsayer',
   gnome: 'killed by the Gnome',
   witch: 'died (cursed by the Witch)',
   assassin: 'died',

@@ -41,6 +41,7 @@ export function DaySeatSheet({
   const change = deadVoteChange(state, playerId);
   const why = impairment(state, player.id);
   const reminders = remindersOn(state, player.id);
+  const call = state.doomsayerCalls.find((c) => c.callerId === player.id);
 
   // Nominating, voting and executing wait for nominations (madness can be executed any time).
   const open = state.nominationsOpen;
@@ -92,13 +93,24 @@ export function DaySeatSheet({
           },
         ]
       : []),
+    { label: 'Called the Doomsayer', start: { kind: 'doomsayer' } },
     { label: 'Died (another way)', start: { kind: 'death' } },
     { label: 'Left the game', start: { kind: 'leave' } },
   ];
   // Only what's possible for this player right now, each with what it would do.
   const actions = candidates.flatMap((c) => {
     const proposal = preview(state, c.start, player.id);
-    return proposal.blocked ? [] : [{ ...c, hint: outcomeHint(state, proposal) }];
+    return proposal.blocked
+      ? []
+      : [
+          {
+            ...c,
+            hint:
+              c.start.kind === 'doomsayer'
+                ? 'Choose a living player on their team'
+                : outcomeHint(state, proposal),
+          },
+        ];
   });
   const hasQuestion =
     holders(state, 'artist').some((p) => p.id === player.id) &&
@@ -135,6 +147,7 @@ export function DaySeatSheet({
         </button>
       </div>
       <AngelNotes playerId={player.id} />
+      {call && <p className="notice info">Doomsayer call used on day {call.day}.</p>}
       {token ? (
         <div className="row">
           <span className="grow">

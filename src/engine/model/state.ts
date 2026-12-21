@@ -103,6 +103,7 @@ export type DeathCause =
   | 'gunslinger'
   | 'gnome'
   | 'gangster'
+  | 'doomsayer'
   | 'witch'
   | 'assassin'
   /** Had to leave the game early. */
@@ -296,6 +297,13 @@ export interface GameState {
   dayFlags: Record<number, DayFlags>;
   /** Today's volunteers, even when too many or too few agree. Clear at dawn. */
   duchess: { day: number; visitorIds: PlayerId[]; falseInfoId: PlayerId | null } | null;
+  /** Calls belong to the player for the entire game, even through character changes. */
+  doomsayerCalls: Array<{
+    day: number;
+    callerId: PlayerId;
+    targetId: PlayerId;
+    alignment: Alignment;
+  }>;
   /** Nominations recorded so far, oldest first (only on scripts that track them). */
   nominations: Nomination[];
   /** Dead votes counted at the table without logging the whole nomination. */

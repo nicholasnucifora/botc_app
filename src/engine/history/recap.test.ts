@@ -125,6 +125,23 @@ describe('the review of a game', () => {
     ['Em', 'empath'],
     ['Sam', 'drunk', 'monk'],
   ];
+  it('ties each Doomsayer call to the caller and the outcome, even when someone survives', () => {
+    const t = table(
+      TROUBLE_BREWING,
+      [...GAME, ['Ben', 'fool']],
+      [{ type: 'StorytellerCharacterAdded', characterId: 'doomsayer' }],
+    );
+    t.night(1);
+    t.dawn(1);
+    t.does({ kind: 'doomsayer', playerId: 'mia' }, { target: 'ben' });
+    t.does({ kind: 'doomsayer', playerId: 'em' }, { target: 'mia' });
+    expect(t.told('Doomsayer')).toEqual([
+      'Mia called as good. Ben survived',
+      'Em called as good. Mia died',
+    ]);
+    expect(t.told('Death')).toEqual([]);
+  });
+
   it('keeps unanswered, declined and awarded MVPs distinct on the final result', () => {
     const t = table(TROUBLE_BREWING, GAME);
     t.night(1);

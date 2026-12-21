@@ -28,11 +28,14 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   doomsayer: {
     tip: 'A living player can call for a death on their side without naming a victim.',
     run: [
-      'With at least four alive, listen for a public call. Check the speaker is alive and hasn’t used it yet.',
-      'Choose a living player of the speaker’s alignment, resolve the death and record who used the call.',
+      'Announce the Doomsayer when you add it. During discussion or nominations, any living player can publicly call once per game while at least four are alive. Travellers count.',
+      'Tap Someone called the Doomsayer in Things to watch and pick the caller. You can also tap the caller in the grimoire and choose Called the Doomsayer.',
+      'Choose a living player on their team, including the caller if you wish. Check the outcome and confirm. Announce who died without revealing teams. The usual execution is still available.',
     ],
     edge: [
-      'The choice of victim belongs to you. Announce the death without confirming either team. This leaves the normal execution available.',
+      'The Spy can count as good and the Recluse as evil while their abilities work. Decide how the caller registers first. The circle shows who can count as the same team.',
+      'If protection saves the person you chose, the call is still spent. Changing characters or coming back to life doesn’t give the caller a second use. Tap their seat to see when they called.',
+      'A Zombuul who looks dead counts as dead here. At three living players, calls stop. If the count rises again, unused calls are available again.',
     ],
   },
   duchess: {

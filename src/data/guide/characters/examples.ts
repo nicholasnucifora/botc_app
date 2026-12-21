@@ -523,9 +523,10 @@ export const EXAMPLES: Readonly<Record<string, { situation: string; ruling: stri
       'Ask them to listen for one more minute. Then open discussion to everyone for the remaining six.',
   },
   doomsayer: {
-    situation: 'Five people live. A good player calls for doom and points at the suspected Demon.',
+    situation:
+      'Five people live. Ziggy is good and publicly calls for doom, pointing at the suspected Demon.',
     ruling:
-      'Choose a good player if everyone registers normally. The pointing has no force. Four people now live, so another unused call could still happen.',
+      'The choice is yours. You choose Josh, another good player. Announce that Josh dies. Ziggy has spent the call. With four still alive, someone else can call today.',
   },
   duchess: {
     situation:

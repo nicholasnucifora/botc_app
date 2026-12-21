@@ -1,3 +1,4 @@
+import { doomsayerCallers, doomsayerTargets } from './doomsayer';
 import { gangsterNeighbours } from '../characters/travellers/gangster';
 import { notMe, notMeEvent } from '../characters/travellers/cacklejack';
 import { gnomeKillTarget } from './gnome';
@@ -53,6 +54,8 @@ import {
  * nominations and votes themselves are only recorded where it matters (see day/nominations.ts).
  */
 export type DayAction =
+  /** The public caller. The Storyteller chooses a target separately. */
+  | { kind: 'doomsayer'; playerId: PlayerId }
   | { kind: 'cacklejack' | 'gnome' | 'beggar' | 'gangster'; actorId: PlayerId; playerId: PlayerId }
   | { kind: 'execute'; playerId: PlayerId }
   | { kind: 'exile'; playerId: PlayerId }
@@ -186,6 +189,55 @@ export function proposeDayAction(
   const player = (id: PlayerId) => state.players[id]!;
 
   switch (action.kind) {
+    case 'doomsayer': {
+      const callerId = action.playerId;
+      const caller = doomsayerCallers(state).find((p) => p.id === callerId);
+      if (!caller)
+        return blocked('Choose a living player who hasn’t called yet, with at least four alive.');
+      const sides = possibleAlignments(state, caller);
+      const decisions: Decision[] = [];
+      if (sides.length > 1) {
+        decisions.push({
+          id: 'side',
+          question: `How does ${label(callerId)} register for this call?`,
+          options: sides.map((value) => ({
+            value,
+            label:
+              value === alignmentOf(caller) ? `${value} (actual team)` : `Register as ${value}`,
+          })),
+        });
+      }
+      const side = sides.length === 1 ? sides[0] : sides.find((s) => s === answers.side);
+      if (!side) return pending(decisions);
+      const targets = doomsayerTargets(state, callerId, side);
+      const optional = targets.filter((p) => p.id !== callerId && alignmentOf(p) !== side);
+      decisions.push({
+        id: 'target',
+        question: `Choose a living ${side} player to die. You can choose the caller.${optional.map((p) => ` ${label(p.id)} can register as ${side}.`).join('')}`,
+        pick: 'player',
+        options: targets.map((p) => ({
+          value: p.id,
+          label: alignmentOf(p) === side ? label(p.id) : `${label(p.id)} registers as ${side}`,
+        })),
+      });
+      const target = targets.find((p) => p.id === answers.target);
+      if (!target) return pending(decisions);
+      return killedBy(
+        state,
+        decisions,
+        [{ type: 'DoomsayerCalled', callerId, targetId: target.id, alignment: side }],
+        target,
+        'doomsayer',
+        [
+          {
+            tone: 'info',
+            text: `${label(callerId)}’s call is spent for this game. Announce the outcome without revealing teams.`,
+          },
+        ],
+        answers,
+        newId,
+      );
+    }
     case 'beggar': {
       const { actorId, playerId } = action;
       const donor = player(playerId);
@@ -857,7 +909,7 @@ function killedBy(
   decisions: Decision[],
   before: GameEvent[],
   target: PlayerState,
-  cause: 'slayer' | 'gunslinger' | 'gnome' | 'gangster' | 'witch' | 'other',
+  cause: 'slayer' | 'gunslinger' | 'gnome' | 'gangster' | 'doomsayer' | 'witch' | 'other',
   lines: Line[],
   answers: Answers,
   newId: () => string,

@@ -87,6 +87,7 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'The Storyteller decides when to call it. The Demon only chooses an opponent once you do. A good Demon must choose an evil player.',
+      'Both contestants may vote for themselves. The rules call for two shows of hands and leave voting for both open. Tell the table how you’ll count before you start. The app accepts a hand in both counts.',
       'A dead player or a Traveller can be challenged. Anyone still at the table can vote, even after spending their dead vote. Ignore voting abilities such as the Voudon and the Thief.',
     ],
   },

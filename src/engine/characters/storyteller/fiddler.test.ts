@@ -209,3 +209,21 @@ it('replays the choice, final tally and ending in review and stats', () => {
   );
   expect(recap.slice(-2).map((e) => e.title)).toEqual(['Fiddler', 'Game over']);
 });
+
+it('takes 6 and 7 hands from ten people and lets the contestants vote too', () => {
+  const ten: SeatSpec[] = [
+    ...table,
+    ['George', 'slayer'],
+    ['Helen', 'chef'],
+    ['Isa', 'butler'],
+    ['Jim', 'mayor'],
+  ];
+  const voting = buildGame(ten, [add, ...day, start, challenge('anna'), vote]);
+  expect(fiddlerPlayers(voting).map((p) => p.id)).toEqual(expect.arrayContaining(['anna', 'eve']));
+  expect(fiddlerResult(apply(voting, count(0, 6), count(1, 7)))).toEqual({
+    winner: 'evil',
+    reason: 'Fiddler · Anna 6 · Eve 7.',
+  });
+  expect(fiddlerResult(apply(voting, count(0, 10), count(1, 10)))?.winner).toBe('evil');
+  expect(() => apply(voting, count(0, 11))).toThrow();
+});

@@ -1077,16 +1077,6 @@ button:active {
   color: var(--warn);
 }
 
-/* Keep the floating grimoire control behind the full-screen character picker. */
-.overlay.extra-picker {
-  z-index: 40;
-}
-/* Keep the reason an extra character is unavailable legible. */
-.extra-characters .character-tile:disabled {
-  opacity: 0.75;
-  text-decoration: none;
-}
-
 .character-tile.taken {
   opacity: 0.45;
 }

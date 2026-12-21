@@ -182,8 +182,9 @@ function FiddlerVote() {
       </div>
       {!counting && <Discussion />}
       <div className="muted">
-        Take a show of hands for each player. Everyone can vote, even Travellers and the dead with
-        spent tokens. The higher count wins for that team. <strong>Evil wins a tie.</strong>
+        Count hands separately. Everyone can vote, even Travellers and the dead with spent tokens.
+        Contestants can vote for themselves. This tally allows votes for both. The higher count wins
+        for that team. <strong>Evil wins a tie.</strong>
       </div>
       {!counting ? (
         <button className="primary" onClick={() => setCounting(true)}>

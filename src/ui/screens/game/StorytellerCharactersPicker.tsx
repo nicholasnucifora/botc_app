@@ -1,21 +1,16 @@
 import { useState } from 'react';
 import { fiddlerAnnouncement } from '../../../engine/setup/announcements';
 import { Sheet } from '../../components/Sheet';
-import { CHARACTERS, getCharacter } from '../../../data/characters';
+import { getCharacter } from '../../../data/characters';
 import type { Script } from '../../../data/scripts';
-import { isManualExtra, publicJinxes, scriptExtras } from '../../../engine/setup/jinxes';
+import { publicJinxes, scriptExtras } from '../../../engine/setup/jinxes';
 import { CharacterToken } from '../../components/CharacterToken';
 import { JinxList } from '../../components/JinxList';
 import type { CharacterId } from '../../../engine/model/types';
-import { canAddFabled } from '../../../engine/characters/storyteller/deusExFiasco';
+import { canAddExtra, storytellerGroups } from '../../../engine/setup/storytellerChoices';
 import { ivoryBagNote } from '../../../engine/characters/storyteller/spiritOfIvory';
 import { CharactersPicker, ChosenCharacters } from '../../components/CharactersPicker';
 import { useGame } from '../../useGame';
-
-/** Only optional picks. The script supplies its own Djinn. */
-const STORYTELLER_CHARACTERS = CHARACTERS.filter(
-  (c) => (c.team === 'fabled' || c.team === 'loric') && isManualExtra(c.id),
-).sort((a, b) => (a.team === b.team ? a.name.localeCompare(b.name) : a.team === 'fabled' ? -1 : 1));
 
 /**
  * Choosing Fabled and Loric: Storyteller characters that change the rules for everyone. For a
@@ -25,7 +20,8 @@ export function FabledLoricPicker({
   script,
   chosen,
   chosenNote,
-  setupOnly = [],
+  live = false,
+  canAdd,
   onToggle,
   onClose,
 }: {
@@ -33,7 +29,8 @@ export function FabledLoricPicker({
   chosen: readonly CharacterId[];
   /** Shown on the chosen ones, e.g. "In play". */
   chosenNote: string;
-  setupOnly?: readonly string[];
+  live?: boolean;
+  canAdd?: (id: string) => boolean;
   onToggle: (id: CharacterId) => void;
   onClose: () => void;
 }) {
@@ -41,6 +38,7 @@ export function FabledLoricPicker({
   return (
     <CharactersPicker
       title="Fabled & Loric"
+      hasJinxes={pairs.length > 0}
       hint={
         <>
           <div className="row">
@@ -63,10 +61,11 @@ export function FabledLoricPicker({
           )}
         </>
       }
-      characters={STORYTELLER_CHARACTERS}
+      groups={storytellerGroups(live)}
+      live={live}
+      {...(canAdd && { canAdd })}
       chosen={chosen}
       chosenNote={chosenNote}
-      setupOnly={setupOnly}
       onToggle={(c) => onToggle(c.id)}
       onClose={onClose}
     />
@@ -89,7 +88,7 @@ export function FabledLoricRow({
   return (
     <ChosenCharacters
       title="Fabled & Loric"
-      hint="Optional: Storyteller characters that change the rules for everyone."
+      hint="Browse by purpose, from helping newcomers to speeding up play."
       chosen={scriptExtras(script, chosen).map(getCharacter)}
       onEdit={onEdit}
     >
@@ -125,9 +124,8 @@ export function StorytellerCharactersPicker({ onClose }: { onClose: () => void }
     <FabledLoricPicker
       script={script}
       chosen={inPlay}
-      setupOnly={STORYTELLER_CHARACTERS.filter(
-        (c) => !inPlay.includes(c.id) && !canAddFabled(state, c.id),
-      ).map((c) => c.id)}
+      live={state.phase.kind !== 'setup'}
+      canAdd={(id) => canAddExtra(state, id)}
       chosenNote="In play"
       onToggle={(id) =>
         dispatch(

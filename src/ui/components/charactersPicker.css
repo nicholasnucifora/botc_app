@@ -1,0 +1,111 @@
+.overlay.extra-picker {
+  z-index: 40;
+}
+.extra-header,
+.extra-characters {
+  width: 100%;
+  max-width: 840px;
+  margin-inline: auto;
+}
+
+.extra-header {
+  padding: 10px var(--gutter) 12px;
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  gap: 10px;
+}
+.extra-header .primary {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.extra-header .chip {
+  font-size: 0.86rem;
+  min-height: 44px;
+}
+.extra-header select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: var(--radius);
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+}
+.extra-header [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.extra-characters .section-title {
+  color: var(--accent);
+  font-size: 0.77rem;
+}
+.extra-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
+  gap: 8px;
+}
+.extra-token {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--surface);
+}
+.extra-token > [aria-hidden] {
+  display: flex;
+}
+.extra-token[aria-pressed='true'] {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+.extra-token:disabled {
+  color: var(--text-muted);
+  background: transparent;
+}
+.extra-token:disabled .token {
+  opacity: 0.55;
+}
+.extra-text {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  font-size: 0.96rem;
+  line-height: 1.3;
+}
+.extra-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.extra-title small,
+.extra-picked {
+  margin-left: auto;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+.extra-picked {
+  font-weight: 600;
+  color: var(--accent);
+}
+.extra-hint,
+.extra-jinx {
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.extra-ability {
+  font-size: 0.87rem;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.extra-jinx {
+  padding-top: 8px;
+}

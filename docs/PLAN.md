@@ -22,7 +22,7 @@ Rules spec: [RULES_TROUBLE_BREWING.md](RULES_TROUBLE_BREWING.md)
 | Day tracking (v1)                       | Executions, deaths, Slayer shot, Virgin trigger, exiles, win alerts. Track dead votes on every script. Only record full nominations and hands for the Flowergirl and Town Crier. |
 | Users                                   | Any number of hosts, each with their own games, players and stats behind a password, on any device (§2f). (Changed 2026-11-05: was one phone and no server.)                     |
 | Artwork                                 | Official character icons from The Pandemonium Institute's toolmaker resources, with the "Community Created Content" logo shown on the About screen.                              |
-| Fabled & Loric                          | All 14 Fabled and 11 Loric can be added at setup or mid-game (see §2d).                                                                                                          |
+| Fabled & Loric                          | Choose by purpose in setup and prepared bags. The four mid-game options come first during play (see §2d).                                                                        |
 | Who builds                              | I build and test. You test on your phone and direct.                                                                                                                             |
 | Night steps                             | You **hand the phone to the woken player**, who taps their own choice in a locked player mode (§2a).                                                                             |
 
@@ -106,7 +106,7 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 
 ### 2d. Fabled and Loric
 
-Storyteller characters you can add to any game: on the Characters step during setup, or with _Fabled & Loric_ on the Day screen. They sit in the middle of the grimoire; tap one for its ability (abilities stay hidden otherwise).
+In setup and prepared bags, browse all optional Storyteller characters by purpose. The private Day screen opens _Fabled & Loric_ on the four mid-game choices, plus anything already in play. Browse setup choices to see the rest. Each token has a short reason to use it. Show abilities reveals the full wording. The Djinn is automatic. The grimoire shows active tokens in the middle. Tap one for its ability.
 
 ### 2h. Putting the app on a phone (added 2026-11-25)
 

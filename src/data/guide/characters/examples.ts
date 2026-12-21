@@ -546,9 +546,9 @@ export const EXAMPLES: Readonly<Record<string, { situation: string; ruling: stri
   },
   fiddler: {
     situation:
-      'The Voudon is in play. A dead player has already spent their token. Each contestant gets four hands.',
+      'Ten people are playing. Six hands go up for the first contestant and seven for the second.',
     ruling:
-      'Everyone at the table can vote. Count each raised hand once and ignore the Voudon. At 4–4, evil wins even if the Demon is good.',
+      'If you allow votes for both, enter 6 and 7. The second player’s team wins. The same hand in both counts makes no difference to the margin.',
   },
   hellslibrarian: {
     situation: 'Two friends keep debating over the vote count after you call for silence.',

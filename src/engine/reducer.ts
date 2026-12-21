@@ -1,5 +1,5 @@
 import { findCharacter } from '../data/characters';
-import { canPair, validRegistration } from './characters/storyteller/revolutionary';
+import { canPair, presentPair, validRegistration } from './characters/storyteller/revolutionary';
 import {
   canCallFiddler,
   canPickFiddler,
@@ -105,6 +105,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       storytellerCharacters: [],
       revolutionaries: null,
       revolutionaryDraw: null,
+      revolutionaryWakeTogether: null,
       revolutionaryUse: null,
       fiddler: null,
       angelProtected: [],
@@ -154,7 +155,12 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     case 'RevolutionariesPaired':
       if (!canPair(state, ...event.playerIds))
         throw new InvalidEventError(event, 'choose two adjacent Revolutionaries');
-      return { ...state, revolutionaries: [...event.playerIds], revolutionaryDraw: null };
+      return {
+        ...state,
+        revolutionaries: [...event.playerIds],
+        revolutionaryDraw: null,
+        revolutionaryWakeTogether: null,
+      };
     case 'RevolutionaryDrawSet':
       if (
         state.phase.kind !== 'setup' ||
@@ -164,6 +170,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       )
         throw new InvalidEventError(event, 'choose a Revolutionary pair before dealing');
       return { ...state, revolutionaryDraw: event.draw };
+    case 'RevolutionaryWakeSet':
+      if (!presentPair(state))
+        throw new InvalidEventError(event, 'both Revolutionaries must be present');
+      return { ...state, revolutionaryWakeTogether: event.together };
     case 'RevolutionaryRegistered':
       if (!validRegistration(state, event))
         throw new InvalidEventError(event, 'invalid or spent Revolutionary registration');
@@ -1013,6 +1023,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           event.characterId === 'revolutionary' && {
             revolutionaries: null,
             revolutionaryDraw: null,
+            revolutionaryWakeTogether: null,
           }),
         ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
@@ -1240,6 +1251,7 @@ function withoutPlayer(
         state.revolutionaries?.includes(playerId) && {
           revolutionaries: null,
           revolutionaryDraw: null,
+          revolutionaryWakeTogether: null,
         }),
       startingInfo,
       reminders: state.reminders.filter((r) => r.playerId !== playerId),

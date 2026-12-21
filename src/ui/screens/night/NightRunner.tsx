@@ -1,10 +1,11 @@
-import { PairNames, RevolutionaryStatus } from '../game/Revolutionary';
+import { PairNames, RevolutionaryStatus, RevolutionaryWakeChoice } from '../game/Revolutionary';
 import {
   registeredView,
   registrationForAnswer,
   revolutionaryForAnswer,
   nightRegistration,
-  revolutionaryPair,
+  revolutionaryHelper,
+  presentPair,
 } from '../../../engine/characters/storyteller/revolutionary';
 import { goonTrigger } from '../../../engine/night/choice';
 import { useEffect, useMemo, useState } from 'react';
@@ -89,7 +90,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     if (behaviour?.kind === 'number' || behaviour?.kind === 'oneOfTwo')
       ctx.state = registeredView(state, registration);
   }
-  const pair = revolutionaryPair(state);
+  const leaveAsleep = step.kind === 'character' && behaviour?.kind === 'decide';
+  const waking = !step.asleep && !leaveAsleep && runner.stage === 'brief';
+  const helper = waking && revolutionaryHelper(state, step.actorIds);
+  const askPair =
+    waking &&
+    state.revolutionaryWakeTogether === null &&
+    presentPair(state)?.some((id) => step.actorIds.includes(id));
   const env: StepEnv = {
     state,
     night,
@@ -189,7 +196,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
           {...(step.kind === 'demoninfo' && {
             prompt: 'Demon · Private handoff',
           })}
-          asleep={step.kind === 'character' && env.behaviour?.kind === 'decide'}
+          asleep={leaveAsleep}
           {...(step.kind === 'travellerinfo' &&
             step.actorIds.length > 1 && {
               prompt:
@@ -200,16 +207,14 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         />
       )}
 
-      {pair &&
-        !step.asleep &&
-        pair.every((id) => state.seating.includes(id)) &&
-        step.actorIds.some((id) => pair.includes(id)) &&
-        runner.stage === 'brief' && (
-          <small className="muted">
-            Revolutionary · You may wake <PairNames ids={pair} /> together for support. They can
-            share roles and see this step. Only the acting player uses their ability.
-          </small>
-        )}
+      {askPair && <RevolutionaryWakeChoice />}
+      {helper && (
+        <div className="notice info">
+          Also wake <PairNames ids={[helper.helperId]} /> to help{' '}
+          <PairNames ids={[helper.actorId]} />
+          {step.actorIds.length > 1 ? ' on their turn only' : ''}.
+        </div>
+      )}
       <AngelNotes step={step} />
       <LibrarianNotes step={step} />
       {runner.stage === 'brief' &&
@@ -250,7 +255,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                   }}
                 />
                 <FiddlerButton allowAdd />
-                {!registration && <RevolutionaryStatus />}
+                {registration ? <RevolutionaryWakeChoice /> : <RevolutionaryStatus />}
                 {hasStorytellerCharacter(state, 'toymaker') && (
                   <p className="notice info">Toymaker · {toymakerStatus(state)}</p>
                 )}

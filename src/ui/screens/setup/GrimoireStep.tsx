@@ -274,7 +274,7 @@ function HandoutCard() {
       <strong>Hand out characters on the phone</strong>
       <span className="muted" style={{ fontSize: '0.9rem' }}>
         {revolutionaryPair(state)
-          ? 'The pair goes first. You choose the second token privately, then everyone else draws in seat order.'
+          ? 'The pair goes first. Draw the second character at random or choose a match yourself.'
           : 'Quickest: the phone shows each player their character, clockwise from you, so every character lands at the right seat. Or use the bag and place them yourself.'}
       </span>
       {!ready && (

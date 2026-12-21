@@ -11,10 +11,10 @@ import {
   type RegistrationOffer,
   canPair,
   revolutionaryPair,
+  presentPair,
   adjacentSeats,
   revolutionaryProblem,
 } from '../../../engine/characters/storyteller/revolutionary';
-import { hasLeft } from '../../../engine/day/nominations';
 import type { StepEnv } from '../night/stepEnv';
 import { useState } from 'react';
 
@@ -54,7 +54,7 @@ function PairDraw() {
       <div className="muted">
         {draw && draw !== 'random'
           ? `Both must draw ${draw} tokens, including on re-rolls. This is a house rule.`
-          : 'Random lets the first token decide their team. You choose the second token to match.'}
+          : 'Random lets the first token decide their team. The second token must match.'}
         {state.revolutionaries?.some((id) => state.drawSide[id]) &&
           ' This replaces both players’ individual draw preferences for this deal.'}
       </div>
@@ -278,6 +278,47 @@ function RegistrationEditor({
   );
 }
 
+/** Ask once, privately, and let the pair change their minds during play. */
+export function RevolutionaryWakeChoice({ compact = false }: { compact?: boolean }) {
+  const { state, dispatch } = useGame();
+  const pair = presentPair(state);
+  if (!pair) return null;
+  const together = state.revolutionaryWakeTogether;
+  return (
+    <div className={compact ? 'angel-stack' : 'card angel-stack'}>
+      {compact ? (
+        <strong>Wake at night</strong>
+      ) : (
+        <>
+          <strong>Revolutionary · Ask privately</strong>
+          <div>
+            Do <PairNames ids={pair} /> want to wake together whenever either wakes?
+          </div>
+        </>
+      )}
+      <div className="segmented" role="group" aria-label="Wake at night">
+        {[true, false].map((value) => (
+          <button
+            key={String(value)}
+            aria-pressed={together === value}
+            onClick={() => {
+              if (value !== together) dispatch({ type: 'RevolutionaryWakeSet', together: value });
+            }}
+          >
+            {value ? 'Together' : 'Separately'}
+          </button>
+        ))}
+      </div>
+      {!compact && (
+        <small className="muted">
+          Together, they can see each other’s roles and clues. Each still uses their own ability.
+          Change this in the grimoire anytime.
+        </small>
+      )}
+    </div>
+  );
+}
+
 /** Storyteller only. Both day phases and the private night grimoire. */
 export function RevolutionaryStatus() {
   const { state, dispatch } = useGame();
@@ -285,14 +326,14 @@ export function RevolutionaryStatus() {
   if (!hasStorytellerCharacter(state, 'revolutionary')) return null;
   const pair = revolutionaryPair(state);
   if (!pair) return <RevolutionaryPairing />;
-  const present = pair.filter((id) => !hasLeft(state, id));
+  const present = presentPair(state);
   const ids = pair.filter((id) => mayRegister(state, id));
   return (
     <section className="card angel-stack">
       <strong>
         Revolutionary · <PairNames ids={pair} />
       </strong>
-      {present.length < 2 ? (
+      {!present ? (
         <div className="muted">
           Keep the original pair. Nobody inherits a place by sitting there.
         </div>
@@ -303,6 +344,7 @@ export function RevolutionaryStatus() {
           </div>
         )
       )}
+      <RevolutionaryWakeChoice compact={state.revolutionaryWakeTogether !== null} />
       {state.revolutionaryUse ? (
         <div className="muted">
           Used · <Description use={state.revolutionaryUse} past />
@@ -342,11 +384,11 @@ export function NightRevolutionary({ env }: { env: StepEnv }) {
     });
   return (
     <div className="notice info angel-stack">
-      <strong>Revolutionary · {selected ? 'For this answer' : 'Once per game'}</strong>
+      <strong>Revolutionary · {selected ? 'For this answer' : 'Optional · 1 use left'}</strong>
       {selected ? (
         <>
           <div>
-            <Description use={selected} /> Spent when you give this answer.
+            <Description use={selected} /> Giving this answer spends the pair’s only use.
           </div>
           <button onClick={() => change(null)}>Use normal registration</button>
         </>

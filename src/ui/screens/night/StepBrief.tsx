@@ -459,6 +459,9 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           ))}
         </ul>
       )}
+      {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
+        <NightRevolutionary env={env} />
+      )}
       {step.kind === 'storyteller' && step.characterId === 'angel' && <AngelProtection announce />}
       {step.kind === 'dawn' && <FiascoReminder env={env} />}
       {step.kind === 'dawn' && <Ferryman />}
@@ -483,7 +486,6 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       )}
       {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
         <>
-          <NightRevolutionary env={env} />
           <NightFibbin env={env} />
           {!ctx?.fibbin && <FiascoReminder env={env} />}
         </>

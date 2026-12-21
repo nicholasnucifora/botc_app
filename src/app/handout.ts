@@ -23,6 +23,8 @@ export interface HandoutState {
   stage: HandoutStage;
   /** Showing someone their character again (no new draw). */
   again: boolean;
+  /** This deal only. A handoff already in progress on an older build used a manual pick. */
+  partnerDraw?: 'random' | 'manual';
   /**
    * The characters each player has put back by re-rolling (a house rule), this time round. Kept
    * here so a reload can't give the re-rolls back; starting the hand-out again does.
@@ -73,9 +75,10 @@ function load(): HandoutState | null {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as HandoutState | null;
     if (!saved || typeof saved.gameId !== 'string') return null;
-    const { shown, ...rest } = saved;
+    const { shown, partnerDraw, ...rest } = saved;
     const checked: HandoutState = {
       ...rest,
+      ...((partnerDraw === 'random' || partnerDraw === 'manual') && { partnerDraw }),
       putBack: validPutBack(saved.putBack) ?? {},
       ...(validShown(shown) && { shown }),
     };

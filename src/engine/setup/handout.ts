@@ -7,7 +7,7 @@ import { startingAlignment, type Alignment, type CharacterId, type PlayerId } fr
 import { travellerGivenTo, travellersInBag } from './travellers';
 
 /**
- * The Revolutionary pair, if any, goes first. The Storyteller picks the second token.
+ * The Revolutionary pair, if any, goes first. Both draws must match, whether random or chosen.
  * Everyone else draws clockwise from the Storyteller, skipping the pair. The draw
  * index follows that order and never changes physical seats.
  *
@@ -151,8 +151,7 @@ export function handOutDraw(
   random: () => number = Math.random,
 ): GameEvent[] {
   const seatPlayer = state.players[handoutOrder(state)[seatIndex] ?? ''];
-  if (!seatPlayer || wasGiven(state, seatPlayer) || (seatIndex === 1 && revolutionaryPair(state)))
-    return [];
+  if (!seatPlayer || wasGiven(state, seatPlayer)) return [];
   const pool = onTheirSide(
     state,
     seatPlayer.id,

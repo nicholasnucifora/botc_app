@@ -1,3 +1,5 @@
+import { presentPair } from '../../../engine/characters/storyteller/revolutionary';
+import { RevolutionaryWakeChoice } from '../game/Revolutionary';
 import { pendingGnome } from '../../../engine/day/gnome';
 import { openingAnnouncements } from '../../../engine/setup/announcements';
 import { CharacterToken } from '../../components/CharacterToken';
@@ -16,9 +18,12 @@ export function StartNightOne({
   const { state, script } = useGame();
   const actor = !blocked && pendingGnome(state);
   if (actor) return <GnomeAnnouncement key={actor.id} actor={actor} />;
+  const needsWakeChoice =
+    !blocked && !!presentPair(state) && state.revolutionaryWakeTogether === null;
   const announcements = blocked ? [] : openingAnnouncements(state, script);
   return (
     <>
+      {!blocked && <RevolutionaryWakeChoice />}
       {announcements.length > 0 && (
         <section className="card opening-announcements" aria-label="Read aloud before night 1">
           <h2 className="section-title">Read aloud before night 1</h2>
@@ -47,10 +52,14 @@ export function StartNightOne({
       <button
         className="primary"
         onClick={onStart}
-        disabled={blocked}
-        style={{ opacity: blocked ? 0.5 : 1, minHeight: 56 }}
+        disabled={blocked || needsWakeChoice}
+        style={{ opacity: blocked || needsWakeChoice ? 0.5 : 1, minHeight: 56 }}
       >
-        {blocked ? 'Fix the red items to start' : 'Start night 1'}
+        {blocked
+          ? 'Fix the red items to start'
+          : needsWakeChoice
+            ? 'Choose how the pair wakes'
+            : 'Start night 1'}
       </button>
     </>
   );

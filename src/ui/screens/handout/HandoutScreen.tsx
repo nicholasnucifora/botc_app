@@ -89,9 +89,14 @@ function Handout({ gameId }: { gameId: string }) {
   const progress = handoutFor(stored, gameId);
   const { seat, stage } = progress;
   const pair = revolutionaryPair(state);
+  const partnerDraws = pair && !travellerGivenTo(state, pair[1]);
+  const askPartnerDraw = partnerDraws && seat === 0;
+  const manualPartner = partnerDraws && progress.partnerDraw !== 'random';
+  const takeBack = manualPartner && seat === 0;
   const seats = handoutOrder(state);
   const seatNumber = state.seats.indexOf(seats[seat] ?? null) + 1;
   const drawProblem = seat === 0 ? pairDrawProblem(state) : null;
+  const canStart = !drawProblem && (!askPartnerDraw || !!progress.partnerDraw);
   const player = state.players[seats[seat] ?? ''];
   const photos = usePlayerPhotos(player ? [player] : []);
   /** Who's next, by name: "Mia", or "seat 3" if nobody's there. */
@@ -140,7 +145,7 @@ function Handout({ gameId }: { gameId: string }) {
     if (seat + 1 < seats.length) {
       set({
         seat: seat + 1,
-        stage: pair && seat === 0 ? 'menu' : passAlong ? 'pass' : 'reveal',
+        stage: takeBack ? 'menu' : passAlong ? 'pass' : 'reveal',
         again: false,
       });
     } else {
@@ -150,7 +155,7 @@ function Handout({ gameId }: { gameId: string }) {
   /** The player hid their character: back to the Storyteller, or on round the table. */
   const hide = () => {
     setSpun(false);
-    if (!passAlong || progress.again || (pair && seat === 0)) {
+    if (!passAlong || progress.again || takeBack) {
       set({ stage: 'handback' });
     } else if (seat + 1 < seats.length) {
       set({ seat: seat + 1, stage: 'pass', again: false });
@@ -160,7 +165,7 @@ function Handout({ gameId }: { gameId: string }) {
   };
   /** Draws this seat's character (unless it's being shown again) and shows it. */
   const reveal = () => {
-    if (!progress.again) {
+    if (!progress.again && !(manualPartner && seat === 1)) {
       const events = handOutDraw(state, seat);
       if (events.length > 0) dispatch(...events);
     }
@@ -181,7 +186,8 @@ function Handout({ gameId }: { gameId: string }) {
   // Return privately to setup before revealing anyone's token.
   if (
     (stage === 'reveal' || stage === 'pass') &&
-    (drawProblem || (pair && !state.revolutionaryDraw))
+    (drawProblem ||
+      (pair && (!state.revolutionaryDraw || (seat === 1 && partnerTokens(state).length === 0))))
   ) {
     return (
       <PlayerMode
@@ -250,7 +256,8 @@ function Handout({ gameId }: { gameId: string }) {
     const isTraveller = character.team === 'traveller';
     const given = travellerGivenTo(state, player.id) === character.id;
     // No wheel for a Traveller that was given to them: it's not a draw.
-    const instant = revealStyle === 'instant' || progress.again || given || !!(pair && seat === 1);
+    const instant =
+      revealStyle === 'instant' || progress.again || given || (manualPartner && seat === 1);
     const ready = instant || spun;
     // Re-rolls (a house rule): put this one back and draw one they haven't had.
     const mine = putBack[player.id] ?? [];
@@ -272,7 +279,7 @@ function Handout({ gameId }: { gameId: string }) {
           ready && (
             <>
               <button className="primary" style={{ minHeight: 56 }} onClick={hide}>
-                {passAlong && !progress.again && !(pair && seat === 0) && seat + 1 < seats.length
+                {passAlong && !progress.again && !takeBack && seat + 1 < seats.length
                   ? 'Hide it, then pass it on'
                   : 'Hide it'}
               </button>
@@ -350,7 +357,7 @@ function Handout({ gameId }: { gameId: string }) {
     );
   }
 
-  if (pair && seat === 1) {
+  if (pair && manualPartner && seat === 1) {
     const holders = partnerTokens(state);
     const first = state.players[pair[0]]!;
     return (
@@ -421,7 +428,11 @@ function Handout({ gameId }: { gameId: string }) {
               <strong style={{ fontSize: '1.3rem' }}>First: {player.name}</strong>
               <span style={{ fontSize: '0.95rem' }}>
                 {pair
-                  ? 'The first Revolutionary.'
+                  ? state.revolutionaryDraw === 'random'
+                    ? 'The first token sets the team.'
+                    : state.revolutionaryDraw
+                      ? `Both draw ${state.revolutionaryDraw}.`
+                      : 'The first Revolutionary.'
                   : 'The first person clockwise from you, ' + storytellerName + '.'}
               </span>
             </div>
@@ -445,7 +456,7 @@ function Handout({ gameId }: { gameId: string }) {
         )}
         <span className="muted" style={{ fontSize: '0.9rem' }}>
           {pair
-            ? `${state.revolutionaryDraw === 'random' ? 'The first token decides the team.' : state.revolutionaryDraw ? `Both draw ${state.revolutionaryDraw}.` : ''} Take the phone back after the first draw and choose the matching token privately. Then follow the names on screen.`
+            ? 'Follow the names on screen.'
             : passAlong
               ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
               : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
@@ -463,6 +474,32 @@ function Handout({ gameId }: { gameId: string }) {
       </section>
       <TravellersToCome from={seat} />
       {drawProblem && <div className="notice warning">{drawProblem}</div>}
+      {pair && askPartnerDraw && (
+        <>
+          <div className="section-title" style={{ margin: 0 }}>
+            Second character · <PairNames ids={[pair[1]]} />
+          </div>
+          <div className="segmented" role="group" aria-label="Second character">
+            <button
+              aria-pressed={progress.partnerDraw === 'random'}
+              onClick={() => set({ partnerDraw: 'random' })}
+            >
+              Random
+            </button>
+            <button
+              aria-pressed={progress.partnerDraw === 'manual'}
+              onClick={() => set({ partnerDraw: 'manual' })}
+            >
+              I’ll choose
+            </button>
+          </div>
+          <small className="muted">
+            {progress.partnerDraw === 'manual'
+              ? 'Take the phone back after the first draw and pick a matching character.'
+              : 'Random draws from the remaining characters on the same team.'}
+          </small>
+        </>
+      )}
       <div className="section-title" style={{ margin: 0 }}>
         After each player
       </div>
@@ -487,9 +524,9 @@ function Handout({ gameId }: { gameId: string }) {
       </div>
       <button
         className="primary"
-        disabled={!!drawProblem}
+        disabled={!canStart}
         onClick={() => set({ stage: passAlong && !pair ? 'pass' : 'reveal', again: false })}
-        style={{ minHeight: 56 }}
+        style={{ minHeight: 56, opacity: canStart ? 1 : 0.5 }}
       >
         Hand the phone to {who}
       </button>

@@ -16,6 +16,21 @@ export function revolutionaryPair(state: GameState) {
   return hasStorytellerCharacter(state, 'revolutionary') ? state.revolutionaries : null;
 }
 
+/** Support follows the original people, even after death or a seat swap. */
+export function presentPair(state: GameState) {
+  const pair = revolutionaryPair(state);
+  return pair && !state.result && pair.every((id) => !hasLeft(state, id)) ? pair : null;
+}
+
+/** A helper is never added to a step's actors or counted as waking for their own ability. */
+export function revolutionaryHelper(state: GameState, actorIds: readonly string[]) {
+  const pair = presentPair(state);
+  if (!pair || !state.revolutionaryWakeTogether) return null;
+  const actorId = pair.find((id) => actorIds.includes(id));
+  const helperId = pair.find((id) => !actorIds.includes(id));
+  return actorId && helperId ? { actorId, helperId } : null;
+}
+
 export function adjacentSeats(state: GameState, a: string, b: string) {
   const x = state.seats.indexOf(a),
     y = state.seats.indexOf(b);

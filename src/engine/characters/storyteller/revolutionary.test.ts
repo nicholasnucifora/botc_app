@@ -17,6 +17,7 @@ import {
 } from '../../setup/handout';
 import {
   adjacentSeats,
+  revolutionaryHelper,
   mayRegister,
   nightRegistration,
   registrationForAnswer,
@@ -139,10 +140,72 @@ it('respects a reserved Traveller and checks both teams before drawing', () => {
   const drawn = apply(fixed, ...handOutDraw(fixed, 0, () => 0));
   expect(alignmentOf(drawn.players.steve!)).toBe('evil');
   expect(partnerTokens(drawn).map((p) => p.id)).toEqual(['alex']);
+  expect(handOutDraw(drawn, 1, () => 0.9)).toEqual([]);
   expect(
     pairDrawProblem(buildGame([...seats.slice(0, -1), ['Alex', 'matron']], [add, pair, random])),
   ).toMatch(/Traveller/);
 });
+const together = { type: 'RevolutionaryWakeSet', together: true } as const;
+const separate = { ...together, together: false } as const;
+it('records private wake consent for this pair only, including changes after night one', () => {
+  const before = buildGame(seats, [add]);
+  expect(() => apply(before, together)).toThrow();
+  expect(gameEventSchema.safeParse(together).success).toBe(true);
+  expect(gameEventSchema.safeParse({ ...together, together: 'true' }).success).toBe(false);
+  const ready = apply(before, pair, random);
+  expect(ready.revolutionaryWakeTogether).toBeNull();
+  const agreed = apply(ready, together);
+  expect(openingAnnouncements(agreed, getScript(ready.scriptId))).toEqual(
+    openingAnnouncements(ready, getScript(ready.scriptId)),
+  );
+  expect(apply(agreed, pair).revolutionaryWakeTogether).toBeNull();
+  expect(apply(agreed, remove, add).revolutionaryWakeTogether).toBeNull();
+  expect(
+    apply(agreed, { type: 'PlayerRemoved', playerId: 'alex' }).revolutionaryWakeTogether,
+  ).toBeNull();
+  const first = apply(agreed, night);
+  expect(revolutionaryHelper(first, ['steve'])).toEqual({ actorId: 'steve', helperId: 'alex' });
+  expect(revolutionaryHelper(first, ['alex'])).toEqual({ actorId: 'alex', helperId: 'steve' });
+  for (const ids of [[], ['ben'], ['steve', 'alex']])
+    expect(revolutionaryHelper(first, ids)).toBeNull();
+  expect(revolutionaryHelper(apply(first, separate), ['alex'])).toBeNull();
+  expect(revolutionaryHelper(apply(first, remove), ['alex'])).toBeNull();
+  const later = apply(
+    ready,
+    ...day,
+    separate,
+    together,
+    { type: 'Executed', playerId: 'steve' },
+    second,
+  );
+  expect(revolutionaryHelper(later, ['alex'])).toEqual({ actorId: 'alex', helperId: 'steve' });
+  expect(later.revolutionaryUse).toBeNull();
+});
+it('the Chambermaid counts the Empath but not a partner who woke just to help', () => {
+  const game = buildGame(
+    [['Steve', 'soldier'], ['Ben', 'chambermaid'], ['Cara', 'chef'], ...seats.slice(3)],
+    [
+      add,
+      pair,
+      good,
+      together,
+      night,
+      {
+        type: 'NightStepCompleted',
+        stepId: 'empath',
+        night: 1,
+        result: { kind: 'number', value: 1 },
+      },
+    ],
+    'bad-moon-rising',
+  );
+  expect(revolutionaryHelper(game, ['alex'])?.helperId).toBe('steve');
+  const behaviour = nightBehaviour('chambermaid', 1);
+  if (behaviour?.kind !== 'choose') throw Error();
+  const ctx = nightContext(game, 1, game.players.ben!, id);
+  expect(resolveChoice(ctx, behaviour, ['steve', 'alex'], {}, null).number?.truth).toBe(1);
+});
+
 it('keeps both marks after the Matron separates them, through death and a role change', () => {
   const table = buildGame(
     [...seats.slice(0, 3), ['Mia', 'matron', 'good'], ...seats.slice(3)],
@@ -384,6 +447,17 @@ it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
         if (choice !== random) expect(alignmentOf(redraw.players.steve!)).toBe(choice.draw);
         const tokens = partnerTokens(redraw);
         expect(tokens.length).toBeGreaterThan(0);
+        // Every token the Storyteller could pick must also be reachable in a random draw.
+        const drawnRoles = tokens.map((_, index) => {
+          const result = apply(
+            redraw,
+            ...handOutDraw(redraw, 1, () => (index + 0.5) / tokens.length),
+          );
+          expect(result.players.steve).toEqual(redraw.players.steve);
+          expect(sameTeam(result, 'steve', 'alex')).toBe(true);
+          return result.players.alex!.characterId;
+        });
+        expect(drawnRoles.sort()).toEqual(tokens.map((p) => p.characterId).sort());
         const dealt = apply(redraw, ...givePartnerToken(redraw, tokens[0]!.id));
         const final = apply(
           dealt,

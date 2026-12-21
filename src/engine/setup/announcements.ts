@@ -67,8 +67,7 @@ const prompts: Readonly<Record<string, string>> = {
   buddhist: 'Name the veterans this applies to.',
   fiddler: fiddlerAnnouncement.prompt,
   bootlegger: 'Explain the custom rules and characters.',
-  revolutionary:
-    'Keep their team secret. Ask privately if they want to wake together. They may share roles and see each other’s night information.',
+  revolutionary: 'Keep their team secret.',
   stormcatcher: 'Name the character. Keep the player and whether the character is in play secret.',
 };
 

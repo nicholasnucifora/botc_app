@@ -280,6 +280,8 @@ export interface GameState {
   revolutionaries: [PlayerId, PlayerId] | null;
   /** A private deal choice for this pair. Null means nobody has answered yet. */
   revolutionaryDraw: 'random' | Alignment | null;
+  /** Private support preference. Older games have no recorded choice. */
+  revolutionaryWakeTogether: boolean | null;
   revolutionaryUse: RevolutionaryRegistration | null;
   /** A private pick is checked on handback. Two separate counts start only after reveal. */
   fiddler: {

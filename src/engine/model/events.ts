@@ -434,6 +434,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
   z.object({ type: z.literal('RevolutionariesPaired'), playerIds: z.tuple([id, id]) }),
   z.object({ type: z.literal('RevolutionaryDrawSet'), draw: z.enum(['random', 'good', 'evil']) }),
+  z.object({ type: z.literal('RevolutionaryWakeSet'), together: z.boolean() }),
   z.object({
     type: z.literal('RevolutionaryRegistered'),
     playerId: id,

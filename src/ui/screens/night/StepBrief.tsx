@@ -22,6 +22,8 @@ import { WinCard } from '../game/WinCard';
 import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
 import { amigoChoices, pendingGnome } from '../../../engine/day/gnome';
 import { RichText } from '../../components/RichText';
+import { AngelProtection } from '../game/AngelProtection';
+import { angelAtDawn, angelDawnEvents } from '../../../engine/selectors/angel';
 
 /**
  * The Storyteller's view before waking anyone: reminders about the current situation first,
@@ -31,6 +33,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
   const { dispatch } = useGame();
   const { issues } = useSetup();
   const { step, behaviour, ctx, night, runner } = env;
+  const announceAngelRemoval = step.kind === 'dawn' && angelAtDawn(env.state) === 'announce';
   const actorName = ctx?.actor.name;
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
 
@@ -58,12 +61,20 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       );
       if (actor && amigoChoices(env.state, actor).length) break;
       primary = {
-        label: `End night ${night}`,
-        onClick: () => dispatch({ type: 'DawnReached', night }),
+        label: announceAngelRemoval ? 'Announced · Start the day' : `End night ${night}`,
+        onClick: () => dispatch(...angelDawnEvents(env.state, night)),
       };
       break;
     }
     case 'storyteller':
+      if (step.characterId === 'angel') {
+        primary = {
+          label: 'Announced',
+          enabled: env.state.angelProtected.length > 0,
+          onClick: () => env.complete({ kind: 'done' }),
+        };
+        break;
+      }
       body = <OfficialReminder text={officialReminder(step, night)} />;
       primary = { label: 'Done', onClick: () => env.complete({ kind: 'done' }) };
       break;
@@ -411,6 +422,13 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
             </li>
           ))}
         </ul>
+      )}
+      {step.kind === 'storyteller' && step.characterId === 'angel' && <AngelProtection announce />}
+      {announceAngelRemoval && (
+        <div className="notice warning angel-stack">
+          <strong>Before discussion begins</strong>
+          Tell everyone, “The Angel is out of play. Its protection has ended.”
+        </div>
       )}
       {/* The 1-of-2 info editor has its own grimoire to pick on. */}
       {step.kind !== 'dusk' && behaviour?.kind !== 'oneOfTwo' && !sequential && (

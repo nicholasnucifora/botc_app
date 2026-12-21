@@ -255,6 +255,12 @@ Other Travellers available on every script
 
 ### Fabled and Loric (Storyteller characters)
 
+**[Angel](https://wiki.bloodontheclocktower.com/Angel#How_to_Run)** applies on every script. Choose consenting newcomers by person once seated, then announce who is protected. A real death (including by execution) can prompt a consequence for the one player most responsible. ★ The Storyteller decides who, whether, what and when. Prefer a light, short effect. The official examples include missing an attack or losing voting rights for a day. Redirecting an attack or limiting speech are optional table ideas. Notes are reminders and never apply a penalty automatically. Correcting a mistaken death cancels its reminder. A resurrection is a new life.
+
+For an attack reminder the Storyteller can stop one attack, redirect it to a living Minion, or resolve it normally. Stopping or redirecting clears that reminder on confirmation. Resolve normal protections and death effects for the new target. Keep the Demon's original choice for abilities triggered by choosing someone.
+
+Remove the Angel on the final day and announce it if anyone protected is still alive. The app uses dawn with three or fewer living non-Travellers, or the Mastermind's deciding day. The Storyteller can remove it earlier. Ending protection prevents new penalties. Previously chosen reminders can still be dismissed individually.
+
 Any of them can be added to the game; they belong to the Storyteller, never a player. Their night slots come from the official night sheet. The app applies these effects (from each character's official ability and night reminder):
 
 - **Toymaker**: "Evil players get normal starting info" and the first-night reminder "Resolve Minion Info and Demon Info, even though there are fewer than 7 players." So Minion and Demon info (and bluffs) happen at any player count. The Demon may choose not to attack (and must at least once): the Storyteller skips the Imp's step.

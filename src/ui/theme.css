@@ -1135,6 +1135,28 @@ button:active {
 
 /* --- Day timer and settings --------------------------------------------------------- */
 
+.angel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.angel-stack > .row,
+.angel-roster,
+.angel-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.angel-roster,
+.angel-help {
+  font-size: 0.86rem;
+}
+.angel-options .chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--warn-bg);
+}
 .timer-card {
   display: flex;
   flex-direction: column;

@@ -3,6 +3,7 @@ import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
+import { angelCases } from '../selectors/angel';
 import { alivePlayers, samePhase } from '../selectors/life';
 import {
   actsAs,
@@ -56,16 +57,87 @@ export function resolveDemonKill(
 ): KillResolution {
   const label = (id: PlayerId) => playerLabel(state, id);
   const demon = state.players[demonId]!;
-  const target = state.players[targetId]!;
-  const nobody = (text: string, decisions: Decision[] = []): KillResolution => ({
-    decisions,
-    lines: [{ tone: 'ok', text: `${text} Nobody dies.` }],
-    events: [],
-  });
 
   if (!abilityWorks(state, demon.id)) {
     return nobody(`${label(demon.id)} is the Demon, but ${impairment(state, demon.id)}.`);
   }
+  // Resolve the actual attack, not the choice on the player's phone. This also covers
+  // a Pukka's delayed kill and one attack out of a Shabaloth or Po turn.
+  const night = state.phase.kind === 'night' ? state.phase.night : 0;
+  const angel = angelCases(state).find(
+    ({ reminder: r }) =>
+      r?.attack &&
+      r.playerId === demonId &&
+      r.due <= night &&
+      (r.when === 'night' || r.when === 'now'),
+  );
+  if (angel) {
+    const actionId = 'angel-' + angel.deathIndex;
+    const targetKey = actionId + '-target';
+    const minions = alivePlayers(state).filter(
+      (p) => p.id !== targetId && characterOf(p)?.team === 'minion',
+    );
+    const options = [
+      { value: 'normal', label: 'Resolve normally' },
+      { value: 'stop', label: 'Stop this attack' },
+      ...(minions.length ? [{ value: 'redirect', label: 'Redirect to a Minion' }] : []),
+    ];
+    const decisions: Decision[] = [
+      {
+        id: actionId,
+        question: `Angel · ${label(demonId)} attacks ${label(targetId)}. Changing this attack clears the reminder for ${label(angel.victimId)}.`,
+        options,
+      },
+    ];
+    if (answers[actionId] === 'redirect')
+      decisions.push({
+        id: targetKey,
+        pick: 'player',
+        question: 'Which Minion takes the attack?',
+        options: minions.map((p) => ({ value: p.id, label: label(p.id) })),
+      });
+    if (!allAnswered(decisions, answers)) return { decisions, lines: [], events: [] };
+    const dismiss: GameEvent = {
+      type: 'AngelConsequenceSet',
+      deathIndex: angel.deathIndex,
+      reminder: null,
+    };
+    if (answers[actionId] === 'stop')
+      return {
+        decisions,
+        lines: [{ tone: 'ok', text: 'The Angel stops this attack.' }],
+        events: [dismiss],
+      };
+    const redirect = answers[actionId] === 'redirect';
+    const next = ordinaryAttack(
+      state,
+      demonId,
+      redirect ? answers[targetKey]! : targetId,
+      answers,
+      newId,
+    );
+    return {
+      ...next,
+      decisions: [...decisions, ...next.decisions],
+      events: redirect ? [dismiss, ...next.events] : next.events,
+    };
+  }
+  return ordinaryAttack(state, demonId, targetId, answers, newId);
+}
+
+function nobody(text: string, decisions: Decision[] = []): KillResolution {
+  return { decisions, lines: [{ tone: 'ok', text: `${text} Nobody dies.` }], events: [] };
+}
+function ordinaryAttack(
+  state: GameState,
+  demonId: PlayerId,
+  targetId: PlayerId,
+  answers: Answers,
+  newId: () => string,
+): KillResolution {
+  const label = (id: PlayerId) => playerLabel(state, id);
+  const demon = state.players[demonId]!;
+  const target = state.players[targetId]!;
   if (!target.alive) return nobody(`${label(target.id)} is already dead.`);
 
   const asked: Decision[] = [];

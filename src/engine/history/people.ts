@@ -82,6 +82,10 @@ export function withPeople(
       }
       case 'SavantTold':
         return { ...event, statements: event.statements.map(reword) };
+      case 'AngelConsequenceSet':
+        return event.reminder
+          ? { ...event, reminder: { ...event.reminder, note: reword(event.reminder.note) } }
+          : event;
       case 'GameEnded':
         return { ...event, reason: reword(event.reason) };
       default:

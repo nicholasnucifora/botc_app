@@ -13,6 +13,7 @@ import {
 } from './model/state';
 import { startingAlignment, type CharacterId, type PlayerId } from './model/types';
 import { canJuggleToday } from './selectors/juggler';
+import { angelDueRound, canProtect } from './selectors/angel';
 import { executionOn } from './selectors/life';
 import { alignmentOf, appearsAlive, characterOf, isTraveller } from './selectors/players';
 
@@ -90,6 +91,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       redHerringRole: null,
       bluffs: [],
       storytellerCharacters: [],
+      angelProtected: [],
       startingInfo: {},
       reminders: [],
       completedSteps: [],
@@ -451,6 +453,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           ...state,
           players: { ...state.players, [player.id]: { ...player, alive: false } },
           donatedTokens: discardTokens(state, player.id),
+          angelProtected: state.angelProtected.filter((id) => id !== player.id),
           reminders: state.reminders.filter(
             (r) => r.playerId !== player.id && r.sourcePlayerId !== player.id,
           ),
@@ -843,8 +846,37 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     case 'StorytellerCharacterRemoved':
       return {
         ...state,
+        ...(event.characterId === 'angel' && { angelProtected: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };
+    case 'AngelProtectionSet': {
+      const ids = event.playerIds;
+      if (
+        !state.storytellerCharacters.includes('angel') ||
+        new Set(ids).size !== ids.length ||
+        ids.some((id) => !canProtect(state, id) && !state.angelProtected.includes(id))
+      )
+        throw new InvalidEventError(event, 'choose seated players for the Angel');
+      return { ...state, angelProtected: [...ids] };
+    }
+    case 'AngelConsequenceSet': {
+      const { deathIndex, reminder } = event;
+      const death = state.deaths[deathIndex];
+      if (!death || death.angel === undefined)
+        throw new InvalidEventError(event, 'no Angel decision for this death');
+      const deaths = [...state.deaths];
+      const updated = { ...death };
+      if (reminder) {
+        requirePlayer(state, event, reminder.playerId);
+        const due =
+          death.angel?.when === reminder.when
+            ? death.angel.due
+            : angelDueRound(state, reminder.when);
+        updated.angel = { ...reminder, due };
+      } else delete updated.angel;
+      deaths[deathIndex] = updated;
+      return { ...state, deaths };
+    }
     case 'MvpSet':
       if (!state.result) throw new InvalidEventError(event, 'the game is still in progress');
       if (event.playerId !== null) requirePlayer(state, event, event.playerId);
@@ -902,7 +934,15 @@ function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameStat
     ...state,
     players: { ...state.players, [playerId]: { ...player, alive: false } },
     donatedTokens: discardTokens(state, playerId),
-    deaths: [...state.deaths, { playerId, cause, phase: state.phase }],
+    deaths: [
+      ...state.deaths,
+      {
+        playerId,
+        cause,
+        phase: state.phase,
+        ...(cause !== 'left' && state.angelProtected.includes(playerId) && { angel: null }),
+      },
+    ],
   };
 }
 
@@ -973,6 +1013,7 @@ function withoutPlayer(
       drawSide,
       travellerPlans,
       redHerringId: state.redHerringId === playerId ? null : state.redHerringId,
+      angelProtected: state.angelProtected.filter((id) => id !== playerId),
       startingInfo,
       reminders: state.reminders.filter((r) => r.playerId !== playerId),
     },

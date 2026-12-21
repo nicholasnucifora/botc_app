@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AngelNotes } from '../game/AngelNotes';
 import { newId } from '../../../app/ids';
 import { getCharacter } from '../../../data/characters';
 import { dayActors } from '../../../engine/day/actions';
@@ -129,6 +130,7 @@ export function DaySeatSheet({
           ✕
         </button>
       </div>
+      <AngelNotes playerId={player.id} />
       {token ? (
         <div className="row">
           <span className="grow">

@@ -57,6 +57,19 @@ export function validateSetup(state: GameState, script: Script): SetupIssue[] {
   }
   for (const id of involved) issues.push(...(characterModule(id).validateSetup?.(ctx) ?? []));
 
+  if (
+    state.phase.kind === 'setup' &&
+    hasStorytellerCharacter(state, 'angel') &&
+    !state.angelProtected.length
+  ) {
+    issues.push({
+      section: 'prep',
+      topic: 'angel',
+      severity: 'error',
+      message:
+        'Choose who the Angel protects with their consent, or remove the Angel from Fabled & Loric.',
+    });
+  }
   return issues;
 }
 

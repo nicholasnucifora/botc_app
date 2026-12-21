@@ -1,4 +1,4 @@
-import type { StepResult } from './events';
+import type { AngelReminder, StepResult } from './events';
 import type { Alignment, CharacterId, PlayerId } from './types';
 
 export interface PlayerState {
@@ -116,6 +116,8 @@ export interface Death {
   phase: Phase;
   /** The Zombuul's first death: they only seem to die. */
   seeming?: boolean;
+  /** Pending (null), scheduled, or absent. Correcting this death removes its reminder too. */
+  angel?: (AngelReminder & { due: number }) | null;
 }
 
 /** An execution. A Butcher can allow a second one that day. */
@@ -257,6 +259,7 @@ export interface GameState {
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];
+  angelProtected: PlayerId[];
   /**
    * Prepared first-night info, keyed by the character it's for (e.g. "washerwoman"), or for an
    * ability someone gained (an Apprentice's), by the character and the player (`infoKey`).

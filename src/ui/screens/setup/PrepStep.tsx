@@ -7,6 +7,7 @@ import { PrepBluffs } from './Bluffs';
 import { PrepRedHerring } from './RedHerring';
 import { TravellerAlignments } from './TravellerAlignments';
 import { useSetup } from './useSetup';
+import { AngelProtection } from '../game/AngelProtection';
 
 export function PrepStep() {
   const { state, issues } = useSetup();
@@ -14,6 +15,7 @@ export function PrepStep() {
   const believes = (id: string) => players.some((p) => p.believedCharacterId === id);
 
   const sections = [
+    <AngelProtection key="angel" setup />,
     <TravellerAlignments key="travellers" />,
     believes('fortuneteller') && <PrepRedHerring key="rh" />,
     players.some((p) => p.characterId === 'eviltwin') && <Twin key="twin" />,

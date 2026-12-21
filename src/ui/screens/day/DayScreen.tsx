@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { AngelProtection } from '../game/AngelProtection';
+import { AngelNotes } from '../game/AngelNotes';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { currentHostId } from '../../../app/hostSession';
 import { newId } from '../../../app/ids';
@@ -405,6 +407,12 @@ export function DayScreen({ day }: { day: number }) {
             </button>
           </section>
           {gnome && <GnomeAnnouncement key={gnome.id} actor={gnome} />}
+          {!joining && !savantCard && !showingBluffs && (
+            <>
+              <AngelNotes autoOpen={idleCircle} />
+              <AngelProtection />
+            </>
+          )}
           <DayNotesCard
             state={state}
             notes={notes}

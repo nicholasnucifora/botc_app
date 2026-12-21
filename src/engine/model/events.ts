@@ -401,6 +401,20 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    */
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
   z.object({ type: z.literal('StorytellerCharacterRemoved'), characterId: id }),
+  z.object({ type: z.literal('AngelProtectionSet'), playerIds: z.array(id) }),
+  z.object({
+    type: z.literal('AngelConsequenceSet'),
+    deathIndex: z.number().int().nonnegative(),
+    reminder: z
+      .object({
+        playerId: id,
+        note: z.string().trim().min(1),
+        when: z.enum(['now', 'night', 'day', 'nominations']),
+        /** Offer a separate decision at the next attack, never change it silently. */
+        attack: z.boolean().optional(),
+      })
+      .nullable(),
+  }),
   /** Older null awards meant "remove". Only an explicit decline closes the question. */
   z.object({
     type: z.literal('MvpSet'),
@@ -412,6 +426,9 @@ export const gameEventSchema = z.discriminatedUnion('type', [
 ]);
 
 export type GameEvent = z.infer<typeof gameEventSchema>;
+export type AngelReminder = NonNullable<
+  Extract<GameEvent, { type: 'AngelConsequenceSet' }>['reminder']
+>;
 export type MvpChoice = Extract<GameEvent, { type: 'MvpSet' }>;
 export type GameEventType = GameEvent['type'];
 

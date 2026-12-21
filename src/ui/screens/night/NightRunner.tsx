@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AngelNotes } from '../game/AngelNotes';
+import { AngelProtection } from '../game/AngelProtection';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
@@ -132,6 +134,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         />
       )}
 
+      <AngelNotes step={step} />
       {runner.stage === 'brief' ? (
         <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />
       ) : (
@@ -170,6 +173,8 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                   state={state}
                   onPlayerTap={(id) => state.players[id]?.alive && setLeaving(id)}
                 />
+                <AngelProtection />
+                <AngelNotes all />
                 <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>
                   Someone has to leave? Tap them.
                 </p>

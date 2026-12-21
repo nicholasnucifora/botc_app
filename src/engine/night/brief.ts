@@ -205,6 +205,7 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       return notices;
     }
     case 'storyteller': {
+      if (step.characterId === 'angel') return [];
       const def = getCharacter(step.characterId!);
       return [
         {

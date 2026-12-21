@@ -14,6 +14,19 @@ export const CHARACTER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   ...BAD_MOON_RISING_GUIDE,
   ...SECTS_AND_VIOLETS_GUIDE,
   ...TRAVELLERS_GUIDE,
+  angel: {
+    tip: 'Help newcomers get a chance to play. Someone who causes a protected player’s death may face a consequence.',
+    run: [
+      'Ask each newcomer first. During Night 1 prep, tap everyone who agrees on the circle. Announce their names without revealing characters or teams.',
+      'If one dies, consider who drove the decision. It could be the Demon, the nominator or someone who persuaded the group. You can decide later or leave it there.',
+      'Keep it light. Try one night without an ability, one day without nominations or a short speech challenge. Write your own idea and pick when to be reminded.',
+    ],
+    edge: [
+      'Saving a note leaves votes and abilities unchanged. Handle the effect yourself and dismiss the note when done. For a speech restriction tell the player what to do and when it ends.',
+      'For a missed or redirected attack, take the Demon’s choice as usual. After the phone comes back, you can let it stand, stop the attack or redirect it to a Minion.',
+      'At the final dawn, tell everyone protection has ended if anyone protected is still alive. The Angel leaves before anyone can act that day.',
+    ],
+  },
 };
 
 /** Browse the same roster as search, even when an ability has no extra notes yet. */

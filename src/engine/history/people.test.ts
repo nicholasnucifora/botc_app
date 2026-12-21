@@ -34,6 +34,27 @@ const TABLE: SeatSpec[] = [
 ];
 
 describe('who a game notes', () => {
+  it('keeps Angel protection and notes with people when a game moves', () => {
+    const log = logged([
+      ...seated(TABLE),
+      { type: 'StorytellerCharacterAdded', characterId: 'angel' },
+      { type: 'AngelProtectionSet', playerIds: ['nick'] },
+      { type: 'NightStarted', night: 1 },
+      { type: 'PlayerDied', playerId: 'nick', cause: 'demon' },
+      {
+        type: 'AngelConsequenceSet',
+        deathIndex: 0,
+        reminder: { playerId: 'dom', note: 'Dom attacked Nick', when: 'night' },
+      },
+      { type: 'GameEnded', winner: 'evil', reason: 'Over' },
+    ]);
+    const moved = stateOf(withPeople(log, found({ dom: person('Dominic'), nick: person('Nico') })));
+    expect(moved.angelProtected).toEqual(['nick']);
+    expect(moved.deaths[0]?.angel).toMatchObject({
+      playerId: 'dom',
+      note: 'Dominic attacked Nico',
+    });
+  });
   it('keeps an MVP with the same player when the game is moved and renamed', () => {
     const log = logged([
       ...seated(TABLE),

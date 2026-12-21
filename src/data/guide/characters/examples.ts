@@ -528,9 +528,10 @@ export const EXAMPLES: Readonly<Record<string, { situation: string; ruling: stri
       'Choose a good player if everyone registers normally. The pointing has no force. Four people now live, so another unused call could still happen.',
   },
   duchess: {
-    situation: 'Two good visitors and one evil visitor come to see you.',
+    situation:
+      'Four volunteer. One withdraws, leaving a poisoned Empath, a Soldier and the Imp. Then the Soldier is executed.',
     ruling:
-      'Give one visitor a two and the others a one. Even a sober good player can be the one who hears two.',
+      'Wake all three separately. Only the Imp is evil. You could show the Empath and Imp one each and the dead Soldier two. The poison affects the Empath’s own information.',
   },
   ferryman: {
     situation: 'Three dead players spent their votes and two saved them.',

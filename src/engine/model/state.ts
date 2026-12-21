@@ -294,6 +294,8 @@ export interface GameState {
   nominationsOpen: boolean;
   /** Per day: did a Demon vote, did a Minion nominate. */
   dayFlags: Record<number, DayFlags>;
+  /** Today's volunteers, even when too many or too few agree. Clear at dawn. */
+  duchess: { day: number; visitorIds: PlayerId[]; falseInfoId: PlayerId | null } | null;
   /** Nominations recorded so far, oldest first (only on scripts that track them). */
   nominations: Nomination[];
   /** Dead votes counted at the table without logging the whole nomination. */

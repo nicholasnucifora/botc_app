@@ -55,6 +55,7 @@ import { snakecharmer } from './snv/snakecharmer';
 import { towncrier } from './snv/towncrier';
 import { doomsayer } from './storyteller/doomsayer';
 import { deusExFiasco } from './storyteller/deusExFiasco';
+import { duchess } from './storyteller/duchess';
 import { sentinel } from './storyteller/sentinel';
 import { beggar } from './travellers/beggar';
 import { bureaucrat } from './travellers/bureaucrat';
@@ -161,6 +162,7 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     deviant,
     doomsayer,
     deusExFiasco,
+    duchess,
     sentinel,
   ].map((module) => [module.id, module]),
 );

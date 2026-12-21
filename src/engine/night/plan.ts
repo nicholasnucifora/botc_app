@@ -18,6 +18,7 @@ import {
 } from '../selectors/players';
 import { abilityOf, abilityWorks, actsTwice, hasAbility, remindersOn } from '../selectors/status';
 import { startingEvilInfo } from '../selectors/storyteller';
+import { duchessChoices, duchessDeliveries } from '../characters/storyteller/duchess';
 import type { NightBehaviour } from './behaviour';
 import { masterNightOrder, type NightKind } from './nightOrder';
 
@@ -53,6 +54,8 @@ export interface NightStep {
   shownCharacterId?: CharacterId;
   /** "Told" steps: what to tell them. */
   message?: string;
+  /** One private Duchess visit. Never pass the registration or the other numbers to the player. */
+  duchess?: { number: number; incorrect: boolean };
   /**
    * A Demon chosen by the Exorcist: they don't wake tonight. Only what happens without them
    * (the Pukka's poisoned player dying…) is run.
@@ -179,6 +182,29 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
 
   // Fabled and Loric with a slot in the night order (e.g. the Toymaker, Storm Catcher).
   for (const id of state.storytellerCharacters) {
+    if (id === 'duchess') {
+      const prepared = state.completedSteps.find(
+        (s) => s.night === night && s.stepId === id,
+      )?.result;
+      if (prepared?.kind !== 'duchess' && !duchessChoices(state, night)) continue;
+      add({ id, kind: 'storyteller', characterId: id, actorIds: [] });
+      if (prepared?.kind === 'duchess') {
+        for (const visit of duchessDeliveries(prepared)) {
+          if (!state.seating.includes(visit.id)) continue;
+          add(
+            {
+              id: visit.stepId,
+              kind: 'told',
+              characterId: id,
+              actorIds: [visit.id],
+              duchess: { number: visit.number, incorrect: visit.incorrect },
+            },
+            id,
+          );
+        }
+      }
+      continue;
+    }
     add({ id, kind: 'storyteller', characterId: id, actorIds: [] });
   }
 
@@ -524,6 +550,7 @@ export function stepTitle(step: NightStep): string {
     case 'youare':
       return `New ${getCharacter(step.characterId!).name}`;
     case 'told':
+      if (step.duchess) return 'Duchess visit';
       return `Chosen by the ${getCharacter(step.characterId!).name}`;
   }
 }

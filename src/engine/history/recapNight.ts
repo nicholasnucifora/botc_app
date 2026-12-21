@@ -46,6 +46,16 @@ export function tellStep(
   result: StepResult,
 ): Told | null {
   const { before } = scene;
+  if (step.duchess) {
+    const { number, incorrect } = step.duchess;
+    return {
+      title: 'Duchess',
+      icon: { characterId: 'duchess' },
+      lines: [
+        note`${scene.who(step.actorIds[0]!)} learned ${info(String(number))}${incorrect ? negative(' (false)') : ''}`,
+      ],
+    };
+  }
   const actor = before.players[step.actorIds[0] ?? ''];
   const characterId = step.characterId;
   if (step.kind !== 'character' || !characterId || !actor) return null;
@@ -119,6 +129,8 @@ function mainLines(
 ): NotePart[][] {
   const { me, chosen, them } = s;
   switch (result.kind) {
+    case 'duchess':
+      return [];
     case 'choice': {
       const told = CHOICES[characterId];
       if (told) return told(s);

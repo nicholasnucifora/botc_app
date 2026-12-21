@@ -15,6 +15,14 @@ const alignment = z.enum(['good', 'evil']);
 
 /** What happened at a night step, for the game history and to know which steps are done. */
 export const stepResultSchema = z.discriminatedUnion('kind', [
+  /** One shared count, locked in before waking anyone. */
+  z.object({
+    kind: z.literal('duchess'),
+    visitorIds: z.array(id).length(3),
+    falseInfoId: id,
+    evil: z.number().int().min(0).max(3),
+    wrong: z.number().int().min(0).max(3),
+  }),
   /** The player chose these players (Poisoner, Butler, Monk, Imp, …). */
   z.object({ kind: z.literal('choice'), playerIds: z.array(id) }),
   /** The Fortune Teller chose 2 players and was told yes or no. */
@@ -402,6 +410,11 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
   z.object({ type: z.literal('StorytellerCharacterRemoved'), characterId: id }),
   z.object({ type: z.literal('FiascoReminderSet'), mode: z.enum(['announce', 'hidden']) }),
+  z.object({
+    type: z.literal('DuchessVisitorsSet'),
+    visitorIds: z.array(id),
+    falseInfoId: id.nullable(),
+  }),
   z.object({ type: z.literal('AngelProtectionSet'), playerIds: z.array(id) }),
   z.object({
     type: z.literal('AngelConsequenceSet'),

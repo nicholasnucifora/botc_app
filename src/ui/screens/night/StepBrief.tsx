@@ -15,6 +15,7 @@ import { EvilInfoView, PeopleView, TokensView } from './PlayerCards';
 import { FakeDemonInfo } from './FakeDemonInfo';
 import { FiascoReminder } from './FiascoReminder';
 import { NightFibbin } from '../game/FibbinReminder';
+import { DuchessBrief } from '../game/Duchess';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { BriefGrimoire } from './BriefGrimoire';
 import { infoKeyFor, oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
@@ -39,6 +40,8 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
   const announceAngelRemoval = step.kind === 'dawn' && angelAtDawn(env.state) === 'announce';
   const actorName = ctx?.actor.name;
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
+  if (step.kind === 'storyteller' && step.characterId === 'duchess')
+    return <DuchessBrief env={env} />;
 
   let body = null;
   /** The brief's own grimoire, when the Storyteller picks players on it (the Sage). */
@@ -490,7 +493,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           )}
           {(step.kind === 'told' || (step.kind === 'character' && behaviour && !sequential)) && (
             <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
-              Skip this step
+              {step.duchess ? `I signalled ${step.duchess.number} by hand` : 'Skip this step'}
             </button>
           )}
         </div>

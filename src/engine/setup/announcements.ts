@@ -26,7 +26,7 @@ const explanations: Readonly<Record<string, string>> = {
   doomsayer:
     'While at least four players are alive, each living player can publicly call for a death once per game. I choose someone on their team to die.',
   duchess:
-    'Each day, three of you may visit me together. That night, I’ll tell each visitor how many of them are evil. One will get a wrong number.',
+    'Each day, agree on exactly three volunteers and tell me before dusk. Dead players can join. With any other number, nobody visits. That night I’ll wake each visitor separately. Two learn how many of the three are evil. One gets a wrong number.',
   ferryman: 'On the final day, everyone who’s dead gets their vote back.',
   fibbin: 'Once this game, one good player might receive false information.',
   fiddler:

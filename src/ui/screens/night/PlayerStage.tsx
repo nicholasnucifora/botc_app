@@ -43,6 +43,17 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     if (!completeChoiceStep(env)) env.set({ stage: 'result' });
   };
 
+  if (step.duchess)
+    return (
+      <PlayerMode
+        title="Duchess"
+        message="How many visitors are evil?"
+        onStorytellerUnlock={toResult}
+      >
+        <CharacterToken character={getCharacter('duchess')} size={84} />
+        <NumberView value={step.duchess.number} />
+      </PlayerMode>
+    );
   if (step.kind === 'minioninfo' || step.kind === 'demoninfo' || step.kind === 'travellerinfo') {
     const card = evilInfoCard(state, step);
     return (

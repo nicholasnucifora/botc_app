@@ -107,6 +107,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       goodTwinId: null,
       nominationsOpen: false,
       dayFlags: {},
+      duchess: null,
       exileCalls: [],
       nominations: [],
       manualDeadVotes: [],
@@ -399,6 +400,23 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       if (state.completedSteps.some((s) => s.night === event.night && s.stepId === event.stepId)) {
         throw new InvalidEventError(event, `step ${event.stepId} already completed`);
       }
+      if (event.result.kind === 'duchess') {
+        const { visitorIds, falseInfoId, evil, wrong } = event.result;
+        const agreed =
+          state.duchess?.day === event.night - 1 ? state.duchess.visitorIds : undefined;
+        if (
+          event.stepId !== 'duchess' ||
+          !state.storytellerCharacters.includes('duchess') ||
+          agreed?.length !== 3 ||
+          visitorIds.length !== 3 ||
+          new Set(visitorIds).size !== 3 ||
+          !visitorIds.every((id) => agreed.includes(id) && state.seating.includes(id)) ||
+          !visitorIds.includes(falseInfoId) ||
+          wrong === evil
+        ) {
+          throw new InvalidEventError(event, 'invalid Duchess answers');
+        }
+      }
       const step = { night: event.night, stepId: event.stepId, result: event.result };
       return { ...state, completedSteps: [...state.completedSteps, step] };
     }
@@ -409,6 +427,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return {
         ...state,
         phase: { kind: 'day', day: event.night },
+        duchess: null,
         deadAtDusk: [],
         reminders: state.reminders.filter((r) => r.expires !== 'dawn'),
       };
@@ -862,9 +881,23 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         storytellerCharacters: [...state.storytellerCharacters, event.characterId],
       };
     }
+    case 'DuchessVisitorsSet': {
+      const { visitorIds, falseInfoId } = event;
+      if (
+        state.phase.kind !== 'day' ||
+        !state.storytellerCharacters.includes('duchess') ||
+        new Set(visitorIds).size !== visitorIds.length ||
+        !visitorIds.every((id) => state.seating.includes(id)) ||
+        (falseInfoId !== null && (visitorIds.length !== 3 || !visitorIds.includes(falseInfoId)))
+      ) {
+        throw new InvalidEventError(event, 'invalid Duchess visitors');
+      }
+      return { ...state, duchess: { day: state.phase.day, visitorIds, falseInfoId } };
+    }
     case 'StorytellerCharacterRemoved':
       return {
         ...state,
+        ...(event.characterId === 'duchess' && { duchess: null }),
         ...(event.characterId === 'angel' && { angelProtected: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };

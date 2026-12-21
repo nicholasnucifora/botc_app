@@ -36,13 +36,19 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   duchess: {
-    tip: 'Three visitors can compare numbers, knowing one report will be wrong.',
+    tip: 'Ask for volunteers during the day. The players agree on the three visitors. You choose which one hears a wrong number.',
     run: [
-      'Let a group of three visit during the day. Record who came and count the evil players among them, including whoever receives the answer.',
-      'That night, wake the visitors individually. Give two the count and one a different possible number.',
+      'Announce the Duchess at the start. A show of hands or telling you directly is enough. Nobody has to leave their seat. Let players change their minds until dusk.',
+      'Open Things to watch and tap Record visitors. Mark everyone who volunteers, even a fourth person. Tap again if someone withdraws. You can choose the false recipient privately now or when the visit starts.',
+      'Day one’s volunteers visit on night two. Count how many of the three are evil, including the person hearing the answer. Pick a different number from zero to three for one visitor. Keep that decision secret.',
+      'Wake one at a time. Show the Duchess and their number on the phone or with the token and your fingers. Put them back to sleep before waking the next. Ask for volunteers afresh each day.',
     ],
     edge: [
-      'Keep the mistaken visitor secret. Each count covers the same three visitors, even if one has died.',
+      'Two or four at dusk? Nobody visits. Let the players settle on three themselves. The first three have no priority and you can’t pick a spare.',
+      'Dead players and Travellers can volunteer. A visitor who dies, even by execution, still counts and wakes. If someone leaves the game, check the group again before dusk.',
+      'Drunk or poisoned? They still visit. The Duchess gives the numbers, so neither condition creates another false answer. A Vortox doesn’t change them either.',
+      'A sober, healthy Spy or Recluse may count as the other team, even when dead. Choose one count for the whole visit. A drunk or poisoned Spy or Recluse counts as their real team.',
+      'Run the visitors’ own abilities separately as usual. A Duchess visit alone doesn’t count as waking for the Chambermaid. If you remove the Duchess, tell everyone.',
     ],
   },
   ferryman: {

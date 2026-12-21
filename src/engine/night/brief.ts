@@ -171,6 +171,15 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
     }
     case 'told': {
       const actor = state.players[step.actorIds[0]!]!;
+      if (step.duchess) {
+        const { number, incorrect } = step.duchess;
+        return [
+          {
+            tone: incorrect ? 'warning' : 'info',
+            text: `Wake only ${label(actor.id)}. Show the Duchess token and ${number}.${incorrect ? ' This is the false number.' : ''} Put them back to sleep.`,
+          },
+        ];
+      }
       const source = getCharacter(step.characterId!).name;
       const shown = step.shownCharacterId ? getCharacter(step.shownCharacterId).name : null;
       if (step.characterId === 'lunatic') {
@@ -205,6 +214,7 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       return notices;
     }
     case 'storyteller': {
+      if (step.characterId === 'duchess') return [];
       if (step.characterId === 'angel') return [];
       const def = getCharacter(step.characterId!);
       return [

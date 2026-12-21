@@ -36,6 +36,7 @@ import { StorytellerCharactersPicker } from '../game/StorytellerCharactersPicker
 import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
 import { WinCard } from '../game/WinCard';
 import { DayNotesCard } from './DayNotesCard';
+import { DuchessSheet } from '../game/Duchess';
 import { DemonBluffs } from './DemonBluffs';
 import { DaySeatSheet } from './DaySeatSheet';
 import { DayTimerPanel } from './DayTimerPanel';
@@ -116,6 +117,7 @@ export function DayScreen({ day }: { day: number }) {
   const matron = useMatronDraft(state, day);
   const privateDay = useRef<HTMLElement>(null);
   const [fabled, setFabled] = useState(false);
+  const [duchess, setDuchess] = useState(false);
   const [tool, setTool] = useState<Tool | null>(null);
   /** A day ability's button was pressed: now pick who is using (or bluffing) it. */
   const [toolPick, setToolPick] = useState<DayTool | null>(null);
@@ -159,6 +161,7 @@ export function DayScreen({ day }: { day: number }) {
   const [revealed, setRevealed] = useState(false);
   const gnome = revealed && !joining && !seat && pendingGnome(state);
   const hide = () => {
+    setDuchess(false);
     setRevealed(false);
     setSeat(null);
     setAction(null);
@@ -169,6 +172,7 @@ export function DayScreen({ day }: { day: number }) {
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden) {
+        setDuchess(false);
         setRevealed(false);
         setSeat(null);
         setAction(null);
@@ -427,7 +431,11 @@ export function DayScreen({ day }: { day: number }) {
           <DayNotesCard
             state={state}
             notes={notes}
-            onAct={(act) => (act.kind === 'matron' ? matron.start(act.actorId) : startAction(act))}
+            onAct={(act) => {
+              if (act.kind === 'duchess') setDuchess(true);
+              else if (act.kind === 'matron') matron.start(act.actorId);
+              else startAction(act);
+            }}
             onMark={(mark) => dispatch(...mark.events(newId))}
           />
           <DayFlagsCard state={state} day={day} />
@@ -645,6 +653,7 @@ export function DayScreen({ day }: { day: number }) {
       )}
       {joining && <TravellerJoinSheet onJoin={handoff} onClose={() => setJoining(false)} />}
       {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
+      {revealed && duchess && <DuchessSheet day={day} onClose={() => setDuchess(false)} />}
       {/* Keep the discussion timer running, with private controls out of reach during handoff. */}
       {savantCard &&
         createPortal(

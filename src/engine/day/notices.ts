@@ -59,6 +59,7 @@ export interface NoteMark {
 
 /** Recording one of the day's actions from a note, with whoever's doing it already chosen. */
 export type NoteAct =
+  | { label: string; kind: 'duchess'; actorId?: never; playerId?: never }
   | { label: string; kind: 'matron'; actorId: PlayerId; playerId?: never }
   | {
       /** The button, e.g. "Slayer shot". */

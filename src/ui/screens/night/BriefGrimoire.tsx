@@ -33,7 +33,8 @@ export function BriefGrimoire({
   for (const h of highlights) if (!tones.has(h.playerId)) tones.set(h.playerId, h.tone);
 
   // Steps you decide without waking anyone (the Barista's): whose step it is.
-  const awake = !(step.kind === 'character' && stepBehaviour(step, night)?.kind === 'decide');
+  const awake =
+    !step.asleep && !(step.kind === 'character' && stepBehaviour(step, night)?.kind === 'decide');
   const actorLabel =
     step.kind === 'travellerinfo' && actors.size > 1
       ? 'Wake separately'

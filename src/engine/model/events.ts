@@ -61,9 +61,9 @@ export const stepResultSchema = z.discriminatedUnion('kind', [
   /** Players pointed out to them, one of them the answer (Sage). */
   z.object({ kind: z.literal('players'), playerIds: z.array(id), shownCharacterId: id.optional() }),
   /** The player chose not to use their ability tonight (Seamstress, Philosopher, …). */
-  z.object({ kind: z.literal('declined') }),
+  z.object({ kind: z.literal('declined'), toymaker: z.literal(true).optional() }),
   /** Info shown or step run with nothing to record (Minion/Demon info, Spy, dusk, …). */
-  z.object({ kind: z.literal('done') }),
+  z.object({ kind: z.literal('done'), toymaker: z.literal(true).optional() }),
 ]);
 export type StepResult = z.infer<typeof stepResultSchema>;
 

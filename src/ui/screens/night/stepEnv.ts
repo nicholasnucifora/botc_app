@@ -1,4 +1,5 @@
 import { newId } from '../../../app/ids';
+import { noAttack } from '../../../engine/characters/storyteller/toymaker';
 import type { RunnerState } from '../../../app/nightRunner';
 import { getCharacter } from '../../../data/characters';
 import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
@@ -112,7 +113,12 @@ export function choiceOutcome(env: StepEnv): {
 } | null {
   const { behaviour, runner, state, ctx } = env;
   if (behaviour?.kind !== 'choose' || !ctx) return null;
-  if (runner.declined) return { result: { kind: 'declined' }, effects: [], win: null };
+  if (runner.declined) {
+    if (!env.step.toymaker) return { result: { kind: 'declined' }, effects: [], win: null };
+    if (!env.step.toymaker.mayPass) return null;
+    const outcome = noAttack(env.step, ctx, behaviour, runner.decisions);
+    return outcome.ready ? outcome : null;
+  }
   const answers = runner.decisions;
   const decisions = choiceDecisions(ctx, behaviour, runner.choices, answers, runner.picked);
   if (!allAnswered(decisions, answers)) return null;

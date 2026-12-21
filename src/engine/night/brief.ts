@@ -1,9 +1,11 @@
 import { findCharacter, getCharacter } from '../../data/characters';
 import { infoKeyFor } from '../characters/tb/oneOfTwo';
+import { toymakerIntro, toymakerStatus } from '../characters/storyteller/toymaker';
+import { hasStorytellerCharacter } from '../selectors/storyteller';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { deathsDuring, samePhase } from '../selectors/life';
-import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
+import { alignmentOf, characterOf, playerLabel, seatedPlayers } from '../selectors/players';
 import {
   abilityOf,
   abilityStatus,
@@ -122,7 +124,6 @@ export function stepNotices(
 }
 
 function notesFor(state: GameState, step: NightStep, night: number, newId: () => string): Notice[] {
-  const team = evilTeam(state);
   const label = playerMark;
   switch (step.kind) {
     case 'dusk':
@@ -132,13 +133,15 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       return [
         {
           tone: 'info',
-          text: `Wake the Minions: ${team.minions.map((p) => label(p.id)).join(', ')}.`,
+          text: 'Show them the Demon and any other Minions. Put them to sleep before the Demon gets their bluffs.',
         },
-        { tone: 'info', text: 'Show them who the Demon is. Minions see each other.' },
       ];
     case 'demoninfo':
       return [
-        { tone: 'info', text: `Wake the Demon: ${team.demon ? label(team.demon.id) : 'none'}.` },
+        {
+          tone: 'info',
+          text: 'Show the Demon their Minions and three bluffs. These are characters they can pretend to be.',
+        },
       ];
     case 'travellerinfo':
       // The private wake list carries the instruction, once, above the grimoire.
@@ -163,6 +166,14 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       const alignment = alignmentOf(actor);
       return [
         { tone: 'warning', text: `${label(actor.id)}, ${how}.` },
+        ...(hasStorytellerCharacter(state, 'toymaker') && characterOf(actor)?.team === 'demon'
+          ? [
+              {
+                tone: 'info' as const,
+                text: `Toymaker · ${toymakerStatus(state)} Keep this private.`,
+              },
+            ]
+          : []),
         {
           tone: 'info',
           text: `Wake them: show "You are", the ${name} token${gained ? `, then the ${gained} token (its ability)` : ''}, then thumbs ${alignment === 'evil' ? 'down (evil)' : 'up (good)'}.`,
@@ -214,6 +225,17 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       return notices;
     }
     case 'storyteller': {
+      if (step.characterId === 'toymaker')
+        return [
+          { tone: 'info', text: toymakerIntro(state, night) },
+          {
+            tone: 'warning',
+            text:
+              night === 1
+                ? 'The Demon can shake their head or choose no attack on the phone. They must pass at least once this game.'
+                : 'If an attack could end the game before the Demon passes, leave them asleep. Check again at their turn.',
+          },
+        ];
       if (step.characterId === 'duchess') return [];
       if (step.characterId === 'angel') return [];
       const def = getCharacter(step.characterId!);
@@ -247,6 +269,7 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
     case 'character': {
       const actor = state.players[step.actorIds[0]!]!;
       // Notes name players by mark: the app draws their photo (and the odd role icon).
+      if (step.asleep) return [];
       const ctx = {
         ...nightContext(state, night, actor, newId),
         label: playerMark,
@@ -277,6 +300,16 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         });
       }
       return [
+        ...(step.toymaker
+          ? [
+              {
+                tone: 'info' as const,
+                text: step.toymaker.pretend
+                  ? 'Toymaker · The Lunatic can pretend to pass. The real Demon’s record stays private.'
+                  : `Toymaker · ${toymakerStatus(state)}${step.toymaker.mayPass ? ' They can choose no attack or shake their head.' : ''}`,
+              },
+            ]
+          : []),
         ...again,
         ...status,
         ...registrationNotices(ctx, behaviour),

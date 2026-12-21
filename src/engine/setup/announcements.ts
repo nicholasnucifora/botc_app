@@ -37,7 +37,7 @@ const explanations: Readonly<Record<string, string>> = {
   sentinel: 'There might be one more or one fewer Outsider than usual.',
   spiritofivory: 'There can be at most one extra evil player.',
   toymaker:
-    'The Demon can skip an attack and must do so at least once. Evil players get their usual starting information.',
+    'The Demon may choose not to attack and must skip at least once this game. Minions and Demon learn who each other are. The Demon also learns three characters out of play.',
   bigwig:
     'If you’re nominated, choose someone to defend you. Until voting, only they can speak. They must try to convince us you’re good or they might die.',
   bootlegger: 'We’re playing with custom characters or rules.',
@@ -69,7 +69,10 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
   if (state.phase.kind !== 'setup') return [];
   return scriptExtras(script, state.storytellerCharacters).map((id) => {
     const character = getCharacter(id);
-    const explanation = explanations[id] ?? character.ability;
+    const explanation =
+      id === 'toymaker' && state.storytellerCharacters.includes('tor')
+        ? 'The Demon must skip at least one attack. Tor keeps everyone’s identity secret, so there are no introductions or bluffs.'
+        : (explanations[id] ?? character.ability);
     const words =
       id === 'angel' && state.angelProtected.length
         ? note`I’m protecting ${listOf(state.angelProtected)}. ${explanation}`

@@ -5,7 +5,6 @@ import { noEffect } from '../night/effects';
 import { alivePlayers } from '../selectors/life';
 import { characterOf, isThe, isTraveller, seatedPlayers } from '../selectors/players';
 import { abilityOf, abilityWorks } from '../selectors/status';
-import { hasStorytellerCharacter } from '../selectors/storyteller';
 import { aftermathOf, whatHappens } from '../day/outcome';
 import { ends, listOf, note, who, wins } from '../day/note';
 
@@ -19,7 +18,7 @@ interface DemonExtras {
 
 /**
  * "Each night*, choose a player: they die." Shared by every Demon: protection (Monk, Soldier),
- * the Mayor, the Toymaker and the Pit-Hag's arbitrary deaths, plus each Demon's own notes.
+ * the Mayor and the Pit-Hag's arbitrary deaths, plus each Demon's own notes.
  */
 export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
   return {
@@ -62,12 +61,6 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
             text: `${ctx.label(p.id)} ${isThe(p, 'mayor')}: if attacked, you may choose someone else to die instead.`,
           });
         }
-      }
-      if (hasStorytellerCharacter(state, 'toymaker')) {
-        notices.push({
-          tone: 'info',
-          text: "Toymaker: the Demon may choose not to attack (and must, at least once). If they don't, use Skip this step.",
-        });
       }
       return [...notices, ...(extras.notices?.(ctx) ?? [])];
     },

@@ -128,13 +128,16 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   toymaker: {
-    tip: 'Small games get normal evil introductions in exchange for a compulsory night off for the Demon.',
+    tip: 'Even in a five or six player game, Minions and Demon know each other. The Demon must take at least one night off.',
     run: [
-      'Give Minions and Demon their usual introductions and the Demon three bluffs. Explain the need to skip an attack privately.',
-      'Track whether the Demon voluntarily passes. If a kill could finish the game and the pass is still owed, withhold the attack.',
+      'Announce the rule. Wake the Minions together and show them the Demon. Put them back to sleep. Wake the Demon separately to see the Minions and three bluffs, characters out of play that they can claim to be.',
+      'The Demon can tap Do not attack. If they shake their head instead, choose They signalled no attack. Confirm the choice when you have the phone back.',
+      'If an attack could end the game before they pass, leave the Demon asleep and confirm the forced night off. This usually happens with three alive, or four for the Shabaloth.',
     ],
     edge: [
-      'An attack that fails against protection is still an attack. Mark a pass only when the Demon actually skips.',
+      'Attacking a dead player, a Soldier or someone protected by the Monk still counts as attacking. The Exorcist keeping the Demon asleep also leaves the pass outstanding.',
+      'The requirement follows the game if the Demon changes. Check the private night grimoire for the record. Let the new Demon work out what happened.',
+      'A voluntary pass charges the Po. A forced night off does not. The Pukka’s earlier poison can still kill. A Lunatic’s choice never settles the real Demon’s pass.',
     ],
   },
   bigwig: {

@@ -83,7 +83,17 @@ export function tellStep(
         result.kind === 'choice' || result.kind === 'picked' ? 'effect' : 'info',
       ) ?? goonFlaw(s, result))
     : undefined;
-  const main = result.kind === 'done' ? slept(s, step) : mainLines(s, characterId, result);
+  const main =
+    (result.kind === 'done' || result.kind === 'declined') && result.toymaker
+      ? [
+          result.kind === 'done'
+            ? note`The ${named('toymaker')} kept ${s.me} asleep`
+            : note`${s.me} chose ${info('no attack')} with the ${named('toymaker')}${characterId === 'po' ? ' (3 attacks next time)' : ''}`,
+          ...passiveEffects(s, step),
+        ]
+      : result.kind === 'done'
+        ? slept(s, step)
+        : mainLines(s, characterId, result);
   const lines = [...main, ...s.rest()];
   if (lines.length === 0) return null;
   return {
@@ -409,15 +419,18 @@ function pukkaDeaths(s: StepScene): NotePart[][] {
 /** A Demon the Exorcist chose doesn't wake, but what it did before can still catch up. */
 function slept(s: StepScene, step: NightStep): NotePart[][] {
   if (!step.asleep) return [];
-  const happened =
-    step.characterId === 'pukka'
-      ? pukkaDeaths(s)
-      : s
-          .take('PlayerResurrected')
-          .map((e) => note`${s.who(e.playerId)} ${positive('came back to life')} (regurgitated)`);
+  const happened = passiveEffects(s, step);
   return happened.length > 0
     ? [note`${s.me} didn't wake${s.because('exorcist')}`, ...happened]
     : [];
+}
+
+function passiveEffects(s: StepScene, step: NightStep): NotePart[][] {
+  return step.characterId === 'pukka'
+    ? pukkaDeaths(s)
+    : s
+        .take('PlayerResurrected')
+        .map((e) => note`${s.who(e.playerId)} ${positive('came back to life')} (regurgitated)`);
 }
 
 function picked(s: StepScene, characterId: CharacterId, pick: CharacterId): NotePart[][] {

@@ -6,6 +6,8 @@ import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { runnerFor, useRunnerStore } from '../../../app/nightRunner';
 import { nightContext, stepNotices } from '../../../engine/night/brief';
+import { toymakerStatus } from '../../../engine/characters/storyteller/toymaker';
+import { hasStorytellerCharacter } from '../../../engine/selectors/storyteller';
 import { fibbinAtNight, fibbinForAnswer } from '../../../engine/characters/storyteller/fibbin';
 import { buildNightPlan, currentStep, stepBehaviour, stepTitle } from '../../../engine/night/plan';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -82,7 +84,10 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   // These players see the same card separately. Never give the player screen the recipient
   // list, even on reload (which normally restores a locked handback for a player's choices).
   if (locked && (step.kind === 'travellerinfo' || step.duchess)) return <PlayerStage env={env} />;
-  if (runner.stage === 'player') {
+  if (
+    runner.stage === 'player' ||
+    (locked && (step.kind === 'minioninfo' || step.kind === 'demoninfo'))
+  ) {
     return (
       <PhoneHolders.Provider value={step.actorIds.flatMap((id) => state.players[id] ?? [])}>
         <PlayerStage env={env} />
@@ -137,11 +142,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
       <div className="progress-bar" aria-hidden="true">
         <span style={{ width: `${(index / Math.max(1, plan.length - 1)) * 100}%` }} />
       </div>
-      {/* Who to go to (not for a Demon the Exorcist put to sleep: nobody wakes). */}
-      {!step.asleep && (
+      {!step.asleep && !(runner.stage === 'result' && step.toymaker) && (
         <WakeBar
           state={state}
           playerIds={step.actorIds}
+          {...(step.kind === 'demoninfo' && {
+            prompt: 'Demon · Private handoff',
+          })}
           asleep={step.kind === 'character' && env.behaviour?.kind === 'decide'}
           {...(step.kind === 'travellerinfo' &&
             step.actorIds.length > 1 && {
@@ -192,6 +199,9 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                   state={state}
                   onPlayerTap={(id) => state.players[id]?.alive && setLeaving(id)}
                 />
+                {hasStorytellerCharacter(state, 'toymaker') && (
+                  <p className="notice info">Toymaker · {toymakerStatus(state)}</p>
+                )}
                 <AngelProtection />
                 <AngelNotes all />
                 <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>

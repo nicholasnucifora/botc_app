@@ -707,6 +707,14 @@ button:active {
 
 /* --- Player mode (phone handed to a player) ------------------------------------------- */
 
+.toymaker-rule {
+  color: var(--accent);
+  font-size: 0.96rem;
+  text-align: center;
+}
+.player-footer:has(.toymaker-rule) {
+  flex-direction: column;
+}
 .player-mode {
   position: fixed;
   inset: 0;

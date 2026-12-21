@@ -19,6 +19,7 @@ import {
 import { abilityOf, abilityWorks, actsTwice, hasAbility, remindersOn } from '../selectors/status';
 import { startingEvilInfo } from '../selectors/storyteller';
 import { duchessChoices, duchessDeliveries } from '../characters/storyteller/duchess';
+import { toymakerPass, withToymaker, type ToymakerTurn } from '../characters/storyteller/toymaker';
 import type { NightBehaviour } from './behaviour';
 import { masterNightOrder, type NightKind } from './nightOrder';
 
@@ -57,10 +58,11 @@ export interface NightStep {
   /** One private Duchess visit. Never pass the registration or the other numbers to the player. */
   duchess?: { number: number; incorrect: boolean };
   /**
-   * A Demon chosen by the Exorcist: they don't wake tonight. Only what happens without them
+   * A Demon stopped by the Exorcist or Toymaker. Only what happens without them
    * (the Pukka's poisoned player dying…) is run.
    */
   asleep?: boolean;
+  toymaker?: ToymakerTurn;
   /**
    * An ability someone gained: the character of whoever has it, the Philosopher or the
    * Apprentice ("Washerwoman (Apprentice)").
@@ -169,7 +171,16 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     add(step, slot);
     // The Barista made their ability work twice: they wake again straight after. Only from the
     // Barista's slot on (anyone before has had their turn).
-    if (actsTwice(state, player.id) && order.indexOf(slot) > order.indexOf('barista')) {
+    // A Toymaker night off covers both attacks even if a Barista granted a second turn.
+    const passedTonight = state.completedSteps.some(
+      (s) =>
+        s.night === night && s.stepId === step.id && 'toymaker' in s.result && s.result.toymaker,
+    );
+    if (
+      !passedTonight &&
+      actsTwice(state, player.id) &&
+      order.indexOf(slot) > order.indexOf('barista')
+    ) {
       add({ ...step, id: `${step.id}${TWICE}`, twice: true }, slot);
     }
   }
@@ -182,6 +193,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
 
   // Fabled and Loric with a slot in the night order (e.g. the Toymaker, Storm Catcher).
   for (const id of state.storytellerCharacters) {
+    if (id === 'toymaker' && night > 1 && (toymakerPass(state)?.night ?? night) < night) continue;
     if (id === 'duchess') {
       const prepared = state.completedSteps.find(
         (s) => s.night === night && s.stepId === id,
@@ -260,7 +272,8 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       findCharacter(s.step.characterId!)?.team === 'demon'
         ? { ...s.step, asleep: true }
         : s.step,
-    );
+    )
+    .map((step) => withToymaker(state, step, night));
   // Anything without a slot of its own goes straight after dusk.
   ordered.splice(1, 0, ...unslotted);
 

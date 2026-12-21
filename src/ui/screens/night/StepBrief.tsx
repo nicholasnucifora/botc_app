@@ -4,6 +4,8 @@ import { evilInfoCard, officialReminder } from '../../../engine/night/brief';
 import type { Notice } from '../../../engine/night/behaviour';
 import { allAnswered, type Decision } from '../../../engine/resolution/decisions';
 import { StartingInfoEditor } from '../setup/StartingInfoEditor';
+import { PrepBluffs } from '../setup/Bluffs';
+import { NoAttack } from './NoAttack';
 import { useSetup } from '../setup/useSetup';
 import { useGame } from '../../useGame';
 import { DecisionList } from '../../components/DecisionList';
@@ -44,6 +46,20 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
   if (step.kind === 'storyteller' && step.characterId === 'duchess')
     return <DuchessBrief env={env} />;
+  if (step.kind === 'character' && step.asleep && ctx) return <NoAttack env={env} />;
+  if (
+    step.kind === 'demoninfo' &&
+    issues.some((i) => i.topic === 'bluffs' && i.severity === 'error')
+  ) {
+    return (
+      <>
+        <p className="notice warning">
+          Before waking the Demon, choose three different bluffs that are out of play.
+        </p>
+        <PrepBluffs />
+      </>
+    );
+  }
 
   let body = null;
   /** The brief's own grimoire, when the Storyteller picks players on it (the Sage). */
@@ -80,6 +96,10 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       break;
     }
     case 'storyteller':
+      if (step.characterId === 'toymaker') {
+        primary = { label: 'Continue', onClick: () => env.complete({ kind: 'done' }) };
+        break;
+      }
       if (step.characterId === 'angel') {
         primary = {
           label: 'Announced',
@@ -111,43 +131,14 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           <EvilInfoView card={evilInfoCard(env.state, step)} />
         </div>
       );
-      primary = { label: 'Show to them', onClick: () => env.set({ stage: 'player' }) };
+      primary = {
+        label:
+          step.kind === 'minioninfo' ? 'Show the Minions' : 'Show team and bluffs to the Demon',
+        onClick: () => env.set({ stage: 'player' }),
+      };
       break;
     case 'character':
-      if (step.asleep) {
-        // The Exorcist chose this Demon: they don't wake. Only what happens without them.
-        const asleep = behaviour?.kind === 'choose' ? behaviour.asleep : undefined;
-        const decisions = asleep && ctx ? (asleep.decisions?.(ctx, runner.decisions) ?? []) : [];
-        const ready = allAnswered(decisions, runner.decisions);
-        const outcome = asleep && ctx && ready ? asleep.resolve(ctx, runner.decisions) : null;
-        body = (
-          <>
-            <p className="notice warning">
-              The Exorcist chose {actorName}: don't wake them. They don't attack tonight.
-            </p>
-            {decisions.length > 0 && (
-              <DecisionList
-                state={env.state}
-                decisions={decisions}
-                answers={runner.decisions}
-                onAnswer={(id, value) =>
-                  env.set({ decisions: { ...runner.decisions, [id]: value } })
-                }
-              />
-            )}
-            {outcome?.summary && (
-              <p className="notice info">
-                <RichText text={outcome.summary} />
-              </p>
-            )}
-          </>
-        );
-        primary = {
-          label: 'Done: next step',
-          enabled: ready,
-          onClick: () => env.complete({ kind: 'done' }, outcome?.events ?? []),
-        };
-      } else if (!behaviour || !ctx) {
+      if (!behaviour || !ctx) {
         body = <OfficialReminder text={officialReminder(step, night)} />;
         primary = { label: 'Done', onClick: () => env.complete({ kind: 'done' }) };
       } else if (behaviour.kind === 'choose') {
@@ -499,7 +490,24 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
               {primary.label}
             </button>
           )}
-          {(step.kind === 'told' || (step.kind === 'character' && behaviour && !sequential)) && (
+          {step.toymaker?.mayPass && (
+            <button
+              onClick={() =>
+                env.set({
+                  stage: 'result',
+                  declined: true,
+                  choices: [],
+                  picked: null,
+                  decisions: {},
+                  answer: null,
+                })
+              }
+            >
+              They signalled no attack
+            </button>
+          )}
+          {(step.kind === 'told' ||
+            (step.kind === 'character' && behaviour && !sequential && !step.toymaker)) && (
             <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
               {step.duchess ? `I signalled ${step.duchess.number} by hand` : 'Skip this step'}
             </button>

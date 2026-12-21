@@ -281,9 +281,10 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
       decisions: {},
       answer: null,
     });
-  const decline = chooseOptional(behaviour, ctx) && (
+  const pass = env.step.toymaker?.mayPass;
+  const decline = (pass || chooseOptional(behaviour, ctx)) && (
     <button style={{ minHeight: 48 }} onClick={() => handBack([], null, true)}>
-      Not tonight
+      {pass ? 'Do not attack' : 'Not tonight'}
     </button>
   );
 
@@ -324,6 +325,9 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
       footer={
         (count > 1 || decline) && (
           <>
+            {pass && (
+              <div className="toymaker-rule">Toymaker · Skip an attack at least once per game.</div>
+            )}
             {count > 1 && (
               <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
                 {selected.length} of {count} chosen
@@ -430,7 +434,11 @@ export function ChoiceHandBack({ env }: { env: StepEnv }) {
       {...(!nothing && { title: 'You chose' })}
       onStorytellerUnlock={() => env.set({ stage: 'result' })}
     >
-      {runner.declined && <div className="player-name-big">Nothing tonight</div>}
+      {runner.declined && (
+        <div className="player-name-big">
+          {env.step.toymaker ? 'No attack tonight' : 'Nothing tonight'}
+        </div>
+      )}
       {players.length > 0 && (
         <div className="player-names">
           {players.map((p) => (

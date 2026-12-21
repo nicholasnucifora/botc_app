@@ -39,7 +39,11 @@ export function EvilInfoView({ card }: { card: EvilInfoCard }) {
       {card.minions.length > 0 && (
         <section>
           <div className="player-title">
-            {card.demon ? 'The Minions' : 'These are your Minions'}
+            {card.demon
+              ? 'The Minions'
+              : card.minions.length === 1
+                ? 'Your Minion'
+                : 'Your Minions'}
           </div>
           {/* One under another, photos lined up. */}
           <div className="player-names">
@@ -51,7 +55,7 @@ export function EvilInfoView({ card }: { card: EvilInfoCard }) {
       )}
       {card.bluffs.length > 0 && (
         <section>
-          <div className="player-title">These characters are not in play</div>
+          <div className="player-title">Your bluffs · Out of play</div>
           <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: 16 }}>
             {card.bluffs.map((id) => {
               const def = getCharacter(id);

@@ -1,4 +1,5 @@
 import { getCharacter } from '../../../data/characters';
+import { toymakerPass } from '../../../engine/characters/storyteller/toymaker';
 import { changedTonight, changedTonightNote } from '../../../engine/night/choice';
 import { allAnswered } from '../../../engine/resolution/decisions';
 import { DecisionList } from '../../components/DecisionList';
@@ -16,6 +17,7 @@ import {
   type StepEnv,
 } from './stepEnv';
 import { RichText } from '../../components/RichText';
+import { NoAttack } from './NoAttack';
 
 /** Back with the Storyteller after the player's turn: the outcome, and moving on. */
 export function StepResultView({ env }: { env: StepEnv }) {
@@ -92,10 +94,16 @@ export function StepResultView({ env }: { env: StepEnv }) {
   if (runner.declined) {
     return (
       <>
-        <p className="notice info">{ctx.actor.name} chose not to use their ability tonight.</p>
-        <button className="primary" onClick={() => completeChoiceStep(env)}>
-          Confirm: next step
-        </button>
+        {step.toymaker ? (
+          <NoAttack env={env} />
+        ) : (
+          <>
+            <p className="notice info">{ctx.actor.name} chose not to use their ability tonight.</p>
+            <button className="primary" onClick={() => completeChoiceStep(env)}>
+              Confirm: next step
+            </button>
+          </>
+        )}
         {chooseAgain}
         {backToBrief}
       </>
@@ -167,6 +175,12 @@ export function StepResultView({ env }: { env: StepEnv }) {
       {preview.summary && (answered || decisions.length === 0) && (
         <p className="notice info">
           <RichText text={preview.summary} state={state} />
+        </p>
+      )}
+      {step.toymaker && !step.toymaker.pretend && !toymakerPass(state) && (
+        <p className="notice info">
+          Toymaker · Choosing a target counts as an attack even if nobody dies. The Demon still owes
+          a pass.
         </p>
       )}
       {answered && (yesNo || character || pair || number) && (

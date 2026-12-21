@@ -112,6 +112,7 @@ If the Demon dies by **execution** and that would end the game (no other Demon, 
 - **Pukka** ⚠: each night, **including the first**, chooses a player: they're poisoned. At its next step, the previously poisoned player **dies** (as a Demon kill, so protection applies), then is healthy. A drunk Pukka poisons nobody; while the Pukka is drunk the poisoned player is healthy and doesn't die, but the poison resumes when it's sober.
 - **Shabaloth** ⚠: each night\*, chooses 2 players (dead ones allowed): they die. ★ At its next step (before it wakes), you may regurgitate one dead player it chose last night (1.3).
 - **Po** ⚠: each night\*, may choose a player (or no-one). If its last choice was no-one, it must choose 3 players tonight. A no-one choice while drunk still charges it; nights it didn't wake (Exorcist) don't count.
+- **[Toymaker](https://wiki.bloodontheclocktower.com/Toymaker)** interactions (app rulings using each character’s normal rules). The [Po](https://wiki.bloodontheclocktower.com/Po) choosing nobody counts as a pass and charges it. A forced sleep never charges it. A charged Po must choose three on its next normal turn. A night without a fresh attack still resolves the [Pukka](https://wiki.bloodontheclocktower.com/Pukka)’s previous poison and the [Shabaloth](https://wiki.bloodontheclocktower.com/Shabaloth)’s possible regurgitation. The Lunatic sees the same choice but cannot fulfil the real Demon’s obligation. A Zombuul without an attack turn owes the same pass as before.
 
 No BMR Demon starpasses: a Demon choosing themself dies.
 

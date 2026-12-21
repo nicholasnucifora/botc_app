@@ -14,7 +14,7 @@ type ChooseBehaviour = Extract<NightBehaviour, { kind: 'choose' }>;
  * drunk until dusk, and the Goon turns to their alignment. Null if this choice doesn't do that.
  */
 export function goonTrigger(
-  ctx: NightContext,
+  ctx: Pick<NightContext, 'state' | 'actor'>,
   choices: readonly PlayerId[],
 ): { goon: PlayerState; at: number } | null {
   const { state, actor } = ctx;

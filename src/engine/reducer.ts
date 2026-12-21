@@ -1,4 +1,5 @@
 import { findCharacter } from '../data/characters';
+import { canPair, validRegistration } from './characters/storyteller/revolutionary';
 import {
   canCallFiddler,
   canPickFiddler,
@@ -102,6 +103,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       redHerringRole: null,
       bluffs: [],
       storytellerCharacters: [],
+      revolutionaries: null,
+      revolutionaryUse: null,
       fiddler: null,
       angelProtected: [],
       librarianCases: [],
@@ -147,6 +150,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     throw new InvalidEventError(event, 'normal play has stopped for the Fiddler');
 
   switch (event.type) {
+    case 'RevolutionariesPaired':
+      if (!canPair(state, ...event.playerIds))
+        throw new InvalidEventError(event, 'choose two adjacent Revolutionaries');
+      return { ...state, revolutionaries: [...event.playerIds] };
+    case 'RevolutionaryRegistered':
+      if (!validRegistration(state, event))
+        throw new InvalidEventError(event, 'invalid or spent Revolutionary registration');
+      return { ...state, revolutionaryUse: event };
     case 'FiddlerStarted':
       if (!canCallFiddler(state, event.demonId))
         throw new InvalidEventError(event, 'cannot start a Fiddler contest');
@@ -988,6 +999,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         }),
         ...(event.characterId === 'duchess' && { duchess: null }),
         ...(event.characterId === 'angel' && { angelProtected: [] }),
+        ...(state.phase.kind === 'setup' &&
+          event.characterId === 'revolutionary' && { revolutionaries: null }),
         ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };
@@ -1210,6 +1223,8 @@ function withoutPlayer(
       travellerPlans,
       redHerringId: state.redHerringId === playerId ? null : state.redHerringId,
       angelProtected: state.angelProtected.filter((id) => id !== playerId),
+      ...(state.phase.kind === 'setup' &&
+        state.revolutionaries?.includes(playerId) && { revolutionaries: null }),
       startingInfo,
       reminders: state.reminders.filter((r) => r.playerId !== playerId),
     },

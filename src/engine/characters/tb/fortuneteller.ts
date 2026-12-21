@@ -121,7 +121,9 @@ export const fortuneteller: CharacterModule = {
         }
       }
       const why = demon
-        ? `${ctx.label(demon.id)} is the Demon`
+        ? ctx.revolutionary?.playerId === demon.id
+          ? `${ctx.label(demon.id)} registers as the Demon for this check`
+          : `${ctx.label(demon.id)} is the Demon`
         : redHerring
           ? `${ctx.label(redHerring.id)} is the red herring`
           : ctx.trueInfo

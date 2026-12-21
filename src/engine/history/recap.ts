@@ -110,6 +110,16 @@ function tell(scene: Scene, script: Script): Told[] {
     step && buildNightPlan(before, script, step.night).find((s) => s.id === step.stepId);
   const night = step && planned && tellStep(scene, planned, step.night, step.result);
   const beats = planned ? (night ? [night] : []) : tellMoment(scene, ended !== undefined);
+  for (const { playerId, characterId, alignment } of take('RevolutionaryRegistered')) {
+    const as = [alignment, characterId && 'the ' + getCharacter(characterId).name]
+      .filter(Boolean)
+      .join(' and ');
+    beats.unshift({
+      title: 'Revolutionary',
+      icon: { characterId: 'revolutionary' },
+      lines: [note`${who(playerId)} registered as ${as} for this check.`],
+    });
+  }
   if (ended) {
     const { winner, reason } = ended;
     beats.push({

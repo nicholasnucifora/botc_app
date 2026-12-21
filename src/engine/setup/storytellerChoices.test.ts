@@ -35,10 +35,12 @@ it('puts the four mid-game tools first and prioritises the group and deal while 
   expect(storytellerGroups(false)[0]!.duringPlay).toBe(false);
 });
 
-it('keeps the Loric and Deus ex Fiasco at setup, preserving earlier games and flexible Fabled choices', () => {
+it('keeps the Loric, Revolutionary and Deus ex Fiasco at setup, preserving earlier games and flexible Fabled choices', () => {
   for (const c of all) {
     expect(canAddExtra(setup, c.id)).toBe(true);
-    expect(canAddExtra(day, c.id)).toBe(c.team === 'fabled' && c.id !== 'deusexfiasco');
+    expect(canAddExtra(day, c.id)).toBe(
+      c.team === 'fabled' && c.id !== 'deusexfiasco' && c.id !== 'revolutionary',
+    );
   }
   expect(canAddExtra(setup, 'djinn')).toBe(false);
   const old = apply(day, { type: 'StorytellerCharacterAdded', characterId: 'bigwig' });

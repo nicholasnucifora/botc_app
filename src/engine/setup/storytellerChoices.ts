@@ -6,7 +6,7 @@ import { isManualExtra } from './jinxes';
 /** Timing for new choices only. Earlier games can contain mid-game Loric additions. */
 export function canAddExtra(state: GameState, id: string) {
   const { team } = getCharacter(id);
-  if (team === 'loric') return state.phase.kind === 'setup';
+  if (team === 'loric' || id === 'revolutionary') return state.phase.kind === 'setup';
   return team === 'fabled' && isManualExtra(id) && canAddFabled(state, id);
 }
 
@@ -42,7 +42,7 @@ const preparation = [
   group('Welcome new players', [
     ['angel', 'Discourage early kills of nervous newcomers.'],
     ['buddhist', 'Give newcomers the first two minutes to speak.'],
-    ['revolutionary', 'Pair neighbours who want to play as a team.'],
+    ['revolutionary', 'Before dealing, pair two neighbours who want to help each other.'],
   ]),
   group('Build the bag', [
     ['toymaker', 'Give small games more time. The Demon must skip an attack.'],

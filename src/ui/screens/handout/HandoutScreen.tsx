@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { revolutionaryPair } from '../../../engine/characters/storyteller/revolutionary';
+import { CharacterGrid } from '../../components/CharacterGrid';
+import { PairNames } from '../game/Revolutionary';
 import { usePlayerPhotos } from '../../../app/friends';
 import { useGameStore } from '../../../app/gameStore';
 import { handoutFor, useHandout, type HandoutState } from '../../../app/handout';
@@ -12,6 +15,10 @@ import { getCharacter } from '../../../data/characters';
 import { getScript } from '../../../data/scripts';
 import type { Alignment } from '../../../engine/model/types';
 import {
+  handoutOrder,
+  partnerTokens,
+  givePartnerToken,
+  pairDrawProblem,
   canReroll,
   handOutDraw,
   handOutReroll,
@@ -80,7 +87,10 @@ function Handout({ gameId }: { gameId: string }) {
   const [spun, setSpun] = useState(false);
   const progress = handoutFor(stored, gameId);
   const { seat, stage } = progress;
-  const seats = state.seats;
+  const pair = revolutionaryPair(state);
+  const seats = handoutOrder(state);
+  const seatNumber = state.seats.indexOf(seats[seat] ?? null) + 1;
+  const drawProblem = pair && seat === 0 ? pairDrawProblem(state) : null;
   const player = state.players[seats[seat] ?? ''];
   const photos = usePlayerPhotos(player ? [player] : []);
   /** Who's next, by name: "Mia", or "seat 3" if nobody's there. */
@@ -91,7 +101,7 @@ function Handout({ gameId }: { gameId: string }) {
   /** What each player has seen, with what the one in this seat has now (just drawn). */
   const shownSoFar = (): Pick<HandoutState, 'shown'> => {
     const now = useGameStore.getState().state ?? state;
-    const id = now.seats[seat];
+    const id = handoutOrder(now)[seat];
     const showing = shownTo(now, seat);
     if (!progress.shown || !id || !showing) return {};
     return { shown: { ...progress.shown, [id]: showing } };
@@ -127,7 +137,11 @@ function Handout({ gameId }: { gameId: string }) {
   const next = () => {
     setSpun(false);
     if (seat + 1 < seats.length) {
-      set({ seat: seat + 1, stage: passAlong ? 'pass' : 'reveal', again: false });
+      set({
+        seat: seat + 1,
+        stage: pair && seat === 0 ? 'menu' : passAlong ? 'pass' : 'reveal',
+        again: false,
+      });
     } else {
       finish();
     }
@@ -135,7 +149,7 @@ function Handout({ gameId }: { gameId: string }) {
   /** The player hid their character: back to the Storyteller, or on round the table. */
   const hide = () => {
     setSpun(false);
-    if (!passAlong || progress.again) {
+    if (!passAlong || progress.again || (pair && seat === 0)) {
       set({ stage: 'handback' });
     } else if (seat + 1 < seats.length) {
       set({ seat: seat + 1, stage: 'pass', again: false });
@@ -165,7 +179,7 @@ function Handout({ gameId }: { gameId: string }) {
   if (stage === 'reveal') {
     return (
       <PlayerMode
-        title={player ? player.name : `Seat ${seat + 1}`}
+        title={player ? player.name : `Seat ${seatNumber}`}
         message={progress.again ? 'Tap to see your character again' : 'Tap to see your character'}
         onStorytellerUnlock={() => set({ stage: 'menu' })}
         holdLabel="Storyteller: hold for options"
@@ -184,14 +198,16 @@ function Handout({ gameId }: { gameId: string }) {
     // Passed hand to hand: a press-and-hold, so nobody shows it by accident on the way.
     return (
       <PlayerMode
-        title={`Seat ${seat + 1}`}
-        message={`Pass the phone to ${who} (the next player clockwise)`}
+        title={`Seat ${seatNumber}`}
+        message={
+          pair ? `Pass the phone to ${who}` : `Pass the phone to ${who} (the next player clockwise)`
+        }
         onStorytellerUnlock={() => set({ stage: 'menu' })}
         holdLabel="Storyteller: hold for options"
       >
         <HoldButton
           className="big"
-          label={`${player ? player.name : `Seat ${seat + 1}`}: press and hold to see your character`}
+          label={`${player ? player.name : `Seat ${seatNumber}`}: press and hold to see your character`}
           onComplete={reveal}
         />
         <div className="muted" style={{ fontSize: '0.95rem', maxWidth: 360 }}>
@@ -219,7 +235,7 @@ function Handout({ gameId }: { gameId: string }) {
     const isTraveller = character.team === 'traveller';
     const given = travellerGivenTo(state, player.id) === character.id;
     // No wheel for a Traveller that was given to them: it's not a draw.
-    const instant = revealStyle === 'instant' || progress.again || given;
+    const instant = revealStyle === 'instant' || progress.again || given || !!(pair && seat === 1);
     const ready = instant || spun;
     // Re-rolls (a house rule): put this one back and draw one they haven't had.
     const mine = putBack[player.id] ?? [];
@@ -241,7 +257,7 @@ function Handout({ gameId }: { gameId: string }) {
           ready && (
             <>
               <button className="primary" style={{ minHeight: 56 }} onClick={hide}>
-                {passAlong && !progress.again && seat + 1 < seats.length
+                {passAlong && !progress.again && !(pair && seat === 0) && seat + 1 < seats.length
                   ? 'Hide it, then pass it on'
                   : 'Hide it'}
               </button>
@@ -319,6 +335,43 @@ function Handout({ gameId }: { gameId: string }) {
     );
   }
 
+  if (pair && seat === 1) {
+    const holders = partnerTokens(state);
+    const first = state.players[pair[0]]!;
+    return (
+      <main className="screen">
+        <header className="screen-header">
+          <button className="back-button" aria-label="Back" onClick={toGrimoire}>
+            ‹
+          </button>
+          <h1>Revolutionary</h1>
+        </header>
+        <div className="notice info">
+          <PairNames ids={[first.id]} /> drew the {getCharacter(first.characterId!).name}. Choose a
+          token on the same team for <PairNames ids={[pair[1]]} />.
+        </div>
+        <p className="muted">Keep this screen private. Tap a token, then pass the phone.</p>
+        {holders.length === 0 ? (
+          <p className="notice warning">
+            No matching token remains. Go back and check the Traveller assignments.
+          </p>
+        ) : (
+          <CharacterGrid
+            choices={holders.map((p) => ({ character: getCharacter(p.characterId!) }))}
+            onPick={(c) => {
+              const events = givePartnerToken(
+                state,
+                holders.find((p) => p.characterId === c.id)!.id,
+              );
+              if (events.length) dispatch(...events);
+              set({ stage: 'reveal', again: false });
+            }}
+          />
+        )}
+      </main>
+    );
+  }
+
   // The Storyteller's options for the next seat.
   const sided = seats.slice(seat).flatMap((id) => {
     const p = id ? state.players[id] : undefined;
@@ -340,7 +393,7 @@ function Handout({ gameId }: { gameId: string }) {
       </header>
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div className="muted">
-          Seat {seat + 1} of {seats.length}
+          {pair ? 'Draw' : 'Seat'} {seat + 1} of {seats.length}
         </div>
         {seat === 0 && player ? (
           <div className="row" style={{ gap: 12 }}>
@@ -352,7 +405,9 @@ function Handout({ gameId }: { gameId: string }) {
             <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <strong style={{ fontSize: '1.3rem' }}>First: {player.name}</strong>
               <span style={{ fontSize: '0.95rem' }}>
-                The first person clockwise from you, {storytellerName}.
+                {pair
+                  ? 'The first Revolutionary.'
+                  : 'The first person clockwise from you, ' + storytellerName + '.'}
               </span>
             </div>
           </div>
@@ -374,9 +429,11 @@ function Handout({ gameId }: { gameId: string }) {
           </strong>
         )}
         <span className="muted" style={{ fontSize: '0.9rem' }}>
-          {passAlong
-            ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
-            : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
+          {pair
+            ? 'The pair draws first. Take the phone back after the first draw and choose the other player’s token privately. Follow the names on screen for the remaining draws.'
+            : passAlong
+              ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
+              : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
         </span>
         {sided.length > 0 && (
           <span className="muted" style={{ fontSize: '0.9rem' }}>
@@ -390,6 +447,7 @@ function Handout({ gameId }: { gameId: string }) {
         )}
       </section>
       <TravellersToCome from={seat} />
+      {drawProblem && <div className="notice warning">{drawProblem}</div>}
       <div className="section-title" style={{ margin: 0 }}>
         After each player
       </div>
@@ -414,14 +472,15 @@ function Handout({ gameId }: { gameId: string }) {
       </div>
       <button
         className="primary"
-        onClick={() => set({ stage: passAlong ? 'pass' : 'reveal', again: false })}
+        disabled={!!drawProblem}
+        onClick={() => set({ stage: passAlong && !pair ? 'pass' : 'reveal', again: false })}
         style={{ minHeight: 56 }}
       >
         Hand the phone to {who}
       </button>
       {seat > 0 && (
         <button onClick={() => set({ seat: seat - 1, stage: 'reveal', again: true })}>
-          Show seat {seat} their character again
+          Show seat {state.seats.indexOf(seats[seat - 1] ?? null) + 1} their character again
         </button>
       )}
       <button onClick={toGrimoire}>Stop for now</button>

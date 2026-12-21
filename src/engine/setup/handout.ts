@@ -1,3 +1,9 @@
+import {
+  revolutionaryPair,
+  revolutionaryProblem,
+  sameTeam,
+} from '../characters/storyteller/revolutionary';
+import { alignmentOf, isTraveller } from '../selectors/players';
 import { findCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
@@ -5,10 +11,9 @@ import { startingAlignment, type Alignment, type CharacterId, type PlayerId } fr
 import { travellerGivenTo, travellersInBag } from './travellers';
 
 /**
- * Handing out characters on the phone instead of drawing tokens from a bag: players come up one
- * at a time, clockwise from the Storyteller (seat 1 first), and each is given a character drawn
- * at random from those not yet handed out. Because seat k gets the k-th draw, every token ends up
- * at the right seat, and only people need moving in the grimoire afterwards.
+ * The Revolutionary pair, if any, goes first. The Storyteller picks the second token.
+ * Everyone else draws clockwise from the Storyteller, skipping the pair. The draw
+ * index follows that order and never changes physical seats.
  *
  * Everyone already holds a character from the bag (dealt at random), so a draw swaps a random
  * not-yet-handed-out character into the seat (a shuffle, one seat at a time). A Traveller that's
@@ -16,9 +21,15 @@ import { travellerGivenTo, travellersInBag } from './travellers';
  * else can draw it. One that's for someone at random is drawn like any other character.
  */
 
+/** Draw order is independent of physical seats. Only the pair goes out of order. */
+export function handoutOrder(state: GameState) {
+  const pair = revolutionaryPair(state);
+  return pair ? [...pair, ...state.seats.filter((id) => !id || !pair.includes(id))] : state.seats;
+}
+
 /** The players from this seat onwards (clockwise): the ones still to be handed a character. */
 function remaining(state: GameState, seatIndex: number): PlayerState[] {
-  return state.seats
+  return handoutOrder(state)
     .slice(seatIndex)
     .flatMap((id) => (id && state.players[id] ? [state.players[id]] : []));
 }
@@ -41,10 +52,63 @@ function tokenSide(player: PlayerState): Alignment | null {
  * that side's characters, if any are left. If none are, they get whatever is.
  */
 function onTheirSide(state: GameState, playerId: PlayerId, pool: PlayerState[]): PlayerState[] {
-  const side = state.drawSide[playerId];
+  const pair = revolutionaryPair(state);
+  const side =
+    state.drawSide[playerId] ?? (pair?.[0] === playerId ? state.drawSide[pair[1]] : undefined);
   if (!side) return pool;
   const theirs = pool.filter((p) => tokenSide(p) === side);
   return theirs.length > 0 ? theirs : pool;
+}
+
+/** Who can supply a token for a particular Revolutionary, respecting reserved Travellers. */
+function eligibleHolders(state: GameState, id: string) {
+  const fixed = travellerGivenTo(state, id);
+  return remaining(state, 0).filter(
+    (p) => p.characterId && (fixed ? p.id === id : !wasGiven(state, p)),
+  );
+}
+
+function pairPool(state: GameState, index: number, pool: PlayerState[]) {
+  const pair = revolutionaryPair(state);
+  if (!pair || index > 1) return pool;
+  const [first, second] = pair;
+  if (index === 1) return pool.filter((p) => alignmentOf(p) === alignmentOf(state.players[first]!));
+  const others = eligibleHolders(state, second);
+  return pool.filter((p) =>
+    others.some(
+      (q) => q.id !== p.id && alignmentOf(p) !== null && alignmentOf(q) === alignmentOf(p),
+    ),
+  );
+}
+
+export function pairDrawProblem(state: GameState) {
+  const problem = revolutionaryProblem(state, true);
+  const pair = revolutionaryPair(state);
+  if (problem || !pair) return problem;
+  if (remaining(state, 0).some((p) => isTraveller(p) && !alignmentOf(p)))
+    return 'Choose Traveller teams first so the pair can draw matching tokens.';
+  if (!pairPool(state, 0, eligibleHolders(state, pair[0])).length)
+    return 'No matching tokens for the pair. Check reserved Travellers and their teams.';
+  return null;
+}
+
+export function partnerTokens(state: GameState) {
+  const pair = revolutionaryPair(state);
+  if (!pair) return [];
+  return pairPool(
+    state,
+    1,
+    eligibleHolders(state, pair[1]).filter((p) => p.id !== pair[0]),
+  );
+}
+
+export function givePartnerToken(state: GameState, holderId: string): GameEvent[] {
+  const pair = revolutionaryPair(state);
+  if (!pair || !partnerTokens(state).some((p) => p.id === holderId))
+    throw new Error('Choose a remaining token on the same team');
+  return pair[1] === holderId
+    ? []
+    : [{ type: 'CharactersSwapped', playerIds: [pair[1], holderId] }];
 }
 
 /**
@@ -56,12 +120,17 @@ export function handOutDraw(
   seatIndex: number,
   random: () => number = Math.random,
 ): GameEvent[] {
-  const seatPlayer = state.players[state.seats[seatIndex] ?? ''];
-  if (!seatPlayer || wasGiven(state, seatPlayer)) return [];
+  const seatPlayer = state.players[handoutOrder(state)[seatIndex] ?? ''];
+  if (!seatPlayer || wasGiven(state, seatPlayer) || (seatIndex === 1 && revolutionaryPair(state)))
+    return [];
   const pool = onTheirSide(
     state,
     seatPlayer.id,
-    remaining(state, seatIndex).filter((p) => p.characterId && !wasGiven(state, p)),
+    pairPool(
+      state,
+      seatIndex,
+      remaining(state, seatIndex).filter((p) => p.characterId && !wasGiven(state, p)),
+    ),
   );
   if (pool.length === 0) return [];
   const holder = pool[Math.floor(random() * pool.length)]!;
@@ -82,13 +151,13 @@ export function shownCharacter(player: PlayerState): CharacterId | null {
  * from their side if they've been set to one. Someone who was given a Traveller keeps it.
  */
 function rerollPool(state: GameState, seatIndex: number, had: readonly CharacterId[]) {
-  const seatPlayer = state.players[state.seats[seatIndex] ?? ''];
+  const seatPlayer = state.players[handoutOrder(state)[seatIndex] ?? ''];
   if (!seatPlayer || wasGiven(state, seatPlayer)) return [];
   const pool = remaining(state, seatIndex + 1).filter((p) => {
     const shown = shownCharacter(p);
     return p.characterId && !wasGiven(state, p) && shown !== null && !had.includes(shown);
   });
-  return onTheirSide(state, seatPlayer.id, pool);
+  return onTheirSide(state, seatPlayer.id, pairPool(state, seatIndex, pool));
 }
 
 /** How many re-rolls this player has left, given the characters they've put back so far. */
@@ -116,7 +185,7 @@ export function handOutReroll(
   had: readonly CharacterId[],
   random: () => number = Math.random,
 ): GameEvent[] {
-  const seatPlayer = state.players[state.seats[seatIndex] ?? ''];
+  const seatPlayer = state.players[handoutOrder(state)[seatIndex] ?? ''];
   const pool = rerollPool(state, seatIndex, had);
   if (!seatPlayer || pool.length === 0) return [];
   const holder = pool[Math.floor(random() * pool.length)]!;
@@ -132,7 +201,7 @@ export interface Shown {
 
 /** What the player in this seat sees: what they were handed, and (for a Traveller) their side. */
 export function shownTo(state: GameState, seatIndex: number): Shown | null {
-  const player = state.players[state.seats[seatIndex] ?? ''];
+  const player = state.players[handoutOrder(state)[seatIndex] ?? ''];
   const characterId = player ? shownCharacter(player) : null;
   return player && characterId ? { characterId, alignment: player.travellerAlignment } : null;
 }
@@ -147,8 +216,16 @@ export function canCarryOn(
   seatIndex: number,
   shown: Readonly<Record<PlayerId, Shown>>,
 ): boolean {
+  const pair = revolutionaryPair(state);
+  if (pair && seatIndex > 0) {
+    if (revolutionaryProblem(state, true)) return false;
+    if (seatIndex === 1 && !partnerTokens(state).length) return false;
+    if (seatIndex > 1 && !sameTeam(state, ...pair)) return false;
+  }
   return (
-    state.seats.slice(0, seatIndex).every((id) => id !== null && shown[id] !== undefined) &&
+    handoutOrder(state)
+      .slice(0, seatIndex)
+      .every((id) => id !== null && shown[id] !== undefined) &&
     Object.entries(shown).every(([id, { characterId }]) => {
       const player = state.players[id];
       return player !== undefined && shownCharacter(player) === characterId;

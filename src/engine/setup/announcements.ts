@@ -39,7 +39,7 @@ const explanations: Readonly<Record<string, string>> = {
   fiddler: fiddlerAnnouncement.words,
   hellslibrarian: 'If you speak when I’ve asked for silence, something bad might happen to you.',
   revolutionary:
-    'Two neighbours are on the same team. Once this game, one of them will register as a different character or alignment, or both.',
+    'Once this game, I can make one of them appear to be a different character or on a different team, or both, to one ability.',
   sentinel: 'There might be one more or one fewer Outsider than usual.',
   toymaker:
     'The Demon may choose not to attack and must skip at least once this game. Minions and Demon learn who each other are. The Demon also learns three characters out of play.',
@@ -67,7 +67,8 @@ const prompts: Readonly<Record<string, string>> = {
   buddhist: 'Name the veterans this applies to.',
   fiddler: fiddlerAnnouncement.prompt,
   bootlegger: 'Explain the custom rules and characters.',
-  revolutionary: 'Name the two neighbours without giving away their team.',
+  revolutionary:
+    'Keep their team secret. Ask privately whether they want to wake together for support.',
   stormcatcher: 'Name the character. Keep the player and whether the character is in play secret.',
 };
 
@@ -81,9 +82,11 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
       explanation =
         'The Demon must skip at least one attack. Tor keeps everyone’s identity secret, so there are no introductions or bluffs.';
     const words =
-      id === 'angel' && state.angelProtected.length
-        ? note`I’m protecting ${listOf(state.angelProtected)}. ${explanation}`
-        : [explanation];
+      id === 'revolutionary' && state.revolutionaries
+        ? note`${listOf(state.revolutionaries)} are on the same team. ${explanation}`
+        : id === 'angel' && state.angelProtected.length
+          ? note`I’m protecting ${listOf(state.angelProtected)}. ${explanation}`
+          : [explanation];
     const announcement: Announcement = { character, words };
     if (prompts[id]) announcement.prompt = prompts[id];
     if (id === 'djinn') {

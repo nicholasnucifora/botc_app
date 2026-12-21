@@ -432,6 +432,13 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * everyone, added at setup or mid-game.
    */
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
+  z.object({ type: z.literal('RevolutionariesPaired'), playerIds: z.tuple([id, id]) }),
+  z.object({
+    type: z.literal('RevolutionaryRegistered'),
+    playerId: id,
+    characterId: id.nullable(),
+    alignment: alignment.nullable(),
+  }),
   z.object({ type: z.literal('FiddlerStarted'), demonId: id }),
   z.object({ type: z.literal('FiddlerPicked'), playerId: id }),
   z.object({ type: z.literal('FiddlerRevealed') }),
@@ -475,6 +482,7 @@ export type AngelReminder = NonNullable<
   Extract<GameEvent, { type: 'AngelConsequenceSet' }>['reminder']
 >;
 export type MvpChoice = Extract<GameEvent, { type: 'MvpSet' }>;
+export type RevolutionaryRegistration = Extract<GameEvent, { type: 'RevolutionaryRegistered' }>;
 export type GameEventType = GameEvent['type'];
 
 export const loggedEventSchema = z.object({

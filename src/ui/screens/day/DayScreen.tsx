@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AngelProtection } from '../game/AngelProtection';
 import { FiddlerButton } from '../game/FiddlerButton';
+import { RevolutionaryStatus } from '../game/Revolutionary';
 import { SpiritOfIvory } from '../game/SpiritOfIvory';
 import { AngelNotes } from '../game/AngelNotes';
 import { LibrarianNotes } from '../game/LibrarianNotes';
@@ -566,6 +567,7 @@ export function DayScreen({ day }: { day: number }) {
         )}
       </div>
       <DayTools state={state} onPickTool={pickTool} />
+      {revealed && <RevolutionaryStatus />}
       {revealed && (
         <DayActions
           state={state}

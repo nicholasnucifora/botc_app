@@ -20,7 +20,9 @@ export const dreamer: CharacterModule = {
     resolve(ctx, [targetId]) {
       const target = ctx.state.players[targetId!]!;
       return {
-        summary: `${ctx.actor.name} chose ${ctx.label(target.id)}, the ${characterSummary(target)}.`,
+        summary: ctx.revolutionary
+          ? `${ctx.actor.name} chose ${ctx.label(target.id)}.`
+          : `${ctx.actor.name} chose ${ctx.label(target.id)}, the ${characterSummary(target)}.`,
         events: [],
         pair: target.characterId
           ? inform(ctx, { truth: target.characterId, options: [] }, () => [])

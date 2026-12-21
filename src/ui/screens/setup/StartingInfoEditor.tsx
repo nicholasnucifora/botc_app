@@ -5,7 +5,7 @@ import {
   suggestOneOfTwo,
   type OneOfTwoRules,
 } from '../../../engine/characters/tb/oneOfTwo';
-import type { PlayerState } from '../../../engine/model/state';
+import type { PlayerState, GameState } from '../../../engine/model/state';
 import { playerLabel } from '../../../engine/selectors/players';
 import { abilityWorks } from '../../../engine/selectors/status';
 import { CharacterGrid } from '../../components/CharacterGrid';
@@ -23,12 +23,14 @@ export function StartingInfoEditor({
   rules,
   holder,
   fibbin = false,
+  check,
 }: {
   rules: OneOfTwoRules;
   holder: PlayerState;
   fibbin?: boolean;
+  check?: GameState;
 }) {
-  const { state, script, issues, dispatch } = useSetup(fibbin ? holder.id : undefined);
+  const { state, script, issues, dispatch } = useSetup(fibbin ? holder.id : undefined, check);
   const def = getCharacter(rules.holderId);
   const isDrunk = holder.characterId === 'drunk';
   const sober = abilityWorks(state, holder.id);
@@ -58,7 +60,7 @@ export function StartingInfoEditor({
   };
 
   const suggest = () => {
-    const suggestion = suggestOneOfTwo(state, rules, holder);
+    const suggestion = suggestOneOfTwo(check ?? state, rules, holder);
     if (suggestion) dispatch({ type: 'StartingInfoSet', ...whose, ...suggestion });
   };
 

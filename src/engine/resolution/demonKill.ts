@@ -1,3 +1,4 @@
+import { revolutionaryChange } from '../characters/storyteller/revolutionary';
 import { findCharacter, getCharacter } from '../../data/characters';
 import { dismissLibrarian } from '../characters/storyteller/hellsLibrarian';
 import { ivoryBlocks } from '../characters/storyteller/spiritOfIvory';
@@ -244,7 +245,17 @@ function ordinaryAttack(
         ],
       };
     }
+    const pair = revolutionaryChange(state, target, 'evil', answers);
+    if (pair) {
+      asked.push(pair.decision);
+      if (!allAnswered(asked, answers)) return { decisions: asked, events: [], lines: [] };
+      if (!pair.change) return nobody(pair.text, asked);
+    }
     const result = fangGuJump(state, demon, target, answers, newId);
+    if (pair) {
+      result.events.unshift(...pair.events);
+      result.lines.unshift({ tone: 'info', text: pair.text });
+    }
     return { ...result, decisions: [...asked, ...result.decisions] };
   }
 

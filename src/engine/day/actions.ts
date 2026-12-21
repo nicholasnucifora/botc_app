@@ -1,3 +1,4 @@
+import { dayRegistration } from '../characters/storyteller/revolutionary';
 import { doomsayerCallers, doomsayerTargets } from './doomsayer';
 import { gangsterNeighbours } from '../characters/travellers/gangster';
 import { notMe, notMeEvent } from '../characters/travellers/cacklejack';
@@ -578,10 +579,38 @@ export function proposeDayAction(
           usedUp,
         ]);
       }
+      const check = dayRegistration(state, target, 'demon', answers);
+      if (!allAnswered(check.decisions, answers)) return pending(check.decisions);
+      if (check.use) {
+        used.unshift(check.use);
+        if (!check.counts)
+          return finish(state, check.decisions, used, [
+            {
+              tone: 'info',
+              text: `Revolutionary · ${label(target.id)} does not register as a Demon. The shot misses.`,
+            },
+            usedUp,
+          ]);
+        return killedBy(
+          state,
+          check.decisions,
+          used,
+          target,
+          'slayer',
+          [
+            {
+              tone: 'warning',
+              text: `Revolutionary · ${label(target.id)} registers as a Demon for this shot.`,
+            },
+          ],
+          answers,
+          newId,
+        );
+      }
       if (isDemon(target)) {
         return killedBy(
           state,
-          [],
+          check.decisions,
           used,
           target,
           'slayer',
@@ -592,6 +621,7 @@ export function proposeDayAction(
       }
       if (registersAs(target, demonIdInPlay(state), state) === 'maybe') {
         const decisions: Decision[] = [
+          ...check.decisions,
           {
             id: 'register',
             question: `Does ${label(target.id)}, the ${characterSummary(target)}, register as the Demon?`,
@@ -627,7 +657,7 @@ export function proposeDayAction(
           usedUp,
         ]);
       }
-      return finish(state, [], used, [
+      return finish(state, check.decisions, used, [
         { tone: 'info', text: `${who(target)} isn't the Demon: nothing happens.` },
         usedUp,
       ]);
@@ -682,12 +712,30 @@ export function proposeDayAction(
           newId,
         );
       };
+      const check = dayRegistration(state, nominator, 'townsfolk', answers);
+      if (!allAnswered(check.decisions, answers)) return pending(check.decisions);
+      if (check.use) {
+        used.unshift(check.use);
+        if (check.counts)
+          return executeNominator(
+            check.decisions,
+            `Revolutionary · ${label(nominator.id)} registers as a Townsfolk`,
+          );
+        return finish(state, check.decisions, used, [
+          {
+            tone: 'info',
+            text: `Revolutionary · ${label(nominator.id)} does not register as a Townsfolk.`,
+          },
+          carryOn,
+        ]);
+      }
       const townsfolk = registersAsTeam(nominator, 'townsfolk', state);
       if (townsfolk === 'yes') {
-        return executeNominator([], `${who(nominator)} is a Townsfolk`);
+        return executeNominator(check.decisions, `${who(nominator)} is a Townsfolk`);
       }
       if (townsfolk === 'maybe') {
         const decisions: Decision[] = [
+          ...check.decisions,
           {
             id: 'register',
             question: `Does ${label(nominator.id)}, the ${characterSummary(nominator)}, register as a Townsfolk?`,
@@ -709,7 +757,7 @@ export function proposeDayAction(
           carryOn,
         ]);
       }
-      return finish(state, [], used, [
+      return finish(state, check.decisions, used, [
         {
           tone: 'info',
           text:

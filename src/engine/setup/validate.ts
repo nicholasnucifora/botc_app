@@ -22,6 +22,7 @@ import {
 } from './counts';
 import { hasStorytellerCharacter, startingEvilInfo } from '../selectors/storyteller';
 import { validateBag } from './bag';
+import { revolutionaryProblem } from '../characters/storyteller/revolutionary';
 import type { SetupContext, SetupIssue } from './issues';
 
 /**
@@ -57,6 +58,14 @@ export function validateSetup(state: GameState, script: Script, fibbinFor?: stri
     if (p.gainedAbility) involved.add(p.gainedAbility);
   }
   for (const id of involved) issues.push(...(characterModule(id).validateSetup?.(ctx) ?? []));
+  const problem = revolutionaryProblem(state);
+  if (problem)
+    issues.push({
+      section: 'grimoire',
+      topic: 'revolutionary',
+      severity: 'error',
+      message: problem,
+    });
 
   if (
     state.phase.kind === 'setup' &&

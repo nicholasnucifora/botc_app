@@ -1,3 +1,12 @@
+import { RevolutionaryStatus } from '../game/Revolutionary';
+import {
+  registeredView,
+  registrationForAnswer,
+  revolutionaryForAnswer,
+  nightRegistration,
+  revolutionaryPair,
+} from '../../../engine/characters/storyteller/revolutionary';
+import { goonTrigger } from '../../../engine/night/choice';
 import { useEffect, useMemo, useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
 import { FiddlerButton } from '../game/FiddlerButton';
@@ -67,6 +76,20 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const offerFibbin =
     !!ctx && !step.asleep && !runner.declined && fibbinAtNight(ctx, behaviour, runner.choices);
   if (ctx && offerFibbin && runner.fibbin === true) ctx.fibbin = true;
+  const registrationOffer =
+    ctx &&
+    !step.asleep &&
+    !runner.declined &&
+    !(behaviour?.kind === 'choose' && goonTrigger(ctx, runner.choices))
+      ? nightRegistration(ctx, behaviour, runner.choices, runner.answer)
+      : null;
+  const registration = registrationForAnswer(state, registrationOffer, runner.revolutionary);
+  if (ctx && registration) {
+    ctx.revolutionary = registration;
+    if (behaviour?.kind === 'number' || behaviour?.kind === 'oneOfTwo')
+      ctx.state = registeredView(state, registration);
+  }
+  const pair = revolutionaryPair(state);
   const env: StepEnv = {
     state,
     night,
@@ -74,7 +97,8 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     runner,
     behaviour,
     ctx,
-    offerFibbin,
+    offerFibbin: offerFibbin && !registration,
+    registrationOffer,
     set: (patch) => update({ ...runner, ...patch }),
     complete: (result, effects = [], then = []) => {
       // If this is undone, the step reopens at its brief (not mid-way, on the player screen).
@@ -83,9 +107,11 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         stage: 'brief',
         view: 'prompt',
         fibbin: false,
-        answer: ctx?.fibbin ? null : runner.answer,
+        revolutionary: null,
+        answer: ctx?.fibbin || registration ? null : runner.answer,
       });
       dispatch(
+        ...revolutionaryForAnswer(ctx, result),
         ...fibbinForAnswer(ctx, result),
         ...effects,
         { type: 'NightStepCompleted', night, stepId: step.id, result },
@@ -174,6 +200,15 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         />
       )}
 
+      {pair &&
+        !step.asleep &&
+        pair.every((id) => state.seating.includes(id)) &&
+        step.actorIds.some((id) => pair.includes(id)) &&
+        runner.stage === 'brief' && (
+          <small className="muted">
+            Revolutionary · If they need support, you may wake the pair together.
+          </small>
+        )}
       <AngelNotes step={step} />
       <LibrarianNotes step={step} />
       {runner.stage === 'brief' &&
@@ -214,6 +249,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                   }}
                 />
                 <FiddlerButton allowAdd />
+                {!registration && <RevolutionaryStatus />}
                 {hasStorytellerCharacter(state, 'toymaker') && (
                   <p className="notice info">Toymaker · {toymakerStatus(state)}</p>
                 )}

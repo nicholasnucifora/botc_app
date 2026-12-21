@@ -1,3 +1,5 @@
+import { getCharacter } from '../../data/characters';
+import { CharacterGrid } from './CharacterGrid';
 import type { GameState } from '../../engine/model/state';
 import type { Answers, Decision } from '../../engine/resolution/decisions';
 import { GrimoireView } from './GrimoireView';
@@ -64,21 +66,32 @@ export function DecisionList({
                 )}
               </>
             )}
-            {asButtons.length > 0 && (
-              <div className="list">
-                {asButtons.map((o) => (
-                  <button
-                    key={o.value}
-                    className={`list-button${answer === o.value ? ' selected' : ''}`}
-                    aria-pressed={answer === o.value}
-                    onClick={() => onAnswer(d.id, o.value)}
-                  >
-                    <span>
-                      <RichText text={o.label} state={state} />
-                    </span>
-                  </button>
-                ))}
-              </div>
+            {d.pick === 'character' ? (
+              <CharacterGrid
+                compact
+                choices={d.options.map((o) => ({
+                  character: getCharacter(o.value),
+                  selected: o.value === answer,
+                }))}
+                onPick={(c) => onAnswer(d.id, c.id)}
+              />
+            ) : (
+              asButtons.length > 0 && (
+                <div className="list">
+                  {asButtons.map((o) => (
+                    <button
+                      key={o.value}
+                      className={`list-button${answer === o.value ? ' selected' : ''}`}
+                      aria-pressed={answer === o.value}
+                      onClick={() => onAnswer(d.id, o.value)}
+                    >
+                      <span>
+                        <RichText text={o.label} state={state} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )
             )}
           </section>
         );

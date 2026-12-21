@@ -1,4 +1,5 @@
 import { findCharacter } from '../../data/characters';
+import { revolutionaryPair } from '../../engine/characters/storyteller/revolutionary';
 import type { GameState, PlayerState } from '../../engine/model/state';
 import { remindersOn } from '../../engine/selectors/status';
 import { alignmentOf, characterOf } from '../../engine/selectors/players';
@@ -13,6 +14,9 @@ export function remindersFor(player: PlayerState, state: GameState): SeatReminde
       label: r.sourceCharacterId === 'fibbin' ? 'Fibbin used' : r.label,
       characterId: r.sourceCharacterId,
     })),
+    ...(revolutionaryPair(state)?.includes(player.id)
+      ? [{ key: 'revolutionary', label: 'Pair', characterId: 'revolutionary' }]
+      : []),
     ...(state.redHerringId === player.id
       ? [{ key: 'red-herring', label: 'Red herring', characterId: 'fortuneteller' }]
       : []),

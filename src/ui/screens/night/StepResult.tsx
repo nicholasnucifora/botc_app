@@ -1,3 +1,4 @@
+import { NightRevolutionary } from '../game/Revolutionary';
 import { getCharacter } from '../../../data/characters';
 import { toymakerPass } from '../../../engine/characters/storyteller/toymaker';
 import { changedTonight, changedTonightNote } from '../../../engine/night/choice';
@@ -30,7 +31,8 @@ export function StepResultView({ env }: { env: StepEnv }) {
           stage: 'brief',
           view: 'prompt',
           fibbin: false,
-          answer: ctx?.fibbin ? null : runner.answer,
+          revolutionary: null,
+          answer: ctx?.fibbin || ctx?.revolutionary ? null : runner.answer,
         })
       }
     >
@@ -48,6 +50,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           picked: null,
           declined: false,
           fibbin: false,
+          revolutionary: null,
           answer: null,
         })
       }
@@ -130,6 +133,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
               picked: null,
               declined: false,
               answer: null,
+              revolutionary: null,
               toldAbout: [...runner.toldAbout, ...changed],
             })
           }
@@ -185,6 +189,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
       )}
       {answered && (yesNo || character || pair || number) && (
         <>
+          <NightRevolutionary env={env} />
           <NightFibbin env={env} />
           {!ctx.fibbin && <FiascoReminder env={env} />}
         </>
@@ -192,6 +197,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
       {yesNo && (
         <>
           <AnswerPicker
+            registered={!!ctx.revolutionary}
             answer={yesNo}
             values={[true, false]}
             value={yesNoAnswer}
@@ -203,18 +209,21 @@ export function StepResultView({ env }: { env: StepEnv }) {
       )}
       {character && (
         <>
-          <CharacterAnswerPicker
-            state={state}
-            answer={character}
-            value={characterAnswer}
-            onChange={(v) => env.set({ answer: v })}
-          />
+          {(!ctx.revolutionary || !character.truth) && (
+            <CharacterAnswerPicker
+              state={state}
+              answer={character}
+              value={characterAnswer}
+              onChange={(v) => env.set({ answer: v })}
+            />
+          )}
           {toPhone(characterAnswer, 'Show the character on the phone')}
         </>
       )}
       {number && (
         <>
           <AnswerPicker
+            registered={!!ctx.revolutionary}
             answer={number}
             values={Array.from({ length: number.max + 1 }, (_, i) => i)}
             value={numberAnswer}

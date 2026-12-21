@@ -1,4 +1,10 @@
-import type { AngelReminder, Consequence, StepResult, OutsiderChoices } from './events';
+import type {
+  RevolutionaryRegistration,
+  AngelReminder,
+  Consequence,
+  StepResult,
+  OutsiderChoices,
+} from './events';
 import type { Alignment, CharacterId, PlayerId } from './types';
 
 export interface PlayerState {
@@ -270,6 +276,9 @@ export interface GameState {
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];
+  /** Follows the people when the seating order changes. One use shared between them. */
+  revolutionaries: [PlayerId, PlayerId] | null;
+  revolutionaryUse: RevolutionaryRegistration | null;
   /** A private pick is checked on handback. Two separate counts start only after reveal. */
   fiddler: {
     demonId: PlayerId;

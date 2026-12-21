@@ -1,3 +1,4 @@
+import type { RegistrationOffer } from '../../../engine/characters/storyteller/revolutionary';
 import { newId } from '../../../app/ids';
 import { noAttack } from '../../../engine/characters/storyteller/toymaker';
 import type { RunnerState } from '../../../app/nightRunner';
@@ -20,6 +21,7 @@ export interface StepEnv {
   step: NightStep;
   runner: RunnerState;
   offerFibbin?: boolean;
+  registrationOffer?: RegistrationOffer | null;
   behaviour: NightBehaviour | undefined;
   /** For character steps: context for the waking player. */
   ctx: NightContext | undefined;
@@ -57,6 +59,8 @@ export function completeShownStep(env: StepEnv): void {
       ...(ctx?.fibbin &&
         behaviour.showCharacters &&
         runner.picked && { shownCharacterId: runner.picked }),
+      ...(ctx?.revolutionary?.characterId &&
+        behaviour.showCharacters && { shownCharacterId: ctx.revolutionary.characterId }),
     });
   } else if (behaviour?.kind === 'fakeDemonInfo') {
     const picked = ids(runner.answer);

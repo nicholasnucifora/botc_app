@@ -1,3 +1,5 @@
+import { oneOfTwoRegistrationProblem } from '../../../engine/characters/storyteller/revolutionary';
+import { NightRevolutionary } from '../game/Revolutionary';
 import { useState } from 'react';
 import { getCharacter } from '../../../data/characters';
 import { evilInfoCard, officialReminder } from '../../../engine/night/brief';
@@ -40,7 +42,10 @@ import { angelAtDawn, angelDawnEvents } from '../../../engine/selectors/angel';
 export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] }) {
   const { dispatch } = useGame();
   const { step, behaviour, ctx, night, runner } = env;
-  const { issues } = useSetup(ctx?.fibbin ? ctx.actor.id : undefined);
+  const { issues } = useSetup(
+    ctx?.fibbin ? ctx.actor.id : undefined,
+    ctx?.revolutionary ? ctx.state : undefined,
+  );
   const announceAngelRemoval = step.kind === 'dawn' && angelAtDawn(env.state) === 'announce';
   const actorName = ctx?.actor.name;
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
@@ -163,6 +168,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         const min = behaviour.min ?? 0;
         body = (
           <AnswerPicker
+            registered={!!ctx.revolutionary}
             answer={answer}
             values={Array.from({ length: max - min + 1 }, (_, i) => i + min)}
             value={value}
@@ -180,6 +186,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         const value = typeof runner.answer === 'boolean' ? runner.answer : answer.truth;
         body = (
           <AnswerPicker
+            registered={!!ctx.revolutionary}
             answer={answer}
             values={[true, false]}
             value={value}
@@ -210,6 +217,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
                 ? selected.filter((s) => s !== id)
                 : [...selected, id].slice(-behaviour.count),
               picked: null,
+              revolutionary: null,
             }),
         };
         const name = (id: string) => env.state.players[id]?.name ?? '?';
@@ -408,19 +416,21 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           onClick: () => env.set({ stage: 'player' }),
           enabled:
             oneOfTwoComplete(env.state.startingInfo[key], behaviour.rules) &&
+            !oneOfTwoRegistrationProblem(ctx, behaviour.rules.holderId) &&
             !hasBlockingIssues(issues.filter((i) => i.topic === key)),
         };
       } else if (behaviour.kind === 'character') {
         const answer = behaviour.answer(ctx);
         const value = (runner.answer as string | null) ?? answer.truth;
-        body = (
-          <CharacterAnswerPicker
-            state={env.state}
-            answer={answer}
-            value={value}
-            onChange={(v) => env.set({ answer: v })}
-          />
-        );
+        body =
+          ctx.revolutionary && answer.truth ? null : (
+            <CharacterAnswerPicker
+              state={env.state}
+              answer={answer}
+              value={value}
+              onChange={(v) => env.set({ answer: v })}
+            />
+          );
         primary = {
           label: `Show ${actorName} the character`,
           enabled: value !== null,
@@ -473,6 +483,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       )}
       {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
         <>
+          <NightRevolutionary env={env} />
           <NightFibbin env={env} />
           {!ctx?.fibbin && <FiascoReminder env={env} />}
         </>
@@ -600,15 +611,28 @@ function OfficialReminder({
 /** Washerwoman / Librarian / Investigator: the info prepared at setup, editable here. */
 function OneOfTwoBrief({ env }: { env: StepEnv }) {
   const { behaviour, ctx } = env;
-  const { issues } = useSetup(ctx?.fibbin ? ctx.actor.id : undefined);
+  const { issues } = useSetup(
+    ctx?.fibbin ? ctx.actor.id : undefined,
+    ctx?.revolutionary ? ctx.state : undefined,
+  );
   if (behaviour?.kind !== 'oneOfTwo' || !ctx) return null;
   const key = infoKeyFor(ctx.actor, behaviour.rules.holderId);
   const topicIssues = issues.filter((i) => i.topic === key);
+  const problem = oneOfTwoRegistrationProblem(ctx, behaviour.rules.holderId);
   return (
     <>
-      <StartingInfoEditor rules={behaviour.rules} holder={ctx.actor} fibbin={!!ctx.fibbin} />
-      {hasBlockingIssues(topicIssues) && (
-        <p className="notice warning">Fix the info above before showing it.</p>
+      <StartingInfoEditor
+        rules={behaviour.rules}
+        holder={ctx.actor}
+        fibbin={!!ctx.fibbin}
+        check={ctx.state}
+      />
+      {problem ? (
+        <p className="notice warning">{problem}</p>
+      ) : (
+        hasBlockingIssues(topicIssues) && (
+          <p className="notice warning">Fix the info above before showing it.</p>
+        )
       )}
     </>
   );

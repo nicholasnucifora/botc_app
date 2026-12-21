@@ -3,6 +3,7 @@ import { RichText } from '../../components/RichText';
 
 interface Props<T extends number | boolean> {
   answer: Answer<T>;
+  registered?: boolean;
   /** Every value that could be given (e.g. 0–2 for the Empath, yes/no for the Fortune Teller). */
   values: readonly T[];
   value: T | null;
@@ -19,6 +20,7 @@ interface Props<T extends number | boolean> {
  */
 export function AnswerPicker<T extends number | boolean>({
   answer,
+  registered,
   values,
   value,
   onChange,
@@ -79,7 +81,9 @@ export function AnswerPicker<T extends number | boolean>({
         </>
       ) : (
         <>
-          <p className="notice ok">True answer: {format(answer.truth)}</p>
+          <p className="notice ok">
+            {registered ? 'With Revolutionary' : 'True answer'}: {format(answer.truth)}
+          </p>
           {answer.options.map((o) => (
             <p key={String(o.value)} className="notice warning">
               Your call: <RichText text={o.reason.charAt(0).toLowerCase() + o.reason.slice(1)} />,

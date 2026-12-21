@@ -7,6 +7,11 @@ import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../../engine/model/events';
 import { seatedPlayers } from '../../../engine/selectors/players';
 import { canCarryOn } from '../../../engine/setup/handout';
+import { RevolutionaryPairing } from '../game/Revolutionary';
+import {
+  revolutionaryPair,
+  revolutionaryProblem,
+} from '../../../engine/characters/storyteller/revolutionary';
 import { travellerGivenTo } from '../../../engine/setup/travellers';
 import { andList } from '../../andList';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -49,6 +54,7 @@ function HandedOutGrimoire({ onNext }: { onNext: () => void }) {
         something went wrong.)
       </p>
       <GrimoireView state={state} bluffs="none" />
+      <RevolutionaryPairing />
       <TravellerAlignments />
       <IssueList issues={issues.filter((i) => i.section === 'grimoire')} />
       <button className="primary" onClick={onNext}>
@@ -200,14 +206,19 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
               : 'to who has them. People stay put.'}
         </span>
       </SeatCircle>
+      <RevolutionaryPairing />
 
       {stage === 'seats' ? (
         <>
           <div className="section-title" style={{ margin: 0 }}>
             Then the characters
           </div>
-          <HandoutCard />
-          <button onClick={() => setStage('roles')}>Place the characters myself (drag them)</button>
+          {!revolutionaryProblem(state, true) && <HandoutCard />}
+          {!revolutionaryProblem(state, true) && (
+            <button onClick={() => setStage('roles')}>
+              Place the characters myself (drag them)
+            </button>
+          )}
         </>
       ) : (
         <>
@@ -262,8 +273,9 @@ function HandoutCard() {
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <strong>Hand out characters on the phone</strong>
       <span className="muted" style={{ fontSize: '0.9rem' }}>
-        Quickest: the phone shows each player their character, clockwise from you, so every
-        character lands at the right seat. Or use the bag and place them yourself.
+        {revolutionaryPair(state)
+          ? 'The pair goes first. You choose the second token privately, then everyone else draws in seat order.'
+          : 'Quickest: the phone shows each player their character, clockwise from you, so every character lands at the right seat. Or use the bag and place them yourself.'}
       </span>
       {!ready && (
         <span style={{ fontSize: '0.9rem', color: 'var(--warn)' }}>
@@ -288,7 +300,7 @@ function HandoutCard() {
         {inProgress && !changed ? (
           <>
             <button className="grow primary" disabled={!ready} onClick={() => start(false)}>
-              Continue (seat {progress.seat + 1})
+              Continue ({revolutionaryPair(state) ? 'draw' : 'seat'} {progress.seat + 1})
             </button>
             <button className="grow" disabled={!ready} onClick={() => start(true)}>
               Start again

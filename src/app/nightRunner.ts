@@ -1,3 +1,4 @@
+import { gameEventSchema, type RevolutionaryRegistration } from '../engine/model/events';
 import { create } from 'zustand';
 import type { PlayerId } from '../engine/model/types';
 
@@ -36,6 +37,7 @@ export interface RunnerState {
   answer: number | boolean | string | string[] | null;
   /** Pending until the Storyteller records the answer. */
   fibbin?: boolean;
+  revolutionary?: RevolutionaryRegistration | null;
   /** A character the player chose (Philosopher, Cerenovus, Pit-Hag). */
   picked: string | null;
   /** The player chose not to use their ability tonight (Seamstress, Philosopher…). */
@@ -108,6 +110,11 @@ function load(): RunnerState | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as RunnerState | null;
     if (!saved || typeof saved.stepId !== 'string') return null;
+    const registration = gameEventSchema.safeParse(saved.revolutionary);
+    saved.revolutionary =
+      registration.success && registration.data.type === 'RevolutionaryRegistered'
+        ? registration.data
+        : null;
     // Reloaded while the phone was with a player: reopen locked, never on Storyteller screens.
     return saved.stage === 'player' ? { ...saved, stage: 'handback' } : saved;
   } catch {

@@ -175,7 +175,8 @@ export function PlayerStage({ env }: { env: StepEnv }) {
                 playerId: id,
                 ...(state.players[id]?.characterId && {
                   characterId:
-                    ctx?.fibbin && runner.picked ? runner.picked : state.players[id].characterId,
+                    ctx?.revolutionary?.characterId ??
+                    (ctx?.fibbin && runner.picked ? runner.picked : state.players[id].characterId),
                 }),
               }))}
             />

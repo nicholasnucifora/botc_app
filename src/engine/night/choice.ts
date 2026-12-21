@@ -1,3 +1,4 @@
+import { revolutionaryChange, registeredView } from '../characters/storyteller/revolutionary';
 import { ivoryBlocks } from '../characters/storyteller/spiritOfIvory';
 import type { GameEvent } from '../model/events';
 import type { PlayerState } from '../model/state';
@@ -47,6 +48,16 @@ function contextFor(
   return { ...ctx, sober: false };
 }
 
+function goonPair(ctx: NightContext, choices: PlayerId[], answers: Answers) {
+  const goon = goonTrigger(ctx, choices)?.goon;
+  const side = alignmentOf(ctx.actor);
+  if (!goon || !side) return null;
+  const became = ctx.state.characterChanges.findLast((c) => c.playerId === goon.id);
+  if (became?.to === 'goon' && became.cause === 'pithag' && became.wasEvil && side === 'good')
+    return null;
+  return revolutionaryChange(ctx.state, goon, side, answers);
+}
+
 /** The Storyteller's questions for a choice (Goon included). */
 export function choiceDecisions(
   ctx: NightContext,
@@ -55,7 +66,14 @@ export function choiceDecisions(
   answers: Answers,
   picked: CharacterId | null,
 ): Decision[] {
-  return behaviour.decisions?.(contextFor(ctx, behaviour, choices), choices, answers, picked) ?? [];
+  const pair = goonPair(ctx, choices, answers);
+  if (pair && !pair.decision.options.some((o) => o.value === answers.revolutionary))
+    return [pair.decision];
+  const context = pair && !pair.change ? ctx : contextFor(ctx, behaviour, choices);
+  return [
+    ...(pair ? [pair.decision] : []),
+    ...(behaviour.decisions?.(context, choices, answers, picked) ?? []),
+  ];
 }
 
 /** What a player's choice does, including the Goon's effect on the chooser. */
@@ -66,7 +84,19 @@ export function resolveChoice(
   answers: Answers,
   picked: CharacterId | null,
 ): ChoiceOutcome {
-  const outcome = behaviour.resolve(contextFor(ctx, behaviour, choices), choices, answers, picked);
+  const pair = goonPair(ctx, choices, answers);
+  if (pair && !pair.change) {
+    if (!pair.decision.options.some((o) => o.value === answers.revolutionary))
+      return { summary: '', events: [] };
+    const normal = behaviour.resolve(ctx, choices, answers, picked);
+    return { ...normal, summary: pair.text + ' ' + normal.summary };
+  }
+  const effective = contextFor(ctx, behaviour, choices);
+  const check =
+    ctx.revolutionary && behaviour.givesInfo && effective.sober
+      ? { ...effective, state: registeredView(ctx.state, ctx.revolutionary) }
+      : effective;
+  const outcome = behaviour.resolve(check, choices, answers, picked);
   const trigger = goonTrigger(ctx, choices);
   if (!trigger) return outcome;
   const { goon } = trigger;
@@ -90,13 +120,16 @@ export function resolveChoice(
       ? [{ type: 'AlignmentChanged' as const, playerId: goon.id, alignment: side, cause: 'goon' }]
       : []),
   ];
-  const turned = ivoryBlocked
-    ? ` Spirit of Ivory · The evil team is full, so ${goon.name} stays good.`
-    : pitHagBlocked
-      ? ` The Pit-Hag made ${goon.name} an evil Goon, so this ability can't turn them good.`
-      : side && side !== alignmentOf(goon)
-        ? ` ${goon.name} turns ${side}. Wake them and show thumbs ${side === 'evil' ? 'down' : 'up'}.`
-        : '';
+  if (pair) events.push(...pair.events);
+  const turned = pair
+    ? ' ' + pair.text
+    : ivoryBlocked
+      ? ` Spirit of Ivory · The evil team is full, so ${goon.name} stays good.`
+      : pitHagBlocked
+        ? ` The Pit-Hag made ${goon.name} an evil Goon, so this ability can't turn them good.`
+        : side && side !== alignmentOf(goon)
+          ? ` ${goon.name} turns ${side}. Wake them and show thumbs ${side === 'evil' ? 'down' : 'up'}.`
+          : '';
   return {
     ...outcome,
     summary: ctx.trueInfo

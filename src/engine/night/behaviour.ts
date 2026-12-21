@@ -1,5 +1,5 @@
 import type { OneOfTwoRules } from '../characters/tb/oneOfTwo';
-import type { GameEvent } from '../model/events';
+import type { GameEvent, RevolutionaryRegistration } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import type { Answers, Decision } from '../resolution/decisions';
@@ -27,6 +27,7 @@ export interface NightContext {
   falseInfo: boolean;
   /** Private draft for this answer only. It never disables the player's ability. */
   fibbin?: boolean;
+  revolutionary?: RevolutionaryRegistration;
   /**
    * The Goon was chosen at this position among several attacks (the Shabaloth's, the Po's):
    * attacks from there on fail. Undefined when it doesn't apply.

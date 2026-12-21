@@ -15,6 +15,12 @@ import type { Answer, NightContext } from './behaviour';
  */
 export function characterAnswer(ctx: NightContext, target: PlayerState): Answer<CharacterId> {
   const { state } = ctx;
+  if (ctx.revolutionary?.playerId === target.id && ctx.revolutionary.characterId)
+    return inform(
+      ctx,
+      { truth: ctx.revolutionary.characterId, options: [] },
+      characterSuggestions(state),
+    );
   if (!target.characterId) return { truth: null, options: [] };
   const name = getCharacter(target.characterId).name;
   const options = characterChoices(state)

@@ -105,13 +105,16 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   revolutionary: {
-    tip: 'A trusted neighbour can help another player because the whole group knows the pair share a team.',
+    tip: 'Two neighbours can trust each other and help one another play. Everyone knows who the pair are. Keep their alignment private.',
     run: [
-      'Agree the partnership, seat the two together and arrange for both to have the same alignment. Name the pair publicly.',
-      'Let them assist one another. Once during play, register one partner as a different character, alignment or both for an ability.',
+      'Ask both privately if they want this. In the setup grimoire, choose the first player and then their immediate neighbour. Before anyone draws, say “Steve and Alex are Revolutionaries. They share a team. Once this game I can make one of them appear to be another character, on the other team, or both, to one ability.”',
+      'Let Steve draw first. Look at the token privately, then choose a token of the same alignment for Alex. A Poisoner and an Imp are fine together. Now deal to everyone else. You may wake the pair together if that helps them play.',
+      'You have one optional use between them. Suppose Steve is the Monk and dies by execution. At the Undertaker step, tap Use Revolutionary and pick Chef. Even a sober Undertaker can learn Chef. Steve stays the Monk. An ordinary night death gives the Undertaker no check.',
+      'For an ability you resolve yourself, open the private grimoire and tap Record a check at the table. Pick one partner and the character, team or both that the ability saw. Do this once for that check. The app keeps the record for you.',
     ],
     edge: [
-      'Keep track of the false registration. Their real team stays the same. If an effect would change just one’s team, change both or neither.',
+      'The Matron moves the marks with the players. The app keeps Steve and Alex paired even if separated. Try to keep them together if they need each other’s support. Death or a change of character does not pass the mark to a new neighbour.',
+      'A real change of team is a separate decision. If an ability would turn one of them, you can let it change both or have the ability fail. Tell them privately if their team changes. This does not use the false registration.',
     ],
   },
   sentinel: {

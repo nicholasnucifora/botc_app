@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   backToDiscussion,
   extend,
+  openingRemaining,
   pause,
   remaining,
   resume,
@@ -13,6 +14,32 @@ const base = { gameId: 'g', dawnSeq: 10 };
 const MIN = 60_000;
 
 describe('day timer', () => {
+  it('counts the opening inside discussion and leaves the rest for everyone', () => {
+    const timer = startStage(base, 'discussion', 8 * MIN, MIN);
+    expect(openingRemaining(timer, 0, MIN)).toBeNull();
+    expect(openingRemaining(timer, 2 * MIN, MIN)).toBe(2 * MIN);
+    expect(openingRemaining(timer, 2 * MIN, 3 * MIN - 1)).toBe(1);
+    expect(openingRemaining(timer, 2 * MIN, 3 * MIN)).toBe(0);
+    expect(remaining(timer, 3 * MIN)).toBe(6 * MIN);
+    expect(openingRemaining(extend(timer, MIN, 4 * MIN), 2 * MIN, 4 * MIN)).toBe(0);
+  });
+
+  it('keeps the opening in step with pauses and going back, regardless of time edits', () => {
+    const timer = startStage(base, 'discussion', 8 * MIN, 0);
+    const more = extend(timer, MIN, MIN);
+    const paused = extend(pause(more, MIN), -2 * MIN, 4 * MIN);
+    expect(openingRemaining(paused, 2 * MIN, 6 * MIN)).toBe(MIN);
+    const nominations = toNominations(paused, 3 * MIN, 6 * MIN);
+    expect(openingRemaining(nominations, 2 * MIN, 6 * MIN)).toBeNull();
+    const back = backToDiscussion(nominations, 8 * MIN, 8 * MIN);
+    const resumed = resume(back, 10 * MIN);
+    expect(openingRemaining(resumed, 2 * MIN, 11 * MIN)).toBe(0);
+    expect(remaining(resumed, 11 * MIN)).toBe(5 * MIN);
+    const short = startStage(base, 'discussion', MIN, 0);
+    expect(openingRemaining(short, 2 * MIN, MIN)).toBe(MIN);
+    expect(openingRemaining(extend(short, 2 * MIN, 3 * MIN), 2 * MIN, 3 * MIN)).toBe(0);
+  });
+
   it('starts nominations, and going back picks the discussion up where it was', () => {
     const talking = startStage(base, 'discussion', 5 * MIN, 0);
     const nominations = toNominations(talking, 3 * MIN, 2 * MIN);

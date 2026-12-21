@@ -3,6 +3,7 @@ import { TROUBLE_BREWING } from '../../../data/scripts';
 import type { GameEvent } from '../../model/events';
 import { buildNightPlan } from '../../night/plan';
 import { applyEvent } from '../../reducer';
+import { veteranSilenceMs } from '../../selectors/storyteller';
 import { validateBag } from '../../setup/bag';
 import { validateSetup } from '../../setup/validate';
 import { apply, buildGame, until, type SeatSpec } from '../../testing/builders';
@@ -31,6 +32,25 @@ const firstNight = (seats: SeatSpec[], extra: GameEvent[]) =>
   ).map((s) => s.id);
 
 describe('Fabled and Loric', () => {
+  it.each(['trouble-brewing', 'sects-and-violets', 'bad-moon-rising'])(
+    'Buddhist gives the first two minutes of each discussion to newer players on %s',
+    (script) => {
+      const day = buildGame(FIVE, until({ kind: 'day', day: 2 }), script);
+      expect(veteranSilenceMs(day)).toBe(0);
+      const active = apply(day, add('buddhist'));
+      expect(veteranSilenceMs(active)).toBe(120_000);
+      expect(veteranSilenceMs(apply(active, { type: 'NominationsOpened' }))).toBe(0);
+      expect(
+        veteranSilenceMs(
+          apply(active, {
+            type: 'StorytellerCharacterRemoved',
+            characterId: 'buddhist',
+          }),
+        ),
+      ).toBe(0);
+    },
+  );
+
   it('only Fabled and Loric can be added, once each', () => {
     const state = buildGame(FIVE, [add('toymaker')]);
     expect(state.storytellerCharacters).toEqual(['toymaker']);

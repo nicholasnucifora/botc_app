@@ -164,6 +164,7 @@ The first screen is **Who's hosting?**: a list of hosts (a person or a place). T
 - **The server** is `functions/api/` and `server/api.ts`. It stores each saved thing as JSON it doesn't look inside (except to tell a finished game from one still being played, for someone just looking), so new kinds of data (custom scripts) need no server change. Preview URLs use a separate database.
 
 - Every one with a slot in the official night order gets a night step showing its official reminder (Angel, Buddhist, Toymaker, Storm Catcher, Tor, Duchess).
+- With the Buddhist, the first two minutes of each discussion are for newer players. Show the countdown and the time reserved for everyone afterward. When veterans can join in, show it on the timer and use the configured sound and vibration.
 - The ones that change what the app does are built in: **Toymaker** (Minion and Demon info even with fewer than 7 players, so bluffs are needed; a reminder at the Imp's step that the Demon may choose not to attack), **Tor** (no Minion or Demon info), **Sentinel** (1 more or 1 fewer Outsider is accepted), **Doomsayer** (a day note while 4+ are alive).
 - The rest are reference only for now (their ability and night reminder): the Storyteller runs them.
 

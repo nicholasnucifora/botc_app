@@ -8,6 +8,15 @@ export function hasStorytellerCharacter(state: GameState, id: CharacterId): bool
   return state.storytellerCharacters.includes(id);
 }
 
+/** The Buddhist's silence starts at dawn and is part of the discussion. */
+export function veteranSilenceMs(state: GameState): number {
+  return state.phase.kind === 'day' &&
+    !state.nominationsOpen &&
+    hasStorytellerCharacter(state, 'buddhist')
+    ? 120_000
+    : 0;
+}
+
 /**
  * Whether the Minions and Demon get their first-night info (and so the Demon's bluffs), for this
  * many players (Travellers don't count) with these Fabled and Loric: with 7+ players, or any

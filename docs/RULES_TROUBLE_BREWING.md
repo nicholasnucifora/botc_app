@@ -261,6 +261,7 @@ Any of them can be added to the game; they belong to the Storyteller, never a pl
 - **Tor**: first-night reminder "Skip Minion Info and Demon Info." It takes priority over the Toymaker.
 - **Sentinel**: "There might be 1 extra or 1 fewer Outsider in play." The setup check also accepts Outsiders ±1 (Townsfolk ∓1).
 - **Doomsayer**: "If 4 or more players live, each living player may publicly choose (once per game) that a player of their own alignment dies." Who dies is ★; recorded as a death (not an execution).
+- **[Buddhist](https://wiki.bloodontheclocktower.com/Buddhist#How_to_Run)** applies on every script. Announce which veterans have agreed to listen. They stay silent even in private for the first two minutes of each day. Count this time within discussion and announce when they may speak. Removing the Buddhist lifts the restriction immediately.
 - All others: shown for reference (ability, night reminder); the Storyteller applies them.
 
 ## 4. Resolution rules the engine applies

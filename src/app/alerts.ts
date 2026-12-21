@@ -40,6 +40,15 @@ export function warningAlert({ sound, vibrate }: AlertOptions): void {
   if (vibrate) navigator.vibrate?.(200);
 }
 
+/** Two rising notes to invite the veterans into the discussion. */
+export function veteransAlert({ sound, vibrate }: AlertOptions): void {
+  if (sound) {
+    tone(523, 150);
+    tone(784, 220, 0.2);
+  }
+  if (vibrate) navigator.vibrate?.([150, 100, 200]);
+}
+
 /** Three loud beeps: time's up. */
 export function timeUpAlert({ sound, vibrate }: AlertOptions): void {
   if (sound) [0, 0.35, 0.7].forEach((t) => tone(988, 260, t));

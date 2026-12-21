@@ -8,6 +8,8 @@ import { create } from 'zustand';
 
 /** Anything that counts down: the day's stages, or one side of a timed nomination. */
 export interface Countdown {
+  /** Includes time edits, so duration minus time left gives active elapsed time. */
+  durationMs?: number;
   /** When it ends (while running). */
   endsAt: number | null;
   /** Time left (while paused). */
@@ -25,7 +27,13 @@ export interface DayTimer extends Countdown {
   dawnSeq: number;
   stage: TimerStage;
   /** Where the discussion had got to when nominations started, for going back to it. */
-  discussion?: { left: number; paused: boolean; warned: boolean; alarmed: boolean };
+  discussion?: {
+    left: number;
+    paused: boolean;
+    warned: boolean;
+    alarmed: boolean;
+    durationMs?: number;
+  };
 }
 
 /** A timed nomination: the accuser speaks, then the nominee defends. */
@@ -46,7 +54,20 @@ export function remaining(timer: Countdown, now: number): number {
 
 /** A fresh, running countdown. */
 export function countdown(durationMs: number, now: number): Countdown {
-  return { endsAt: now + durationMs, pausedRemaining: null, warned: false, alarmed: false };
+  return {
+    durationMs,
+    endsAt: now + durationMs,
+    pausedRemaining: null,
+    warned: false,
+    alarmed: false,
+  };
+}
+
+/** Null for a normal discussion, zero once everyone can talk. */
+export function openingRemaining(timer: DayTimer, openingMs: number, now: number): number | null {
+  if (timer.stage !== 'discussion' || !openingMs || timer.durationMs === undefined) return null;
+  const elapsed = Math.max(0, timer.durationMs - remaining(timer, now));
+  return Math.max(0, openingMs - elapsed);
 }
 
 export function startStage(
@@ -74,6 +95,7 @@ export function toNominations(timer: DayTimer, durationMs: number | null, now: n
     {
       ...timer,
       discussion: {
+        durationMs: timer.durationMs,
         left: remaining(timer, now),
         paused: timer.pausedRemaining !== null,
         warned: timer.warned,
@@ -94,6 +116,7 @@ export function backToDiscussion(timer: DayTimer, fullMs: number, now: number): 
     gameId,
     dawnSeq,
     stage: 'discussion',
+    durationMs: discussion.durationMs ?? fullMs,
     endsAt: discussion.paused ? null : now + discussion.left,
     pausedRemaining: discussion.paused ? discussion.left : null,
     warned: discussion.warned,
@@ -104,9 +127,11 @@ export function backToDiscussion(timer: DayTimer, fullMs: number, now: number): 
 /** Adds time; if the alarm already went off, it can go off again at the new end. */
 export function extend<T extends Countdown>(timer: T, ms: number, now: number): T {
   // Taking time off never goes below zero.
-  const left = Math.max(0, Math.max(0, remaining(timer, now)) + ms);
+  const before = remaining(timer, now);
+  const left = Math.max(0, Math.max(0, before) + ms);
   return {
     ...timer,
+    ...(timer.durationMs !== undefined && { durationMs: timer.durationMs + left - before }),
     endsAt: timer.pausedRemaining === null ? now + left : null,
     pausedRemaining: timer.pausedRemaining === null ? null : left,
     warned: left <= 60_000 ? timer.warned : false,

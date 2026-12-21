@@ -1151,6 +1151,16 @@ button:active {
   padding: 6px 10px;
 }
 
+.timer-veterans {
+  text-align: center;
+  color: var(--warn);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-veterans.ready {
+  color: #7ddb98;
+}
+
 .timer-card.over {
   border-color: var(--evil);
   animation: timer-flash 1s steps(2, start) infinite;

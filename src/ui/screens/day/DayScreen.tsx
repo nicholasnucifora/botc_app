@@ -23,6 +23,7 @@ import type { PlayerId } from '../../../engine/model/types';
 import { duskWin } from '../../../engine/resolution/wins';
 import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
 import { witchCurse } from '../../../engine/selectors/status';
+import { veteranSilenceMs } from '../../../engine/selectors/storyteller';
 import { GameClock } from '../../components/GameClock';
 import { NoteParts } from '../../components/NoteParts';
 import { GrimoireView, type SeatExtras } from '../../components/GrimoireView';
@@ -379,6 +380,7 @@ export function DayScreen({ day }: { day: number }) {
       </header>
       <WinCard />
       <DayTimerPanel
+        silenceMs={veteranSilenceMs(state)}
         gameId={state.id}
         day={day}
         dawnSeq={dawnSeq}

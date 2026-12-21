@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { timeUpAlert, warningAlert } from '../../../app/alerts';
+import { timeUpAlert, veteransAlert, warningAlert } from '../../../app/alerts';
 import {
   backToDiscussion,
   extend,
+  openingRemaining,
   pause,
   remaining,
   resume,
@@ -21,6 +22,7 @@ interface Props {
   /** Sequence number of the dawn that began this day (a re-done dawn starts a fresh timer). */
   dawnSeq: number;
   alive: number;
+  silenceMs: number;
   /** The day has moved on to nominations. */
   nominationsOpen: boolean;
   /** Move the day on to nominations. */
@@ -35,7 +37,15 @@ const MIN = 60_000;
  * Beeps and vibrates a minute before and when time's up. The Storyteller can add time, pause,
  * or move on early.
  */
-export function DayTimerPanel({ gameId, day, dawnSeq, alive, nominationsOpen, onProceed }: Props) {
+export function DayTimerPanel({
+  gameId,
+  day,
+  dawnSeq,
+  alive,
+  silenceMs,
+  nominationsOpen,
+  onProceed,
+}: Props) {
   const settings = useSettings((s) => s.timer);
   const stored = useDayTimer((s) => s.timer);
   const save = useDayTimer((s) => s.set);
@@ -46,12 +56,28 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive, nominationsOpen, on
 
   const nominations = nominationsMs(settings, alive);
 
+  // No ticks while nominations are untimed. Refresh the clock as soon as the
+  // discussion returns so its first frame doesn't repeat the opening cue.
+  useEffect(
+    () =>
+      useDayTimer.subscribe((next, previous) => {
+        if (next.timer?.stage !== previous.timer?.stage) setNow(Date.now());
+      }),
+    [],
+  );
+
   // A new day: start the discussion timer straight away. If the day has already moved on (back
   // from another game, say), start where it's got to.
   useEffect(() => {
-    if (current) return;
-    const at = Date.now();
     const discussion = discussionMs(settings, alive, day);
+    if (current) {
+      // A discussion started on an older build only saved its end time.
+      if (current.stage === 'discussion' && current.durationMs === undefined) {
+        save({ ...current, durationMs: discussion });
+      }
+      return;
+    }
+    const at = Date.now();
     const fresh = startStage({ gameId, dawnSeq }, 'discussion', discussion, at);
     save(nominationsOpen ? toNominations(fresh, nominations, at) : fresh);
   }, [current, gameId, dawnSeq, nominationsOpen, nominations, settings, alive, day, save]);
@@ -77,18 +103,24 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive, nominationsOpen, on
     return () => window.clearInterval(tick);
   }, [running]);
 
+  const quiet = current && openingRemaining(current, silenceMs, now);
+  const wasQuiet = useRef(false);
   // Alerts, based on wall-clock time so they still fire after the phone was asleep.
   useEffect(() => {
+    const invited = wasQuiet.current && quiet === 0;
+    wasQuiet.current = !!quiet;
     if (!current || current.stage === 'over' || current.pausedRemaining !== null) return;
     const left = remaining(current, now);
     if (left <= 0 && !current.alarmed) {
       timeUpAlert(settings);
       save({ ...current, alarmed: true, warned: true });
-    } else if (left <= MIN && left > 0 && settings.warnOneMinute && !current.warned) {
-      warningAlert(settings);
-      save({ ...current, warned: true });
+    } else if (left > 0) {
+      const warn = left <= MIN && settings.warnOneMinute && !current.warned;
+      if (invited) veteransAlert(settings);
+      else if (warn) warningAlert(settings);
+      if (warn) save({ ...current, warned: true });
     }
-  }, [current, now, settings, save]);
+  }, [current, now, quiet, settings, save]);
 
   if (!current) return null;
   const left = remaining(current, now);
@@ -122,6 +154,8 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive, nominationsOpen, on
   const label = current.stage === 'discussion' ? 'Discussion timer' : 'Nominations timer';
   const over = left <= 0;
   const paused = current.pausedRemaining !== null;
+  // A very short discussion can run out before the two minutes do. Keep its deadline visible.
+  const split = quiet !== null && quiet > 0 && left >= quiet;
 
   return (
     <section className={`card timer-card${over ? ' over' : ''}`} aria-live="polite">
@@ -141,13 +175,27 @@ export function DayTimerPanel({ gameId, day, dawnSeq, alive, nominationsOpen, on
           {paused ? 'Resume' : 'Pause'}
         </button>
       </div>
+      {quiet !== null && (
+        <strong className={`timer-veterans${quiet === 0 ? ' ready' : ''}`}>
+          {quiet === 0
+            ? 'Veterans can talk now'
+            : split
+              ? 'Veterans stay silent'
+              : `Veterans stay silent for ${formatClock(quiet)}`}
+        </strong>
+      )}
       <button
         className="timer-clock"
         onClick={() => setMinus((m) => !m)}
         aria-label={minus ? 'Add time instead' : 'Take time off instead'}
       >
-        {over ? `Time's up ${formatClock(left)}` : formatClock(left)}
+        {over ? `Time's up ${formatClock(left)}` : formatClock(split ? quiet : left)}
       </button>
+      {split && left > quiet && (
+        <div className="muted" style={{ textAlign: 'center' }}>
+          Then <strong>{formatClock(left - quiet)}</strong> for everyone
+        </div>
+      )}
       <div className="row">
         <button
           className="grow"

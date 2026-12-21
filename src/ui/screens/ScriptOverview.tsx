@@ -3,6 +3,8 @@ import { useNavigation } from '../../app/navigation';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { getScript } from '../../data/scripts';
+import { publicJinxes } from '../../engine/setup/jinxes';
+import { JinxList } from '../components/JinxList';
 import { CharacterRow } from '../components/CharacterRow';
 import { SCRIPT_ADVICE } from '../../data/guide/advice';
 import { CHARACTER_GUIDE } from '../../data/guide/characters';
@@ -22,6 +24,7 @@ export function ScriptOverview({ scriptId }: { scriptId: string }) {
   const navigate = useNavigation((s) => s.navigate);
   const script = getScript(scriptId);
   const characters = script.characterIds.map(getCharacter);
+  const pairs = publicJinxes(script);
   /** A character tapped for how to run it. */
   const [reading, setReading] = useState<string | null>(null);
 
@@ -44,6 +47,12 @@ export function ScriptOverview({ scriptId }: { scriptId: string }) {
         </button>
       )}
 
+      {pairs.length > 0 && (
+        <section className="card">
+          <h2 className="section-title">Djinn · Every game on this sheet</h2>
+          <JinxList pairs={pairs} />
+        </section>
+      )}
       {TEAM_HEADINGS.map(([team, heading]) => (
         <section key={team}>
           <h2 className="section-title">{heading}</h2>

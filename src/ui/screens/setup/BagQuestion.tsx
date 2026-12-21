@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { getScript } from '../../../data/scripts';
+import { scriptExtras } from '../../../engine/setup/jinxes';
 import type { Friend, PreparedBag } from '../../../app/persistence/db';
 import { Avatar } from '../../components/Avatar';
 import { BagExtras, BagTokens } from '../../components/BagTokens';
@@ -80,7 +82,10 @@ export function BagQuestion({
               >
                 <BagTokens characterIds={b.characterIds} />
                 <BagExtras
-                  storytellerCharacters={b.storytellerCharacters}
+                  storytellerCharacters={scriptExtras(
+                    getScript(b.scriptId),
+                    b.storytellerCharacters,
+                  )}
                   bluffs={b.bluffs}
                   redHerring={b.redHerring}
                 />

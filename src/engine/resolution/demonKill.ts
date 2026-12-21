@@ -364,7 +364,10 @@ function vigormortisMinion(
   const lines: Line[] = [
     {
       tone: 'info',
-      text: `${label(minion.id)} is a Minion killed by the Vigormortis: they keep their ability while the Vigormortis lives.`,
+      text:
+        minion.characterId === 'mastermind'
+          ? `${label(minion.id)} keeps the Mastermind ability even if the Vigormortis dies.`
+          : `${label(minion.id)} is a Minion killed by the Vigormortis: they keep their ability while the Vigormortis lives.`,
     },
   ];
   const neighbours = nearestTownsfolk(state, minion.id);

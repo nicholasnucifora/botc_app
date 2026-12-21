@@ -11,6 +11,7 @@ import { YES_NO, allAnswered } from '../../resolution/decisions';
 import { killPlayer, teaLadyFor } from '../../resolution/kill';
 import { alivePlayers } from '../../selectors/life';
 import {
+  actsAs,
   alignmentOf,
   characterOf,
   characterSummary,
@@ -154,9 +155,22 @@ export const chambermaid: CharacterModule = {
     chooseHint: 'Only living players, not yourself.',
     resolve(ctx, choices) {
       const woke = wokeTonight(ctx.state, ctx.night);
+      // The Mathematician's turn comes later, but already counts for the Chambermaid.
+      const later = choices.filter((id) => {
+        const player = ctx.state.players[id]!;
+        return (
+          actsAs(player) === 'mathematician' &&
+          hasAbility(ctx.state, id) &&
+          !woke.has(id) &&
+          !ctx.state.completedSteps.some(
+            (s) => s.night === ctx.night && s.stepId === stepIdOf(player, 'mathematician'),
+          )
+        );
+      });
+      for (const id of later) woke.add(id);
       const who = choices.filter((id) => woke.has(id));
       return {
-        summary: `${ctx.actor.name} chose ${choices.map(ctx.label).join(' and ')}. Woke for their own ability tonight: ${who.length > 0 ? who.map(ctx.label).join(' and ') : 'neither'}. (If you skipped someone's step, they didn't wake.)`,
+        summary: `${ctx.actor.name} chose ${choices.map(ctx.label).join(' and ')}. Count for waking tonight: ${who.length > 0 ? who.map(ctx.label).join(' and ') : 'neither'}. ${later.length ? 'The Mathematician counts even though they wake later.' : "If you skipped someone's step, they didn't wake."}`,
         events: [],
         number: {
           ...inform(ctx, { truth: who.length, options: [] }, numberSuggestions(2)),

@@ -16,6 +16,7 @@ import { canJuggleToday } from './selectors/juggler';
 import { angelDueRound, canProtect } from './selectors/angel';
 import { executionOn } from './selectors/life';
 import { alignmentOf, appearsAlive, characterOf, isTraveller } from './selectors/players';
+import { reminderActive } from './selectors/status';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
 export class InvalidEventError extends Error {
@@ -587,6 +588,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const change = {
         playerId: player.id,
         from: player.characterId,
+        wasEvil: alignmentOf(player) === 'evil',
         to: event.characterId,
         cause: event.cause,
         phase: state.phase,
@@ -634,6 +636,17 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           },
         },
         characterChanges: [...state.characterChanges, change],
+        // A new character doesn't inherit a dead Mastermind's retained ability.
+        ...(player.characterId === 'mastermind' && {
+          reminders: state.reminders.filter(
+            (r) =>
+              !(
+                r.playerId === player.id &&
+                r.label === 'Has Ability' &&
+                r.sourceCharacterId === 'vigormortis'
+              ),
+          ),
+        }),
         // A later change back to Gnome calls for a fresh announcement.
         ...(player.characterId === 'gnome' && {
           reminders: state.reminders.filter(
@@ -933,8 +946,23 @@ function spendToken(state: GameState, id: PlayerId, nominationId: string | null)
 }
 function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameState {
   const player = state.players[playerId]!;
+  // The Djinn lets only the Mastermind's active ability outlast the Vigormortis.
+  // Keep other effects, including the neighbour's poison, tied to the Demon.
+  const reminders =
+    player.characterId === 'vigormortis'
+      ? state.reminders.map((r) =>
+          r.sourcePlayerId === playerId &&
+          r.sourceCharacterId === 'vigormortis' &&
+          r.label === 'Has Ability' &&
+          state.players[r.playerId]?.characterId === 'mastermind' &&
+          reminderActive(state, r)
+            ? { ...r, sourcePlayerId: null }
+            : r,
+        )
+      : state.reminders;
   return {
     ...state,
+    reminders,
     players: { ...state.players, [playerId]: { ...player, alive: false } },
     donatedTokens: discardTokens(state, playerId),
     deaths: [

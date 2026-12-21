@@ -2,11 +2,11 @@ import type { CharacterGuide } from './types';
 
 export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   djinn: {
-    tip: 'The Djinn tells everyone about jinxes. Each jinx is a published rule for two characters on the same sheet.',
+    tip: 'Jinxes are automatic. Every game on the same sheet uses the same rules, whoever draws the characters.',
     run: [
-      'Check the full character sheet for pairs with a jinx. None of the three standard editions needs one on its own.',
+      'A jinx is a published rule for two characters on the same sheet. It never adds a character to the bag. None of the three standard editions needs one on its own.',
       'Check any setup restrictions before dealing. Read every matching pair and rule aloud, even if nobody drew either character. That keeps the bag secret.',
-      'Use the published exception when it comes up. The app finds the pairs. You handle their effects at the table.',
+      'The app finds every matching pair automatically. Apply the rule when it comes up. If it says “might”, you still decide what happens.',
     ],
     edge: [
       'Pit-Hag and Heretic can share a sheet, but only one can be in play. Check the bag and any later character changes.',

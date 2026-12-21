@@ -16,7 +16,9 @@ it.each([TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS])(
     expect(openingAnnouncements(game, script)).toEqual([]);
     const setup = apply(game, ...extras.map((c) => add(c.id)));
     const announcements = openingAnnouncements(setup, script);
-    expect(announcements.map((a) => a.character.name)).toEqual(extras.map((c) => c.name));
+    expect(announcements.map((a) => a.character.name)).toEqual(
+      extras.filter((c) => c.id !== 'djinn').map((c) => c.name),
+    );
     for (const { words } of announcements)
       expect(noteText(words, setup).length).toBeGreaterThan(15);
     const night = apply(setup, { type: 'NightStarted', night: 1 });
@@ -34,9 +36,10 @@ it('uses the current choices after replacing a prepared bag or removing a Fabled
     bluffs: [],
     drunkBelieves: null,
     redHerring: null,
-    storytellerCharacters: ['tor', 'deusexfiasco'],
+    storytellerCharacters: ['tor', 'deusexfiasco', 'djinn'],
   };
   const setup = apply(game, ...preparedBagEvents(game, first, { preparedByName: '' }));
+  expect(setup.storytellerCharacters).not.toContain('djinn');
   const replacement = { ...first, id: 'b', storytellerCharacters: ['bigwig', 'buddhist'] };
   const updated = apply(
     setup,
@@ -86,9 +89,7 @@ it('reads all Djinn rules for the public script independently of who drew what',
   );
   expect(openingAnnouncements(otherDeal, script)).toEqual([djinn]);
   for (const base of [TROUBLE_BREWING, SECTS_AND_VIOLETS, BAD_MOON_RISING]) {
-    const [unused] = openingAnnouncements(game, base);
-    expect(unused?.rules).toEqual([]);
-    expect(noteText(unused!.words, game)).toContain('no jinxes');
+    expect(openingAnnouncements(game, base)).toEqual([]);
   }
 });
 

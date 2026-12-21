@@ -4,6 +4,7 @@ import { inform } from '../../night/answers';
 import { demonsInPlay } from '../../night/plan';
 import { deathsDuring } from '../../selectors/life';
 import { seatedPlayers } from '../../selectors/players';
+import { registersAsTeam } from '../../selectors/registration';
 import type { CharacterModule } from '../types';
 
 /** Killed by a Demon's attack tonight (not executed, not a Pit-Hag's arbitrary death). */
@@ -51,9 +52,13 @@ export const sage: CharacterModule = {
     },
     answer(ctx) {
       const demon = killer(ctx.state, ctx.actor.id, ctx.night);
-      return demon
-        ? inform(ctx, { truth: demon.id, options: [] }, () => [])
-        : { truth: null, options: [] };
+      if (!demon) return { truth: null, options: [] };
+      // Showing the real killer would always be true, even with a Recluse.
+      if (ctx.falseInfo) return inform(ctx, { truth: demon.id, options: [] }, () => []);
+      const options = seatedPlayers(ctx.state)
+        .filter((p) => registersAsTeam(p, 'demon', ctx.state) === 'maybe')
+        .map((p) => ({ value: p.id, reason: 'if you let the Recluse register as the Demon' }));
+      return inform(ctx, { truth: demon.id, options }, () => []);
     },
   },
 };

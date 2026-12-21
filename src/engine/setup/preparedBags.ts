@@ -1,4 +1,5 @@
 import { findCharacter } from '../../data/characters';
+import { manualExtras } from './jinxes';
 import type { Script } from '../../data/scripts';
 import type { GameEvent } from '../model/events';
 import type { Bag, GameState } from '../model/state';
@@ -190,10 +191,10 @@ function fabledEvents(
 ): GameEvent[] {
   const inPlay = state.storytellerCharacters;
   return [
-    ...lastBag
+    ...manualExtras(lastBag)
       .filter((id) => inPlay.includes(id) && !bag.includes(id))
       .map((id): GameEvent => ({ type: 'StorytellerCharacterRemoved', characterId: id })),
-    ...bag
+    ...manualExtras(bag)
       .filter((id) => !inPlay.includes(id))
       .map((id): GameEvent => ({ type: 'StorytellerCharacterAdded', characterId: id })),
   ];

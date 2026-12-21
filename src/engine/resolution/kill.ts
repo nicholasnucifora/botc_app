@@ -13,7 +13,7 @@ import {
   stepIdOf,
   theyAre,
 } from '../selectors/players';
-import { abilityOf, abilityUsed, abilityWorks, remindersOn } from '../selectors/status';
+import { abilityOf, abilityUsed, abilityWorks, hasAbility, remindersOn } from '../selectors/status';
 import { deathAftermath, isDemon, scarletWomanHeir } from './death';
 import { allAnswered, type Answers, type Decision, type Line } from './decisions';
 
@@ -375,9 +375,9 @@ export function executePlayer(
   const after = events.reduce(applyEvent, state);
   const mastermind = seatedPlayers(state).find(
     (p) =>
-      p.alive &&
       p.id !== playerId &&
       abilityOf(state, p) === 'mastermind' &&
+      hasAbility(state, p.id) &&
       abilityWorks(state, p.id),
   );
   if (

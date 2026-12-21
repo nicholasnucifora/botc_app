@@ -213,7 +213,16 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
               them.
             </p>
             {answer.truth !== null && (
-              <p className="notice ok">One of them must be {name(answer.truth)}.</p>
+              <p className="notice ok">
+                Include {name(answer.truth)}
+                {answer.options.map((o) => (
+                  <span key={o.value}>
+                    {' '}
+                    or {name(o.value)} {o.reason}
+                  </span>
+                ))}
+                .
+              </p>
             )}
             {answer.truth === null && answer.note && (
               <p className="notice warning">{answer.note}</p>
@@ -225,9 +234,10 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
             )}
             {answer.truth !== null &&
               selected.length === behaviour.count &&
-              !selected.includes(answer.truth) && (
+              !selected.includes(answer.truth) &&
+              !answer.options.some((o) => selected.includes(o.value)) && (
                 <p className="notice warning">
-                  Neither is {name(answer.truth)}, so this isn't true for a sober, healthy player.
+                  This pair has no true answer for a sober, healthy player.
                 </p>
               )}
             {selected.some((id) => avoid.includes(id)) && (

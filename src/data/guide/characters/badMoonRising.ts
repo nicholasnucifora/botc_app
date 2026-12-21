@@ -28,6 +28,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Drunk or poisoned players still count if they woke for their ability.',
+      'On a mixed sheet, count a Mathematician who will wake later tonight.',
       'Being woken by you for something else (Minion info, the Exorcist’s Demon learning who chose them) doesn’t count.',
     ],
   },
@@ -135,7 +136,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Players chosen before the Goon in the same choice still count: a Shabaloth choosing the Gambler, then the Goon, still kills the Gambler.',
-      'It can switch back and forth while the Goon lives.',
+      'The Goon can switch sides more than once. If the Pit-Hag turned an evil player into the Goon, their own ability can’t turn them good.',
       'Being woken by you doesn’t count, only abilities. The app’s reading: a drunk or poisoned Goon does nothing.',
     ],
   },

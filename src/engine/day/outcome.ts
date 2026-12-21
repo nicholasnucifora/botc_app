@@ -6,7 +6,7 @@ import { executePlayer, killPlayer, type KillCause } from '../resolution/kill';
 import { detectWin, executionWin, twins, twinsBlockGood } from '../resolution/wins';
 import { aliveCount } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
-import { abilityOf } from '../selectors/status';
+import { abilityOf, abilityWorks, hasAbility } from '../selectors/status';
 import { continues, ends, listOf, role, who, wins, type NotePart } from './note';
 
 /** How a player would die today: executed, or killed some other way (the Slayer's shot…). */
@@ -69,7 +69,10 @@ export function whatHappens(state: GameState, player: PlayerState, how: DeathBy)
   }
   if (result.events.some((e) => e.type === 'MastermindTriggered')) {
     const mastermind = seatedPlayers(state).find(
-      (p) => p.alive && abilityOf(state, p) === 'mastermind',
+      (p) =>
+        abilityOf(state, p) === 'mastermind' &&
+        hasAbility(state, p.id) &&
+        abilityWorks(state, p.id),
     );
     return [
       continues('the game continues for 1 more day'),

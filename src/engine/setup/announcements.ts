@@ -1,5 +1,5 @@
 import { getCharacter } from '../../data/characters';
-import { publicJinxes } from './jinxes';
+import { publicJinxes, scriptExtras } from './jinxes';
 import type { CharacterDef } from '../../data/schema';
 import type { Script } from '../../data/scripts';
 import { listOf, note, type NotePart } from '../day/note';
@@ -67,10 +67,7 @@ const prompts: Readonly<Record<string, string>> = {
 
 export function openingAnnouncements(state: GameState, script: Script): Announcement[] {
   if (state.phase.kind !== 'setup') return [];
-  const jinxes = publicJinxes(script);
-  const ids = new Set(state.storytellerCharacters);
-  if (jinxes.length) ids.add('djinn');
-  return [...ids].map((id) => {
+  return scriptExtras(script, state.storytellerCharacters).map((id) => {
     const character = getCharacter(id);
     const explanation = explanations[id] ?? character.ability;
     const words =
@@ -80,13 +77,9 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
     const announcement: Announcement = { character, words };
     if (prompts[id]) announcement.prompt = prompts[id];
     if (id === 'djinn') {
-      announcement.rules = jinxes.map(
+      announcement.rules = publicJinxes(script).map(
         ({ first, second, reason }) => `${first.name} and ${second.name} · ${reason}`,
       );
-      if (!jinxes.length)
-        announcement.words = [
-          'The Djinn covers special rules for pairs of characters. This sheet has no jinxes, so we play as usual.',
-        ];
     }
     return announcement;
   });

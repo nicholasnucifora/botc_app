@@ -211,7 +211,7 @@ export type NightBehaviour = {
       prompt: string;
       /** How many players the Storyteller points out. */
       count: number;
-      /** For a sober player, one of those shown must be `truth`. */
+      /** Include the truth or a valid alternative registration for a sober player. */
       answer(ctx: NightContext): Answer<PlayerId>;
       /** Who may be pointed out (default: anyone). The rest are greyed out. */
       canPick?(ctx: NightContext, playerId: PlayerId): boolean;

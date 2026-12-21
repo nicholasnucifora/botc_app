@@ -1001,6 +1001,10 @@ button:active {
   color: var(--warn);
 }
 
+/* Keep the floating grimoire control behind the full-screen character picker. */
+.overlay.extra-picker {
+  z-index: 40;
+}
 /* Keep the reason an extra character is unavailable legible. */
 .extra-characters .character-tile:disabled {
   opacity: 0.75;
@@ -3437,11 +3441,24 @@ button.timer-clock {
 .role-jinxes h2 {
   margin: 0;
 }
-.role-guide .jinx-list {
+.jinx-preview summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.jinx-preview > :not(summary) {
+  margin-top: 12px;
+}
+.jinx-list {
   list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.role-guide .jinx-list {
   padding: 0;
 }
 .jinx-list li + li {
+  margin-top: 9px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }

@@ -5,7 +5,8 @@ import { CHARACTER_GUIDE } from '../../data/guide/characters';
 import { EXAMPLES } from '../../data/guide/characters/examples';
 import { characterWiki, guideEdition, matchingJinxes } from '../../data/guide/characters/reference';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
-import { characterJinxes, publicJinxes, type JINXES } from '../../engine/setup/jinxes';
+import { characterJinxes, publicJinxes } from '../../engine/setup/jinxes';
+import { JinxList } from '../components/JinxList';
 import { CharacterToken } from '../components/CharacterToken';
 
 /** Public reference only. Never consult the game, bag, or players to personalise an example. */
@@ -99,23 +100,41 @@ export function CharacterGuidePage({ characterId: id }: { characterId: string })
   );
 }
 
-function JinxList({ pairs }: { pairs: typeof JINXES }) {
+/** A local example, kept completely separate from the game's actual sheet. */
+function EditionPreview() {
+  const [selected, setSelected] = useState<string[]>([]);
+  const editions = SCRIPT_LISTINGS.flatMap(({ script }) => (script ? [script] : []));
+  const pairs = publicJinxes(...editions.filter((s) => selected.includes(s.id)));
   return (
-    <ul className="jinx-list">
-      {pairs.map(({ first, second, reason }) => (
-        <li key={first.id + '-' + second.id}>
-          <div className="jinx-pair">
-            {[first, second].map((c) => (
-              <span key={c.id}>
-                <CharacterToken character={c} size={24} tight />
-                {c.name}
-              </span>
-            ))}
-          </div>
-          {reason}
-        </li>
-      ))}
-    </ul>
+    <details className="card jinx-preview">
+      <summary>Preview a mix of editions</summary>
+      <p>Combine whole sheets to see which rules would apply. This won’t change your game.</p>
+      <div className="chip-row">
+        {editions.map((s) => {
+          const picked = selected.includes(s.id);
+          return (
+            <button
+              key={s.id}
+              className={picked ? 'chip selected' : 'chip'}
+              aria-pressed={picked}
+              onClick={() =>
+                setSelected(picked ? selected.filter((id) => id !== s.id) : [...selected, s.id])
+              }
+            >
+              {s.name}
+            </button>
+          );
+        })}
+      </div>
+      <p aria-live="polite">
+        {!selected.length
+          ? 'Choose an edition to begin.'
+          : pairs.length === 0
+            ? 'No jinxes. Try adding another edition.'
+            : `${pairs.length} automatic jinx${pairs.length === 1 ? '' : 'es'} on this mix`}
+      </p>
+      {pairs.length > 0 && <JinxList pairs={pairs} />}
+    </details>
   );
 }
 
@@ -131,7 +150,7 @@ function JinxReference({ id, scriptId }: { id: string; scriptId: string | undefi
   const visible = all ? matches : matches.slice(0, 4);
   return (
     <section className="role-jinxes">
-      <h2>{djinn ? 'Look up a jinx' : 'Djinn rules'}</h2>
+      <h2>{djinn ? 'Automatic jinxes' : 'Djinn rules'}</h2>
       {script && (djinn || current.length > 0) && (
         <div className="notice info">
           <strong>{script.name}</strong>
@@ -142,6 +161,8 @@ function JinxReference({ id, scriptId }: { id: string; scriptId: string | undefi
           )}
         </div>
       )}
+      {djinn && <EditionPreview />}
+      {djinn && <h2>Look up a jinx</h2>}
       <p>
         {djinn
           ? 'Search all official pairs by one or both names.'

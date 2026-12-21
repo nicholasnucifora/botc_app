@@ -511,9 +511,10 @@ export const EXAMPLES: Readonly<Record<string, { situation: string; ruling: stri
       'Wake them again and privately correct the number. At dawn say “I made a mistake and corrected it.” Leave the role and old answer out of the announcement. The accidental slip fulfils the requirement.',
   },
   djinn: {
-    situation: 'Your sheet includes the Spy and Magician. What do you say if nobody drew the Spy?',
+    situation:
+      'A mixed sheet lists both the Recluse and the Sage. Neither is in the bag. What do you announce?',
     ruling:
-      'Tell everyone that when a Spy sees the Grimoire, the Demon and Magician tokens are hidden. Say the same thing with or without a Spy. If a Spy does wake, hide those two tokens for that look, then restore them.',
+      'Tell everyone “For the Sage’s clue, I may count the Recluse as the Demon.” Say this every game on that sheet. The announcement tells the group what could happen and keeps the actual deal secret.',
   },
   buddhist: {
     situation:

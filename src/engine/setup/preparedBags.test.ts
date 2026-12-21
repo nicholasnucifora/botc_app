@@ -366,10 +366,10 @@ describe('putting a prepared bag in a game', () => {
   });
   const by = { preparedByName: 'Josh' };
   const OTHER = ['imp', 'spy', 'fortuneteller', 'mayor', 'monk', 'soldier', 'ravenkeeper'];
-  const first = bag('a', { storytellerCharacters: ['toymaker', 'djinn'] });
+  const first = bag('a', { storytellerCharacters: ['toymaker', 'buddhist'] });
   const second = bag('b', {
     characterIds: OTHER,
-    storytellerCharacters: ['djinn'],
+    storytellerCharacters: ['buddhist'],
     bluffs: ['saint', 'chef', 'empath'],
     redHerring: 'monk',
   });
@@ -380,7 +380,7 @@ describe('putting a prepared bag in a game', () => {
     expect([...state.bag!.characterIds].sort()).toEqual([...OTHER].sort());
     expect(state.bluffs).toEqual(['saint', 'chef', 'empath']);
     expect(state.redHerringRole).toBe('monk');
-    expect(state.storytellerCharacters).toEqual(['djinn']);
+    expect(state.storytellerCharacters).toEqual(['buddhist']);
     expect(state.preparedBagId).toBe('b');
     expect(state.preparedBagBy).toEqual({ rosterId: 'josh', name: 'Josh' });
   });
@@ -417,9 +417,9 @@ describe('putting a prepared bag in a game', () => {
     expect([...state.bag!.characterIds].sort()).toEqual([...SEVEN].sort());
     expect(state.bluffs).toEqual(['saint', 'mayor', 'butler']);
     expect(state.redHerringRole).toBeNull();
-    expect(state.storytellerCharacters).toEqual(['djinn', 'toymaker']);
+    expect(state.storytellerCharacters).toEqual(['buddhist', 'toymaker']);
     const back = apply(state, ...preparedBagEvents(state, second, { ...by, replacing: first }));
-    expect(back.storytellerCharacters).toEqual(['djinn']);
+    expect(back.storytellerCharacters).toEqual(['buddhist']);
     expect(back.preparedBagId).toBe('b');
   });
 
@@ -429,7 +429,7 @@ describe('putting a prepared bag in a game', () => {
       { type: 'StorytellerCharacterAdded', characterId: 'sentinel' },
     ]);
     const state = apply(game, ...preparedBagEvents(game, second, by));
-    expect(state.storytellerCharacters).toEqual(['sentinel', 'djinn']);
+    expect(state.storytellerCharacters).toEqual(['sentinel', 'buddhist']);
   });
 
   it('deciding against it starts the characters again, with nothing of it left', () => {

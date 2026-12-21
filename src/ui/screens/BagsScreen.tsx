@@ -8,6 +8,7 @@ import { playingTonight, useStoryteller } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { CharacterDef } from '../../data/schema';
 import { getScript } from '../../data/scripts';
+import { manualExtras, scriptExtras } from '../../engine/setup/jinxes';
 import { legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS, sameCounts } from '../../engine/setup/counts';
 import {
   bagCounts,
@@ -176,7 +177,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
               <button key={b.id} className="list-button prepared-bag" onClick={() => setEditing(b)}>
                 <BagTokens characterIds={b.characterIds} />
                 <BagExtras
-                  storytellerCharacters={b.storytellerCharacters}
+                  storytellerCharacters={scriptExtras(script, b.storytellerCharacters)}
                   bluffs={b.bluffs}
                   redHerring={b.redHerring}
                 />
@@ -274,7 +275,9 @@ function BagEditor({
   /** The ones tapped in by hand: a random bag keeps them and fills the rest. */
   const [picks, setPicks] = useState<string[]>(bag?.characterIds ?? []);
   const [drunkBelieves, setDrunkBelieves] = useState<string | null>(bag?.drunkBelieves ?? null);
-  const [fabled, setFabled] = useState<string[]>(bag?.storytellerCharacters ?? []);
+  const [fabled, setFabled] = useState<string[]>(() =>
+    manualExtras(bag?.storytellerCharacters ?? []),
+  );
   const [pickingFabled, setPickingFabled] = useState(false);
   const [bluffs, setBluffs] = useState<string[]>(bag?.bluffs ?? []);
   /** The Fortune Teller's red herring, as a character in the bag. */
@@ -423,9 +426,10 @@ function BagEditor({
         </section>
       )}
       <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />
-      <FabledLoricRow chosen={fabled} onEdit={() => setPickingFabled(true)} />
+      <FabledLoricRow script={script} chosen={fabled} onEdit={() => setPickingFabled(true)} />
       {pickingFabled && (
         <FabledLoricPicker
+          script={script}
           chosen={fabled}
           chosenNote="In the bag"
           onToggle={(id) =>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CharacterDef } from '../../data/schema';
 import { CharacterGrid } from './CharacterGrid';
 import { CharacterToken } from './CharacterToken';
@@ -17,7 +18,7 @@ export function CharactersPicker({
   onClose,
 }: {
   title: string;
-  hint: string;
+  hint: ReactNode;
   characters: readonly CharacterDef[];
   /** The ids of the ones chosen so far. */
   chosen: readonly string[];
@@ -29,7 +30,7 @@ export function CharactersPicker({
   onClose: () => void;
 }) {
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="overlay extra-picker" role="dialog" aria-modal="true" aria-label={title}>
       <div className="overlay-header">
         <div className="grow" style={{ fontWeight: 600 }}>
           {title}
@@ -39,9 +40,9 @@ export function CharactersPicker({
         </button>
       </div>
       <div className="overlay-body extra-characters">
-        <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+        <div className="muted" style={{ fontSize: '0.9rem' }}>
           {hint}
-        </p>
+        </div>
         <CharacterGrid
           choices={characters.map((c) => ({
             character: c,

@@ -11,9 +11,24 @@ export const JINXES = pairs.flatMap(({ id, jinx }) =>
   })),
 );
 
-export function publicJinxes(script: Script) {
-  const ids = new Set(script.characterIds);
+export function publicJinxes(...scripts: Script[]) {
+  const ids = new Set(scripts.flatMap((script) => script.characterIds));
   return JINXES.filter(({ first, second }) => ids.has(first.id) && ids.has(second.id));
+}
+
+/** Old logs and prepared bags may still list the Djinn. It is never a manual choice. */
+export function isManualExtra(id: string) {
+  return id !== 'djinn';
+}
+
+export function manualExtras(ids: readonly string[]) {
+  return ids.filter(isManualExtra);
+}
+
+export function scriptExtras(script: Script, selected: readonly string[]) {
+  const extras = manualExtras(selected);
+  if (publicJinxes(script).length) extras.push('djinn');
+  return extras;
 }
 
 export function characterJinxes(id: string) {

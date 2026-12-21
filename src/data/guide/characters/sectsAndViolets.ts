@@ -118,7 +118,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     ],
     edge: [
       'Only a Demon’s attack counts: not an execution, or a death the Pit-Hag caused.',
-      'With the Vortox: neither is the Demon.',
+      'On a mixed sheet, you may count a healthy, sober Recluse as the Demon for this clue.',
+      'With the Vortox, give a false pair. Leave the actual Demon out and make sure neither player registers as the Demon for this clue.',
     ],
   },
   mutant: {
@@ -209,7 +210,9 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Setup: 1 fewer Outsider (the app counts it).',
       'Each night after the first: they choose a player, who dies. A Minion it kills keeps their ability, and one of that Minion’s Townsfolk neighbours is poisoned (your call which side).',
     ],
-    edge: ['It all stops if the Vigormortis dies.'],
+    edge: [
+      'When the Vigormortis dies, the poison ends and the dead Minions lose their abilities. On a mixed sheet, a Mastermind who kept their ability keeps it even then.',
+    ],
   },
   nodashii: {
     tip: 'Kills each night after the first. Its nearest Townsfolk on each side are poisoned, so wrong info points to where it sits.',

@@ -69,7 +69,13 @@ export function resolveChoice(
   const trigger = goonTrigger(ctx, choices);
   if (!trigger) return outcome;
   const { goon } = trigger;
-  const side = alignmentOf(ctx.actor);
+  const became = ctx.state.characterChanges.findLast((c) => c.playerId === goon.id);
+  const blocked =
+    became?.to === 'goon' &&
+    became.cause === 'pithag' &&
+    became.wasEvil &&
+    alignmentOf(ctx.actor) === 'good';
+  const side = blocked ? null : alignmentOf(ctx.actor);
   const events: GameEvent[] = [
     {
       type: 'ReminderAdded',
@@ -84,7 +90,11 @@ export function resolveChoice(
       ? [{ type: 'AlignmentChanged' as const, playerId: goon.id, alignment: side, cause: 'goon' }]
       : []),
   ];
-  const turned = side && side !== alignmentOf(goon) ? ` ${goon.name} turns ${side}.` : '';
+  const turned = blocked
+    ? ` The Pit-Hag made ${goon.name} an evil Goon, so this ability can't turn them good.`
+    : side && side !== alignmentOf(goon)
+      ? ` ${goon.name} turns ${side}.`
+      : '';
   return {
     ...outcome,
     summary: ctx.trueInfo

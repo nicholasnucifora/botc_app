@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useGameStorytellerName } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
+import { getScript } from '../../data/scripts';
+import { publicJinxes, scriptExtras } from '../../engine/setup/jinxes';
+import { JinxList } from './JinxList';
 import type { GameState, PlayerState } from '../../engine/model/state';
 import type { PlayerId } from '../../engine/model/types';
 import { seatedPlayers } from '../../engine/selectors/players';
@@ -56,7 +59,9 @@ export function GrimoireView({
   const gameStoryteller = useGameStorytellerName(state);
   /** A Fabled or Loric tapped for its ability. */
   const [info, setInfo] = useState<string | null>(null);
-  const infoDef = info && state.storytellerCharacters.includes(info) ? getCharacter(info) : null;
+  const script = getScript(state.scriptId);
+  const extras = scriptExtras(script, state.storytellerCharacters);
+  const infoDef = info && extras.includes(info) ? getCharacter(info) : null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
@@ -68,10 +73,10 @@ export function GrimoireView({
         {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
         {...(gaps && { gaps })}
       >
-        {state.storytellerCharacters.length > 0 && (
+        {extras.length > 0 && (
           // Fabled and Loric sit with the Storyteller, in the middle of the circle.
           <div className="storyteller-characters">
-            {state.storytellerCharacters.map((id) => (
+            {extras.map((id) => (
               <button
                 key={id}
                 type="button"
@@ -95,7 +100,11 @@ export function GrimoireView({
                 ({infoDef.team === 'loric' ? 'Loric' : 'Fabled'})
               </span>
             </strong>
-            <span style={{ fontSize: '0.9rem' }}>{infoDef.ability}</span>
+            {infoDef.id === 'djinn' ? (
+              <JinxList pairs={publicJinxes(script)} />
+            ) : (
+              <span style={{ fontSize: '0.9rem' }}>{infoDef.ability}</span>
+            )}
           </div>
           <button className="icon-button" onClick={() => setInfo(null)} aria-label="Close">
             ✕

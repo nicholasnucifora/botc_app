@@ -133,6 +133,8 @@ export interface Execution {
 export interface CharacterChange {
   playerId: PlayerId;
   from: CharacterId | null;
+  /** Before the change, even if the new character later changed alignment. */
+  wasEvil: boolean;
   to: CharacterId;
   /** The character whose ability caused it. */
   cause: CharacterId;

@@ -41,7 +41,24 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
     );
     if (changed) continue;
     const why = impairment(state, actor.id);
-    if (why) {
+    if (characterId === 'lunatic' && step.result.kind === 'choice') {
+      // Compare choices, even if a protection or redirection changed the outcome.
+      const targets = state.completedSteps.flatMap((s) =>
+        s.night === night &&
+        findCharacter(stepCharacterId(s.stepId))?.team === 'demon' &&
+        s.result.kind === 'choice'
+          ? s.result.playerIds
+          : [],
+      );
+      if (step.result.playerIds.some((id) => !targets.includes(id))) {
+        add(actor.id, 'The Lunatic attacked someone the real Demon didn’t choose');
+      }
+    } else if (actor.characterId === 'drunk' && why) {
+      add(
+        actor.id,
+        `Drunk as ${def.name}. Count only if the answer was false or the ability failed`,
+      );
+    } else if (why) {
       add(actor.id, `${def.name}: ${why}, so their ability didn't work tonight (if it went wrong)`);
     } else if (vortox && def.team === 'townsfolk' && actor.characterId !== 'drunk') {
       add(actor.id, `${def.name}: the Vortox made their info false`);

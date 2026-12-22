@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { canCopy } from '../../engine/setup/pope';
 import type { CharacterDef, Team } from '../../data/schema';
 import { CharacterRow } from './CharacterRow';
 import { CharacterToken } from './CharacterToken';
@@ -39,6 +40,7 @@ export function CharacterGrid({
   tight = false,
   compact = false,
   firstAction,
+  copies,
   children,
 }: {
   choices: readonly CharacterChoice[];
@@ -48,9 +50,39 @@ export function CharacterGrid({
   compact?: boolean;
   /** Optional action before manual choices, beside Show abilities. */
   firstAction?: ReactNode;
+  copies?: {
+    ids: readonly string[];
+    extras: readonly string[];
+    limit: number;
+    change: (id: string, delta: 1 | -1) => void;
+  };
   children?: ReactNode;
 }) {
   const [showAbilities, setShowAbilities] = useState(false);
+  const pope = copies?.extras.includes('pope');
+  const cell = (choice: CharacterChoice, token: ReactNode) => {
+    const { id, name } = choice.character;
+    if (!copies || !choice.selected || !canCopy(id, copies.extras)) return token;
+    const amount = copies.ids.filter((c) => c === id).length;
+    return (
+      <div className="pope-token" key={id}>
+        {token}
+        <div className="pope-quantity">
+          <button aria-label={`Remove one ${name}`} onClick={() => copies.change(id, -1)}>
+            −
+          </button>
+          <strong aria-live="polite">{amount}</strong>
+          <button
+            aria-label={`Add another ${name}`}
+            disabled={amount >= copies.limit}
+            onClick={() => copies.change(id, 1)}
+          >
+            +
+          </button>
+        </div>
+      </div>
+    );
+  };
   const teams = [...new Set(choices.map((c) => c.character.team))];
   // A whole script needs a little more squeezing to fit.
   const tokenSize = !tight && !compact ? 52 : choices.length > 20 ? 38 : 44;
@@ -66,7 +98,10 @@ export function CharacterGrid({
   );
 
   return (
-    <div className={`character-picker${tight || compact ? ' tight' : ''}`}>
+    <div
+      id={pope ? 'pope-characters' : undefined}
+      className={`character-picker${tight || compact ? ' tight' : ''}`}
+    >
       {firstAction ? (
         <div className="row" style={{ justifyContent: 'space-between' }}>
           {firstAction}
@@ -83,34 +118,40 @@ export function CharacterGrid({
             <div className="list">
               {choices
                 .filter((c) => c.character.team === team)
-                .map((c) => (
-                  <CharacterRow
-                    key={c.character.id}
-                    character={c.character}
-                    selected={c.selected}
-                    disabled={c.disabled}
-                    {...(c.note && { note: c.note })}
-                    onClick={() => onPick(c.character)}
-                  />
-                ))}
+                .map((c) =>
+                  cell(
+                    c,
+                    <CharacterRow
+                      key={c.character.id}
+                      character={c.character}
+                      selected={c.selected}
+                      disabled={c.disabled}
+                      {...(c.note && { note: c.note })}
+                      onClick={() => onPick(c.character)}
+                    />,
+                  ),
+                )}
             </div>
           ) : (
             <div className="character-grid">
               {choices
                 .filter((c) => c.character.team === team)
-                .map((c) => (
-                  <button
-                    key={c.character.id}
-                    className={`character-tile${c.selected ? ' selected' : ''}${c.taken ? ' taken' : ''}`}
-                    aria-pressed={c.selected}
-                    disabled={c.disabled}
-                    onClick={() => onPick(c.character)}
-                  >
-                    <CharacterToken character={c.character} size={tokenSize} />
-                    <span>{c.character.name}</span>
-                    {c.note && <span className="tile-note">{c.note}</span>}
-                  </button>
-                ))}
+                .map((c) =>
+                  cell(
+                    c,
+                    <button
+                      key={c.character.id}
+                      className={`character-tile${c.selected ? ' selected' : ''}${c.taken ? ' taken' : ''}`}
+                      aria-pressed={c.selected}
+                      disabled={c.disabled}
+                      onClick={() => onPick(c.character)}
+                    >
+                      <CharacterToken character={c.character} size={tokenSize} />
+                      <span>{c.character.name}</span>
+                      {c.note && <span className="tile-note">{c.note}</span>}
+                    </button>,
+                  ),
+                )}
             </div>
           )}
         </section>

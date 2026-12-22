@@ -25,7 +25,10 @@ export const drunk: CharacterModule = {
         fail(`${who} thinks they're the ${def.name}, which isn't on this script.`);
       } else {
         const real = ctx.withCharacter(believed);
-        if (real.length > 0) {
+        if (
+          real.length > 0 &&
+          !(ctx.state.storytellerCharacters.includes('pope') && real.length > 1)
+        ) {
           fail(
             `${who} (Drunk) thinks they're the ${def.name}, but ${ctx.label(real[0]!.id)} is the ${def.name}. The Drunk's Townsfolk must not be in play.`,
           );

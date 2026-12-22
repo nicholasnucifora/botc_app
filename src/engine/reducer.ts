@@ -1,3 +1,4 @@
+import { popePlayers } from './setup/pope';
 import { canSwitchKnaves, knavesIssue, sameHost } from './characters/storyteller/knaves';
 import { hinduNumber, pendingHindu, validHinduPick } from './characters/storyteller/hindu';
 import { validSupplement } from './setup/bootlegger';
@@ -504,6 +505,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return {
         ...state,
         phase: { kind: 'night', night: event.night },
+        ...(event.night === 1 && { players: popePlayers(state) }),
         exileCalls: [],
         nominationsOpen: false,
         deadAtDusk: Object.values(state.players)
@@ -825,6 +827,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             gainedAbility: null,
             gainedBy: null,
             gainedNight: null,
+            popeCopy: undefined,
             newRole:
               event.cause === 'cacklejack' && state.phase.kind === 'night'
                 ? {

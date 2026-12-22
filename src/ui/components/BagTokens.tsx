@@ -22,8 +22,8 @@ export function LabelledTokens({
       <span className="muted" style={{ fontSize: '0.85rem', marginRight: 4 }}>
         {label}
       </span>
-      {defs.map((d) => (
-        <CharacterToken key={d.id} character={d} size={24} tight />
+      {defs.map((d, i) => (
+        <CharacterToken key={`${d.id}-${i}`} character={d} size={24} tight />
       ))}
     </span>
   );
@@ -56,8 +56,8 @@ export function BagTokens({ characterIds }: { characterIds: readonly string[] })
     .sort((a, b) => TEAM_ORDER.indexOf(a.team) - TEAM_ORDER.indexOf(b.team));
   return (
     <span className="token-strip" aria-label={defs.map((d) => d.name).join(', ')}>
-      {defs.map((d) => (
-        <CharacterToken key={d.id} character={d} size={30} tight />
+      {defs.map((d, i) => (
+        <CharacterToken key={`${d.id}-${i}`} character={d} size={30} tight />
       ))}
     </span>
   );

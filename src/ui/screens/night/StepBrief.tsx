@@ -59,9 +59,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
   ) {
     return (
       <>
-        <p className="notice warning">
-          Before waking the Demon, choose three different bluffs that are out of play.
-        </p>
+        <p className="notice warning">Before waking the Demon, choose three different bluffs.</p>
         <PrepBluffs />
       </>
     );

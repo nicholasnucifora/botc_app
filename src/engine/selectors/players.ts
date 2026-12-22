@@ -60,6 +60,7 @@ export function stepIdOf(player: PlayerState, characterId: CharacterId): string 
     player.gainedAbility === characterId && player.characterId
       ? `${characterId}-${player.characterId}`
       : characterId;
+  if (player.popeCopy) return `${base}@p${player.popeCopy}`;
   return player.newRole?.copy ? `${base}@${player.newRole.copy}` : base;
 }
 
@@ -78,7 +79,7 @@ export const TWICE = '-twice';
 export function stepCharacterId(stepId: string): string {
   return stepId
     .replace(/-twice$/, '')
-    .replace(/@\d+$/, '')
+    .replace(/@p?\d+$/, '')
     .replace(/-(philosopher|apprentice)$/, '');
 }
 

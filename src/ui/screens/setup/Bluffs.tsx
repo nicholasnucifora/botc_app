@@ -4,7 +4,7 @@ import type { GameState } from '../../../engine/model/state';
 import { hasStorytellerCharacter, startingEvilInfo } from '../../../engine/selectors/storyteller';
 import { effectiveBag } from '../../../engine/setup/bag';
 import { EVIL_INFO_MIN_PLAYERS } from '../../../engine/setup/counts';
-import { bluffChoices } from '../../../engine/setup/preparedBags';
+import { popeBluff } from '../../../engine/setup/pope';
 import { BluffPicker } from '../../components/BluffPicker';
 import { CharacterToken } from '../../components/CharacterToken';
 import { IssueList } from '../../components/IssueList';
@@ -19,7 +19,7 @@ function noBluffs(state: GameState): string {
 
 /**
  * The Demon's bluffs, chosen with the characters (a prepared bag brings its own): good
- * characters on the script that aren't in the bag. Only if the Demon will learn them.
+ * characters on the script, including eligible Pope duplicates. Only if the Demon will learn them.
  */
 export function GameBluffs() {
   const { state, script, dispatch } = useSetup();
@@ -33,10 +33,11 @@ export function GameBluffs() {
   const bag = effectiveBag(state);
   return (
     <BluffPicker
-      choices={bluffChoices(script, bag.characterIds)}
+      script={script}
+      ids={bag.characterIds}
+      extras={state.storytellerCharacters}
       bluffs={state.bluffs}
       drunkBelieves={bag.drunkBelieves}
-      hint="3 good characters that aren't in the bag, for the Demon on night 1."
       onChange={(bluffs) => dispatch({ type: 'BluffsSet', characterIds: bluffs })}
     />
   );
@@ -75,6 +76,9 @@ export function PrepBluffs() {
             <div key={id} className="bluff-chosen">
               <CharacterToken character={def} size={48} />
               {def.name}
+              {popeBluff(effectiveBag(state).characterIds, id, state.storytellerCharacters) && (
+                <small>Duplicate</small>
+              )}
             </div>
           );
         })}

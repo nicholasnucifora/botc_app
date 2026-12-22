@@ -412,8 +412,9 @@ export interface EvilInfoCard {
   lunatic?: PlayerState;
   /** Minions shown (to the Demon, or to each other). */
   minions: PlayerState[];
-  /** "These characters are not in play" (Demon info). */
+  /** The Demon's bluffs. Only with the Pope may a bluff be in play. */
   bluffs: CharacterId[];
+  pope?: boolean;
 }
 
 export function evilInfoCard(state: GameState, step: NightStep): EvilInfoCard {
@@ -428,7 +429,12 @@ export function evilInfoCard(state: GameState, step: NightStep): EvilInfoCard {
       };
     case 'demoninfo': {
       const lunatic = seatedPlayers(state).find((p) => p.characterId === 'lunatic');
-      return { minions: team.minions, bluffs: state.bluffs, ...(lunatic && { lunatic }) };
+      return {
+        minions: team.minions,
+        bluffs: state.bluffs,
+        ...(state.storytellerCharacters.includes('pope') && { pope: true }),
+        ...(lunatic && { lunatic }),
+      };
     }
     case 'travellerinfo':
       return { ...(team.demon && { demon: team.demon }), minions: [], bluffs: [] };

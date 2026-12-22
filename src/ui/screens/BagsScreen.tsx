@@ -1,3 +1,4 @@
+import { adjustCopies, bluffAvailable } from '../../engine/setup/pope';
 import { useEffect, useState } from 'react';
 import { checkForChanges } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
@@ -21,7 +22,6 @@ import {
 } from '../../engine/setup/counts';
 import {
   bagHasBluffs,
-  bluffChoices,
   fortuneTellerIn,
   NO_EXTRAS,
   noBluffsReason,
@@ -310,9 +310,8 @@ function BagEditor({
     outsiderChoices,
     drunkBelieves,
     storytellerCharacters: fabled,
-    // A character that went in the bag can't be a bluff any more.
     bluffs: withBluffs
-      ? bluffs.filter((id) => !ids.includes(id) && script.characterIds.includes(id))
+      ? bluffs.filter((id) => bluffAvailable(ids, id, fabled) && script.characterIds.includes(id))
       : [],
     // Only while it's in the bag, with the Fortune Teller.
     redHerring:
@@ -325,17 +324,21 @@ function BagEditor({
   const guide = bagCountGuide(script, playerCount, ids, fabled, actual, outsiderChoices);
   const scriptCharacters = script.characterIds.map(getCharacter);
   const drunkOptions = scriptCharacters.filter(
-    (c) => c.team === 'townsfolk' && !ids.includes(c.id),
+    (c) => c.team === 'townsfolk' && bluffAvailable(ids, c.id, fabled),
   );
 
-  const toggle = (c: CharacterDef) => {
+  const toggle = (c: CharacterDef, delta: 1 | -1 = ids.includes(c.id) ? -1 : 1) => {
     setMessage(null);
-    const removing = ids.includes(c.id);
-    if (removing) setOutsiderChoices(changeOutsiderChoice(outsiderChoices, c.id, undefined));
-    const next = removing ? ids.filter((id) => id !== c.id) : [...ids, c.id];
+    const { characterIds: next, pinned } = adjustCopies(ids, picks, c.id, delta);
+    if (!next.includes(c.id))
+      setOutsiderChoices(changeOutsiderChoice(outsiderChoices, c.id, undefined));
+    setBluffs(bluffs.filter((id) => bluffAvailable(next, id, fabled)));
     setIds(next);
-    setPicks(removing ? picks.filter((id) => id !== c.id) : [...picks, c.id]);
-    if (!next.includes('drunk') || (drunkBelieves && next.includes(drunkBelieves))) {
+    setPicks(pinned);
+    if (
+      !next.includes('drunk') ||
+      (drunkBelieves && !bluffAvailable(next, drunkBelieves, fabled))
+    ) {
       setDrunkBelieves(null);
     }
   };
@@ -455,6 +458,12 @@ function BagEditor({
           ...(bootlegger?.characterIds.includes(c.id) && { note: 'Extra' }),
           ...(ids.includes(c.id) && picks.includes(c.id) && { note: 'Your pick' }),
         }))}
+        copies={{
+          ids,
+          extras: fabled,
+          limit: playerCount,
+          change: (id, d) => toggle(getCharacter(id), d),
+        }}
         onPick={toggle}
       />
       {ids.includes('drunk') && (
@@ -478,6 +487,7 @@ function BagEditor({
           script={script}
           chosen={fabled}
           chosenNote="In the bag"
+          bagIds={ids}
           editBootlegger={() => setEditingBootlegger(true)}
           bootleggerInUse={
             requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs).length > 0
@@ -509,10 +519,11 @@ function BagEditor({
       )}
       {withBluffs ? (
         <BluffPicker
-          choices={bluffChoices(script, ids)}
+          script={script}
+          ids={ids}
+          extras={fabled}
           bluffs={contents.bluffs}
           drunkBelieves={drunkBelieves}
-          hint="3 good characters that aren't in the bag, for the Demon on night 1."
           onChange={setBluffs}
         />
       ) : (

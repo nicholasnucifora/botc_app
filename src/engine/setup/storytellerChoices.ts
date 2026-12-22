@@ -49,7 +49,7 @@ const preparation = [
     ['sentinel', 'Keep the Outsider count uncertain.'],
     ['spiritofivory', 'Limit how far evil can grow through team changes.'],
     ['gardener', 'Pick who gets each role to suit the group.'],
-    ['pope', 'Let two good players honestly claim the same role.'],
+    ['pope', 'Repeat good characters and offer them as Demon bluffs.'],
   ]),
   group('Give more clues', [
     ['duchess', 'Give three volunteers a clue to compare. One hears a lie.'],

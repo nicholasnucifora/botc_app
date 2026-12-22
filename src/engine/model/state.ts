@@ -35,6 +35,7 @@ export interface PlayerState {
   gainedNight: number | null;
   /** A fresh character from the Cacklejack. A second copy needs its own night steps. */
   newRole?: { night: number; copy: number | null } | undefined;
+  popeCopy?: number | undefined;
   alive: boolean;
   /** Alive, but registers (and is shown) as dead: the Zombuul after its first death. */
   registersDead: boolean;

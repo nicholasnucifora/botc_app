@@ -209,6 +209,7 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           <EvilInfoView
             card={{
               minions: picked.flatMap((id) => (state.players[id] ? [state.players[id]] : [])),
+              pope: state.storytellerCharacters.includes('pope'),
               bluffs: picked.filter((id) => !state.players[id]),
             }}
           />

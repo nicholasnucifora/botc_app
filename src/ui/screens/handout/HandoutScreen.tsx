@@ -410,7 +410,9 @@ function Handout({ gameId }: { gameId: string }) {
           </p>
         ) : (
           <CharacterGrid
-            choices={holders.map((p) => ({ character: getCharacter(p.characterId!) }))}
+            choices={[...new Set(holders.map((p) => p.characterId!))].map((id) => ({
+              character: getCharacter(id),
+            }))}
             onPick={(c) => {
               const events = givePartnerToken(
                 state,

@@ -1,3 +1,4 @@
+import { adjustCopies, bluffAvailable } from '../../../engine/setup/pope';
 import { KnavesSetup } from '../game/Knaves';
 import { useEffect, useState, type ReactNode } from 'react';
 import { checkForChanges } from '../../../app/backgroundSync';
@@ -91,18 +92,18 @@ export function BagStep({ next }: { next: ReactNode }) {
   const update = (changed: Bag) => dispatch(...bagEvents(state, changed));
 
   // Anything tapped in is "picked": a random bag keeps it and fills the rest.
-  const toggle = (character: CharacterDef) => {
+  const toggle = (character: CharacterDef, delta: 1 | -1 = chosen.has(character.id) ? -1 : 1) => {
     setProblem(null);
-    const removing = chosen.has(character.id);
-    const ids = removing
-      ? bag.characterIds.filter((id) => id !== character.id)
-      : [...bag.characterIds, character.id];
-    const pinned = removing
-      ? bag.pinned.filter((id) => id !== character.id)
-      : [...bag.pinned, character.id];
-    // The Drunk's token only matters while the Drunk is in, and can't be a character in play.
+    const { characterIds: ids, pinned } = adjustCopies(
+      bag.characterIds,
+      bag.pinned,
+      character.id,
+      delta,
+    );
     const believes =
-      ids.includes('drunk') && bag.drunkBelieves && !ids.includes(bag.drunkBelieves)
+      ids.includes('drunk') &&
+      bag.drunkBelieves &&
+      bluffAvailable(ids, bag.drunkBelieves, state.storytellerCharacters)
         ? bag.drunkBelieves
         : null;
     update({
@@ -329,6 +330,12 @@ export function BagStep({ next }: { next: ReactNode }) {
               ...(state.bootlegger?.characterIds.includes(c.id) && { note: 'Extra' }),
               ...(!using && chosen.has(c.id) && bag.pinned.includes(c.id) && { note: 'Your pick' }),
             }))}
+            copies={{
+              ids: bag.characterIds,
+              extras: state.storytellerCharacters,
+              limit: counted,
+              change: (id, d) => toggle(getCharacter(id), d),
+            }}
             onPick={toggle}
           />
 
@@ -338,7 +345,11 @@ export function BagStep({ next }: { next: ReactNode }) {
               <CharacterGrid
                 choices={script.characterIds
                   .map(getCharacter)
-                  .filter((c) => c.team === 'townsfolk' && !chosen.has(c.id))
+                  .filter(
+                    (c) =>
+                      c.team === 'townsfolk' &&
+                      bluffAvailable(bag.characterIds, c.id, state.storytellerCharacters),
+                  )
                   .map((c) => ({ character: c, selected: bag.drunkBelieves === c.id }))}
                 onPick={(c) => update({ ...bag, drunkBelieves: c.id })}
               />

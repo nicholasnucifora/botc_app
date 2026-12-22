@@ -1,3 +1,4 @@
+import { bluffAvailable } from './pope';
 import { findCharacter } from '../../data/characters';
 import { EMPTY_BOOTLEGGER, validSupplement, withSupplement } from './bootlegger';
 import { manualExtras } from './jinxes';
@@ -16,6 +17,7 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   sameCounts,
+  splitProblem,
 } from './counts';
 import { shuffle } from './randomDeal';
 
@@ -60,11 +62,17 @@ export function noBluffsReason(storytellerCharacters: readonly CharacterId[]): s
     : `No Demon bluffs with fewer than ${EVIL_INFO_MIN_PLAYERS} players, unless the Toymaker is in (add it under Fabled & Loric).`;
 }
 
-/** What the Demon could bluff with this bag: good characters on the script that aren't in it. */
-export function bluffChoices(script: Script, characterIds: readonly CharacterId[]): CharacterId[] {
+/** What the Demon could bluff with this bag: absent good characters or good Pope duplicates. */
+export function bluffChoices(
+  script: Script,
+  characterIds: readonly CharacterId[],
+  extras: readonly string[] = [],
+): CharacterId[] {
   return script.characterIds.filter((id) => {
     const team = findCharacter(id)?.team;
-    return (team === 'townsfolk' || team === 'outsider') && !characterIds.includes(id);
+    return (
+      (team === 'townsfolk' || team === 'outsider') && bluffAvailable(characterIds, id, extras)
+    );
   });
 }
 
@@ -78,7 +86,7 @@ export function fortuneTellerIn(
 
 /** What can be the red herring: the good characters in the bag, the Fortune Teller too. */
 export function redHerringChoices(characterIds: readonly CharacterId[]): CharacterId[] {
-  return characterIds.filter((id) => {
+  return [...new Set(characterIds)].filter((id) => {
     const team = findCharacter(id)?.team;
     return team === 'townsfolk' || team === 'outsider';
   });
@@ -125,7 +133,7 @@ export function randomExtras(
   const { playerCount, characterIds, drunkBelieves, storytellerCharacters } = bag;
 
   const canBluff = bagHasBluffs(playerCount, storytellerCharacters)
-    ? bluffChoices(script, characterIds)
+    ? bluffChoices(script, characterIds, storytellerCharacters)
     : [];
   const byHand = now.bluffs.filter((id) => canBluff.includes(id) && !picked.bluffs.includes(id));
   // Never the Townsfolk the Drunk thinks they are: two players could end up claiming it.
@@ -228,8 +236,13 @@ export function preparedBagEvents(
   if (bag.storytellerCharacters.includes('bootlegger')) {
     events.push({ type: 'BootleggerSet', choices: bag.bootlegger ?? EMPTY_BOOTLEGGER });
   }
-  const bluffs = bluffsFromBag(bag.bluffs, replacing ? [] : state.bluffs, characterIds);
-  if (bluffs.join() !== state.bluffs.join()) {
+  const bluffs = bluffsFromBag(
+    bag.bluffs,
+    replacing ? [] : state.bluffs,
+    characterIds,
+    bag.storytellerCharacters,
+  );
+  if (bluffs.join() !== state.bluffs.join() || events.some((e) => e.type === 'BluffsSet')) {
     events.push({ type: 'BluffsSet', characterIds: bluffs });
   }
   if (bag.redHerring !== state.redHerringRole) {
@@ -287,7 +300,7 @@ export function preparedBagProblem(
     return `Choose ${playerCount} characters (${characterIds.length} so far).`;
   }
   // Some Fabled change the counts (the Sentinel).
-  const duplicate = duplicateCharacter(characterIds);
+  const duplicate = duplicateCharacter(characterIds, storytellerCharacters);
   if (duplicate) return duplicate;
   const legal = legalTeamCounts(
     playerCount,
@@ -296,13 +309,24 @@ export function preparedBagProblem(
     script,
     outsiderChoices,
   );
-  if (!legal.length) return 'This split doesn’t fit the script. Change the Outsider choices.';
+  if (!legal.length) return splitProblem(characterIds, storytellerCharacters);
   const actual = bagCounts(characterIds);
   if (!legal.some((c) => sameCounts(c, actual))) {
     return `The character types don't match ${playerCount} players.`;
   }
   if (characterIds.includes('drunk') && !drunkBelieves) {
     return 'Choose which Townsfolk token goes in instead of the Drunk.';
+  }
+  if (
+    characterIds.includes('drunk') &&
+    drunkBelieves &&
+    (!script.characterIds.includes(drunkBelieves) ||
+      findCharacter(drunkBelieves)?.team !== 'townsfolk' ||
+      !bluffAvailable(characterIds, drunkBelieves, storytellerCharacters))
+  ) {
+    return storytellerCharacters.includes('pope')
+      ? 'Choose an absent or duplicated Townsfolk on the script for the Drunk.'
+      : 'Choose an absent Townsfolk on the script for the Drunk.';
   }
   if (characterIds.some((id) => !script.characterIds.includes(id))) {
     return "Some of these characters aren't on this script.";
@@ -325,8 +349,10 @@ export function preparedBagProblem(
     if (bluffs.length > 3 || new Set(bluffs).size !== bluffs.length) {
       return 'Choose up to 3 different bluffs.';
     }
-    const allowed = bluffChoices(script, characterIds);
+    const allowed = bluffChoices(script, characterIds, storytellerCharacters);
     if (bluffs.some((id) => !allowed.includes(id))) {
+      if (storytellerCharacters.includes('pope'))
+        return 'Choose three different good bluffs that are absent or duplicated.';
       return "Bluffs must be good characters on this script that aren't in the bag.";
     }
   }
@@ -345,14 +371,17 @@ export function preparedBagProblem(
 
 /**
  * The bluffs a game starts with when it uses a prepared bag: the bag's own if it has any,
- * otherwise whatever the game had. Either way, none that are in play.
+ * otherwise whatever the game had. Keep only bluffs allowed with this deal.
  */
 export function bluffsFromBag(
   bagBluffs: readonly CharacterId[],
   current: readonly CharacterId[],
   inPlay: readonly CharacterId[],
+  extras: readonly string[] = [],
 ): CharacterId[] {
-  return (bagBluffs.length > 0 ? bagBluffs : current).filter((id) => !inPlay.includes(id));
+  return (bagBluffs.length > 0 ? bagBluffs : current).filter((id) =>
+    bluffAvailable(inPlay, id, extras),
+  );
 }
 
 /** The same characters (in any order). */

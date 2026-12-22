@@ -1,3 +1,4 @@
+import { canCopy, copyIssue, popeBluff } from './pope';
 import { knavesIssue } from '../characters/storyteller/knaves';
 import { withSupplement } from './bootlegger';
 import { findCharacter, getCharacter } from '../../data/characters';
@@ -20,6 +21,7 @@ import {
   MAX_TRAVELLERS,
   MIN_PLAYERS,
   sameCounts,
+  splitProblem,
   type TeamCounts,
 } from './counts';
 import { hasStorytellerCharacter, startingEvilInfo } from '../selectors/storyteller';
@@ -186,7 +188,7 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
     (p) => p.characterId!,
   );
   for (const [id, group] of byCharacter) {
-    if (group.length > 1) {
+    if (group.length > 1 && !canCopy(id, ctx.state.storytellerCharacters)) {
       error(
         `${findCharacter(id)?.name ?? id} is given to ${group.length} players: ${group.map((p) => label(p.id)).join(', ')}.`,
         group.map((p) => p.id),
@@ -200,10 +202,12 @@ function checkCharacters(ctx: SetupContext): SetupIssue[] {
     unassigned.length === 0 && !ctx.state.seats.includes(null) && ctx.state.bag === null;
   if (complete && counted >= MIN_PLAYERS && counted <= MAX_PLAYERS) {
     const inPlay = players.flatMap((p) => (p.characterId ? [p.characterId] : []));
+    const missing = copyIssue(inPlay, ctx.state.storytellerCharacters);
+    if (missing) error(missing);
     const legal = legalTeamCounts(counted, inPlay, ctx.state.storytellerCharacters, ctx.script);
     const expected = legal[0];
     if (!expected) {
-      error('This split doesn’t fit the script. Change the Outsider choices.');
+      error(splitProblem(inPlay, ctx.state.storytellerCharacters));
       return issues;
     }
     const actual = countTeams(players.filter((p) => !isTraveller(p)));
@@ -250,7 +254,9 @@ function checkBluffs({ state, script, players, label }: SetupContext): SetupIssu
   if (state.bluffs.length !== 3) {
     issue(
       'error',
-      `Choose 3 Demon bluffs (good characters not in play). ${state.bluffs.length} chosen.`,
+      state.storytellerCharacters.includes('pope')
+        ? `Choose 3 different good bluffs, absent or duplicated. ${state.bluffs.length} chosen.`
+        : `Choose 3 Demon bluffs (good characters not in play). ${state.bluffs.length} chosen.`,
     );
   }
   if (new Set(state.bluffs).size !== state.bluffs.length) {
@@ -268,7 +274,14 @@ function checkBluffs({ state, script, players, label }: SetupContext): SetupIssu
       issue('error', `${def.name} isn't on ${script.name}, so it can't be a bluff.`);
     }
     const holder = players.find((p) => p.characterId === id);
-    if (holder) {
+    if (
+      holder &&
+      !popeBluff(
+        players.flatMap((p) => p.characterId ?? []),
+        id,
+        state.storytellerCharacters,
+      )
+    ) {
       issue('error', `${def.name} is in play (${label(holder.id)}), so it can't be a bluff.`, [
         holder.id,
       ]);

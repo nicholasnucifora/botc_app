@@ -55,7 +55,7 @@ export function EvilInfoView({ card }: { card: EvilInfoCard }) {
       )}
       {card.bluffs.length > 0 && (
         <section>
-          <div className="player-title">Your bluffs · Out of play</div>
+          <div className="player-title">Your bluffs{!card.pope && ' · Out of play'}</div>
           <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: 16 }}>
             {card.bluffs.map((id) => {
               const def = getCharacter(id);

@@ -28,6 +28,11 @@
   background: var(--bg);
 }
 
+.character-tile:disabled:has(.tile-note) {
+  text-decoration: none;
+  opacity: 0.56;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -1065,6 +1070,38 @@ button:active {
   font-size: 0.78rem;
   line-height: 1.15;
   min-height: 0;
+}
+
+#pope-characters {
+  scroll-margin-top: 12rem;
+}
+#pope-characters .character-grid {
+  grid-template-columns: repeat(auto-fill, minmax(97px, 1fr));
+}
+.pope-token {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pope-token > .character-tile {
+  flex: 1;
+}
+.pope-quantity {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 5px;
+  align-items: center;
+  color: var(--accent);
+}
+.pope-quantity button {
+  padding: 0;
+  min-height: 40px;
+  font-size: 1.25rem;
+}
+.list .pope-quantity {
+  width: 144px;
+  align-self: flex-end;
 }
 
 .character-tile.selected {

@@ -1,3 +1,4 @@
+import { canCopy, copyIssue, extraOutsiders } from './pope';
 import { findCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import type { OutsiderChoices } from '../model/events';
@@ -65,7 +66,8 @@ function countPlans(
   inPlay: Iterable<CharacterId>,
   extras: readonly CharacterId[],
 ) {
-  const roles = [...new Set(inPlay)].map(characterModule);
+  const ids = [...inPlay];
+  const roles = [...new Set(ids)].map(characterModule);
   const add = (
     plan: CountPlan,
     id: string,
@@ -89,6 +91,15 @@ function countPlans(
         [p.counts, ...variants(p.counts)].map((c) => add(p, id, c, OPTIONAL)),
       );
   }
+  const extra = extraOutsiders(ids, extras);
+  if (extra)
+    plans = plans.map((p) =>
+      add(p, 'pope', {
+        ...p.counts,
+        outsider: p.counts.outsider + extra,
+        townsfolk: p.counts.townsfolk - extra,
+      }),
+    );
   return plans;
 }
 
@@ -107,9 +118,19 @@ export function bagCounts(ids: Iterable<CharacterId>): TeamCounts {
   }
   return counts;
 }
-function fits({ counts }: CountPlan, limit: TeamCounts) {
+export function splitProblem(ids: readonly string[], extras: readonly string[]) {
+  return extraOutsiders(ids, extras) > 0
+    ? 'Each extra Outsider needs a Townsfolk slot and an original Outsider to copy. Check the split before adding copies.'
+    : 'This split doesn’t fit the script. Change the Outsider choices.';
+}
+
+function fits({ counts, changes }: CountPlan, limit?: TeamCounts) {
+  const extra = changes.find((c) => c.id === 'pope')?.delta ?? 0;
+  // Keep impossible plans visible in the counts sheet so the Storyteller can change them.
+  if (extra && (counts.outsider <= extra || counts.townsfolk < 0)) return false;
+  if (!limit) return true;
   return (Object.keys(limit) as (keyof TeamCounts)[]).every(
-    (k) => counts[k] >= 0 && counts[k] <= limit[k],
+    (k) => counts[k] >= 0 && counts[k] <= limit[k] + (k === 'outsider' ? extra : 0),
   );
 }
 
@@ -123,15 +144,15 @@ export function legalTeamCounts(
 ): TeamCounts[] {
   const limit = script && bagCounts(new Set(script.characterIds));
   return countPlans(playerCount, inPlay, storytellerCharacters)
-    .filter((p) => matches(p, picks) && (!limit || fits(p, limit)))
+    .filter((p) => matches(p, picks) && fits(p, limit))
     .map((p) => p.counts);
 }
 
-export function duplicateCharacter(ids: readonly string[]) {
-  const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
+export function duplicateCharacter(ids: readonly string[], extras: readonly string[] = []) {
+  const duplicate = ids.find((id, i) => ids.indexOf(id) !== i && !canCopy(id, extras));
   return duplicate
     ? `Include ${findCharacter(duplicate)?.name ?? duplicate} only once. Choose a different character.`
-    : null;
+    : copyIssue(ids, extras);
 }
 
 export function changeOutsiderChoice(
@@ -167,6 +188,7 @@ export function bagCountGuide(
   const candidates = fitting.length ? fitting : chosen;
   const target = candidates[0];
   const first = target ?? allowed[0] ?? plans[0];
+  const copies = extraOutsiders(ids, extras);
   const changes = (first?.changes ?? []).map((change, i) => {
     const { id, choices } = change;
     const unique = new Set(candidates.map((p) => p.changes[i]!.delta));
@@ -186,8 +208,14 @@ export function bagCountGuide(
       let reason = 'There aren’t enough different characters for this split.';
       if (conflict)
         reason = `Change the ${findCharacter(conflict.id)?.name ?? conflict.id} choice first.`;
-      else if (possible.length && minimum > limit.outsider)
-        reason = `You’d need ${minimum} Outsiders. ${script.name} has ${limit.outsider}, and each can appear only once.`;
+      else if (copies && possible.length && possible.every((p) => p.counts.outsider <= copies))
+        reason = 'Pope needs an original Outsider to copy.';
+      else if (copies && possible.length && possible.every((p) => p.counts.townsfolk < 0))
+        reason = 'Remove an extra copy to free a Townsfolk slot.';
+      else if (possible.length && minimum - copies > limit.outsider)
+        reason = copies
+          ? `You’d need ${minimum - copies} different Outsiders before adding copies. ${script.name} has ${limit.outsider}.`
+          : `You’d need ${minimum} Outsiders. ${script.name} has ${limit.outsider}, and each can appear only once.`;
       else if (delta === -1) reason = 'There’s no Outsider to remove.';
       return { delta, reason };
     });
@@ -204,7 +232,7 @@ export function bagCountGuide(
     playerCount,
     expected: target?.counts ?? null,
     changes,
-    problem: target ? null : 'This split doesn’t fit the script. Change the Outsider choices.',
+    problem: target ? null : splitProblem(ids, extras),
   };
 }
 

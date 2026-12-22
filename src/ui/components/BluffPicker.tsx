@@ -1,27 +1,29 @@
 import { getCharacter } from '../../data/characters';
+import type { Script } from '../../data/scripts';
+import { bluffChoices } from '../../engine/setup/preparedBags';
+import { popeBluff } from '../../engine/setup/pope';
 import { CharacterGrid } from './CharacterGrid';
 
-/**
- * Choosing the Demon's 3 bluffs: good characters on the script that aren't in play. Tap to add
- * one; once there are 3 the rest are greyed out, and tapping a chosen one takes it out to swap.
- */
 export function BluffPicker({
-  choices,
+  script,
+  ids,
+  extras,
   bluffs,
   drunkBelieves,
-  hint,
   onChange,
 }: {
-  /** What can be a bluff (`bluffChoices`). */
-  choices: readonly string[];
+  script: Script;
+  ids: readonly string[];
+  extras: readonly string[];
   /** Chosen so far. */
   bluffs: readonly string[];
   /** The Townsfolk the Drunk thinks they are, marked so it isn't picked by accident. */
   drunkBelieves?: string | null;
-  /** What they're for, under the heading. */
-  hint: string;
   onChange: (bluffs: string[]) => void;
 }) {
+  const pope = extras.includes('pope');
+  const choices = bluffChoices(script, ids, extras);
+  const shown = pope ? bluffChoices(script, []) : choices;
   const chosen = bluffs.filter((id) => choices.includes(id));
   const full = chosen.length >= 3;
   return (
@@ -29,18 +31,27 @@ export function BluffPicker({
       <div>
         <strong>Demon bluffs ({chosen.length}/3)</strong>
         <div className="muted" style={{ fontSize: '0.85rem' }}>
-          {hint}
+          {pope
+            ? 'Choose three different good characters. Duplicates can be bluffs, even in play.'
+            : "3 good characters that aren't in the bag, for the Demon on night 1."}
           {full && ' Tap a chosen one to swap it.'}
         </div>
       </div>
       <CharacterGrid
-        choices={choices.map((id) => {
+        choices={shown.map((id) => {
           const selected = chosen.includes(id);
+          const eligible = choices.includes(id);
+          const note = [
+            popeBluff(ids, id, extras) ? 'Duplicate' : !eligible ? 'In play' : '',
+            id === drunkBelieves ? 'Drunk thinks' : '',
+          ]
+            .filter(Boolean)
+            .join(' · ');
           return {
             character: getCharacter(id),
             selected,
-            disabled: !selected && full,
-            ...(id === drunkBelieves && { note: 'Drunk thinks' }),
+            disabled: !eligible || (!selected && full),
+            ...(note && { note }),
           };
         })}
         onPick={(c) =>

@@ -31,7 +31,9 @@ Travellers are **not** counted here. Up to 5 Travellers may be added on top (max
 
 **Baron** (setup ability): +2 Outsiders, −2 Townsfolk. Example: 7 players with Baron = 3 TF / 2 OS / 1 MN / 1 DM.
 
-No duplicate characters in Trouble Brewing. The [setup rules](https://wiki.bloodontheclocktower.com/Setup#Add_and_Remove_Characters) use the script’s character tokens. The [Apprentice rules](https://wiki.bloodontheclocktower.com/Apprentice) explain the one-token limit. An exception such as the [Village Idiot](https://wiki.bloodontheclocktower.com/Village_Idiot) would need its own rule. Neither the [Baron](https://wiki.bloodontheclocktower.com/Baron) nor the Sentinel grants one.
+With the [Pope](https://wiki.bloodontheclocktower.com/Pope), include at least one repeated Townsfolk or Outsider. Start from the normal split after modifiers. Each additional copy replaces a Townsfolk, so an extra Outsider needs an original Outsider and changes the split. Multiple roles may repeat and each holder gets their own turn and clue. ★ A repeated role may be one of the Demon’s three different bluffs. Single in-play roles stay unavailable. Never identify which bluffs are in play on the Demon’s screen. The Drunk may believe a repeated Townsfolk, as in the official example. The app uses the bag’s chosen cover token for each Drunk.
+
+Otherwise, no duplicate characters in Trouble Brewing. The [setup rules](https://wiki.bloodontheclocktower.com/Setup#Add_and_Remove_Characters) use the script’s character tokens. The [Apprentice rules](https://wiki.bloodontheclocktower.com/Apprentice) explain the one-token limit. An exception such as the [Village Idiot](https://wiki.bloodontheclocktower.com/Village_Idiot) would need its own rule. Neither the [Baron](https://wiki.bloodontheclocktower.com/Baron) nor the Sentinel grants one.
 
 ### 1.2 Setup steps the app walks through
 

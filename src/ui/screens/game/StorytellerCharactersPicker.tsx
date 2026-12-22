@@ -1,3 +1,4 @@
+import { repeated } from '../../../engine/setup/pope';
 import { requiredExtras } from '../../../engine/setup/bootlegger';
 import { effectiveBag } from '../../../engine/setup/bag';
 import { useState } from 'react';
@@ -25,6 +26,7 @@ export function FabledLoricPicker({
   live = false,
   canAdd,
   bootleggerInUse = false,
+  bagIds,
   editBootlegger,
   onToggle,
   onClose,
@@ -36,6 +38,7 @@ export function FabledLoricPicker({
   live?: boolean;
   canAdd?: (id: string) => boolean;
   bootleggerInUse?: boolean;
+  bagIds: readonly string[];
   editBootlegger?: () => void;
   onToggle: (id: CharacterId) => void;
   onClose: () => void;
@@ -74,17 +77,21 @@ export function FabledLoricPicker({
       chosen={chosen}
       chosenNote={chosenNote}
       locked={(id) =>
-        id === 'knaves' && live
-          ? 'Both Storytellers are chosen before the game.'
-          : id === 'hindu' && live
-            ? 'Hindu applies to the first four deaths from the start of the game.'
-            : id !== 'bootlegger'
-              ? null
-              : live
-                ? 'The public sheet and house rules are fixed for this game.'
-                : bootleggerInUse
-                  ? 'Remove extra characters from the bag, bluffs and Drunk’s token first.'
-                  : null
+        id === 'pope' && live
+          ? 'Duplicates are decided before the game.'
+          : id === 'pope' && bagIds.some((c) => repeated(bagIds, c))
+            ? 'Use − above to remove the extra copies first.'
+            : id === 'knaves' && live
+              ? 'Both Storytellers are chosen before the game.'
+              : id === 'hindu' && live
+                ? 'Hindu applies to the first four deaths from the start of the game.'
+                : id !== 'bootlegger'
+                  ? null
+                  : live
+                    ? 'The public sheet and house rules are fixed for this game.'
+                    : bootleggerInUse
+                      ? 'Remove extra characters from the bag, bluffs and Drunk’s token first.'
+                      : null
       }
       onToggle={(c) => onToggle(c.id)}
       onClose={() => {
@@ -115,6 +122,22 @@ export function FabledLoricRow({
       chosen={scriptExtras(script, chosen).map(getCharacter)}
       onEdit={onEdit}
     >
+      {chosen.includes('pope') && (
+        <div>
+          <strong>Pope</strong> · Select a Townsfolk or Outsider above, then tap <strong>+</strong>{' '}
+          to add a copy. Each extra copy replaces a Townsfolk.
+          <div>
+            <button
+              className="link-button"
+              onClick={() =>
+                document.getElementById('pope-characters')?.scrollIntoView({ block: 'start' })
+              }
+            >
+              Back to characters ↑
+            </button>
+          </div>
+        </div>
+      )}
       {ivory && (
         <div className="muted">
           {chosen.length > 1 && 'Spirit of Ivory · '}
@@ -154,6 +177,7 @@ export function StorytellerCharactersPicker({
     <FabledLoricPicker
       script={script}
       chosen={inPlay}
+      bagIds={bag.characterIds}
       {...(editBootlegger && { editBootlegger })}
       bootleggerInUse={
         requiredExtras(state.bootlegger, bag.characterIds, bag.drunkBelieves, state.bluffs).length >

@@ -23,7 +23,10 @@ export interface OneOfTwoRules {
  * gained its ability (an Apprentice), so it's never mixed up with the real one's.
  */
 export function infoKeyFor(player: PlayerState, holderId: CharacterId): string {
-  return infoKey(holderId, player.newRole || player.gainedAbility === holderId ? player.id : null);
+  return infoKey(
+    holderId,
+    player.newRole || player.popeCopy || player.gainedAbility === holderId ? player.id : null,
+  );
 }
 
 /**

@@ -85,6 +85,9 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
         ? ' If the Demon dies in those four, a living Minion takes over if possible. Otherwise good wins.'
         : ' If the Demon dies in those four, good wins.';
     if (id === 'spiritofivory') explanation = ivoryAnnouncement(state);
+    if (id === 'toymaker' && state.storytellerCharacters.includes('pope'))
+      explanation =
+        'The Demon must skip at least one attack. Minions and Demon learn who each other are. The Demon also learns three bluffs.';
     if (id === 'toymaker' && state.storytellerCharacters.includes('tor'))
       explanation =
         'The Demon must skip at least one attack. Tor keeps everyone’s identity secret, so there are no introductions or bluffs.';

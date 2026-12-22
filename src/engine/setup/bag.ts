@@ -1,3 +1,4 @@
+import { bluffAvailable, popeBluff } from './pope';
 import { withSupplement } from './bootlegger';
 import { findCharacter, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
@@ -12,6 +13,7 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   sameCounts,
+  splitProblem,
   type TeamCounts,
 } from './counts';
 import type { SetupIssue } from './issues';
@@ -46,9 +48,9 @@ export function bagEvents(
 ): GameEvent[] {
   const events: GameEvent[] = [{ type: 'BagChosen', ...next }];
   const inBag = new Set(next.characterIds);
-  const kept = new Set<string>();
+  const remaining = [...next.characterIds];
   const roleless: PlayerId[] = [];
-  let drunkPlayer: PlayerState | undefined;
+  const drunks: PlayerState[] = [];
   /** Travellers that are for someone in particular, by whose they are. */
   const given = new Map<PlayerId, CharacterId>();
   for (const [characterId, { playerId }] of Object.entries(state.travellerPlans)) {
@@ -66,24 +68,21 @@ export function bagEvents(
     const theirs = given.get(p.id);
     const keeps = theirs
       ? p.characterId === theirs
-      : p.characterId !== null &&
-        inBag.has(p.characterId) &&
-        !kept.has(p.characterId) &&
-        !isGiven(p.characterId);
+      : p.characterId !== null && remaining.includes(p.characterId) && !isGiven(p.characterId);
     if (keeps) {
-      kept.add(p.characterId!);
-      if (p.characterId === 'drunk') drunkPlayer = p;
+      remaining.splice(remaining.indexOf(p.characterId!), 1);
+      if (p.characterId === 'drunk') drunks.push(p);
     } else {
       if (p.characterId) events.push({ type: 'CharacterCleared', playerId: p.id });
       if (!theirs) roleless.push(p.id);
     }
   }
   for (const [playerId, characterId] of given) {
-    if (!kept.has(characterId)) deal(playerId, characterId);
+    if (remaining.includes(characterId)) deal(playerId, characterId);
   }
 
   const toDeal = shuffle(
-    next.characterIds.filter((id) => !kept.has(id) && !isGiven(id)),
+    remaining.filter((id) => !isGiven(id)),
     random,
   );
   const takers = shuffle(roleless, random);
@@ -92,24 +91,31 @@ export function bagEvents(
     if (!playerId) return; // more characters than players: validation reports it
     deal(playerId, characterId);
     if (characterId === 'drunk') {
-      drunkPlayer = { ...state.players[playerId]!, believedCharacterId: null };
+      drunks.push({ ...state.players[playerId]!, believedCharacterId: null });
     }
   });
 
-  if (drunkPlayer && next.drunkBelieves && drunkPlayer.believedCharacterId !== next.drunkBelieves) {
-    events.push({
-      type: 'DrunkCharacterChosen',
-      playerId: drunkPlayer.id,
-      believedCharacterId: next.drunkBelieves,
-    });
+  for (const drunkPlayer of drunks) {
+    if (drunkPlayer.believedCharacterId === next.drunkBelieves) continue;
+    if (!next.drunkBelieves) {
+      // Reassigning a Drunk clears their old cover when the last legal copy is removed.
+      deal(drunkPlayer.id, 'drunk');
+    } else {
+      events.push({
+        type: 'DrunkCharacterChosen',
+        playerId: drunkPlayer.id,
+        believedCharacterId: next.drunkBelieves,
+      });
+    }
   }
   // A red herring chosen as a character goes when it leaves the bag, or the Fortune Teller does.
   const fortuneTeller = inBag.has('fortuneteller') || next.drunkBelieves === 'fortuneteller';
   if (state.redHerringRole && (!inBag.has(state.redHerringRole) || !fortuneTeller)) {
     events.push({ type: 'RedHerringRoleSet', characterId: null });
   }
-  // A character that went in the bag can't be one of the Demon's bluffs any more.
-  const bluffs = state.bluffs.filter((id) => !inBag.has(id));
+  const bluffs = state.bluffs.filter((id) =>
+    bluffAvailable(next.characterIds, id, state.storytellerCharacters),
+  );
   if (bluffs.length !== state.bluffs.length) {
     events.push({ type: 'BluffsSet', characterIds: bluffs });
   }
@@ -159,7 +165,11 @@ export function randomBag(
   const ids = result.deal.map((d) => d.characterId);
   // The Drunk's token is kept only if the Drunk was one of the picks.
   const keptBelief =
-    drunkBelieves && keep.includes('drunk') && !ids.includes(drunkBelieves) ? drunkBelieves : null;
+    drunkBelieves &&
+    keep.includes('drunk') &&
+    bluffAvailable(ids, drunkBelieves, storytellerCharacters)
+      ? drunkBelieves
+      : null;
   return {
     bag: {
       characterIds: ids,
@@ -188,7 +198,7 @@ export function validateBag(state: GameState, script: Script): SetupIssue[] {
   const error = (message: string) => issues.push({ severity: 'error', section: 'bag', message });
   const defs = bag.characterIds.map(getCharacter);
   const people = state.seats.length;
-  const duplicate = duplicateCharacter(bag.characterIds);
+  const duplicate = duplicateCharacter(bag.characterIds, state.storytellerCharacters);
   if (duplicate) error(duplicate);
 
   if (bag.characterIds.length !== people) {
@@ -234,7 +244,7 @@ export function validateBag(state: GameState, script: Script): SetupIssue[] {
     );
     const expected = legal[0];
     if (!expected) {
-      error('This split doesn’t fit the script. Change the Outsider choices.');
+      error(splitProblem(bag.characterIds, state.storytellerCharacters));
       return issues;
     }
     const actual = bagCounts(bag.characterIds);
@@ -257,8 +267,17 @@ export function validateBag(state: GameState, script: Script): SetupIssue[] {
     const believed = bag.drunkBelieves ? findCharacter(bag.drunkBelieves) : undefined;
     if (!believed) {
       error('Choose the Townsfolk token you put in the bag instead of the Drunk.');
-    } else if (believed.team !== 'townsfolk' || bag.characterIds.includes(believed.id)) {
-      error(`The Drunk's token must be a Townsfolk that isn't in play, not the ${believed.name}.`);
+    } else if (
+      believed.team !== 'townsfolk' ||
+      !script.characterIds.includes(believed.id) ||
+      (bag.characterIds.includes(believed.id) &&
+        !popeBluff(bag.characterIds, believed.id, state.storytellerCharacters))
+    ) {
+      error(
+        state.storytellerCharacters.includes('pope')
+          ? 'Choose an absent or duplicated Townsfolk on the script for the Drunk.'
+          : `The Drunk's token must be a Townsfolk that isn't in play, not the ${believed.name}.`,
+      );
     }
   }
   return issues;

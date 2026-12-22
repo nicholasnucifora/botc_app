@@ -236,11 +236,12 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   pope: {
     tip: 'A repeated good character can be genuine. It can also make a convincing bluff.',
     run: [
-      'Build a bag with duplicate copies of one or more good characters. Announce the possibility without naming them.',
+      'Select a Townsfolk or Outsider in the bag and tap + to copy it. Each extra copy replaces a Townsfolk. You can repeat several different characters. Announce the Pope without naming any of the copies.',
       'Keep the copies separate in your records. Resolve each player’s own choices, information and reminders.',
     ],
     edge: [
-      'Evil can be given one of the repeated characters as a bluff. A matching claim alone settles very little.',
+      'For example, replace the Chef with a second Librarian. Wake each Librarian separately. Their clues can be different.',
+      'The Demon can learn any mix of absent and repeated good characters as three different bluffs. Keep which are in play secret.',
     ],
   },
   stormcatcher: {

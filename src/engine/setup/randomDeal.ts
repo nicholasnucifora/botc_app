@@ -1,10 +1,11 @@
+import { canCopy, copyIssue } from './pope';
 import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import { characterModule } from '../characters/registry';
 import type { GameEvent, OutsiderChoices } from '../model/events';
 import type { CharacterId, PlayerId } from '../model/types';
 import type { Team } from '../../data/schema';
-import { baseTeamCounts, legalTeamCounts, MAX_PLAYERS, MIN_PLAYERS } from './counts';
+import { baseTeamCounts, legalTeamCounts, splitProblem, MAX_PLAYERS, MIN_PLAYERS } from './counts';
 
 export interface DealtCharacter {
   characterId: CharacterId;
@@ -79,8 +80,10 @@ function dealAround(
   const modifiers = script.characterIds.filter(
     (id) => outsiderChoices?.[id] !== undefined && characterModule(id).setupChoices,
   );
-  const kept = [...new Set([...keep, ...modifiers])].filter((id) =>
-    script.characterIds.includes(id),
+  const kept = [...keep, ...modifiers].filter(
+    (id, i, all) =>
+      script.characterIds.includes(id) &&
+      (all.indexOf(id) === i || canCopy(id, storytellerCharacters)),
   );
   const keptOf = (team: Team) => kept.filter((id) => getCharacter(id).team === team);
   /** In random order, but the ones to avoid last. */
@@ -113,13 +116,12 @@ function dealAround(
 
   const options = legalTeamCounts(
     playerCount,
-    [...demons, ...minions],
+    [...demons, ...minions, ...keptOf('outsider')],
     storytellerCharacters,
     script,
     outsiderChoices,
   );
-  if (!options.length)
-    return { problem: 'This split doesn’t fit the script. Change the Outsider choices.' };
+  if (!options.length) return { problem: splitProblem(kept, storytellerCharacters) };
   const fitting = options.filter(
     (c) => keptOf('outsider').length <= c.outsider && keptOf('townsfolk').length <= c.townsfolk,
   );
@@ -134,6 +136,18 @@ function dealAround(
   const outsiders = fill('outsider', counts.outsider)!;
   const townsfolk = fill('townsfolk', counts.townsfolk)!;
 
+  if (copyIssue([...townsfolk, ...outsiders], storytellerCharacters)) {
+    if (townsfolk.length <= keptOf('townsfolk').length)
+      return {
+        problem: 'Pope needs room for a duplicate. Free a Townsfolk slot or add a copy by hand.',
+      };
+    townsfolk.pop();
+    const candidates = shuffled([...townsfolk, ...outsiders]);
+    const copy = candidates[0];
+    if (!copy) return { problem: 'Pope needs a good character to copy.' };
+    if (getCharacter(copy).team === 'outsider') outsiders.push(copy);
+    else townsfolk.push(copy);
+  }
   const chosen = [...demons, ...minions, ...outsiders, ...townsfolk];
   if (chosen.length !== playerCount) {
     return { problem: `${script.name} doesn't have enough characters for that.` };

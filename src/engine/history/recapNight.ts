@@ -1,9 +1,10 @@
+import { torReveal } from './recapExtras';
 import { getCharacter } from '../../data/characters';
 import { named, note, strong, type NotePart } from '../day/note';
 import type { StepResult } from '../model/events';
 import type { PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
-import { nightContext } from '../night/brief';
+import { evilInfoCard, nightContext } from '../night/brief';
 import { exorcisedDemon, type NightStep } from '../night/plan';
 import { grandchildOf, savedBy, type KillCause } from '../resolution/kill';
 import { alignmentOf, characterOf } from '../selectors/players';
@@ -46,13 +47,61 @@ export function tellStep(
   result: StepResult,
 ): Told | null {
   const { before } = scene;
+  if (step.tor) return torReveal(scene, step.actorIds[0]!, step.tor);
+  if (step.otherTwin) {
+    const { playerId, characterId } = step.otherTwin;
+    return {
+      title: 'Tor',
+      icon: { characterId: 'tor' },
+      lines: [
+        note`${scene.who(step.actorIds[0]!)} had a private Twin visit about ${scene.ledBy(characterId, playerId).who(playerId)}, the ${named(characterId)}.`,
+      ],
+    };
+  }
+  if (
+    before.storytellerCharacters.includes('toymaker') &&
+    (step.kind === 'minioninfo' || step.kind === 'demoninfo')
+  ) {
+    const card = evilInfoCard(before, step);
+    const recipients = scene.everyone(step.actorIds);
+    const lines: NotePart[][] = [];
+    if (card.demon)
+      lines.push(note`${recipients} learned ${scene.who(card.demon.id)} was the Demon.`);
+    if (step.kind === 'demoninfo') {
+      if (card.minions.length)
+        lines.push(
+          note`${recipients} learned ${card.minions.length === 1 ? 'their Minion was' : 'their Minions were'} ${scene.everyone(card.minions.map((p) => p.id))}.`,
+        );
+      if (card.lunatic)
+        lines.push(note`${recipients} learned ${scene.who(card.lunatic.id)} was the Lunatic.`);
+      if (card.bluffs.length)
+        lines.push(
+          note`${recipients} received bluffs: ${card.bluffs.flatMap((id, i) => [...(i ? [', '] : []), named(id)])}.`,
+        );
+    }
+    return lines.length ? { title: 'Toymaker', icon: { characterId: 'toymaker' }, lines } : null;
+  }
+  if (step.storm) {
+    const { characterId, holderIds } = step.storm;
+    const holders = holderIds.length
+      ? note`${scene.everyone(holderIds)} had the ${named(characterId)}`
+      : note`the ${named(characterId)} was out of play`;
+    return {
+      title: 'Storm Catcher',
+      icon: { characterId: 'stormcatcher' },
+      lines: [note`${scene.everyone(step.actorIds)} learned ${holders}.`],
+    };
+  }
   if (step.duchess) {
     const { number, incorrect } = step.duchess;
+    const count = before.completedSteps.find(
+      (s) => s.night === night && s.result.kind === 'duchess',
+    )?.result;
     return {
       title: 'Duchess',
       icon: { characterId: 'duchess' },
       lines: [
-        note`${scene.who(step.actorIds[0]!)} learned ${info(String(number))}${incorrect ? negative(' (false)') : ''}`,
+        note`${scene.who(step.actorIds[0]!)} learned ${info(String(number))}${incorrect ? negative(count?.kind === 'duchess' ? ` (false, the count was ${count.evil})` : ' (false)') : ''}`,
       ],
     };
   }
@@ -370,7 +419,7 @@ function fates(
   if (seemed.length > 0) return [start, ...seemedLines];
   if (only && !s.before.players[only]?.alive) return [note`${start}${andThen}was already dead`];
   // Whose doing it was, unless their own icon says it (the Soldier, the Fool).
-  const by = only && s.sober ? savedBy(s.before, only, cause) : null;
+  const by = only && s.sober && !s.intervention(only) ? savedBy(s.before, only, cause) : null;
   const why = by && by !== s.before.players[only!]?.characterId ? s.because(by) : [];
   return [
     note`${start}${aboutThem ? ', but ' : ': '}${positive(aboutThem ? "didn't die" : 'nobody died')}${why}`,

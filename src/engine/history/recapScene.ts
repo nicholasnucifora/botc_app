@@ -39,6 +39,8 @@ type EventOf<T extends GameEvent['type']> = Extract<GameEvent, { type: T }>;
 export interface Scene {
   before: GameState;
   after: GameState;
+  /** An explicit intervention takes precedence over inferring a possible save. */
+  intervention: (id: PlayerId) => boolean;
   /** The same moment, told by a beat that this token leads, so what it shows isn't said again. */
   ledBy: (icon: CharacterId, player: PlayerId | null) => Scene;
   /** A player, with the icon of who they were then (unless it's the one leading the beat). */
@@ -69,7 +71,16 @@ export const side = (alignment: Alignment): NotePart => ({ em: [alignment], tone
 export const died = negative('died');
 
 export function sceneOf(before: GameState, after: GameState, events: readonly GameEvent[]): Scene {
-  return sceneLed(before, after, new Set(events), null);
+  const targets = new Set(
+    events.flatMap((e) =>
+      e.type === 'AttackChanged'
+        ? [e.targetId]
+        : e.type === 'StormCatcherSaved'
+          ? [e.playerId]
+          : [],
+    ),
+  );
+  return sceneLed(before, after, new Set(events), null, (id) => targets.has(id));
 }
 
 function sceneLed(
@@ -78,6 +89,7 @@ function sceneLed(
   /** Shared by every telling of the same moment. */
   untold: Set<GameEvent>,
   led: { icon: CharacterId; player: PlayerId | null } | null,
+  intervention: Scene['intervention'],
 ): Scene {
   const who = (id: PlayerId): NotePart => {
     const player = before.players[id] ?? after.players[id];
@@ -90,7 +102,8 @@ function sceneLed(
   const scene: Scene = {
     before,
     after,
-    ledBy: (icon, player) => sceneLed(before, after, untold, { icon, player }),
+    intervention,
+    ledBy: (icon, player) => sceneLed(before, after, untold, { icon, player }, intervention),
     who,
     everyone: (ids) =>
       ids.flatMap((id, i) => [
@@ -138,7 +151,7 @@ function consequence(e: GameEvent, scene: Scene): NotePart[] | null {
       }`;
     }
     case 'AlignmentChanged':
-      return note`${who(e.playerId)} turned ${side(e.alignment)}`;
+      return note`${who(e.playerId)} turned ${side(e.alignment)}${e.cause === 'revolutionary' ? scene.because('revolutionary') : []}`;
     case 'AbilityGained':
       return note`${who(e.playerId)} gained the ${named(e.characterId)}'s ability`;
     case 'MastermindTriggered':

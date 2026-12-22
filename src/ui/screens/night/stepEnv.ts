@@ -31,9 +31,15 @@ export interface StepEnv {
   set: (patch: Partial<RunnerState>) => void;
   /**
    * Records the step as done (plus any effects before it, and anything that follows from it,
-   * like the game ending) and moves to the next one.
+   * like the game ending) and moves to the next one. A skipped character step
+   * must not attribute an answer to a selected Knave.
    */
-  complete: (result: StepResult, effects?: GameEvent[], then?: GameEvent[]) => void;
+  complete: (
+    result: StepResult,
+    effects?: GameEvent[],
+    then?: GameEvent[],
+    skipped?: boolean,
+  ) => void;
 }
 
 const ids = (answer: RunnerState['answer']): string[] => (Array.isArray(answer) ? answer : []);

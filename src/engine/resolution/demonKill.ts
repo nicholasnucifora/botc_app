@@ -123,6 +123,13 @@ export function resolveDemonKill(
       });
     if (!allAnswered(decisions, answers)) return { decisions, lines: [], events: [] };
     if (answers[actionId] === 'normal') continue;
+    const change: GameEvent = {
+      type: 'AttackChanged',
+      source: dismiss.type === 'AngelConsequenceSet' ? 'angel' : 'hellslibrarian',
+      demonId,
+      targetId,
+      redirectId: answers[actionId] === 'redirect' ? answers[targetKey]! : null,
+    };
     if (answers[actionId] === 'stop')
       return {
         decisions,
@@ -135,13 +142,13 @@ export function resolveDemonKill(
                 : 'Hell’s Librarian stops this attack.',
           },
         ],
-        events: [dismiss],
+        events: [dismiss, change],
       };
     const next = ordinaryAttack(state, demonId, answers[targetKey]!, answers, newId);
     return {
       ...next,
       decisions: [...decisions, ...next.decisions],
-      events: [dismiss, ...next.events],
+      events: [dismiss, change, ...next.events],
     };
   }
   const next = ordinaryAttack(state, demonId, targetId, answers, newId);
@@ -164,7 +171,10 @@ function ordinaryAttack(
   if (!target.alive) return nobody(`${label(target.id)} is already dead.`);
 
   if (stormCaught(state, target))
-    return nobody(`The Storm Catcher protects ${label(target.id)} from the Demon.`);
+    return {
+      ...nobody(`The Storm Catcher protects ${label(target.id)} from the Demon.`),
+      events: [{ type: 'StormCatcherSaved', playerId: target.id }],
+    };
   const asked: Decision[] = [];
   if (arbitraryDeathsTonight(state)) {
     const decision: Decision = {
@@ -244,6 +254,10 @@ function ordinaryAttack(
       const result = dies(state, target, answers, newId);
       return {
         ...result,
+        events: [
+          { type: 'TeamChangeBlocked', source: 'spiritofivory', playerIds: [target.id] },
+          ...result.events,
+        ],
         decisions: [...asked, ...result.decisions],
         lines: [
           {
@@ -258,7 +272,7 @@ function ordinaryAttack(
     if (pair) {
       asked.push(pair.decision);
       if (!allAnswered(asked, answers)) return { decisions: asked, events: [], lines: [] };
-      if (!pair.change) return nobody(pair.text, asked);
+      if (!pair.change) return { ...nobody(pair.text, asked), events: pair.events };
     }
     const result = fangGuJump(state, demon, target, answers, newId);
     if (pair) {

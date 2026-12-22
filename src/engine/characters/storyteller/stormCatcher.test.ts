@@ -170,7 +170,10 @@ it('protects every genuine copy even poisoned, then follows character changes', 
     'gangster',
     'hellslibrarian',
   ] as const) {
-    expect(killPlayer(state, 'carol', cause, {}, id)).toMatchObject({ died: false, events: [] });
+    expect(killPlayer(state, 'carol', cause, {}, id)).toMatchObject({
+      died: false,
+      events: [{ type: 'StormCatcherSaved', playerId: 'carol' }],
+    });
   }
   expect(savedBy(state, 'fay', 'demon')).toBe('stormcatcher');
   const change = apply(
@@ -208,7 +211,7 @@ it('prevents a Mayor bounce and a Fang Gu jump without spending either death', (
   ).not.toMatch(/one of these Outsiders/);
   for (const state of [mayor, fang]) {
     const result = resolveDemonKill(state, 'ann', 'ben', {}, id);
-    expect(result.events).toEqual([]);
+    expect(result.events).toEqual([{ type: 'StormCatcherSaved', playerId: 'ben' }]);
     expect(result.decisions).toEqual([]);
     expect(result.lines[0]?.text).toMatch(/Storm Catcher/);
   }
@@ -223,7 +226,9 @@ it('protects the Fool without spending their own safety and asks about the Assas
     [add, name('fool'), first],
     bmr.id,
   );
-  expect(killPlayer(game, 'bo', 'demon', {}, id).events).toEqual([]);
+  expect(killPlayer(game, 'bo', 'demon', {}, id).events).toEqual([
+    { type: 'StormCatcherSaved', playerId: 'bo' },
+  ]);
   expect(executePlayer(game, 'bo', {}, id).died).toBe(false);
   expect(killPlayer(game, 'bo', 'assassin', {}, id).decisions[0]?.question).toMatch(
     /Storm Catcher/,

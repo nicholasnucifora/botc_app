@@ -1,5 +1,10 @@
 import { ZenomancerAction } from '../game/Zenomancer';
-import { daySpeaker, knavesPair, type Knave } from '../../../engine/characters/storyteller/knaves';
+import {
+  daySpeaker,
+  knavesPair,
+  speakerRecord,
+  type Knave,
+} from '../../../engine/characters/storyteller/knaves';
 import { KnavesChoice } from '../game/Knaves';
 import { useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
@@ -172,16 +177,21 @@ export function DaySeatSheet({
   const instruction = daySpeaker(state, player, speaker);
   const offerFibbin =
     hasQuestion && (!knaves || instruction?.rule === 'truth') && canUseFibbin(state, player);
-  const questionAsked = () => {
-    dispatch(...(fibbin && offerFibbin ? spendFibbin(state, player, newId) : []), {
-      type: 'ReminderAdded',
-      reminderId: newId(),
-      playerId: player.id,
-      label: 'No Ability',
-      sourceCharacterId: 'artist',
-      sourcePlayerId: null,
-      expires: 'never',
-    });
+  const questionAsked = (answer?: 'yes' | 'no' | 'unknown') => {
+    dispatch(
+      ...speakerRecord(player.id, speaker, instruction),
+      ...(fibbin && offerFibbin ? spendFibbin(state, player, newId) : []),
+      ...(answer ? [{ type: 'ArtistAnswered' as const, artistId: player.id, answer }] : []),
+      {
+        type: 'ReminderAdded',
+        reminderId: newId(),
+        playerId: player.id,
+        label: 'No Ability',
+        sourceCharacterId: 'artist',
+        sourcePlayerId: null,
+        expires: 'never',
+      },
+    );
     onClose();
   };
 
@@ -250,14 +260,29 @@ export function DaySeatSheet({
             hint="Give the wrong answer, then mark the Artist’s question below."
           />
         )}
+        {hasQuestion && (instruction || (fibbin && offerFibbin)) && (
+          <section className="card">
+            <strong>What did you tell the Artist?</strong>
+            <div className="muted">Tap an answer to record it and spend the question.</div>
+            <div className="row">
+              {(['yes', 'no', 'unknown'] as const).map((answer) => (
+                <button key={answer} className="grow" onClick={() => questionAsked(answer)}>
+                  {answer === 'unknown' ? 'I don’t know' : answer === 'yes' ? 'Yes' : 'No'}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         {hasQuestion && (
           <button
             className="list-button"
             disabled={!!knaves && !instruction}
-            onClick={questionAsked}
+            onClick={() => questionAsked()}
           >
             <span className="action-text">
-              Asked their question (Artist)
+              {instruction || (fibbin && offerFibbin)
+                ? 'Record without an answer'
+                : 'Asked their question (Artist)'}
               <span className="action-hint">
                 {fibbin && offerFibbin
                   ? 'Record both the Artist and Fibbin as used'

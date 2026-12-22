@@ -1,4 +1,9 @@
-import { daySpeaker, knavesPair, type Knave } from '../../../engine/characters/storyteller/knaves';
+import {
+  daySpeaker,
+  knavesPair,
+  speakerRecord,
+  type Knave,
+} from '../../../engine/characters/storyteller/knaves';
 import { KnavesChoice } from '../game/Knaves';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -156,12 +161,16 @@ export function SavantSheet({
   };
   const record = () => {
     if (real) {
-      dispatch(...(fibbin ? spendFibbin(state, savant, newId) : []), {
-        type: 'SavantTold',
-        savantId: savant.id,
-        statements,
-        truths: slots.map((s) => s.truth),
-      });
+      dispatch(
+        ...speakerRecord(savant.id, speaker, instruction),
+        ...(fibbin ? spendFibbin(state, savant, newId) : []),
+        {
+          type: 'SavantTold',
+          savantId: savant.id,
+          statements,
+          truths: slots.map((s) => s.truth),
+        },
+      );
     }
   };
 

@@ -138,7 +138,15 @@ export function revolutionaryChange(
   const change = !blocked && answers.revolutionary === 'both';
   const events: GameEvent[] = change
     ? [{ type: 'AlignmentChanged', playerId: other.id, alignment: side, cause: 'revolutionary' }]
-    : [];
+    : answers.revolutionary === 'stop'
+      ? [
+          {
+            type: 'TeamChangeBlocked',
+            source: blocked ? 'spiritofivory' : 'revolutionary',
+            playerIds: [...pair],
+          },
+        ]
+      : [];
   const text = change
     ? `Revolutionary · ${names} both turn ${side}. Tell each of them privately.`
     : 'Revolutionary · The ability has no effect. Both keep their team.';

@@ -1,3 +1,4 @@
+import type { GameEvent } from '../../model/events';
 import { informationStatus } from '../../night/brief';
 import { goonTrigger } from '../../night/choice';
 import type { GameState, PersonRef, PlayerState } from '../../model/state';
@@ -83,6 +84,17 @@ export function nightSpeaker(
 export function daySpeaker(state: GameState, player: PlayerState, speaker: Knave | null) {
   if (!knavesPair(state)) return null;
   return knavesInstruction(state, speaker, informationStatus(state, player));
+}
+
+/** Record the chosen speaker and the instruction in force when an answer is actually given. */
+export function speakerRecord(
+  playerId: string,
+  speaker: Knave | null | undefined,
+  instruction: ReturnType<typeof knavesInstruction> | undefined,
+): GameEvent[] {
+  return speaker && instruction
+    ? [{ type: 'KnaveAnswered', playerId, speaker, rule: instruction.rule }]
+    : [];
 }
 
 export function knavesInstruction(

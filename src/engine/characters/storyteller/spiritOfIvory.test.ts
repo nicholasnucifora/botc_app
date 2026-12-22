@@ -72,6 +72,7 @@ it('counts the dead Fang Gu and blocks a second conversion, but the Goon still m
       playerId: 'dev',
       sourceCharacterId: 'goon',
     }),
+    { type: 'TeamChangeBlocked', source: 'spiritofivory', playerIds: ['goon'] },
   ]);
   expect(blocked.summary).toMatch(/Spirit of Ivory.*stays good/);
   expect(blocked.summary).not.toContain('thumbs');

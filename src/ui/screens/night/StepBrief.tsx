@@ -562,7 +562,10 @@ export function StepBrief({
           )}
           {(step.kind === 'told' ||
             (step.kind === 'character' && behaviour && !sequential && !step.toymaker)) && (
-            <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
+            <button
+              onClick={() => env.complete({ kind: 'done' }, [], [], step.kind !== 'told')}
+              style={{ fontSize: '0.9rem' }}
+            >
               {step.tor || step.otherTwin
                 ? 'I told them privately'
                 : step.storm

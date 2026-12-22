@@ -49,7 +49,7 @@ export const snakecharmer: CharacterModule = {
     },
     resolve(ctx, [targetId], answers) {
       const pair = changingPair(ctx, targetId!, answers);
-      if (pair && !pair.change) return { summary: pair.text, events: [] };
+      if (pair && !pair.change) return { summary: pair.text, events: pair.events };
       const target = ctx.state.players[targetId!]!;
       const { actor } = ctx;
       if (!isDemon(target) || target.id === actor.id) {

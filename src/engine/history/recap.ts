@@ -10,6 +10,8 @@ import { applyEvent } from '../reducer';
 import { savedBy } from '../resolution/kill';
 import { alignmentOf, seatedPlayers } from '../selectors/players';
 import { abilityOf, abilityWorks } from '../selectors/status';
+import { fibbinUse } from '../selectors/storyteller';
+import { openingEffects, missedVisit, storytellerEffects, knaveLines } from './recapExtras';
 import { tellStep } from './recapNight';
 import {
   died,
@@ -103,8 +105,10 @@ function groupByAction(log: readonly LoggedEvent[]): LoggedEvent[][] {
 function tell(scene: Scene, script: Script): Told[] {
   const { before, after, take, who } = scene;
   const [started] = take('NightStarted');
-  if (started) return started.night === 1 ? [startOf(after)] : [];
-
+  if (started)
+    return started.night === 1
+      ? [startOf(after), ...openingEffects(scene, script)]
+      : missedVisit(scene, started.night);
   const [ended] = take('GameEnded');
   const [step] = take('NightStepCompleted');
   const planned =
@@ -112,18 +116,16 @@ function tell(scene: Scene, script: Script): Told[] {
     buildNightPlan(before, withSupplement(script, before.bootlegger), step.night).find(
       (s) => s.id === step.stepId,
     );
+  // Take these before the regular narration consumes remaining consequences.
+  const effects = storytellerEffects(scene, planned);
+  const speakers = knaveLines(scene);
   const night = step && planned && tellStep(scene, planned, step.night, step.result);
   const beats = planned ? (night ? [night] : []) : tellMoment(scene, ended !== undefined);
-  for (const { playerId, characterId, alignment } of take('RevolutionaryRegistered')) {
-    const as = [alignment, characterId && 'the ' + getCharacter(characterId).name]
-      .filter(Boolean)
-      .join(' and ');
-    beats.unshift({
-      title: 'Revolutionary',
-      icon: { characterId: 'revolutionary' },
-      lines: [note`${who(playerId)} registered as ${as} for this check.`],
-    });
+  if (speakers.length) {
+    if (beats[0]) beats[0].lines.push(...speakers);
+    else beats.push({ title: 'Knaves', icon: { characterId: 'knaves' }, lines: speakers });
   }
+  beats.push(...effects);
   if (ended) {
     const { winner, reason } = ended;
     beats.push({
@@ -142,15 +144,12 @@ function tell(scene: Scene, script: Script): Told[] {
 }
 
 /** The grimoire as the game began: who's who, the red herring and the bluffs. Who ran it, whose bag. */
-function startOf({ storyteller, preparedBagBy, stormCatcher }: GameState): Told {
+function startOf({ storyteller, preparedBagBy }: GameState): Told {
   return {
     title: 'The grimoire',
     kind: 'start',
     lines: [
       ...(storyteller ? [note`Storyteller: ${storyteller.name}`] : []),
-      ...(stormCatcher
-        ? [note`The ${named('stormcatcher')} favoured the ${named(stormCatcher)}`]
-        : []),
       ...(preparedBagBy
         ? [note`The characters came from ${preparedBagBy.name}'s prepared bag`]
         : []),
@@ -246,12 +245,10 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       ({ who }) => note`Too few players supported exiling ${who(playerId)}`,
     );
   for (const { playerId, characterId, heirId } of take('HinduReincarnated')) {
-    add(
-      'Hindu',
-      { characterId: 'hindu' },
-      null,
-      ({ who }) => note`${who(playerId)} returned as the ${named(characterId)}`,
-    );
+    add('Hindu', { characterId: 'hindu' }, null, ({ who }) => {
+      const team = alignmentOf(after.players[playerId]!);
+      return note`${who(playerId)} returned as the ${named(characterId)}${team ? note`, still ${side(team)}` : []}`;
+    });
     if (heirId)
       add(
         'Hindu',
@@ -389,11 +386,13 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
         );
       }
     } else if (seemed) {
+      const librarian = seemed.cause === 'hellslibrarian';
       add(
-        'Death',
-        tokenOf(seemed.playerId, true),
+        librarian ? 'Hell’s Librarian' : 'Death',
+        librarian ? { characterId: 'hellslibrarian' } : tokenOf(seemed.playerId, true),
         seemed.playerId,
-        ({ who }) => note`${who(seemed.playerId)} ${seemedToDie}`,
+        ({ who }) =>
+          note`${who(seemed.playerId)} ${librarian ? 'broke silence and ' : ''}${seemedToDie}`,
       );
     }
     for (const also of more) {
@@ -419,7 +418,7 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       { note: flawOf(before, klutzId, 'effect') },
     );
   }
-  // Only older games note the answer: now it's just that they've asked, which uses it up.
+  // An answer is optional. Using the Artist and saving their answer share one entry.
   const answered = take('ArtistAnswered');
   for (const { artistId, answer } of answered) {
     const said = {
@@ -537,6 +536,18 @@ function publicly(
         ? words
         : note`${truth ? positive('True') : negative('False')}: ${words}`;
     });
+    const fibbin = fibbinUse(after);
+    if (
+      fibbin?.playerId === e.savantId &&
+      fibbin.phase.kind === 'day' &&
+      fibbin.phase.day === day
+    ) {
+      lines.push(
+        note`The ${named('fibbin')} gave ${told.who(e.savantId)} ${strong('incorrect information')}.`,
+      );
+      scene.take('ReminderAdded', (r) => r.sourceCharacterId === 'fibbin');
+    }
+    lines.push(...knaveLines(scene));
     said.push([
       `savant ${day} ${e.savantId}`,
       {

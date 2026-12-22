@@ -130,7 +130,8 @@ export function ConsequenceForm({
       <div className="muted angel-help">
         {attack
           ? 'After the Demon chooses, decide whether to stop, redirect or allow the attack.'
-          : 'You apply the consequence yourself. Dismiss this reminder when done.'}
+          : 'You apply the consequence yourself. Dismiss this reminder when done.'}{' '}
+        Saved consequences appear in Game review.
       </div>
       <button className="primary" disabled={!text.trim() || !when} onClick={save}>
         Save reminder

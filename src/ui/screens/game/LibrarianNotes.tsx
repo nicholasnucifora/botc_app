@@ -115,7 +115,12 @@ function LibrarianEditor({ playerId, entry, close, onDone }: EditorProps) {
     onDone();
   };
   const dismiss = () => {
-    if (entry) dispatch(dismissLibrarian(entry));
+    dispatch(
+      ...(entry ? [dismissLibrarian(entry)] : []),
+      ...(entry?.reminder
+        ? []
+        : [{ type: 'LibrarianRuling' as const, playerId, outcome: 'no-consequence' as const }]),
+    );
     onDone();
   };
   return (

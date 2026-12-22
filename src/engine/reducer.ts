@@ -1093,6 +1093,19 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ],
       };
     }
+    case 'AttackChanged':
+      requirePlayer(state, event, event.demonId);
+      requirePlayer(state, event, event.targetId);
+      if (event.redirectId) requirePlayer(state, event, event.redirectId);
+      return state;
+    case 'TeamChangeBlocked':
+      for (const id of event.playerIds) requirePlayer(state, event, id);
+      return state;
+    case 'LibrarianRuling':
+    case 'StormCatcherSaved':
+    case 'KnaveAnswered':
+      requirePlayer(state, event, event.playerId);
+      return state;
     case 'ArtistAnswered':
       requirePlayer(state, event, event.artistId);
       return state;

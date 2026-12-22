@@ -3464,6 +3464,8 @@ button.timer-clock {
 }
 
 .recap-words {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
   display: flex;
   flex-direction: column;
   min-width: 0;

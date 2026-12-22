@@ -238,6 +238,7 @@ function GoalEditor({
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
         />
+        <span className="muted">Goals and clues you give appear in Game review.</span>
         {!goal.trim() && (
           <details className="zen-ideas">
             <summary>Goal ideas</summary>
@@ -314,6 +315,7 @@ function GoalEditor({
             maxLength={ZENOMANCER_NOTE_LENGTH}
           />
           <small className="muted">{instruction}</small>
+          <span className="muted">The clue you give appears in Game review.</span>
           <button className="primary zen-show" disabled={!clue.trim()} onClick={() => reward(true)}>
             Show {name} the clue
           </button>

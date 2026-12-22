@@ -89,7 +89,11 @@ export function resolveChoice(
     if (!pair.decision.options.some((o) => o.value === answers.revolutionary))
       return { summary: '', events: [] };
     const normal = behaviour.resolve(ctx, choices, answers, picked);
-    return { ...normal, summary: pair.text + ' ' + normal.summary };
+    return {
+      ...normal,
+      events: [...pair.events, ...normal.events],
+      summary: pair.text + ' ' + normal.summary,
+    };
   }
   const effective = contextFor(ctx, behaviour, choices);
   const check =
@@ -120,6 +124,8 @@ export function resolveChoice(
       ? [{ type: 'AlignmentChanged' as const, playerId: goon.id, alignment: side, cause: 'goon' }]
       : []),
   ];
+  if (ivoryBlocked)
+    events.push({ type: 'TeamChangeBlocked', source: 'spiritofivory', playerIds: [goon.id] });
   if (pair) events.push(...pair.events);
   const turned = pair
     ? ' ' + pair.text

@@ -450,6 +450,31 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   /** Null means the Storyteller gave the information verbally without writing it down. */
   z.object({ type: z.literal('ZenomancerClueGiven'), playerId: id, clue: privateNote.nullable() }),
   z.object({ type: z.literal('ZenomancerGoalRemoved'), playerId: id }),
+  /** Review-only details. Effects are recorded separately, in the same action. */
+  z.object({
+    type: z.literal('KnaveAnswered'),
+    playerId: id,
+    speaker: z.enum(['first', 'second']),
+    rule: z.enum(['truth', 'lie', 'true', 'false', 'any']),
+  }),
+  z.object({
+    type: z.literal('AttackChanged'),
+    source: z.enum(['angel', 'hellslibrarian']),
+    demonId: id,
+    targetId: id,
+    redirectId: id.nullable(),
+  }),
+  z.object({ type: z.literal('StormCatcherSaved'), playerId: id }),
+  z.object({
+    type: z.literal('LibrarianRuling'),
+    playerId: id,
+    outcome: z.enum(['no-consequence', 'survived']),
+  }),
+  z.object({
+    type: z.literal('TeamChangeBlocked'),
+    source: z.enum(['spiritofivory', 'revolutionary']),
+    playerIds: z.array(id).min(1).max(2),
+  }),
   /** The Artist's question was answered (for the game's history). */
   z.object({
     type: z.literal('ArtistAnswered'),

@@ -110,7 +110,7 @@ function protection(
     return {
       characterId: 'stormcatcher',
       by: 'the Storm Catcher protects them until execution',
-      events: [],
+      events: [{ type: 'StormCatcherSaved', playerId: player.id }],
     };
   const night = state.phase.kind === 'night';
   if (cause === 'demon' && monkProtected(state, player.id)) {
@@ -236,7 +236,7 @@ export function killPlayer(
     if (!allAnswered(conflict, answers) || answers.storm === 'save')
       return {
         decisions: conflict,
-        events: [],
+        events: answers.storm === 'save' ? [{ type: 'StormCatcherSaved', playerId }] : [],
         died: false,
         lines:
           answers.storm === 'save'

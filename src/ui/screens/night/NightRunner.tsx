@@ -2,7 +2,7 @@ import { useZenomancer } from '../game/useZenomancer';
 import { ZenomancerAction, ZenomancerGoals } from '../game/Zenomancer';
 import { canHaveGoal } from '../../../engine/characters/storyteller/zenomancer';
 import { MissingStormChoice } from '../game/StormCatcher';
-import { nightSpeaker } from '../../../engine/characters/storyteller/knaves';
+import { nightSpeaker, speakerRecord } from '../../../engine/characters/storyteller/knaves';
 import { KnavesSetup, KnavesDusk, NightKnaves } from '../game/Knaves';
 import { PairNames, RevolutionaryStatus, RevolutionaryWakeChoice } from '../game/Revolutionary';
 import {
@@ -155,7 +155,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     offerFibbin: offerFibbin && !registration,
     registrationOffer,
     set: (patch) => update({ ...runner, ...patch }),
-    complete: (result, effects = [], then = []) => {
+    complete: (result, effects = [], then = [], skipped = false) => {
       // If this is undone, the step reopens at its brief (not mid-way, on the player screen).
       update({
         ...runner,
@@ -168,6 +168,14 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         answer: ctx?.fibbin || knaves || registration ? null : runner.answer,
       });
       dispatch(
+        ...(!skipped && actor && knaves && !knaves.waiting && result.kind !== 'declined'
+          ? [
+              ...speakerRecord(actor.id, runner.speaker, knaves.instruction),
+              ...(knaves.other
+                ? speakerRecord(knaves.other.id, runner.otherSpeaker, knaves.otherInstruction)
+                : []),
+            ]
+          : []),
         ...revolutionaryForAnswer(ctx, result),
         ...fibbinForAnswer(ctx, result),
         ...effects,

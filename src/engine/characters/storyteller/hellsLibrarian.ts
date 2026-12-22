@@ -46,7 +46,13 @@ export function librarianDeath(
     newId,
   );
   if (!allAnswered(decisions, answers)) return { decisions, lines, events: [], win: null };
-  const confirmed = entry ? [dismissLibrarian(entry), ...events] : events;
+  const confirmed: GameEvent[] = [...(entry ? [dismissLibrarian(entry)] : []), ...events];
+  if (
+    !events.some(
+      (e) => (e.type === 'PlayerDied' || e.type === 'PlayerSeemedToDie') && e.playerId === playerId,
+    )
+  )
+    confirmed.push({ type: 'LibrarianRuling', playerId, outcome: 'survived' });
   return {
     decisions,
     lines,

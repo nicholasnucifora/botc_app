@@ -74,13 +74,15 @@ export function FabledLoricPicker({
       chosen={chosen}
       chosenNote={chosenNote}
       locked={(id) =>
-        id !== 'bootlegger'
-          ? null
-          : live
-            ? 'The public sheet and house rules are fixed for this game.'
-            : bootleggerInUse
-              ? 'Remove extra characters from the bag, bluffs and Drunk’s token first.'
-              : null
+        id === 'hindu' && live
+          ? 'Hindu applies to the first four deaths from the start of the game.'
+          : id !== 'bootlegger'
+            ? null
+            : live
+              ? 'The public sheet and house rules are fixed for this game.'
+              : bootleggerInUse
+                ? 'Remove extra characters from the bag, bluffs and Drunk’s token first.'
+                : null
       }
       onToggle={(c) => onToggle(c.id)}
       onClose={() => {

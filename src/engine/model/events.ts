@@ -313,6 +313,15 @@ export const gameEventSchema = z.discriminatedUnion('type', [
       'other',
     ]),
   }),
+  /** A Hindu choice is private until the new Traveller has been told. */
+  z.object({ type: z.literal('HinduSuccessionSet'), enabled: z.boolean() }),
+  z.object({
+    type: z.literal('HinduReincarnated'),
+    playerId: id,
+    characterId: id,
+    heirId: id.optional(),
+  }),
+  z.object({ type: z.literal('HinduIntroduced'), playerId: id }),
   /** A dead player comes back to life by an ability (Professor, Shabaloth). */
   z.object({ type: z.literal('PlayerResurrected'), playerId: id, cause: id }),
   /** An ability changed a player's alignment without changing their character (the Goon). */

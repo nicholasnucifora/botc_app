@@ -242,6 +242,21 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       playerId,
       ({ who }) => note`Too few players supported exiling ${who(playerId)}`,
     );
+  for (const { playerId, characterId, heirId } of take('HinduReincarnated')) {
+    add(
+      'Hindu',
+      { characterId: 'hindu' },
+      null,
+      ({ who }) => note`${who(playerId)} returned as the ${named(characterId)}`,
+    );
+    if (heirId)
+      add(
+        'Hindu',
+        { characterId: 'hindu' },
+        null,
+        ({ who }) => note`${who(heirId)} became the Demon`,
+      );
+  }
   const [exiled] = take('Exiled');
   const [call] = take('DoomsayerCalled');
   for (const { judgeId, nomineeId, verdict, worked } of take('JudgeRuled')) {

@@ -14,6 +14,7 @@ import {
   theyAre,
 } from '../selectors/players';
 import { abilityOf, abilityUsed, abilityWorks, hasAbility, remindersOn } from '../selectors/status';
+import { hinduNumber } from '../characters/storyteller/hindu';
 import { deathAftermath, isDemon, scarletWomanHeir } from './death';
 import { allAnswered, type Answers, type Decision, type Line } from './decisions';
 
@@ -391,6 +392,7 @@ export function executePlayer(
   );
   if (
     mastermind &&
+    !hinduNumber(state) &&
     isDemon(player) &&
     !scarletWomanHeir(state, playerId) &&
     !seatedPlayers(after).some((p) => p.alive && isDemon(p))

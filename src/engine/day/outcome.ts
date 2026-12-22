@@ -3,6 +3,7 @@ import type { GameResult, GameState, PlayerState } from '../model/state';
 import { applyEvent } from '../reducer';
 import { SCARLET_WOMAN_MIN_ALIVE, isDemon } from '../resolution/death';
 import { executePlayer, killPlayer, type KillCause } from '../resolution/kill';
+import { hinduNumber } from '../characters/storyteller/hindu';
 import { detectWin, executionWin, twins, twinsBlockGood } from '../resolution/wins';
 import { aliveCount } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
@@ -55,12 +56,23 @@ export function aftermathOf(state: GameState, player: PlayerState, how: DeathBy)
 export function whatHappens(state: GameState, player: PlayerState, how: DeathBy): NotePart[] {
   const result = aftermathOf(state, player, how);
   if (result.yourCall) return ['what happens is your call'];
-  if (result.win) return [ends(wins(result.win.winner)), ...noHeir(state, player, result.win)];
+  if (result.win)
+    return [
+      ends(wins(result.win.winner)),
+      ...(hinduNumber(state) ? [] : noHeir(state, player, result.win)),
+    ];
   const goesOn = continues('the game continues');
   if (result.seemed) {
     return [goesOn, ': they live but seem dead (the ', role('zombuul'), '’s first death)'];
   }
   if (!result.died) return [goesOn, ': they don’t die'];
+  if (hinduNumber(state))
+    return [
+      goesOn,
+      isDemon(player)
+        ? ' and a Minion takes over. Choose a Traveller for the old Demon.'
+        : ' and they return as a Traveller.',
+    ];
   if (!isDemon(player)) return [goesOn];
 
   const heir = changedTo(result.events, player);

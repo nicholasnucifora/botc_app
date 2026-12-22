@@ -206,13 +206,19 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   hindu: {
-    tip: 'The first four deaths can turn familiar faces into Travellers.',
+    tip: 'Turn each of the first four deaths into a new life as a Traveller. Keep the player’s team secret.',
     run: [
-      'Keep a running count of deaths in resolution order. For each of the first four, choose a Traveller and preserve the player’s alignment.',
-      'Tell the player privately and announce their new Traveller character publicly. Use the recommended Travellers when the script supplies them.',
+      'Before night one, explain the four returns and what happens if the Demon dies. Good wins on an early Demon death unless you announce the optional Minion takeover rule.',
+      'As soon as a player dies, choose an available Traveller from the five recommended for this edition. You choose the character. The player keeps their current team, even if it changed during the game.',
+      'Show the new role privately. An evil Traveller also learns who the Demon is. Take the phone back and announce their name, Traveller and ability. Never give away their previous character or team.',
+      'By day, announce the return immediately. At night, wake the player privately straight away. Tell the whole group at dawn. Swap in a living Traveller token in the Town Square.',
     ],
     edge: [
-      'Resolve a game-ending Demon death normally. Count deaths in order even when you announce several together.',
+      'They can usually nominate and vote again. Apply their new ability, including any voting restrictions. No dead vote is given while they’re alive. Use exile for Travellers. They don’t count toward evil winning with two left.',
+      'A saved player, someone leaving and a Zombuul only appearing dead use no return. The app counts actual deaths in order, including a Traveller dying again. After four returns, deaths work normally.',
+      'A Sweetheart who comes back loses their ability, so nobody stays drunk from it. The Undertaker still learns the character that died by execution.',
+      'If a Vigormortis kills a Minion who immediately returns as a Traveller, they lose their Minion ability and no longer poison a neighbour.',
+      'With the optional rule, choose a living Minion to take over. Without one, good wins. If all five recommended Travellers are occupied, the app offers other unused Travellers.',
     ],
   },
   knaves: {

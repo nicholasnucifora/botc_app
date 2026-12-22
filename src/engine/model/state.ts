@@ -130,6 +130,13 @@ export interface Death {
   cause: DeathCause;
   /** When it happened (the night or day). */
   phase: Phase;
+  /** A real death under Hindu. Keep the original character for death and execution information. */
+  hindu?: {
+    before: PlayerState;
+    number: number;
+    travellerId?: CharacterId;
+    introduced?: boolean;
+  };
   /** The Zombuul's first death: they only seem to die. */
   seeming?: boolean;
   /** Pending (null), scheduled, or absent. Correcting this death removes its reminder too. */
@@ -305,6 +312,8 @@ export interface GameState {
   completedSteps: CompletedStep[];
   /** Every death so far, oldest first. */
   deaths: Death[];
+  /** Optional Hindu rule, announced at setup. */
+  hinduSuccession: boolean;
   /**
    * Who looked dead when tonight began. The players only hear what happened in the night at
    * dawn (who died, anyone back to life), so until then this is who they think is dead. Empty

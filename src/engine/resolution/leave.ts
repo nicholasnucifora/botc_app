@@ -52,7 +52,7 @@ export function proposeLeave(
       blocked: `${label} is already dead.`,
     };
   }
-  const aftermath = deathAftermath(state, playerId, answers, newId);
+  const aftermath = deathAftermath(state, playerId, answers, newId, true);
   const events: GameEvent[] = [
     { type: 'PlayerDied', playerId, cause: 'left' },
     ...aftermath.events,

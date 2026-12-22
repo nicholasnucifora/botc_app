@@ -1,3 +1,4 @@
+import { hinduNumber, pendingHindu, validHinduPick } from './characters/storyteller/hindu';
 import { validSupplement } from './setup/bootlegger';
 import { findCharacter } from '../data/characters';
 import { canPair, presentPair, validRegistration } from './characters/storyteller/revolutionary';
@@ -117,6 +118,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       reminders: [],
       completedSteps: [],
       deaths: [],
+      hinduSuccession: false,
       deadAtDusk: [],
       executions: [],
       characterChanges: [],
@@ -604,6 +606,56 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ],
       };
     }
+    case 'HinduSuccessionSet':
+      if (state.phase.kind !== 'setup' || !state.storytellerCharacters.includes('hindu'))
+        throw new InvalidEventError(event, 'Hindu is not in setup');
+      return { ...state, hinduSuccession: event.enabled };
+    case 'HinduReincarnated': {
+      const { playerId, characterId, heirId } = event;
+      const death = pendingHindu(state);
+      if (
+        !death ||
+        death.playerId !== playerId ||
+        !validHinduPick(state, death, characterId, heirId)
+      )
+        throw new InvalidEventError(event, 'Invalid Hindu choice');
+      const before = death.hindu.before;
+      const side = alignmentOf(before);
+      if (!side || !before.characterId) throw new InvalidEventError(event, 'Unknown previous team');
+      // Change the token, keeping the same seat, alignment, history and effects from other players.
+      let next = applyOne(state, {
+        type: 'CharacterChanged',
+        playerId,
+        characterId,
+        cause: 'hindu',
+        alignment: side,
+      });
+      next = applyOne(next, { type: 'PlayerResurrected', playerId, cause: 'hindu' });
+      if (heirId)
+        next = applyOne(next, {
+          type: 'CharacterChanged',
+          playerId: heirId,
+          characterId: before.characterId,
+          cause: 'hindu',
+        });
+      return {
+        ...next,
+        deaths: next.deaths.map((d) =>
+          d === death ? { ...d, hindu: { ...death.hindu, travellerId: characterId } } : d,
+        ),
+      };
+    }
+    case 'HinduIntroduced': {
+      const death = pendingHindu(state);
+      if (!death?.hindu.travellerId || death.playerId !== event.playerId)
+        throw new InvalidEventError(event, 'No Hindu introduction pending');
+      return {
+        ...state,
+        deaths: state.deaths.map((d) =>
+          d === death ? { ...d, hindu: { ...death.hindu, introduced: true } } : d,
+        ),
+      };
+    }
     case 'PlayerResurrected': {
       const player = requirePlayer(state, event, event.playerId);
       if (player.alive && !player.registersDead) {
@@ -1035,6 +1087,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             revolutionaryDraw: null,
             revolutionaryWakeTogether: null,
           }),
+        ...(event.characterId === 'hindu' && { hinduSuccession: false }),
         ...(event.characterId === 'bootlegger' && { bootlegger: null }),
         ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
@@ -1156,6 +1209,7 @@ function spendToken(state: GameState, id: PlayerId, nominationId: string | null)
 }
 function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameState {
   const player = state.players[playerId]!;
+  const number = cause === 'left' ? null : hinduNumber(state);
   // The Djinn lets only the Mastermind's active ability outlast the Vigormortis.
   // Keep other effects, including the neighbour's poison, tied to the Demon.
   const reminders =
@@ -1184,6 +1238,7 @@ function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameStat
         playerId,
         cause,
         phase: state.phase,
+        ...(number && { hindu: { number, before: player } }),
         ...(cause !== 'left' && state.angelProtected.includes(playerId) && { angel: null }),
       },
     ],

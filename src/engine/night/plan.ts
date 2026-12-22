@@ -168,6 +168,28 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       }
       if (order.indexOf(slot) < order.indexOf('bonecollector')) continue;
     }
+    // A new Traveller doesn't retroactively take a turn whose night slot has passed.
+    // The Apprentice still needs their starting ability as soon as they arrive.
+    const arrival = state.characterChanges.findLast(
+      (c) =>
+        c.cause === 'hindu' &&
+        c.playerId === player.id &&
+        c.phase.kind === 'night' &&
+        c.phase.night === night &&
+        findCharacter(c.to)?.team === 'traveller',
+    );
+    if (
+      arrival &&
+      !module.wakesOnArrival &&
+      state.completedSteps
+        .slice(0, arrival.afterStep)
+        .some(
+          (s) =>
+            s.night === night &&
+            order.indexOf(doneSlot(s.stepId, order) ?? s.stepId) >= order.indexOf(slot),
+        )
+    )
+      continue;
     add(step, slot);
     // The Barista made their ability work twice: they wake again straight after. Only from the
     // Barista's slot on (anyone before has had their turn).
@@ -223,7 +245,11 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   // Became the Demon by day (the Scarlet Woman): told at the slot of the ability that did it.
   const unslotted: NightStep[] = [];
   const changedByDay = state.characterChanges.filter(
-    (c) => c.phase.kind === 'day' && c.phase.day === night - 1 && state.players[c.playerId]?.alive,
+    (c) =>
+      c.phase.kind === 'day' &&
+      c.phase.day === night - 1 &&
+      state.players[c.playerId]?.alive &&
+      !(c.cause === 'hindu' && findCharacter(c.to)?.team === 'traveller'),
   );
   for (const change of changedByDay) {
     const step: NightStep = {
@@ -393,9 +419,12 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
   const seen = new Map<PlayerId, number>();
   state.characterChanges.forEach((change) => {
     if (!samePhase(change.phase, tonight)) return;
+    // Hindu has already shown this player their Traveller. An optional successor still needs telling.
+    if (change.cause === 'hindu' && findCharacter(change.to)?.team === 'traveller') return;
     const n = (seen.get(change.playerId) ?? 0) + 1;
     seen.set(change.playerId, n);
-    const cause = state.completedSteps[change.afterStep];
+    const cause =
+      state.completedSteps[change.cause === 'hindu' ? change.afterStep - 1 : change.afterStep];
     const player = state.players[change.playerId];
     steps.push({
       after: [...(cause?.night === night ? [cause.stepId] : []), change.cause, change.to],
@@ -531,7 +560,12 @@ export function evilTeam(state: GameState): EvilTeam {
     // After a starpass the old Demon is still a (dead) Imp: the living one is the Demon.
     demon: demons.find((p) => p.alive) ?? demons[0],
     minions: players.filter((p) => characterOf(p)?.team === 'minion'),
-    evilTravellers: players.filter((p) => isTraveller(p) && alignmentOf(p) === 'evil'),
+    evilTravellers: players.filter(
+      (p) =>
+        isTraveller(p) &&
+        alignmentOf(p) === 'evil' &&
+        !state.characterChanges.some((c) => c.playerId === p.id && c.cause === 'hindu'),
+    ),
   };
 }
 

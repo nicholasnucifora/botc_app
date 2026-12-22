@@ -1,3 +1,4 @@
+import { atDeath } from '../storyteller/hindu';
 import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
@@ -12,7 +13,7 @@ import { ends, note, strong, who, wins } from '../../day/note';
 /** An Outsider died by day (any cause; night deaths don't count). */
 export function outsiderDiedToday(state: GameState, day: number): boolean {
   return deathsDuring(state, { kind: 'day', day }).some((d) => {
-    const player = state.players[d.playerId];
+    const player = atDeath(state, d);
     return !!player && characterOf(player)?.team === 'outsider';
   });
 }

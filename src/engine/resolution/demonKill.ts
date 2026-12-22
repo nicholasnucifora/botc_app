@@ -17,6 +17,7 @@ import {
   seatedPlayers,
 } from '../selectors/players';
 import { abilityOf, abilityWorks, impairment } from '../selectors/status';
+import { hinduNumber } from '../characters/storyteller/hindu';
 import { deathAftermath, scarletWomanHeir } from './death';
 import { killPlayer, monkProtected, soberSoldier } from './kill';
 import { allAnswered, YES_NO, type Answers, type Decision, type Line } from './decisions';
@@ -183,7 +184,7 @@ function ordinaryAttack(
   }
   if (target.id === demon.id) {
     const self =
-      demon.characterId === 'imp'
+      demon.characterId === 'imp' && !hinduNumber(state)
         ? starpass(state, demon, answers, newId)
         : dies(state, demon, answers, newId);
     return { ...self, decisions: [...asked, ...self.decisions] };
@@ -231,6 +232,11 @@ function ordinaryAttack(
     characterOf(target)?.team === 'outsider' &&
     !fangGuJumped(state)
   ) {
+    if (hinduNumber(state) && !ivoryBlocks(state, target)) {
+      // A jump would kill the old Demon. The Hindu rule for that death takes priority.
+      const result = dies(state, demon, answers, newId);
+      return { ...result, decisions: [...asked, ...result.decisions] };
+    }
     if (ivoryBlocks(state, target)) {
       const result = dies(state, target, answers, newId);
       return {
@@ -260,7 +266,12 @@ function ordinaryAttack(
   }
 
   const result = dies(state, target, answers, newId);
-  if (demon.characterId === 'vigormortis' && characterOf(target)?.team === 'minion') {
+  // A Hindu return immediately ends both effects of the dead Minion.
+  if (
+    demon.characterId === 'vigormortis' &&
+    characterOf(target)?.team === 'minion' &&
+    !hinduNumber(state)
+  ) {
     const kept = vigormortisMinion(state, demon, target, answers, newId);
     return {
       decisions: [...asked, ...result.decisions, ...kept.decisions],
@@ -280,7 +291,8 @@ function dies(
 ): KillResolution {
   const kill = killPlayer(state, player.id, 'demon', answers, newId);
   const lines: Line[] = [...kill.lines];
-  if (!kill.died) return { decisions: kill.decisions, lines, events: kill.events };
+  if (!kill.died || hinduNumber(state))
+    return { decisions: kill.decisions, lines, events: kill.events };
   const wakesTonight: Record<string, string> = {
     ravenkeeper: 'to choose a player',
     sage: 'to learn that the Demon is 1 of 2 players',

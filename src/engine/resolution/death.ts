@@ -1,3 +1,4 @@
+import { hinduNumber } from '../characters/storyteller/hindu';
 import { getCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
@@ -57,10 +58,22 @@ export function deathAftermath(
   dyingId: PlayerId,
   answers: Answers = {},
   newId: () => string = () => `${dyingId}-aftermath`,
+  leaving = false,
 ): Aftermath {
   const dying = before.players[dyingId];
   const none: Aftermath = { events: [], lines: [], decisions: [] };
   if (!dying?.alive) return none;
+  if (!leaving && hinduNumber(before)) {
+    none.lines.push({
+      tone: 'info',
+      text: isDemon(dying)
+        ? before.hinduSuccession
+          ? 'Hindu · A living Minion must take over for play to continue.'
+          : 'Hindu · An early Demon death gives good the win.'
+        : 'Hindu · If play continues, choose a Traveller immediately. Their team stays secret.',
+    });
+    return none;
+  }
   const label = (id: PlayerId) => playerLabel(before, id);
   const result = isDemon(dying) ? demonDeath(before, dying) : none;
   const works = abilityWorks(before, dying.id);

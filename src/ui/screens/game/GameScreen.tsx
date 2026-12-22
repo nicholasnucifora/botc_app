@@ -5,6 +5,8 @@ import { NotOpened } from './NotOpened';
 import { DayScreen } from '../day/DayScreen';
 import { NightRunner } from '../night/NightRunner';
 import { GameOverScreen } from './GameOverScreen';
+import { pendingHindu } from '../../../engine/characters/storyteller/hindu';
+import { HinduReturn } from './HinduReturn';
 import { FiddlerContest } from './FiddlerContest';
 
 /** A game in progress: loads it (e.g. after a reload) and shows the night, the day, or the result. */
@@ -12,6 +14,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
   const loadedId = useGameStore((s) => s.state?.id);
   const phase = useGameStore((s) => s.state?.phase);
   const ended = useGameStore((s) => Boolean(s.state?.result));
+  const hindu = useGameStore((s) => s.state && pendingHindu(s.state));
   const contest = useGameStore((s) => Boolean(s.state?.fiddler));
   const open = useGameStore((s) => s.open);
   const { reset, replace } = useNavigation();
@@ -44,6 +47,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
     );
   }
   if (ended) return <GameOverScreen />;
+  if (hindu) return <HinduReturn key={gameId + '-' + hindu.hindu.number} death={hindu} />;
   if (contest) return <FiddlerContest key={gameId} />;
   if (phase.kind === 'night') return <NightRunner gameId={gameId} night={phase.night} />;
   return <DayScreen day={phase.day} />;

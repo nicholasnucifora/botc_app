@@ -51,7 +51,7 @@ const explanations: Readonly<Record<string, string>> = {
   godofug:
     'Whoever wears the Ug hat votes twice but can only use one-syllable words. Slip up and you pass the hat on.',
   hindu:
-    'The first four players to die immediately come back as Travellers on the same team as before.',
+    'The first four players to die immediately return as Travellers I choose. I’ll announce each new character. Their team stays the same and remains secret.',
   knaves:
     'You have two Storytellers. One lies and one tells the truth. Once this game, they might swap at dusk.',
   pope: 'Some good characters are in play more than once. They may also be Demon bluffs.',
@@ -78,6 +78,10 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
   return scriptExtras(script, state.storytellerCharacters).map((id) => {
     const character = getCharacter(id);
     let explanation = explanations[id] ?? character.ability;
+    if (id === 'hindu')
+      explanation += state.hinduSuccession
+        ? ' If the Demon dies in those four, a living Minion takes over if possible. Otherwise good wins.'
+        : ' If the Demon dies in those four, good wins.';
     if (id === 'spiritofivory') explanation = ivoryAnnouncement(state);
     if (id === 'toymaker' && state.storytellerCharacters.includes('tor'))
       explanation =

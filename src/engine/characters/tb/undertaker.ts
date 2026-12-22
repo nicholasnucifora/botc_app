@@ -1,3 +1,4 @@
+import { atDeath } from '../storyteller/hindu';
 import { characterAnswer } from '../../night/characterInfo';
 import type { NightContext } from '../../night/behaviour';
 import { executionOn } from '../../selectors/life';
@@ -7,7 +8,15 @@ import type { CharacterModule } from '../types';
 /** Who died by execution today (the day before this night), if anyone. */
 function executedToday(ctx: Pick<NightContext, 'state' | 'night'>) {
   const execution = executionOn(ctx.state, ctx.night - 1);
-  return execution?.died ? ctx.state.players[execution.playerId] : undefined;
+  if (!execution?.died) return;
+  const death = ctx.state.deaths.find(
+    (d) =>
+      d.cause === 'execution' &&
+      d.playerId === execution.playerId &&
+      d.phase.kind === 'day' &&
+      d.phase.day === execution.day,
+  );
+  return death ? atDeath(ctx.state, death) : ctx.state.players[execution.playerId];
 }
 
 /** "Each night*, you learn which character died by execution today." */

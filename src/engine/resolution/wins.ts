@@ -1,3 +1,4 @@
+import { hinduDemonDeath, hinduHeirs } from '../characters/storyteller/hindu';
 import { findCharacter } from '../../data/characters';
 import type { GameResult, GameState, PlayerState } from '../model/state';
 import type { Alignment, PlayerId } from '../model/types';
@@ -14,10 +15,18 @@ import { isDemon } from './death';
 /** Wins that follow from who's alive: checked after every death. */
 export function detectWin(state: GameState): GameResult | null {
   if (state.result) return null;
+  const early = hinduDemonDeath(state);
+  if (early && !hinduHeirs(state).length)
+    return {
+      winner: 'good',
+      reason: state.hinduSuccession
+        ? 'Hindu · The Demon died with no living Minion to take over.'
+        : 'Hindu · The Demon was among the first four deaths.',
+    };
   const players = seatedPlayers(state);
   const demons = players.filter(isDemon);
   // The Mastermind's extra day: the game goes on until that day's execution (or dusk).
-  if (!demons.some((p) => p.alive) && !state.mastermind) {
+  if (!early && !demons.some((p) => p.alive) && !state.mastermind) {
     // A game with no Demon at all is only possible mid-setup, unless an ability (the Pit-Hag)
     // turned the Demon into something else.
     const demonRemoved = state.characterChanges.some(

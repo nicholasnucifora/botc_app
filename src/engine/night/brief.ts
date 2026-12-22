@@ -256,7 +256,17 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
               text: `Announce: ${listNames(deaths.map((d) => playerMark(d.playerId)))} died tonight. (Don't say how.)`,
             },
       ];
-      const back = state.resurrections.filter((r) => samePhase(r.phase, { kind: 'night', night }));
+      for (const death of deaths) {
+        if (!death.hindu?.travellerId) continue;
+        const role = getCharacter(death.hindu.travellerId);
+        notices.push({
+          tone: 'warning',
+          text: `Hindu · Tell everyone that ${playerMark(death.playerId)} came back as the ${role.name}. ${role.ability}`,
+        });
+      }
+      const back = state.resurrections.filter(
+        (r) => r.cause !== 'hindu' && samePhase(r.phase, { kind: 'night', night }),
+      );
       if (back.length > 0) {
         notices.push({
           tone: 'warning',

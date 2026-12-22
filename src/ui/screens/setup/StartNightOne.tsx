@@ -15,7 +15,7 @@ export function StartNightOne({
   onStart: () => void;
   blocked?: boolean;
 }) {
-  const { state, script } = useGame();
+  const { state, script, dispatch } = useGame();
   const actor = !blocked && pendingGnome(state);
   if (actor) return <GnomeAnnouncement key={actor.id} actor={actor} />;
   const needsWakeChoice =
@@ -42,6 +42,29 @@ export function StartNightOne({
                   {rule}
                 </div>
               ))}
+              {character.id === 'hindu' && (
+                <details>
+                  <summary>Optional rule for an early Demon death</summary>
+                  <p>
+                    Choose before play and read the rule above to everyone. If a Minion takes over,
+                    you’ll choose which living Minion becomes the new Demon.
+                  </p>
+                  <div className="segmented">
+                    <button
+                      aria-pressed={!state.hinduSuccession}
+                      onClick={() => dispatch({ type: 'HinduSuccessionSet', enabled: false })}
+                    >
+                      Good wins
+                    </button>
+                    <button
+                      aria-pressed={state.hinduSuccession}
+                      onClick={() => dispatch({ type: 'HinduSuccessionSet', enabled: true })}
+                    >
+                      Minion takes over
+                    </button>
+                  </div>
+                </details>
+              )}
               {prompt && (
                 <small className="muted">
                   <em>{prompt}</em>

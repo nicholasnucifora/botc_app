@@ -188,6 +188,25 @@ describe('who has bags ready', () => {
 describe('saving prepared bags', () => {
   beforeEach(() => usePreparedBags.setState({ bags: [] }));
 
+  it('retains the Storm Catcher choice, accepts older bags and rejects off-sheet and evil choices', () => {
+    const old = { ...bag('old', 'josh'), storytellerCharacters: ['stormcatcher'] };
+    expect(preparedBagSchema.safeParse(old).success).toBe(true);
+    for (const stormCatcher of ['imp', 'judge', 'sage', 'missing']) {
+      expect(preparedBagSchema.safeParse({ ...old, stormCatcher }).success).toBe(false);
+    }
+    const contents = {
+      ...CONTENTS,
+      storytellerCharacters: ['stormcatcher'],
+      stormCatcher: 'empath',
+    };
+    usePreparedBags.getState().save('trouble-brewing', contents, 'josh');
+    const saved = preparedBagSchema.parse(usePreparedBags.getState().bags?.[0]);
+    expect(saved.stormCatcher).toBe('empath');
+    expect(preparedBagSchema.safeParse({ ...saved, storytellerCharacters: [] }).success).toBe(
+      false,
+    );
+  });
+
   it('a new bag belongs to whoever prepared it', () => {
     usePreparedBags.getState().save('trouble-brewing', CONTENTS, 'josh');
     expect(usePreparedBags.getState().bags?.[0]?.preparedBy).toBe('josh');

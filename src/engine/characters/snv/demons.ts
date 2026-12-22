@@ -1,3 +1,4 @@
+import { stormCaught } from '../storyteller/stormCatcher';
 import { fangGuJumped, nearestTownsfolk } from '../../resolution/demonKill';
 import { alivePlayers } from '../../selectors/life';
 import { characterOf } from '../../selectors/players';
@@ -26,7 +27,9 @@ export const fanggu: CharacterModule = {
           { tone: 'info', text: 'The Fang Gu has already jumped once: kills are normal now.' },
         ];
       }
-      const outsiders = alivePlayers(ctx.state).filter((p) => characterOf(p)?.team === 'outsider');
+      const outsiders = alivePlayers(ctx.state).filter(
+        (p) => !stormCaught(ctx.state, p) && characterOf(p)?.team === 'outsider',
+      );
       const eligible = outsiders.filter((p) => !ivoryBlocks(ctx.state, p));
       const notices: Notice[] = [];
       if (eligible.length < outsiders.length)
@@ -45,7 +48,12 @@ export const fanggu: CharacterModule = {
       fangGuJumped(ctx.state)
         ? []
         : alivePlayers(ctx.state)
-            .filter((p) => characterOf(p)?.team === 'outsider' && !ivoryBlocks(ctx.state, p))
+            .filter(
+              (p) =>
+                !stormCaught(ctx.state, p) &&
+                characterOf(p)?.team === 'outsider' &&
+                !ivoryBlocks(ctx.state, p),
+            )
             .map((p) => ({ playerId: p.id, tone: 'info' as const, label: 'Outsider (jump)' })),
   }),
   dayNotices: demonDayNotices,

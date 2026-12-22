@@ -1,3 +1,4 @@
+import { stormIssue } from '../characters/storyteller/stormCatcher';
 import { bluffAvailable } from './pope';
 import { findCharacter } from '../../data/characters';
 import { EMPTY_BOOTLEGGER, validSupplement, withSupplement } from './bootlegger';
@@ -29,6 +30,7 @@ import { shuffle } from './randomDeal';
  */
 export interface PreparedBagContents {
   bootlegger?: Bootlegger;
+  stormCatcher?: string;
   outsiderChoices?: OutsiderChoices;
   playerCount: number;
   characterIds: CharacterId[];
@@ -236,6 +238,13 @@ export function preparedBagEvents(
   if (bag.storytellerCharacters.includes('bootlegger')) {
     events.push({ type: 'BootleggerSet', choices: bag.bootlegger ?? EMPTY_BOOTLEGGER });
   }
+  // An older bag with no choice must never inherit the last bag's announcement.
+  if (
+    bag.storytellerCharacters.includes('stormcatcher') &&
+    (bag.stormCatcher || state.stormCatcher)
+  ) {
+    events.push({ type: 'StormCatcherNamed', characterId: bag.stormCatcher ?? null });
+  }
   const bluffs = bluffsFromBag(
     bag.bluffs,
     replacing ? [] : state.bluffs,
@@ -279,6 +288,7 @@ export function preparedBagProblem(
   script: Script,
   {
     bootlegger,
+    stormCatcher,
     playerCount,
     characterIds,
     drunkBelieves,
@@ -293,6 +303,8 @@ export function preparedBagProblem(
       return 'Check the extra characters and house rules under Bootlegger.';
     script = withSupplement(script, bootlegger);
   }
+  const storm = stormIssue(script, storytellerCharacters, stormCatcher);
+  if (storm) return storm;
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     return `Bags are for ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`;
   }

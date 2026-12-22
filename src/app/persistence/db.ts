@@ -1,7 +1,9 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { z } from 'zod';
 import type { DocKind, SyncDoc } from '../../../server/protocol';
-import { validSupplement } from '../../engine/setup/bootlegger';
+import { SCRIPT_LISTINGS } from '../../data/scripts';
+import { stormChoices } from '../../engine/characters/storyteller/stormCatcher';
+import { withSupplement, validSupplement } from '../../engine/setup/bootlegger';
 import { bootleggerSchema, outsiderChoicesSchema, type MvpChoice } from '../../engine/model/events';
 import { replay } from '../../engine/reducer';
 import { appendAction } from '../gameLog';
@@ -47,6 +49,7 @@ export function sameName(a: string, b: string): boolean {
 export const preparedBagSchema = z
   .object({
     bootlegger: bootleggerSchema.optional(),
+    stormCatcher: z.string().min(1).optional(),
     outsiderChoices: outsiderChoicesSchema.optional().catch(undefined),
     id: z.string().min(1),
     scriptId: z.string().min(1),
@@ -73,7 +76,16 @@ export const preparedBagSchema = z
       !bag.bootlegger ||
       (bag.storytellerCharacters.includes('bootlegger') &&
         validSupplement(bag.scriptId, bag.bootlegger)),
-  );
+  )
+  .refine((bag) => {
+    if (!bag.stormCatcher) return true;
+    const script = SCRIPT_LISTINGS.find((s) => s.id === bag.scriptId)?.script;
+    return (
+      !!script &&
+      bag.storytellerCharacters.includes('stormcatcher') &&
+      stormChoices(withSupplement(script, bag.bootlegger)).includes(bag.stormCatcher)
+    );
+  });
 export type PreparedBag = z.infer<typeof preparedBagSchema>;
 
 /** Something changed on this device that the server hasn't got yet. */

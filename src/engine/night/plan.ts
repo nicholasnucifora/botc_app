@@ -1,3 +1,4 @@
+import { stormCard } from '../characters/storyteller/stormCatcher';
 import { findCharacter, getCharacter } from '../../data/characters';
 import { characterModule, nightBehaviour } from '../characters/registry';
 import type { Script } from '../../data/scripts';
@@ -56,6 +57,7 @@ export interface NightStep {
   /** "Told" steps: what to tell them. */
   message?: string;
   /** One private Duchess visit. Never pass the registration or the other numbers to the player. */
+  storm?: NonNullable<ReturnType<typeof stormCard>>;
   duchess?: { number: number; incorrect: boolean };
   /**
    * A Demon stopped by the Exorcist or Toymaker. Only what happens without them
@@ -216,6 +218,26 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   // Fabled and Loric with a slot in the night order (e.g. the Toymaker, Storm Catcher).
   for (const id of state.storytellerCharacters) {
     if (id === 'toymaker' && night > 1 && (toymakerPass(state)?.night ?? night) < night) continue;
+    if (id === 'stormcatcher' && night === 1) {
+      const card = stormCard(state);
+      // Older games completed the single reminder without recording the named character.
+      if (card && !state.completedSteps.some((s) => s.night === 1 && s.stepId === id)) {
+        for (const [i, playerId] of state.stormRecipients.entries()) {
+          if (!state.seating.includes(playerId)) continue;
+          add(
+            {
+              id: `stormcatcher-visit-${i + 1}`,
+              kind: 'told',
+              characterId: id,
+              actorIds: [playerId],
+              storm: card,
+            },
+            id,
+          );
+        }
+        continue;
+      }
+    }
     if (id === 'duchess') {
       const prepared = state.completedSteps.find(
         (s) => s.night === night && s.stepId === id,
@@ -597,6 +619,7 @@ export function stepTitle(step: NightStep): string {
     case 'youare':
       return `New ${getCharacter(step.characterId!).name}`;
     case 'told':
+      if (step.storm) return 'Storm Catcher';
       if (step.duchess) return 'Duchess visit';
       return `Chosen by the ${getCharacter(step.characterId!).name}`;
   }

@@ -314,6 +314,7 @@ export function BagStep({ next }: { next: ReactNode }) {
                 bag.characterIds,
                 bag.drunkBelieves,
                 state.bluffs,
+                state.stormCatcher,
               )}
               open={editingBootlegger}
               setOpen={setEditingBootlegger}

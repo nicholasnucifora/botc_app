@@ -21,6 +21,36 @@ export function PlayerName({ player }: { player: PlayerState | undefined }) {
   );
 }
 
+export function StormCard({
+  state,
+  card,
+}: {
+  state: GameState;
+  card: { characterId: string; holderIds: readonly string[] };
+}) {
+  const def = getCharacter(card.characterId);
+  return (
+    <>
+      <CharacterToken character={def} size={94} />
+      <div className="player-name-big">{def.name}</div>
+      <div className="player-title">
+        {card.holderIds.length === 0
+          ? 'Not in play'
+          : card.holderIds.length === 1
+            ? 'This player is the ' + def.name
+            : 'These players are all the ' + def.name}
+      </div>
+      {card.holderIds.length > 0 && (
+        <div className="player-names">
+          {card.holderIds.map((id) => (
+            <PlayerName key={id} player={state.players[id]} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function EvilInfoView({ card }: { card: EvilInfoCard }) {
   return (
     <>

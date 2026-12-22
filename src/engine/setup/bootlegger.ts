@@ -70,9 +70,11 @@ export function requiredExtras(
   ids: readonly string[],
   drunk: string | null,
   bluffs: readonly string[],
+  stormCatcher?: string | null,
 ) {
   return (
-    extra?.characterIds.filter((id) => ids.includes(id) || id === drunk || bluffs.includes(id)) ??
-    []
+    extra?.characterIds.filter(
+      (id) => ids.includes(id) || id === drunk || id === stormCatcher || bluffs.includes(id),
+    ) ?? []
   );
 }

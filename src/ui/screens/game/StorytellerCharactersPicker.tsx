@@ -1,3 +1,4 @@
+import { StormChoice } from './StormCatcher';
 import { repeated } from '../../../engine/setup/pope';
 import { requiredExtras } from '../../../engine/setup/bootlegger';
 import { effectiveBag } from '../../../engine/setup/bag';
@@ -77,21 +78,23 @@ export function FabledLoricPicker({
       chosen={chosen}
       chosenNote={chosenNote}
       locked={(id) =>
-        id === 'pope' && live
-          ? 'Duplicates are decided before the game.'
-          : id === 'pope' && bagIds.some((c) => repeated(bagIds, c))
-            ? 'Use − above to remove the extra copies first.'
-            : id === 'knaves' && live
-              ? 'Both Storytellers are chosen before the game.'
-              : id === 'hindu' && live
-                ? 'Hindu applies to the first four deaths from the start of the game.'
-                : id !== 'bootlegger'
-                  ? null
-                  : live
-                    ? 'The public sheet and house rules are fixed for this game.'
-                    : bootleggerInUse
-                      ? 'Remove extra characters from the bag, bluffs and Drunk’s token first.'
-                      : null
+        id === 'stormcatcher' && live
+          ? 'The character was announced before night one.'
+          : id === 'pope' && live
+            ? 'Duplicates are decided before the game.'
+            : id === 'pope' && bagIds.some((c) => repeated(bagIds, c))
+              ? 'Use − above to remove the extra copies first.'
+              : id === 'knaves' && live
+                ? 'Both Storytellers are chosen before the game.'
+                : id === 'hindu' && live
+                  ? 'Hindu applies to the first four deaths from the start of the game.'
+                  : id !== 'bootlegger'
+                    ? null
+                    : live
+                      ? 'The public sheet and house rules are fixed for this game.'
+                      : bootleggerInUse
+                        ? 'Remove extra characters from the bag, bluffs, Drunk’s token and Storm Catcher choice first.'
+                        : null
       }
       onToggle={(c) => onToggle(c.id)}
       onClose={() => {
@@ -106,11 +109,15 @@ export function FabledLoricPicker({
 export function FabledLoricRow({
   script,
   chosen,
+  stormCatcher,
+  onStorm,
   playerCount,
   onEdit,
 }: {
   script: Script;
   chosen: readonly CharacterId[];
+  stormCatcher: string | null;
+  onStorm: (id: string) => void;
   playerCount: number;
   onEdit: () => void;
 }) {
@@ -122,6 +129,9 @@ export function FabledLoricRow({
       chosen={scriptExtras(script, chosen).map(getCharacter)}
       onEdit={onEdit}
     >
+      {chosen.includes('stormcatcher') && (
+        <StormChoice script={script} chosen={stormCatcher} onPick={onStorm} />
+      )}
       {chosen.includes('pope') && (
         <div>
           <strong>Pope</strong> · Select a Townsfolk or Outsider above, then tap <strong>+</strong>{' '}
@@ -180,8 +190,13 @@ export function StorytellerCharactersPicker({
       bagIds={bag.characterIds}
       {...(editBootlegger && { editBootlegger })}
       bootleggerInUse={
-        requiredExtras(state.bootlegger, bag.characterIds, bag.drunkBelieves, state.bluffs).length >
-        0
+        requiredExtras(
+          state.bootlegger,
+          bag.characterIds,
+          bag.drunkBelieves,
+          state.bluffs,
+          state.stormCatcher,
+        ).length > 0
       }
       live={state.phase.kind !== 'setup'}
       canAdd={(id) => canAddExtra(state, id)}
@@ -210,9 +225,11 @@ export function StorytellerCharactersRow({
   playerCount: number;
   onEdit: () => void;
 }) {
-  const { state, script } = useGame();
+  const { state, script, dispatch } = useGame();
   return (
     <FabledLoricRow
+      stormCatcher={state.stormCatcher}
+      onStorm={(characterId) => dispatch({ type: 'StormCatcherNamed', characterId })}
       script={script}
       playerCount={playerCount}
       chosen={state.storytellerCharacters}

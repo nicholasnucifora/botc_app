@@ -1,3 +1,4 @@
+import { MissingStormChoice } from '../game/StormCatcher';
 import { nightSpeaker } from '../../../engine/characters/storyteller/knaves';
 import { KnavesSetup, KnavesDusk, NightKnaves } from '../game/Knaves';
 import { PairNames, RevolutionaryStatus, RevolutionaryWakeChoice } from '../game/Revolutionary';
@@ -153,7 +154,8 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
 
   // These players see the same card separately. Never give the player screen the recipient
   // list, even on reload (which normally restores a locked handback for a player's choices).
-  if (locked && (step.kind === 'travellerinfo' || step.duchess)) return <PlayerStage env={env} />;
+  if (locked && (step.kind === 'travellerinfo' || step.duchess || step.storm))
+    return <PlayerStage env={env} />;
   if (
     runner.stage === 'player' ||
     (locked && (step.kind === 'minioninfo' || step.kind === 'demoninfo'))
@@ -291,6 +293,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                 {hasStorytellerCharacter(state, 'toymaker') && (
                   <p className="notice info">Toymaker · {toymakerStatus(state)}</p>
                 )}
+                <MissingStormChoice />
                 <AngelProtection />
                 <SpiritOfIvory />
                 <AngelNotes all />

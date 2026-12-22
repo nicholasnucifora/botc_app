@@ -286,6 +286,8 @@ export interface GameState {
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];
+  stormCatcher: CharacterId | null;
+  stormRecipients: PlayerId[];
   /** Public additions, independent of which tokens went in the bag. */
   bootlegger: Bootlegger | null;
   /** Follows the people when the seating order changes. One use shared between them. */

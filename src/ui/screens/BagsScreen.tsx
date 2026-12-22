@@ -292,6 +292,7 @@ function BagEditor({
   const [fabled, setFabled] = useState<string[]>(() =>
     manualExtras(bag?.storytellerCharacters ?? []),
   );
+  const [stormCatcher, setStormCatcher] = useState<string | null>(bag?.stormCatcher ?? null);
   const [pickingFabled, setPickingFabled] = useState(false);
   const [bluffs, setBluffs] = useState<string[]>(bag?.bluffs ?? []);
   /** The Fortune Teller's red herring, as a character in the bag. */
@@ -304,6 +305,7 @@ function BagEditor({
   const withBluffs = bagHasBluffs(playerCount, fabled);
   const withFortuneTeller = fortuneTellerIn(ids, drunkBelieves);
   const contents = {
+    ...(stormCatcher && fabled.includes('stormcatcher') && { stormCatcher }),
     ...(bootlegger && { bootlegger }),
     playerCount,
     characterIds: ids,
@@ -442,7 +444,7 @@ function BagEditor({
         <BootleggerPanel
           script={script}
           extra={bootlegger}
-          required={requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs)}
+          required={requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs, stormCatcher)}
           open={editingBootlegger}
           setOpen={setEditingBootlegger}
           change={(choices) => {
@@ -477,6 +479,8 @@ function BagEditor({
       )}
       <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />
       <FabledLoricRow
+        stormCatcher={stormCatcher}
+        onStorm={setStormCatcher}
         script={script}
         playerCount={playerCount}
         chosen={fabled}
@@ -490,10 +494,11 @@ function BagEditor({
           bagIds={ids}
           editBootlegger={() => setEditingBootlegger(true)}
           bootleggerInUse={
-            requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs).length > 0
+            requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs, stormCatcher).length > 0
           }
           onToggle={(id) => {
             setMessage(null);
+            if (id === 'stormcatcher' && fabled.includes(id)) setStormCatcher(null);
             if (id === 'bootlegger' && fabled.includes(id)) setBootlegger(null);
             if (fabled.includes(id))
               setOutsiderChoices(changeOutsiderChoice(outsiderChoices, id, undefined));

@@ -84,6 +84,8 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
       explanation += state.hinduSuccession
         ? ' If the Demon dies in those four, a living Minion takes over if possible. Otherwise good wins.'
         : ' If the Demon dies in those four, good wins.';
+    if (id === 'stormcatcher' && state.stormCatcher)
+      explanation = `The Storm Catcher favours the ${getCharacter(state.stormCatcher).name}. If in play, they can only die by execution. On the first night, evil players learn who they are or that they’re absent.`;
     if (id === 'spiritofivory') explanation = ivoryAnnouncement(state);
     if (id === 'toymaker' && state.storytellerCharacters.includes('pope'))
       explanation =
@@ -99,6 +101,8 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
           : [explanation];
     const announcement: Announcement = { character, words };
     if (prompts[id]) announcement.prompt = prompts[id];
+    if (id === 'stormcatcher' && state.stormCatcher)
+      announcement.prompt = 'Keep who holds it and whether it’s in play secret.';
     if (
       id === 'bootlegger' &&
       state.bootlegger &&

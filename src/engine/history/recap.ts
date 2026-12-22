@@ -142,12 +142,15 @@ function tell(scene: Scene, script: Script): Told[] {
 }
 
 /** The grimoire as the game began: who's who, the red herring and the bluffs. Who ran it, whose bag. */
-function startOf({ storyteller, preparedBagBy }: GameState): Told {
+function startOf({ storyteller, preparedBagBy, stormCatcher }: GameState): Told {
   return {
     title: 'The grimoire',
     kind: 'start',
     lines: [
       ...(storyteller ? [note`Storyteller: ${storyteller.name}`] : []),
+      ...(stormCatcher
+        ? [note`The ${named('stormcatcher')} favoured the ${named(stormCatcher)}`]
+        : []),
       ...(preparedBagBy
         ? [note`The characters came from ${preparedBagBy.name}'s prepared bag`]
         : []),

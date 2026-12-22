@@ -1,3 +1,4 @@
+import { stormCaught } from '../../engine/characters/storyteller/stormCatcher';
 import { findCharacter } from '../../data/characters';
 import { revolutionaryPair } from '../../engine/characters/storyteller/revolutionary';
 import type { GameState, PlayerState } from '../../engine/model/state';
@@ -14,6 +15,9 @@ export function remindersFor(player: PlayerState, state: GameState): SeatReminde
       label: r.sourceCharacterId === 'fibbin' ? 'Fibbin used' : r.label,
       characterId: r.sourceCharacterId,
     })),
+    ...(stormCaught(state, player)
+      ? [{ key: 'stormcatcher', label: 'Stormcaught', characterId: 'stormcatcher' }]
+      : []),
     ...(revolutionaryPair(state)?.includes(player.id)
       ? [{ key: 'revolutionary', label: 'Pair', characterId: 'revolutionary' }]
       : []),

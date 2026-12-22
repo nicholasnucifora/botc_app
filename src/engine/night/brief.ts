@@ -189,6 +189,13 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
     }
     case 'told': {
       const actor = state.players[step.actorIds[0]!]!;
+      if (step.storm)
+        return [
+          {
+            tone: 'info',
+            text: `Wake only ${label(actor.id)}. Show the card, then put them back to sleep before continuing.`,
+          },
+        ];
       if (step.duchess) {
         const { number, incorrect } = step.duchess;
         return [
@@ -243,7 +250,7 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
                 : 'If an attack could end the game before the Demon passes, leave them asleep. Check again at their turn.',
           },
         ];
-      if (step.characterId === 'duchess') return [];
+      if (step.characterId === 'duchess' || step.characterId === 'stormcatcher') return [];
       if (step.characterId === 'angel') return [];
       const def = getCharacter(step.characterId!);
       return [
@@ -373,6 +380,12 @@ export function stepHighlights(
   const team = evilTeam(state);
   const demon = (p: PlayerState): Highlight => ({ playerId: p.id, tone: 'demon', label: 'Demon' });
   const minion = (p: PlayerState): Highlight => ({ playerId: p.id, tone: 'evil', label: 'Minion' });
+  if (step.storm)
+    return step.storm.holderIds.map((playerId) => ({
+      playerId,
+      label: 'Stormcaught',
+      tone: 'protected',
+    }));
   switch (step.kind) {
     case 'minioninfo':
     case 'travellerinfo':

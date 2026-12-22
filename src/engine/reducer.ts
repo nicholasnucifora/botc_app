@@ -1,7 +1,8 @@
 import { popePlayers } from './setup/pope';
 import { canSwitchKnaves, knavesIssue, sameHost } from './characters/storyteller/knaves';
 import { hinduNumber, pendingHindu, validHinduPick } from './characters/storyteller/hindu';
-import { validSupplement } from './setup/bootlegger';
+import { stormChoices, stormRecipients } from './characters/storyteller/stormCatcher';
+import { gameScript, validSupplement } from './setup/bootlegger';
 import { findCharacter } from '../data/characters';
 import { canPair, presentPair, validRegistration } from './characters/storyteller/revolutionary';
 import {
@@ -108,6 +109,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       redHerringRole: null,
       bluffs: [],
       storytellerCharacters: [],
+      stormCatcher: null,
+      stormRecipients: [],
       bootlegger: null,
       revolutionaries: null,
       revolutionaryDraw: null,
@@ -505,7 +508,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return {
         ...state,
         phase: { kind: 'night', night: event.night },
-        ...(event.night === 1 && { players: popePlayers(state) }),
+        ...(event.night === 1 && {
+          players: popePlayers(state),
+          stormRecipients: stormRecipients(state),
+        }),
         exileCalls: [],
         nominationsOpen: false,
         deadAtDusk: Object.values(state.players)
@@ -1070,6 +1076,17 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       requirePlayer(state, event, event.klutzId);
       requirePlayer(state, event, event.chosenId);
       return state;
+    case 'StormCatcherNamed':
+      if (
+        !state.storytellerCharacters.includes('stormcatcher') ||
+        (state.phase.kind !== 'setup' && (state.stormCatcher || !event.characterId)) ||
+        (event.characterId !== null && !stormChoices(gameScript(state)).includes(event.characterId))
+      )
+        throw new InvalidEventError(
+          event,
+          'Choose a good character on the Storm Catcher script during setup',
+        );
+      return { ...state, stormCatcher: event.characterId };
     case 'BootleggerSet':
       if (
         state.phase.kind !== 'setup' ||
@@ -1077,7 +1094,17 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         !validSupplement(state.scriptId, event.choices)
       )
         throw new InvalidEventError(event, 'Invalid Bootlegger choices');
-      return { ...state, bootlegger: event.choices };
+      return {
+        ...state,
+        bootlegger: event.choices,
+        stormCatcher:
+          state.stormCatcher &&
+          stormChoices(gameScript({ ...state, bootlegger: event.choices })).includes(
+            state.stormCatcher,
+          )
+            ? state.stormCatcher
+            : null,
+      };
     case 'StorytellerCharacterAdded': {
       const team = findCharacter(event.characterId)?.team;
       if (team !== 'fabled' && team !== 'loric') {
@@ -1125,7 +1152,13 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           }),
         ...(event.characterId === 'hindu' && { hinduSuccession: false }),
         ...(event.characterId === 'knaves' && { knaves: null }),
-        ...(event.characterId === 'bootlegger' && { bootlegger: null }),
+        ...(event.characterId === 'bootlegger' && {
+          bootlegger: null,
+          ...(state.bootlegger?.characterIds.includes(state.stormCatcher ?? '') && {
+            stormCatcher: null,
+          }),
+        }),
+        ...(event.characterId === 'stormcatcher' && { stormCatcher: null, stormRecipients: [] }),
         ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };

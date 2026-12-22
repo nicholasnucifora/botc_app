@@ -1,3 +1,4 @@
+import { stormCaught } from '../characters/storyteller/stormCatcher';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
@@ -105,6 +106,12 @@ function protection(
   newId: () => string,
 ): Saved | null {
   if (cause === 'assassin') return null;
+  if (cause !== 'execution' && stormCaught(state, player))
+    return {
+      characterId: 'stormcatcher',
+      by: 'the Storm Catcher protects them until execution',
+      events: [],
+    };
   const night = state.phase.kind === 'night';
   if (cause === 'demon' && monkProtected(state, player.id)) {
     return { characterId: 'monk', by: 'the Monk protects them', events: [] };
@@ -216,6 +223,32 @@ export function killPlayer(
       died: false,
     };
   }
+  const conflict: Decision[] = [];
+  if (cause === 'assassin' && stormCaught(state, player)) {
+    conflict.push({
+      id: 'storm',
+      question: `The Assassin bypasses protection. The Storm Catcher only allows execution. Which takes priority for ${label}? The Assassin spends their ability either way.`,
+      options: [
+        { value: 'save', label: 'Storm Catcher · Survives' },
+        { value: 'kill', label: 'Assassin · Dies' },
+      ],
+    });
+    if (!allAnswered(conflict, answers) || answers.storm === 'save')
+      return {
+        decisions: conflict,
+        events: [],
+        died: false,
+        lines:
+          answers.storm === 'save'
+            ? [
+                {
+                  tone: 'ok',
+                  text: `The Storm Catcher saves ${label}. The Assassin has used their ability.`,
+                },
+              ]
+            : [],
+      };
+  }
   const saved = protection(state, player, cause, newId);
   if (saved) {
     return {
@@ -244,7 +277,7 @@ export function killPlayer(
     { tone: 'warning', text: `${label}, the ${characterSummary(player)}, dies.` },
     ...aftermath.lines,
   ];
-  const decisions = [...aftermath.decisions];
+  const decisions = [...conflict, ...aftermath.decisions];
 
   // The Grandmother: if the Demon kills her grandchild, she dies too.
   const grandmother = cause === 'demon' ? grandmotherOf(state, playerId) : null;

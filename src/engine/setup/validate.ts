@@ -1,3 +1,4 @@
+import { stormIssue } from '../characters/storyteller/stormCatcher';
 import { canCopy, copyIssue, popeBluff } from './pope';
 import { knavesIssue } from '../characters/storyteller/knaves';
 import { withSupplement } from './bootlegger';
@@ -63,6 +64,11 @@ export function validateSetup(state: GameState, script: Script, fibbinFor?: stri
     if (p.gainedAbility) involved.add(p.gainedAbility);
   }
   for (const id of involved) issues.push(...(characterModule(id).validateSetup?.(ctx) ?? []));
+  const storm =
+    state.phase.kind === 'setup' &&
+    stormIssue(script, state.storytellerCharacters, state.stormCatcher);
+  if (storm)
+    issues.push({ section: 'bag', topic: 'stormcatcher', severity: 'error', message: storm });
   const knaves = state.phase.kind === 'setup' && knavesIssue(state);
   if (knaves) issues.push({ section: 'bag', topic: 'knaves', severity: 'error', message: knaves });
   const problem = revolutionaryProblem(state);

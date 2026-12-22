@@ -35,6 +35,7 @@ function stillToChoose(state: GameState, issues: readonly SetupIssue[]): string 
   if (effectiveBag(state).characterIds.length < state.seats.length) {
     return 'Choose the characters first';
   }
+  if (needed('stormcatcher')) return 'Name a character for Storm Catcher';
   if (needed('bluffs')) {
     return needed('fortuneteller')
       ? 'Choose the bluffs and red herring first'

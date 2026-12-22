@@ -1,3 +1,4 @@
+import { MissingStormChoice } from '../game/StormCatcher';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AngelProtection } from '../game/AngelProtection';
@@ -433,6 +434,7 @@ export function DayScreen({ day }: { day: number }) {
             <>
               <AngelNotes autoOpen={idleCircle} />
               <LibrarianNotes />
+              <MissingStormChoice />
               <AngelProtection />
               <SpiritOfIvory />
             </>

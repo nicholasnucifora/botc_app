@@ -108,6 +108,9 @@ export function GrimoireView({
                 ({infoDef.team === 'loric' ? 'Loric' : 'Fabled'})
               </span>
             </strong>
+            {infoDef.id === 'stormcatcher' && state.stormCatcher && (
+              <strong>Favours the {getCharacter(state.stormCatcher).name}</strong>
+            )}
             {infoDef.id === 'fibbin' && spent ? (
               <span>
                 <RichText

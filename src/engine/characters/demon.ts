@@ -1,3 +1,4 @@
+import { stormCaught } from './storyteller/stormCatcher';
 import type { DayContext, DayNotice } from '../day/notices';
 import type { Highlight, NightBehaviour, NightContext, Notice } from '../night/behaviour';
 import { arbitraryDeathsTonight, monkProtected, resolveDemonKill } from '../resolution/demonKill';
@@ -36,6 +37,13 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
         });
       }
       for (const p of alivePlayers(state)) {
+        if (stormCaught(state, p)) {
+          notices.push({
+            tone: 'info',
+            text: `Storm Catcher protects ${ctx.label(p.id)} from the Demon.`,
+          });
+          continue;
+        }
         if (monkProtected(state, p.id)) {
           notices.push({
             tone: 'info',
@@ -68,6 +76,8 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
       const { state } = ctx;
       const extra = extras.highlights?.(ctx) ?? [];
       const general = alivePlayers(state).flatMap((p): Highlight[] => {
+        if (stormCaught(state, p))
+          return [{ playerId: p.id, tone: 'protected', label: 'Storm Catcher' }];
         if (extra.some((h) => h.playerId === p.id)) return [];
         if (monkProtected(state, p.id)) {
           return [{ playerId: p.id, tone: 'protected', label: 'Protected by the Monk' }];

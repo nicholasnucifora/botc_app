@@ -1,3 +1,4 @@
+import { stormCaught } from '../characters/storyteller/stormCatcher';
 import { revolutionaryChange } from '../characters/storyteller/revolutionary';
 import { findCharacter, getCharacter } from '../../data/characters';
 import { dismissLibrarian } from '../characters/storyteller/hellsLibrarian';
@@ -162,6 +163,8 @@ function ordinaryAttack(
   const target = state.players[targetId]!;
   if (!target.alive) return nobody(`${label(target.id)} is already dead.`);
 
+  if (stormCaught(state, target))
+    return nobody(`The Storm Catcher protects ${label(target.id)} from the Demon.`);
   const asked: Decision[] = [];
   if (arbitraryDeathsTonight(state)) {
     const decision: Decision = {
@@ -196,7 +199,7 @@ function ordinaryAttack(
   if (abilityOf(state, target) === 'mayor' && abilityWorks(state, target.id)) {
     const others = seatedPlayers(state).filter((p) => p.id !== target.id);
     const cantDie = (p: PlayerState) =>
-      !p.alive || monkProtected(state, p.id) || soberSoldier(state, p);
+      !p.alive || stormCaught(state, p) || monkProtected(state, p.id) || soberSoldier(state, p);
     const decision: Decision = {
       id: 'mayor',
       pick: 'player',

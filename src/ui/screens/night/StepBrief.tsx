@@ -15,7 +15,8 @@ import { Sheet } from '../../components/Sheet';
 import { NoteParts } from '../../components/NoteParts';
 import { AnswerPicker } from './AnswerPicker';
 import { decideOutcome, gainOutcome, type StepEnv } from './stepEnv';
-import { EvilInfoView, PeopleView, TokensView } from './PlayerCards';
+import { MissingStormChoice } from '../game/StormCatcher';
+import { StormCard, EvilInfoView, PeopleView, TokensView } from './PlayerCards';
 import { FakeDemonInfo } from './FakeDemonInfo';
 import { FiascoReminder } from './FiascoReminder';
 import { NightFibbin } from '../game/FibbinReminder';
@@ -50,6 +51,8 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
   const announceAngelRemoval = step.kind === 'dawn' && angelAtDawn(env.state) === 'announce';
   const actorName = ctx?.actor.name;
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
+  if (step.kind === 'storyteller' && step.characterId === 'stormcatcher' && !env.state.stormCatcher)
+    return <MissingStormChoice />;
   if (step.kind === 'storyteller' && step.characterId === 'duchess')
     return <DuchessBrief env={env} />;
   if (step.kind === 'character' && step.asleep && ctx) return <NoAttack env={env} />;
@@ -122,6 +125,13 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       };
       break;
     case 'told':
+      if (step.storm)
+        body = (
+          <div className="card" style={{ textAlign: 'center' }}>
+            <div className="section-title">They will see</div>
+            <StormCard state={env.state} card={step.storm} />
+          </div>
+        );
       primary = { label: `Show ${firstActor}`, onClick: () => env.set({ stage: 'player' }) };
       break;
     case 'travellerinfo':
@@ -536,7 +546,11 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           {(step.kind === 'told' ||
             (step.kind === 'character' && behaviour && !sequential && !step.toymaker)) && (
             <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
-              {step.duchess ? `I signalled ${step.duchess.number} by hand` : 'Skip this step'}
+              {step.storm
+                ? 'I showed them by hand'
+                : step.duchess
+                  ? `I signalled ${step.duchess.number} by hand`
+                  : 'Skip this step'}
             </button>
           )}
         </div>

@@ -21,6 +21,7 @@ import {
 import { PhoneHolders } from './phoneHolders';
 import { PlayerMode } from './PlayerMode';
 import {
+  StormCard,
   CharacterReveal,
   EvilInfoView,
   NumberView,
@@ -43,6 +44,12 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     if (!completeChoiceStep(env)) env.set({ stage: 'result' });
   };
 
+  if (step.storm)
+    return (
+      <PlayerMode title="Storm Catcher" onStorytellerUnlock={toResult}>
+        <StormCard state={state} card={step.storm} />
+      </PlayerMode>
+    );
   if (step.duchess)
     return (
       <PlayerMode

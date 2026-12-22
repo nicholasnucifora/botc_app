@@ -453,6 +453,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * A Fabled or Loric joins the game: a Storyteller character that changes the rules for
    * everyone, added at setup or mid-game.
    */
+  z.object({ type: z.literal('StormCatcherNamed'), characterId: id.nullable() }),
   z.object({ type: z.literal('BootleggerSet'), choices: bootleggerSchema }),
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
   z.object({ type: z.literal('RevolutionariesPaired'), playerIds: z.tuple([id, id]) }),

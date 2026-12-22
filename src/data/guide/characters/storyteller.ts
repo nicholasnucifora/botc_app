@@ -247,11 +247,13 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   stormcatcher: {
     tip: 'One publicly named good character has a special survival rule. Evil gets private information about them.',
     run: [
-      'Name a good character before play without confirming its presence. If present, mark its player as protected from all deaths except execution.',
-      'On the first night show each evil player the character and its player, or tell them privately the named character is absent.',
+      'Under Fabled & Loric, name a Townsfolk or Outsider from the sheet. This does not put a token in the bag. Announce the name without confirming whether anyone drew it.',
+      'On night one, wake each evil player alone, including evil Travellers. Show the named character and who has it, or that it is absent. Put each player to sleep before waking the next.',
     ],
     edge: [
-      'An execution can kill them. Leave ordinary registration and information in place. The public announcement stays the same either way.',
+      'The Stormcaught reminder follows the actual character, including every Pope copy. A Drunk who thinks they are that character is not protected. A poisoned holder still is.',
+      'Execution can kill them. Other abilities that prevent execution deaths still work. If the Assassin attacks them, decide which rule takes priority and spend the Assassin’s ability either way.',
+      'If the character changes hands later, move protection with it. The app gives evil the information once, on night one.',
     ],
   },
   tor: {

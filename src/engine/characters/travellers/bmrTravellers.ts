@@ -1,5 +1,5 @@
 import { getCharacter } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
 import type { CharacterId } from '../../model/types';
 import type { Decision } from '../../resolution/decisions';
@@ -49,7 +49,7 @@ export const apprentice: CharacterModule = {
     choices(ctx) {
       const team = alignmentOf(ctx.actor) === 'evil' ? 'minion' : 'townsfolk';
       const others = seatedPlayers(ctx.state).filter((p) => p.id !== ctx.actor.id);
-      return getScript(ctx.state.scriptId)
+      return gameScript(ctx.state)
         .characterIds.filter((id) => getCharacter(id).team === team)
         .map((id) => {
           const note = others.some((p) => p.characterId === id || p.gainedAbility === id)
@@ -99,7 +99,7 @@ export const apprentice: CharacterModule = {
       if (answers.redherring) events.push({ type: 'RedHerringSet', playerId: answers.redherring });
       if (answers.twin) events.push({ type: 'TwinChosen', playerId: answers.twin });
       // It's their first night with it: a first-night ability works tonight.
-      const script = getScript(ctx.state.scriptId);
+      const script = gameScript(ctx.state);
       const later = masterNightOrder('other', script).includes(characterId);
       const when = masterNightOrder('first', script).includes(characterId)
         ? `Their ${name} step is later tonight.`

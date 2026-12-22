@@ -23,6 +23,17 @@ describe("the next game's Storyteller, shared with the group", () => {
     expect(useSettings.getState().storyteller).toBeNull();
   });
 });
+it('keeps a clean house rule library for just the current location', () => {
+  const { applyRemote, rememberHouseRule } = useSettings.getState();
+  applyRemote({ houseRules: [null, ' ', 'First rule', 'First rule', 'a'.repeat(601)] });
+  rememberHouseRule('  First rule  ');
+  rememberHouseRule('Second rule');
+  expect(useSettings.getState().houseRules).toEqual(['Second rule', 'First rule']);
+  applyRemote({ houseRules: ['Elsewhere'] });
+  expect(useSettings.getState().houseRules).toEqual(['Elsewhere']);
+  applyRemote({});
+  expect(useSettings.getState().houseRules).toEqual([]);
+});
 
 describe('Storytellers who keep their phone awake', () => {
   it('are remembered once each, and only names come from other devices', () => {

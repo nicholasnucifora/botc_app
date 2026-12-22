@@ -1,3 +1,4 @@
+import { houseRuleSchema } from '../engine/model/events';
 import { create } from 'zustand';
 import { currentHostId, settingsKey } from './hostSession';
 import { store } from './persistence/db';
@@ -14,6 +15,8 @@ export type RevealStyle = 'spin' | 'instant';
 export type HandoutPass = 'storyteller' | 'clockwise';
 
 interface SettingsStore {
+  houseRules: string[];
+  rememberHouseRule: (rule: string) => void;
   timer: TimerSettings;
   revealStyle: RevealStyle;
   handoutPass: HandoutPass;
@@ -34,6 +37,7 @@ interface SettingsStore {
 }
 
 interface Saved {
+  houseRules?: string[];
   timer?: Partial<TimerSettings>;
   revealStyle?: RevealStyle;
   handoutPass?: HandoutPass;
@@ -45,12 +49,22 @@ const KEY = settingsKey(currentHostId());
 
 type Values = Pick<
   SettingsStore,
-  'timer' | 'revealStyle' | 'handoutPass' | 'storyteller' | 'keepAwakeDone'
+  'timer' | 'revealStyle' | 'handoutPass' | 'storyteller' | 'keepAwakeDone' | 'houseRules'
 >;
 
 function fromSaved(saved: Saved | null): Values {
   // Merge over the defaults so settings added later get sensible values.
   return {
+    houseRules: Array.isArray(saved?.houseRules)
+      ? [
+          ...new Set(
+            saved.houseRules.flatMap((value) => {
+              const result = houseRuleSchema.safeParse(value);
+              return result.success ? [result.data] : [];
+            }),
+          ),
+        ]
+      : [],
     timer: { ...DEFAULT_TIMER_SETTINGS, ...(saved?.timer ?? {}) },
     revealStyle: saved?.revealStyle === 'instant' ? 'instant' : 'spin',
     handoutPass: saved?.handoutPass === 'clockwise' ? 'clockwise' : 'storyteller',
@@ -90,8 +104,10 @@ export function keepSettingsFor(hostId: string, saved: unknown): void {
 }
 
 function persist(): void {
-  const { timer, revealStyle, handoutPass, storyteller, keepAwakeDone } = useSettings.getState();
+  const { timer, revealStyle, handoutPass, storyteller, keepAwakeDone, houseRules } =
+    useSettings.getState();
   const saved: Saved = {
+    houseRules,
     timer,
     revealStyle,
     handoutPass,
@@ -106,6 +122,13 @@ function persist(): void {
 
 export const useSettings = create<SettingsStore>(() => ({
   ...load(),
+  rememberHouseRule: (value) => {
+    const parsed = houseRuleSchema.safeParse(value);
+    const { houseRules } = useSettings.getState();
+    if (!parsed.success || houseRules.includes(parsed.data)) return;
+    useSettings.setState({ houseRules: [parsed.data, ...houseRules] });
+    persist();
+  },
   setTimer: (timer) => {
     useSettings.setState({ timer });
     persist();

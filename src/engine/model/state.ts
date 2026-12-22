@@ -1,5 +1,6 @@
 import type {
   RevolutionaryRegistration,
+  Bootlegger,
   AngelReminder,
   Consequence,
   StepResult,
@@ -276,6 +277,8 @@ export interface GameState {
   bluffs: CharacterId[];
   /** Fabled and Loric in play (Storyteller characters), in the order added. */
   storytellerCharacters: CharacterId[];
+  /** Public additions, independent of which tokens went in the bag. */
+  bootlegger: Bootlegger | null;
   /** Follows the people when the seating order changes. One use shared between them. */
   revolutionaries: [PlayerId, PlayerId] | null;
   /** A private deal choice for this pair. Null means nobody has answered yet. */

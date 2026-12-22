@@ -11,6 +11,12 @@ import { z } from 'zod';
  */
 
 const id = z.string().min(1);
+export const houseRuleSchema = z.string().trim().min(1).max(600);
+export const bootleggerSchema = z.object({
+  characterIds: z.array(id).max(200),
+  rules: z.array(houseRuleSchema).max(50),
+});
+export type Bootlegger = z.infer<typeof bootleggerSchema>;
 const alignment = z.enum(['good', 'evil']);
 const consequence = z.object({
   note: z.string().trim().min(1),
@@ -431,6 +437,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    * A Fabled or Loric joins the game: a Storyteller character that changes the rules for
    * everyone, added at setup or mid-game.
    */
+  z.object({ type: z.literal('BootleggerSet'), choices: bootleggerSchema }),
   z.object({ type: z.literal('StorytellerCharacterAdded'), characterId: id }),
   z.object({ type: z.literal('RevolutionariesPaired'), playerIds: z.tuple([id, id]) }),
   z.object({ type: z.literal('RevolutionaryDrawSet'), draw: z.enum(['random', 'good', 'evil']) }),

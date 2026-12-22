@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useGameStorytellerName } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
-import { getScript } from '../../data/scripts';
+import { gameScript } from '../../engine/setup/bootlegger';
 import { publicJinxes, scriptExtras } from '../../engine/setup/jinxes';
 import { JinxList } from './JinxList';
 import { fibbinUse } from '../../engine/selectors/storyteller';
@@ -62,7 +62,7 @@ export function GrimoireView({
   const gameStoryteller = useGameStorytellerName(state);
   /** A Fabled or Loric tapped for its ability. */
   const [info, setInfo] = useState<string | null>(null);
-  const script = getScript(state.scriptId);
+  const script = gameScript(state);
   const extras = scriptExtras(script, state.storytellerCharacters);
   const infoDef = info && extras.includes(info) ? getCharacter(info) : null;
   const spent = fibbinUse(state);

@@ -14,6 +14,7 @@ export function CharactersPicker({
   chosen,
   chosenNote,
   canAdd,
+  locked,
   onToggle,
   onClose,
 }: {
@@ -25,6 +26,7 @@ export function CharactersPicker({
   chosen: readonly string[];
   chosenNote: string;
   canAdd?: (id: string) => boolean;
+  locked?: (id: string) => string | null;
   onToggle: (character: CharacterDef) => void;
   onClose: () => void;
 }) {
@@ -104,7 +106,9 @@ export function CharactersPicker({
             <div className="extra-grid">
               {group.items.map(({ character, hint: why }) => {
                 const selected = chosen.includes(character.id);
-                const disabled = !selected && canAdd !== undefined && !canAdd(character.id);
+                const reason = selected && locked?.(character.id);
+                const disabled =
+                  !!reason || (!selected && canAdd !== undefined && !canAdd(character.id));
                 return (
                   <button
                     type="button"
@@ -128,7 +132,7 @@ export function CharactersPicker({
                           character.team === 'loric' && <small>Loric</small>
                         )}
                       </span>
-                      <span className="extra-hint">{why}</span>
+                      <span className="extra-hint">{reason || why}</span>
                       {show && <span className="extra-ability">{character.ability}</span>}
                     </span>
                   </button>

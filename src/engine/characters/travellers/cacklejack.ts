@@ -1,5 +1,5 @@
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../setup/bootlegger';
 import { note, strong, who } from '../../day/note';
 import type { GameEvent } from '../../model/events';
 import { infoKey, type GameState, type PlayerState } from '../../model/state';
@@ -67,7 +67,7 @@ function questions(ctx: NightContext, answers: Answers): Decision[] {
   if (!target) return decisions;
   const options = isTraveller(target)
     ? TRAVELLERS.map((t) => t.id)
-    : getScript(state.scriptId).characterIds;
+    : gameScript(state).characterIds;
   const tokens = (id: string, question: string, ids: readonly string[]): Decision => ({
     id,
     question,

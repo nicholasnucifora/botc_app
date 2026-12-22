@@ -1,4 +1,4 @@
-import { getScript } from '../../data/scripts';
+import { gameScript } from '../setup/bootlegger';
 import type { GameState, Nomination, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { executionOn } from '../selectors/life';
@@ -21,7 +21,7 @@ export function nominationsOn(state: GameState, day: number): Nomination[] {
  * Flowergirl, the Town Crier). It goes by the script, not who's in play, so it gives nothing away.
  */
 export function tracksNominations(state: GameState): boolean {
-  const ids = getScript(state.scriptId).characterIds;
+  const ids = gameScript(state).characterIds;
   return ids.includes('flowergirl') || ids.includes('towncrier');
 }
 

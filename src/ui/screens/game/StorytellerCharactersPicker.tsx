@@ -1,3 +1,5 @@
+import { requiredExtras } from '../../../engine/setup/bootlegger';
+import { effectiveBag } from '../../../engine/setup/bag';
 import { useState } from 'react';
 import { fiddlerAnnouncement } from '../../../engine/setup/announcements';
 import { Sheet } from '../../components/Sheet';
@@ -22,6 +24,8 @@ export function FabledLoricPicker({
   chosenNote,
   live = false,
   canAdd,
+  bootleggerInUse = false,
+  editBootlegger,
   onToggle,
   onClose,
 }: {
@@ -31,9 +35,12 @@ export function FabledLoricPicker({
   chosenNote: string;
   live?: boolean;
   canAdd?: (id: string) => boolean;
+  bootleggerInUse?: boolean;
+  editBootlegger?: () => void;
   onToggle: (id: CharacterId) => void;
   onClose: () => void;
 }) {
+  const [hadBootlegger] = useState(chosen.includes('bootlegger'));
   const pairs = publicJinxes(script);
   return (
     <CharactersPicker
@@ -66,8 +73,20 @@ export function FabledLoricPicker({
       {...(canAdd && { canAdd })}
       chosen={chosen}
       chosenNote={chosenNote}
+      locked={(id) =>
+        id !== 'bootlegger'
+          ? null
+          : live
+            ? 'The public sheet and house rules are fixed for this game.'
+            : bootleggerInUse
+              ? 'Remove extra characters from the bag, bluffs and Drunk’s token first.'
+              : null
+      }
       onToggle={(c) => onToggle(c.id)}
-      onClose={onClose}
+      onClose={() => {
+        onClose();
+        if (!hadBootlegger && chosen.includes('bootlegger')) editBootlegger?.();
+      }}
     />
   );
 }
@@ -103,9 +122,16 @@ export function FabledLoricRow({
 }
 
 /** Adds or removes this game's Fabled and Loric. */
-export function StorytellerCharactersPicker({ onClose }: { onClose: () => void }) {
+export function StorytellerCharactersPicker({
+  onClose,
+  editBootlegger,
+}: {
+  onClose: () => void;
+  editBootlegger?: () => void;
+}) {
   const { state, script, dispatch } = useGame();
   const inPlay = state.storytellerCharacters;
+  const bag = effectiveBag(state);
   const [hadFiddler] = useState(inPlay.includes('fiddler'));
   const [announce, setAnnounce] = useState(false);
   if (announce)
@@ -124,6 +150,11 @@ export function StorytellerCharactersPicker({ onClose }: { onClose: () => void }
     <FabledLoricPicker
       script={script}
       chosen={inPlay}
+      {...(editBootlegger && { editBootlegger })}
+      bootleggerInUse={
+        requiredExtras(state.bootlegger, bag.characterIds, bag.drunkBelieves, state.bluffs).length >
+        0
+      }
       live={state.phase.kind !== 'setup'}
       canAdd={(id) => canAddExtra(state, id)}
       chosenNote="In play"

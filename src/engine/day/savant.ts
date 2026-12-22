@@ -1,5 +1,5 @@
 import { getCharacter } from '../../data/characters';
-import { getScript } from '../../data/scripts';
+import { gameScript } from '../setup/bootlegger';
 import { stepActor } from '../characters/bmr/woke';
 import type { StepResult } from '../model/events';
 import type { CompletedStep, GameState, PlayerState } from '../model/state';
@@ -1444,7 +1444,7 @@ export function savantIdeas(
     focus,
     everyone,
     others: everyone.filter((p) => p.id !== me.id && teamOf(p) !== 'traveller'),
-    script: getScript(state.scriptId).characterIds,
+    script: gameScript(state).characterIds,
   };
   const ideas = shuffle(t, TEMPLATES).flatMap((template) =>
     template.from !== undefined && t.day < template.from

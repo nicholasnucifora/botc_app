@@ -1,3 +1,4 @@
+import { validSupplement } from './setup/bootlegger';
 import { findCharacter } from '../data/characters';
 import { canPair, presentPair, validRegistration } from './characters/storyteller/revolutionary';
 import {
@@ -103,6 +104,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       redHerringRole: null,
       bluffs: [],
       storytellerCharacters: [],
+      bootlegger: null,
       revolutionaries: null,
       revolutionaryDraw: null,
       revolutionaryWakeTogether: null,
@@ -980,6 +982,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       requirePlayer(state, event, event.klutzId);
       requirePlayer(state, event, event.chosenId);
       return state;
+    case 'BootleggerSet':
+      if (
+        state.phase.kind !== 'setup' ||
+        !state.storytellerCharacters.includes('bootlegger') ||
+        !validSupplement(state.scriptId, event.choices)
+      )
+        throw new InvalidEventError(event, 'Invalid Bootlegger choices');
+      return { ...state, bootlegger: event.choices };
     case 'StorytellerCharacterAdded': {
       const team = findCharacter(event.characterId)?.team;
       if (team !== 'fabled' && team !== 'loric') {
@@ -1025,6 +1035,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             revolutionaryDraw: null,
             revolutionaryWakeTogether: null,
           }),
+        ...(event.characterId === 'bootlegger' && { bootlegger: null }),
         ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };

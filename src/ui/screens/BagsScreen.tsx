@@ -7,6 +7,9 @@ import { bagMakers, bagsOf, usePreparedBags } from '../../app/preparedBags';
 import { playingTonight, useStoryteller } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { CharacterDef } from '../../data/schema';
+import { BootleggerPanel } from '../components/Bootlegger';
+import { requiredExtras, withSupplement } from '../../engine/setup/bootlegger';
+import type { Bootlegger } from '../../engine/model/events';
 import { getScript } from '../../data/scripts';
 import { manualExtras, scriptExtras } from '../../engine/setup/jinxes';
 import {
@@ -182,7 +185,10 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
               <button key={b.id} className="list-button prepared-bag" onClick={() => setEditing(b)}>
                 <BagTokens characterIds={b.characterIds} />
                 <BagExtras
-                  storytellerCharacters={scriptExtras(script, b.storytellerCharacters)}
+                  storytellerCharacters={scriptExtras(
+                    withSupplement(script, b.bootlegger),
+                    b.storytellerCharacters,
+                  )}
                   bluffs={b.bluffs}
                   redHerring={b.redHerring}
                 />
@@ -272,7 +278,9 @@ function BagEditor({
   defaultCount: number;
   onDone: () => void;
 }) {
-  const script = getScript(scriptId);
+  const [bootlegger, setBootlegger] = useState<Bootlegger | null>(bag?.bootlegger ?? null);
+  const [editingBootlegger, setEditingBootlegger] = useState(false);
+  const script = withSupplement(getScript(scriptId), bootlegger);
   const save = usePreparedBags((s) => s.save);
   const remove = usePreparedBags((s) => s.remove);
   const [playerCount, setPlayerCount] = useState(bag?.playerCount ?? defaultCount);
@@ -296,13 +304,16 @@ function BagEditor({
   const withBluffs = bagHasBluffs(playerCount, fabled);
   const withFortuneTeller = fortuneTellerIn(ids, drunkBelieves);
   const contents = {
+    ...(bootlegger && { bootlegger }),
     playerCount,
     characterIds: ids,
     outsiderChoices,
     drunkBelieves,
     storytellerCharacters: fabled,
     // A character that went in the bag can't be a bluff any more.
-    bluffs: withBluffs ? bluffs.filter((id) => !ids.includes(id)) : [],
+    bluffs: withBluffs
+      ? bluffs.filter((id) => !ids.includes(id) && script.characterIds.includes(id))
+      : [],
     // Only while it's in the bag, with the Fortune Teller.
     redHerring:
       redHerring && withFortuneTeller && redHerringChoices(ids).includes(redHerring)
@@ -424,10 +435,24 @@ function BagEditor({
           }}
         />
       </div>
+      {fabled.includes('bootlegger') && (
+        <BootleggerPanel
+          script={script}
+          extra={bootlegger}
+          required={requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs)}
+          open={editingBootlegger}
+          setOpen={setEditingBootlegger}
+          change={(choices) => {
+            setMessage(null);
+            setBootlegger(choices);
+          }}
+        />
+      )}
       <CharacterGrid
         choices={scriptCharacters.map((c) => ({
           character: c,
           selected: ids.includes(c.id),
+          ...(bootlegger?.characterIds.includes(c.id) && { note: 'Extra' }),
           ...(ids.includes(c.id) && picks.includes(c.id) && { note: 'Your pick' }),
         }))}
         onPick={toggle}
@@ -453,8 +478,13 @@ function BagEditor({
           script={script}
           chosen={fabled}
           chosenNote="In the bag"
+          editBootlegger={() => setEditingBootlegger(true)}
+          bootleggerInUse={
+            requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs).length > 0
+          }
           onToggle={(id) => {
             setMessage(null);
+            if (id === 'bootlegger' && fabled.includes(id)) setBootlegger(null);
             if (fabled.includes(id))
               setOutsiderChoices(changeOutsiderChoice(outsiderChoices, id, undefined));
             setFabled(fabled.includes(id) ? fabled.filter((f) => f !== id) : [...fabled, id]);

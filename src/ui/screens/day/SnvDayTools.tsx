@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getCharacter } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../../engine/setup/bootlegger';
 import type { GameState, PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 import { characterOf, seatedPlayers } from '../../../engine/selectors/players';
@@ -100,7 +100,7 @@ export function JugglerSheet({ juggler, onClose }: { juggler: PlayerState; onClo
         </div>
         <CharacterGrid
           tight
-          choices={getScript(state.scriptId).characterIds.map((id) => ({
+          choices={gameScript(state).characterIds.map((id) => ({
             character: getCharacter(id),
             selected: already.some((g) => g.characterId === id),
           }))}

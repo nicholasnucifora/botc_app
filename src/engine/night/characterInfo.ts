@@ -1,5 +1,5 @@
 import { getCharacter } from '../../data/characters';
-import { getScript } from '../../data/scripts';
+import { gameScript } from '../setup/bootlegger';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { isTraveller, seatedPlayers } from '../selectors/players';
@@ -37,5 +37,5 @@ export function characterChoices(state: GameState): CharacterId[] {
   const travellers = seatedPlayers(state)
     .filter(isTraveller)
     .map((p) => p.characterId!);
-  return [...new Set([...getScript(state.scriptId).characterIds, ...travellers])];
+  return [...new Set([...gameScript(state).characterIds, ...travellers])];
 }

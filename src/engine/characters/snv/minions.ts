@@ -1,5 +1,5 @@
 import { getCharacter } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
@@ -55,7 +55,7 @@ export const witch: CharacterModule = {
 
 /** Good characters on the script (Townsfolk and Outsiders). */
 function goodCharacters(state: GameState): string[] {
-  return getScript(state.scriptId).characterIds.filter((id) => {
+  return gameScript(state).characterIds.filter((id) => {
     const team = getCharacter(id).team;
     return team === 'townsfolk' || team === 'outsider';
   });
@@ -133,7 +133,7 @@ export const pithag: CharacterModule = {
     allowSelf: true,
     character: {
       prompt: 'Choose a character.',
-      choices: (ctx) => getScript(ctx.state.scriptId).characterIds.filter((id) => id !== 'drunk'),
+      choices: (ctx) => gameScript(ctx.state).characterIds.filter((id) => id !== 'drunk'),
     },
     decisions(ctx, [target], answers, characterId) {
       if (!ctx.sober || !characterId || inPlay(ctx.state, characterId)) return [];

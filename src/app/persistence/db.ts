@@ -1,7 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { z } from 'zod';
 import type { DocKind, SyncDoc } from '../../../server/protocol';
-import { outsiderChoicesSchema, type MvpChoice } from '../../engine/model/events';
+import { validSupplement } from '../../engine/setup/bootlegger';
+import { bootleggerSchema, outsiderChoicesSchema, type MvpChoice } from '../../engine/model/events';
 import { replay } from '../../engine/reducer';
 import { appendAction } from '../gameLog';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../hostSession';
@@ -43,28 +44,36 @@ export function sameName(a: string, b: string): boolean {
  * A bag of characters prepared ahead of time for a script and a number of players (see
  * engine/setup/preparedBags.ts).
  */
-export const preparedBagSchema = z.object({
-  outsiderChoices: outsiderChoicesSchema.optional().catch(undefined),
-  id: z.string().min(1),
-  scriptId: z.string().min(1),
-  playerCount: z.number().int().min(1),
-  characterIds: z.array(z.string().min(1)),
-  drunkBelieves: z.string().min(1).nullable(),
-  /** Fabled and Loric for the game (bags from before this have none). */
-  storytellerCharacters: z.array(z.string().min(1)).default([]).catch([]),
-  /** The Demon's bluffs, if they were chosen too (bags from before this have none). */
-  bluffs: z.array(z.string().min(1)).max(3).default([]).catch([]),
-  /** The Fortune Teller's red herring as a character in the bag (bags from before this have none). */
-  redHerring: z.string().min(1).nullable().default(null).catch(null),
-  createdAt: z.string(),
-  /** The game it was used in, if any (it's gone once that game is over). */
-  usedBy: z.string().min(1).nullable(),
-  /**
-   * The Storyteller who prepared it (their id on the friends list): nobody else gets to see it.
-   * Null for a bag from before bags had owners, which stays hidden until it's given one.
-   */
-  preparedBy: z.string().min(1).nullable().catch(null),
-});
+export const preparedBagSchema = z
+  .object({
+    bootlegger: bootleggerSchema.optional(),
+    outsiderChoices: outsiderChoicesSchema.optional().catch(undefined),
+    id: z.string().min(1),
+    scriptId: z.string().min(1),
+    playerCount: z.number().int().min(1),
+    characterIds: z.array(z.string().min(1)),
+    drunkBelieves: z.string().min(1).nullable(),
+    /** Fabled and Loric for the game (bags from before this have none). */
+    storytellerCharacters: z.array(z.string().min(1)).default([]).catch([]),
+    /** The Demon's bluffs, if they were chosen too (bags from before this have none). */
+    bluffs: z.array(z.string().min(1)).max(3).default([]).catch([]),
+    /** The Fortune Teller's red herring as a character in the bag (bags from before this have none). */
+    redHerring: z.string().min(1).nullable().default(null).catch(null),
+    createdAt: z.string(),
+    /** The game it was used in, if any (it's gone once that game is over). */
+    usedBy: z.string().min(1).nullable(),
+    /**
+     * The Storyteller who prepared it (their id on the friends list): nobody else gets to see it.
+     * Null for a bag from before bags had owners, which stays hidden until it's given one.
+     */
+    preparedBy: z.string().min(1).nullable().catch(null),
+  })
+  .refine(
+    (bag) =>
+      !bag.bootlegger ||
+      (bag.storytellerCharacters.includes('bootlegger') &&
+        validSupplement(bag.scriptId, bag.bootlegger)),
+  );
 export type PreparedBag = z.infer<typeof preparedBagSchema>;
 
 /** Something changed on this device that the server hasn't got yet. */

@@ -1,4 +1,4 @@
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../../engine/setup/bootlegger';
 import type { GameState, PlayerState } from '../../../engine/model/state';
 import type { CharacterId, PlayerId } from '../../../engine/model/types';
 import { hasAbility } from '../../../engine/selectors/status';
@@ -25,7 +25,7 @@ export const DAY_TOOLS: ReadonlyArray<{ kind: DayTool; label: string; who: strin
 
 /** Day abilities on this script: the buttons show even if nobody has them (for bluffs). */
 export function dayToolsOnScript(state: GameState) {
-  const ids = getScript(state.scriptId).characterIds;
+  const ids = gameScript(state).characterIds;
   return DAY_TOOLS.filter((t) => ids.includes(t.kind));
 }
 

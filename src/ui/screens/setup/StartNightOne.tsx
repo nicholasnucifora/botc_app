@@ -38,7 +38,9 @@ export function StartNightOne({
                 <NoteParts state={state} parts={words} roleIcons={false} />
               </div>
               {rules?.map((rule) => (
-                <div key={rule}>{rule}</div>
+                <div key={rule} className={character.id === 'bootlegger' ? 'bl-rule' : undefined}>
+                  {rule}
+                </div>
               ))}
               {prompt && (
                 <small className="muted">

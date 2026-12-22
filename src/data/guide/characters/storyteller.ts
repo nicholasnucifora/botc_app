@@ -174,10 +174,13 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'Tell the table that this game has a house rule or an unofficial character.',
     run: [
       'Write the exact change before play. Say when it applies, who makes each decision and what happens if it conflicts with a normal rule.',
-      'Share the wording with everyone before they make decisions. Keep it available for reference.',
+      'Announce Bootlegger and read your house rules aloud before play. Under Rules, save wording at this location and tap the rules for this game. You apply the effects yourself. The guide keeps the wording handy during play.',
+      'Homebrew means unofficial. Sage and published experimental characters are official. Mixing published characters is a custom script and does not itself require Bootlegger. This app groups both options here for convenience.',
+      'Under Characters, tap an extra token to put it on the public sheet. The original list stays intact. Tell everyone the name and ability of every addition. Decide separately which tokens go into the private bag.',
     ],
     edge: [
-      'An official jinx belongs to the Djinn. The Bootlegger is where your own variations belong. Agree them up front.',
+      'For Trouble Brewing plus Sage, tell everyone that Sage is possible and explain its ability. Leave it out of the bag if you like. Someone claiming Sage could be bluffing.',
+      'The Djinn announces public jinxes automatically, even if neither character was dealt. Open Extra characters & rules and tap Copy for players to share anything missing from the printed sheet.',
     ],
   },
   gardener: {

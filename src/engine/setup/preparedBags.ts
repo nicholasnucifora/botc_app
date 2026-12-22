@@ -1,7 +1,8 @@
 import { findCharacter } from '../../data/characters';
+import { EMPTY_BOOTLEGGER, validSupplement, withSupplement } from './bootlegger';
 import { manualExtras } from './jinxes';
 import type { Script } from '../../data/scripts';
-import type { GameEvent, OutsiderChoices } from '../model/events';
+import type { Bootlegger, GameEvent, OutsiderChoices } from '../model/events';
 import type { Bag, GameState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { evilInfoWith } from '../selectors/storyteller';
@@ -25,6 +26,7 @@ import { shuffle } from './randomDeal';
  * players, and gone once that game is over.
  */
 export interface PreparedBagContents {
+  bootlegger?: Bootlegger;
   outsiderChoices?: OutsiderChoices;
   playerCount: number;
   characterIds: CharacterId[];
@@ -223,6 +225,9 @@ export function preparedBagEvents(
     pinned: [...bag.characterIds],
   });
   events.push(...fabledEvents(state, bag.storytellerCharacters, replacing?.storytellerCharacters));
+  if (bag.storytellerCharacters.includes('bootlegger')) {
+    events.push({ type: 'BootleggerSet', choices: bag.bootlegger ?? EMPTY_BOOTLEGGER });
+  }
   const bluffs = bluffsFromBag(bag.bluffs, replacing ? [] : state.bluffs, characterIds);
   if (bluffs.join() !== state.bluffs.join()) {
     events.push({ type: 'BluffsSet', characterIds: bluffs });
@@ -260,6 +265,7 @@ export function emptyBagEvents(state: GameState, leaving?: PreparedBagContents):
 export function preparedBagProblem(
   script: Script,
   {
+    bootlegger,
     playerCount,
     characterIds,
     drunkBelieves,
@@ -269,6 +275,11 @@ export function preparedBagProblem(
     redHerring,
   }: PreparedBagContents,
 ): string | null {
+  if (bootlegger) {
+    if (!storytellerCharacters.includes('bootlegger') || !validSupplement(script.id, bootlegger))
+      return 'Check the extra characters and house rules under Bootlegger.';
+    script = withSupplement(script, bootlegger);
+  }
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     return `Bags are for ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`;
   }

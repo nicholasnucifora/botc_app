@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { withSupplement } from '../../../engine/setup/bootlegger';
 import { getScript } from '../../../data/scripts';
 import { scriptExtras } from '../../../engine/setup/jinxes';
 import type { Friend, PreparedBag } from '../../../app/persistence/db';
@@ -83,7 +84,7 @@ export function BagQuestion({
                 <BagTokens characterIds={b.characterIds} />
                 <BagExtras
                   storytellerCharacters={scriptExtras(
-                    getScript(b.scriptId),
+                    withSupplement(getScript(b.scriptId), b.bootlegger),
                     b.storytellerCharacters,
                   )}
                   bluffs={b.bluffs}

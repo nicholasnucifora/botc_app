@@ -1,5 +1,5 @@
 import { getCharacter } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
 import { seatedPlayers } from '../../selectors/players';
 import { abilityUsed, hasAbility } from '../../selectors/status';
@@ -26,7 +26,7 @@ export const philosopher: CharacterModule = {
     character: {
       prompt: 'Choose a good character.',
       choices: (ctx) =>
-        getScript(ctx.state.scriptId).characterIds.filter((id) => {
+        gameScript(ctx.state).characterIds.filter((id) => {
           const team = getCharacter(id).team;
           return (team === 'townsfolk' || team === 'outsider') && id !== 'philosopher';
         }),

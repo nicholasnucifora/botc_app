@@ -69,7 +69,7 @@ const preparation = [
   group('Try a different game', [
     ['hindu', 'Let the first four players to die return as Travellers.'],
     ['stormcatcher', 'Keep a key good character alive unless executed.'],
-    ['bootlegger', 'Flag a house rule or a character you invented.'],
+    ['bootlegger', 'Add possible characters to the sheet or agree on house rules.'],
   ]),
 ];
 

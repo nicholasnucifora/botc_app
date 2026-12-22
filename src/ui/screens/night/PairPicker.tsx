@@ -1,5 +1,5 @@
 import { getCharacter } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../../engine/setup/bootlegger';
 import type { GameState } from '../../../engine/model/state';
 import type { CharacterId } from '../../../engine/model/types';
 import { startingAlignment } from '../../../engine/model/types';
@@ -26,7 +26,7 @@ export function PairPicker({
   onChange: (pair: CharacterId[]) => void;
 }) {
   const avoid = answer.avoid ?? [];
-  const choices = getScript(state.scriptId).characterIds.filter((id) => side(id) !== null);
+  const choices = gameScript(state).characterIds.filter((id) => side(id) !== null);
   const good = value.find((id) => side(id) === 'good');
   const evil = value.find((id) => side(id) === 'evil');
   const pick = (id: CharacterId) =>

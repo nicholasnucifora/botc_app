@@ -1,3 +1,4 @@
+import { withSupplement } from '../setup/bootlegger';
 import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import { named, note, playersIn, playersOf, strong, type NotePart } from '../day/note';
@@ -107,7 +108,10 @@ function tell(scene: Scene, script: Script): Told[] {
   const [ended] = take('GameEnded');
   const [step] = take('NightStepCompleted');
   const planned =
-    step && buildNightPlan(before, script, step.night).find((s) => s.id === step.stepId);
+    step &&
+    buildNightPlan(before, withSupplement(script, before.bootlegger), step.night).find(
+      (s) => s.id === step.stepId,
+    );
   const night = step && planned && tellStep(scene, planned, step.night, step.result);
   const beats = planned ? (night ? [night] : []) : tellMoment(scene, ended !== undefined);
   for (const { playerId, characterId, alignment } of take('RevolutionaryRegistered')) {

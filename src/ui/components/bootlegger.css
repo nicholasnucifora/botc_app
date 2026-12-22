@@ -1,0 +1,77 @@
+.bl-head,
+.bl-body {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.bl-head {
+  display: grid;
+  gap: 12px;
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--border);
+}
+.bl-body {
+  gap: 14px;
+}
+.bl-body input[type='search'] {
+  min-height: 48px;
+}
+.bl-body input[type='search'],
+.bl-body textarea {
+  font: inherit;
+  padding: 12px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  width: 100%;
+  resize: vertical;
+}
+.bl-body button:disabled {
+  opacity: 0.5;
+}
+.bl-pick,
+.bl-role {
+  display: flex;
+  gap: 12px;
+  text-align: left;
+  align-items: flex-start;
+}
+.bl-pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.bl-rule {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bl-copy {
+  margin-top: 14px;
+  display: grid;
+  gap: 6px;
+}
+.bl-copy small:empty {
+  display: none;
+}
+.bl-reference summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.bl-role {
+  margin-top: 14px;
+}
+.bl-reference p {
+  margin: 10px 0 0;
+}
+.bl-reference .bl-role > :first-child {
+  flex-shrink: 0;
+}
+.bl-reference .section-title {
+  margin-top: 16px;
+}
+.card > .bl-reference {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.94rem;
+}

@@ -11,7 +11,7 @@ import { useNavigation } from '../../../app/navigation';
 import { useSettings } from '../../../app/settings';
 import { storytellerEvents, useGameStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../../engine/setup/bootlegger';
 import type { Alignment } from '../../../engine/model/types';
 import {
   handoutOrder,
@@ -90,7 +90,7 @@ function Handout({ gameId }: { gameId: string }) {
   const gardener = assignedByGardener(state);
   const passAlong = gardener || handoutPass === 'clockwise';
   const invalidAssignments = useMemo(
-    () => gardener && !readyForHandout(state, validateSetup(state, getScript(state.scriptId))),
+    () => gardener && !readyForHandout(state, validateSetup(state, gameScript(state))),
     [gardener, state],
   );
   const [spun, setSpun] = useState(false);
@@ -126,7 +126,7 @@ function Handout({ gameId }: { gameId: string }) {
   // the spinner gives nothing away.
   const spinChoices = useMemo(
     () => [
-      ...getScript(state.scriptId)
+      ...gameScript(state)
         .characterIds.filter((id) => id !== 'drunk' && id !== 'lunatic')
         .map(getCharacter),
       ...travellersInBag(state).filter((t) => !state.travellerPlans[t.id]?.playerId),

@@ -1,3 +1,4 @@
+import { withSupplement } from './bootlegger';
 import { findCharacter, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import { characterModule } from '../characters/registry';
@@ -30,6 +31,7 @@ import type { SetupContext, SetupIssue } from './issues';
  * starting the game; warnings are shown but don't.
  */
 export function validateSetup(state: GameState, script: Script, fibbinFor?: string): SetupIssue[] {
+  script = withSupplement(script, state.bootlegger);
   const players = seatedPlayers(state);
   const ctx: SetupContext = {
     ...(fibbinFor && { fibbinFor }),

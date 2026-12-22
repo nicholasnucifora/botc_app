@@ -1,5 +1,5 @@
 import { getCharacter } from '../../../data/characters';
-import { getScript } from '../../../data/scripts';
+import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
@@ -365,7 +365,7 @@ export const courtier: CharacterModule = {
     optional: true,
     character: {
       prompt: 'Choose a character.',
-      choices: (ctx) => getScript(ctx.state.scriptId).characterIds,
+      choices: (ctx) => gameScript(ctx.state).characterIds,
     },
     resolve(ctx, _choices, _answers, characterId) {
       if (!characterId) return { summary: 'No character chosen.', events: [] };

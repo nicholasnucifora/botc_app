@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useGameStore } from '../../app/gameStore';
+import { gameScript } from '../../engine/setup/bootlegger';
+import { SheetAdditions } from '../components/Bootlegger';
 import { useNavigation } from '../../app/navigation';
 import { getCharacter } from '../../data/characters';
 import {
@@ -90,6 +93,15 @@ function SearchIcon() {
 }
 
 function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
+  const source = useNavigation((s) => s.stack.at(-2));
+  const game = useGameStore((s) => s.state);
+  const current =
+    source &&
+    (source.name === 'game' || source.name === 'setup') &&
+    game?.id === source.gameId &&
+    game.scriptId === scriptId
+      ? game
+      : null;
   const scriptBags = SCRIPT_ADVICE.some((a) => a.scriptId === open);
   // The game's script first, then the rest.
   const scripts = [
@@ -98,6 +110,10 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
   ];
   return (
     <>
+      {current?.bootlegger &&
+        current.bootlegger.rules.length + current.bootlegger.characterIds.length > 0 && (
+          <SheetAdditions script={gameScript(current)} extra={current.bootlegger} />
+        )}
       <section className="card guide-intro">
         <p>
           New to storytelling? You don’t need to know it all. The app runs the rules: it wakes
@@ -132,7 +148,14 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
             startOpen={advice.scriptId === scriptId}
             nested
           >
-            <CharactersByTeam ids={getScript(advice.scriptId).characterIds} />
+            <CharactersByTeam
+              ids={
+                (current?.scriptId === advice.scriptId
+                  ? gameScript(current)
+                  : getScript(advice.scriptId)
+                ).characterIds
+              }
+            />
           </Fold>
         ))}
         {GUIDE_GROUPS.map(({ id, title, characterIds }) => (

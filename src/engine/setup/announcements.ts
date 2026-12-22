@@ -1,5 +1,6 @@
+import { withSupplement, extraAbilities, publicJinxLines } from './bootlegger';
 import { getCharacter } from '../../data/characters';
-import { publicJinxes, scriptExtras } from './jinxes';
+import { scriptExtras } from './jinxes';
 import type { CharacterDef } from '../../data/schema';
 import type { Script } from '../../data/scripts';
 import { ivoryAnnouncement } from '../characters/storyteller/spiritOfIvory';
@@ -73,6 +74,7 @@ const prompts: Readonly<Record<string, string>> = {
 
 export function openingAnnouncements(state: GameState, script: Script): Announcement[] {
   if (state.phase.kind !== 'setup') return [];
+  script = withSupplement(script, state.bootlegger);
   return scriptExtras(script, state.storytellerCharacters).map((id) => {
     const character = getCharacter(id);
     let explanation = explanations[id] ?? character.ability;
@@ -88,10 +90,23 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
           : [explanation];
     const announcement: Announcement = { character, words };
     if (prompts[id]) announcement.prompt = prompts[id];
+    if (
+      id === 'bootlegger' &&
+      state.bootlegger &&
+      (state.bootlegger.characterIds.length || state.bootlegger.rules.length)
+    ) {
+      const { characterIds, rules } = state.bootlegger;
+      announcement.words = [
+        characterIds.length
+          ? 'These extra characters are possible. Anyone can bluff as one.' +
+            (rules.length ? ' We also have house rules tonight.' : '')
+          : 'Here are the house rules for this game.',
+      ];
+      announcement.rules = [...extraAbilities(state.bootlegger), ...rules];
+      delete announcement.prompt;
+    }
     if (id === 'djinn') {
-      announcement.rules = publicJinxes(script).map(
-        ({ first, second, reason }) => `${first.name} and ${second.name} · ${reason}`,
-      );
+      announcement.rules = publicJinxLines(script);
     }
     return announcement;
   });

@@ -1,3 +1,4 @@
+import { withSupplement } from './bootlegger';
 import { findCharacter, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import type { GameEvent, OutsiderChoices } from '../model/events';
@@ -181,6 +182,7 @@ const teamName = (team: keyof TeamCounts, n: number) => TEAM_NAMES[team][n === 1
 /** Checks the bag against the number of players (docs/RULES_TROUBLE_BREWING.md §1). */
 export function validateBag(state: GameState, script: Script): SetupIssue[] {
   if (!state.bag) return [];
+  script = withSupplement(script, state.bootlegger);
   const bag = state.bag;
   const issues: SetupIssue[] = [];
   const error = (message: string) => issues.push({ severity: 'error', section: 'bag', message });

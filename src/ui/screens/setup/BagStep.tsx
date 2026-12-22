@@ -9,6 +9,8 @@ import type { CharacterDef } from '../../../data/schema';
 import type { Bag } from '../../../engine/model/state';
 import { seatedPlayers } from '../../../engine/selectors/players';
 import { startingEvilInfo } from '../../../engine/selectors/storyteller';
+import { BootleggerPanel } from '../../components/Bootlegger';
+import { requiredExtras } from '../../../engine/setup/bootlegger';
 import { bagEvents, effectiveBag } from '../../../engine/setup/bag';
 import {
   bagCountGuide,
@@ -62,6 +64,7 @@ export function BagStep({ next }: { next: ReactNode }) {
   const travellers = defs.filter((d) => d.team === 'traveller');
   const travellerIds = travellers.map((d) => d.id);
   const [problem, setProblem] = useState<string | null>(null);
+  const [editingBootlegger, setEditingBootlegger] = useState(false);
   const [pickingFabled, setPickingFabled] = useState(false);
   const prepared = usePreparedBags((s) => s.bags);
   const loadPrepared = usePreparedBags((s) => s.load);
@@ -300,10 +303,29 @@ export function BagStep({ next }: { next: ReactNode }) {
             </p>
           )}
 
+          {state.storytellerCharacters.includes('bootlegger') && (
+            <BootleggerPanel
+              script={script}
+              extra={state.bootlegger}
+              required={requiredExtras(
+                state.bootlegger,
+                bag.characterIds,
+                bag.drunkBelieves,
+                state.bluffs,
+              )}
+              open={editingBootlegger}
+              setOpen={setEditingBootlegger}
+              change={(choices) => {
+                setProblem(null);
+                dispatch({ type: 'BootleggerSet', choices });
+              }}
+            />
+          )}
           <CharacterGrid
             choices={script.characterIds.map(getCharacter).map((c) => ({
               character: c,
               selected: chosen.has(c.id),
+              ...(state.bootlegger?.characterIds.includes(c.id) && { note: 'Extra' }),
               ...(!using && chosen.has(c.id) && bag.pinned.includes(c.id) && { note: 'Your pick' }),
             }))}
             onPick={toggle}
@@ -323,7 +345,12 @@ export function BagStep({ next }: { next: ReactNode }) {
           )}
 
           <StorytellerCharactersRow playerCount={counted} onEdit={() => setPickingFabled(true)} />
-          {pickingFabled && <StorytellerCharactersPicker onClose={() => setPickingFabled(false)} />}
+          {pickingFabled && (
+            <StorytellerCharactersPicker
+              editBootlegger={() => setEditingBootlegger(true)}
+              onClose={() => setPickingFabled(false)}
+            />
+          )}
 
           <GameRedHerring
             onRandomPick={(id) => setSaid({ picked: { ...said.picked, redHerring: id } })}

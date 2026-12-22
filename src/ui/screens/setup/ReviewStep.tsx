@@ -3,6 +3,7 @@ import { useNavigation, type SetupStep } from '../../../app/navigation';
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
 import { storytellerEvents, useGameStoryteller } from '../../../app/storyteller';
 import type { SetupIssue, SetupSection } from '../../../engine/setup/issues';
+import { assignedByGardener } from '../../../engine/setup/handout';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { isTraveller, seatedPlayers } from '../../../engine/selectors/players';
 import { IssueList } from '../../components/IssueList';
@@ -61,7 +62,15 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
         );
       })}
 
-      {blocked ? (
+      {assignedByGardener(state) && !state.handedOut ? (
+        <section className="card angel-stack">
+          <strong>Gardener</strong>
+          <div>
+            Assign the characters in the grimoire and show everyone their own role before night 1.
+          </div>
+          <button onClick={() => onGoTo('grimoire')}>Go to Grimoire</button>
+        </section>
+      ) : blocked ? (
         <p className="issue error">Fix the red items above before starting.</p>
       ) : (
         <>

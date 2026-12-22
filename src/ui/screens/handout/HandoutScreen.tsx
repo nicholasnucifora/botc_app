@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { revolutionaryPair } from '../../../engine/characters/storyteller/revolutionary';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { PairNames } from '../game/Revolutionary';
 import { usePlayerPhotos } from '../../../app/friends';
@@ -16,6 +15,10 @@ import { getScript } from '../../../data/scripts';
 import type { Alignment } from '../../../engine/model/types';
 import {
   handoutOrder,
+  assignedByGardener,
+  readyForHandout,
+  drawingPair,
+  canCarryOn,
   individualDrawSide,
   partnerTokens,
   givePartnerToken,
@@ -33,7 +36,7 @@ import { HoldButton } from '../../components/HoldButton';
 import { PlayerMode } from '../night/PlayerMode';
 import { GrimoireView } from '../../components/GrimoireView';
 import { IssueList } from '../../components/IssueList';
-import { hasBlockingIssues } from '../../../engine/setup/validate';
+import { hasBlockingIssues, validateSetup } from '../../../engine/setup/validate';
 import { PrepStep } from '../setup/PrepStep';
 import { TravellersToCome } from '../setup/TravellerAlignments';
 import { useSetup } from '../setup/useSetup';
@@ -84,11 +87,16 @@ function Handout({ gameId }: { gameId: string }) {
   const setRevealStyle = useSettings((s) => s.setRevealStyle);
   const handoutPass = useSettings((s) => s.handoutPass);
   const setHandoutPass = useSettings((s) => s.setHandoutPass);
-  const passAlong = handoutPass === 'clockwise';
+  const gardener = assignedByGardener(state);
+  const passAlong = gardener || handoutPass === 'clockwise';
+  const invalidAssignments = useMemo(
+    () => gardener && !readyForHandout(state, validateSetup(state, getScript(state.scriptId))),
+    [gardener, state],
+  );
   const [spun, setSpun] = useState(false);
   const progress = handoutFor(stored, gameId);
   const { seat, stage } = progress;
-  const pair = revolutionaryPair(state);
+  const pair = drawingPair(state);
   const partnerDraws = pair && !travellerGivenTo(state, pair[1]);
   const askPartnerDraw = partnerDraws && seat === 0;
   const manualPartner = partnerDraws && progress.partnerDraw !== 'random';
@@ -182,6 +190,24 @@ function Handout({ gameId }: { gameId: string }) {
     );
   }
 
+  // A legacy random deal or edited assignment must return to the Storyteller privately.
+  if (
+    stage !== 'done' &&
+    (gardener !== !!progress.assigned ||
+      (gardener &&
+        (invalidAssignments ||
+          !player ||
+          !progress.shown ||
+          !canCarryOn(state, seat, progress.shown))))
+  ) {
+    return (
+      <PlayerMode
+        message="Hand the phone back to the Storyteller."
+        onStorytellerUnlock={toGrimoire}
+      />
+    );
+  }
+
   // A saved handoff from before the draw question can reopen on a player's phone.
   // Return privately to setup before revealing anyone's token.
   if (
@@ -257,7 +283,11 @@ function Handout({ gameId }: { gameId: string }) {
     const given = travellerGivenTo(state, player.id) === character.id;
     // No wheel for a Traveller that was given to them: it's not a draw.
     const instant =
-      revealStyle === 'instant' || progress.again || given || (manualPartner && seat === 1);
+      gardener ||
+      revealStyle === 'instant' ||
+      progress.again ||
+      given ||
+      (manualPartner && seat === 1);
     const ready = instant || spun;
     // Re-rolls (a house rule): put this one back and draw one they haven't had.
     const mine = putBack[player.id] ?? [];
@@ -415,7 +445,7 @@ function Handout({ gameId }: { gameId: string }) {
       </header>
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div className="muted">
-          {pair ? 'Draw' : 'Seat'} {seat + 1} of {seats.length}
+          {gardener ? 'Gardener · Seat' : pair ? 'Draw' : 'Seat'} {seat + 1} of {seats.length}
         </div>
         {seat === 0 && player ? (
           <div className="row" style={{ gap: 12 }}>
@@ -455,11 +485,13 @@ function Handout({ gameId }: { gameId: string }) {
           </strong>
         )}
         <span className="muted" style={{ fontSize: '0.9rem' }}>
-          {pair
-            ? 'Follow the names on screen.'
-            : passAlong
-              ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
-              : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
+          {gardener
+            ? 'The phone will show the character you assigned, then pass clockwise.'
+            : pair
+              ? 'Follow the names on screen.'
+              : passAlong
+                ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
+                : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
         </span>
         {sided.length > 0 && (
           <span className="muted" style={{ fontSize: '0.9rem' }}>
@@ -472,7 +504,7 @@ function Handout({ gameId }: { gameId: string }) {
           </span>
         )}
       </section>
-      <TravellersToCome from={seat} />
+      {!gardener && <TravellersToCome from={seat} />}
       {drawProblem && <div className="notice warning">{drawProblem}</div>}
       {pair && askPartnerDraw && (
         <>
@@ -500,28 +532,39 @@ function Handout({ gameId }: { gameId: string }) {
           </small>
         </>
       )}
-      <div className="section-title" style={{ margin: 0 }}>
-        After each player
-      </div>
-      <div className="segmented" role="group" aria-label="Where the phone goes after each player">
-        <button aria-pressed={!passAlong} onClick={() => setHandoutPass('storyteller')}>
-          Back to me
-        </button>
-        <button aria-pressed={passAlong} onClick={() => setHandoutPass('clockwise')}>
-          Pass it on
-        </button>
-      </div>
-      <div className="section-title" style={{ margin: 0 }}>
-        The reveal
-      </div>
-      <div className="segmented" role="group" aria-label="How the character appears">
-        <button aria-pressed={revealStyle === 'spin'} onClick={() => setRevealStyle('spin')}>
-          Spin
-        </button>
-        <button aria-pressed={revealStyle === 'instant'} onClick={() => setRevealStyle('instant')}>
-          Instant
-        </button>
-      </div>
+      {!gardener && (
+        <>
+          <div className="section-title" style={{ margin: 0 }}>
+            After each player
+          </div>
+          <div
+            className="segmented"
+            role="group"
+            aria-label="Where the phone goes after each player"
+          >
+            <button aria-pressed={!passAlong} onClick={() => setHandoutPass('storyteller')}>
+              Back to me
+            </button>
+            <button aria-pressed={passAlong} onClick={() => setHandoutPass('clockwise')}>
+              Pass it on
+            </button>
+          </div>
+          <div className="section-title" style={{ margin: 0 }}>
+            The reveal
+          </div>
+          <div className="segmented" role="group" aria-label="How the character appears">
+            <button aria-pressed={revealStyle === 'spin'} onClick={() => setRevealStyle('spin')}>
+              Spin
+            </button>
+            <button
+              aria-pressed={revealStyle === 'instant'}
+              onClick={() => setRevealStyle('instant')}
+            >
+              Instant
+            </button>
+          </div>
+        </>
+      )}
       <button
         className="primary"
         disabled={!canStart}

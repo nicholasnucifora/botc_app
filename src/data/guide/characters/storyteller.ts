@@ -184,10 +184,12 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'Choose who plays each part to suit the group or a particular puzzle.',
     run: [
       'Make a legal bag first. Consider experience, accessibility and which combinations of neighbours will make interesting information.',
-      'Assign each role deliberately on the grimoire. Tell the group you arranged the deal, then show people their own roles privately.',
+      'Seat everyone in the grimoire. Tap Assign characters and drag tokens between players until each person has the role you want. Tap a Traveller to set their team. Tell the group you chose the characters.',
+      'Tap Show assigned characters. Pass the phone to the first player clockwise from you. Each person holds to see their own token, hides it and passes the phone on. The phone keeps your assignments. If you gave out tokens in person, choose I’ve told everyone in person.',
     ],
     edge: [
-      'Normal setup changes still apply. Avoid a pattern where experienced players always get the same team.',
+      'Normal setup changes still apply. The Drunk sees their Townsfolk and the Lunatic sees their Demon. Re-rolls and individual team preferences are off for this deal.',
+      'Assign Revolutionaries to the same team. They see their characters in seat order with everyone else. Avoid a pattern where experienced players always get the same team.',
     ],
   },
   godofug: {

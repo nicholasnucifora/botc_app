@@ -6,7 +6,16 @@ import { useGameStorytellerName } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../../engine/model/events';
 import { seatedPlayers } from '../../../engine/selectors/players';
-import { canCarryOn, individualDrawSide, readyForPairDraw } from '../../../engine/setup/handout';
+import {
+  assignedByGardener,
+  canCarryOn,
+  drawingPair,
+  individualDrawSide,
+  readyForPairDraw,
+  readyForHandout,
+  placeToken,
+  rerollsLeft,
+} from '../../../engine/setup/handout';
 import { RevolutionaryPairing } from '../game/Revolutionary';
 import { revolutionaryPair } from '../../../engine/characters/storyteller/revolutionary';
 import { travellerGivenTo } from '../../../engine/setup/travellers';
@@ -47,8 +56,9 @@ function HandedOutGrimoire({ onNext }: { onNext: () => void }) {
   return (
     <>
       <p className="notice ok">
-        Characters were handed out on the phone, so everyone's seat and character are set. (Undo if
-        something went wrong.)
+        {assignedByGardener(state)
+          ? 'Gardener assignments are set. Undo to change them.'
+          : "Characters were handed out on the phone, so everyone's seat and character are set. (Undo if something went wrong.)"}
       </p>
       <GrimoireView state={state} bluffs="none" />
       <RevolutionaryPairing />
@@ -66,9 +76,11 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   const storytellerName = useGameStorytellerName(state);
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [requestedStage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
+  const gardener = assignedByGardener(state);
   const readyToDeal = readyForPairDraw(state);
   const stage = readyToDeal ? requestedStage : 'seats';
-  const [mode, setMode] = useState<DragMode>('roles');
+  const [dragMode, setMode] = useState<DragMode>('roles');
+  const mode = gardener ? 'roles' : dragMode;
   const seats = state.seats;
   const photos = usePlayerPhotos(Object.values(state.players));
   const setStage = (next: Stage) => {
@@ -96,7 +108,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
       const theirs = travellerGivenTo(state, a) ?? (b && travellerGivenTo(state, b));
       if (b && !theirs) events.push({ type: 'CharactersSwapped', playerIds: [a, b] });
     } else if (b) {
-      events.push({ type: 'CharactersSwapped', playerIds: [a, b] });
+      events.push(...placeToken(state, a, b));
     }
     if (events.length > 0) dispatch(...events);
   };
@@ -126,7 +138,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
     // given to someone (everyone will know that anyway). And who can re-roll when they're handed
     // out (a house rule).
     const traveller = travellerGivenTo(state, id);
-    const rerolls = state.rerollsAllowed[id] ?? 0;
+    const rerolls = rerollsLeft(state, id, []);
     const side = individualDrawSide(state, id);
     const houseRules = [
       side?.toUpperCase(),
@@ -166,6 +178,13 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
             sit.
           </span>
         </p>
+      ) : gardener ? (
+        <div className="row">
+          <button className="chip" onClick={() => setStage('seats')}>
+            ‹ Back to seating
+          </button>
+          <strong>Gardener</strong>
+        </div>
       ) : (
         <>
           <button
@@ -187,6 +206,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
       )}
       <SeatCircle
         seats={views}
+        showRoles={gardener && stage === 'roles'}
         storytellerSlot={state.storytellerSlot}
         onSeatTap={setSheetFor}
         onSeatDrop={dropSeat}
@@ -202,14 +222,27 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
             ? 'to where they sit.'
             : mode === 'people'
               ? 'to where they sit. Tokens stay put.'
-              : 'to who has them. People stay put.'}
+              : gardener
+                ? 'to assign them.'
+                : 'to who has them. People stay put.'}
         </span>
       </SeatCircle>
       <RevolutionaryPairing />
       {stage === 'seats' && revolutionaryPair(state) && <TravellersToCome from={0} />}
 
       {stage === 'seats' ? (
-        readyToDeal && (
+        readyToDeal &&
+        (gardener ? (
+          <section className="card angel-stack">
+            <strong>Gardener</strong>
+            <div>
+              Assign each character yourself, then pass the phone clockwise for private reveals.
+            </div>
+            <button className="primary" onClick={() => setStage('roles')}>
+              Assign characters
+            </button>
+          </section>
+        ) : (
           <>
             <div className="section-title" style={{ margin: 0 }}>
               Then the characters
@@ -219,19 +252,39 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
               Place the characters myself (drag them)
             </button>
           </>
-        )
+        ))
       ) : (
         <>
-          <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-            Tap a seat to see the role, set a Traveller's alignment, or replace the person.
-            {mode === 'people' &&
-              keeping.length > 0 &&
-              ` Wherever you move ${andList(keeping)}, their token goes too.`}
-          </p>
-          <IssueList issues={issues.filter((i) => i.section === 'grimoire')} />
-          <button className="primary" onClick={onNext}>
-            Next: Night 1
-          </button>
+          {gardener ? (
+            <>
+              {keeping.length > 0 && (
+                <small className="muted">
+                  Reserved Travellers stay with their players. Tap their seat to change who gets
+                  one.
+                </small>
+              )}
+              <IssueList issues={issues.filter((i) => i.section === 'grimoire')} />
+              <HandoutCard
+                onTold={() => {
+                  dispatch({ type: 'CharactersHandedOut' });
+                  onNext();
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+                Tap a seat to see the role, set a Traveller's alignment, or replace the person.
+                {mode === 'people' &&
+                  keeping.length > 0 &&
+                  ` Wherever you move ${andList(keeping)}, their token goes too.`}
+              </p>
+              <IssueList issues={issues.filter((i) => i.section === 'grimoire')} />
+              <button className="primary" onClick={onNext}>
+                Next: Night 1
+              </button>
+            </>
+          )}
         </>
       )}
 
@@ -250,34 +303,44 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
  * Hand out characters on the phone: players come up (or pass it round) clockwise, so each
  * character lands at the right seat. Afterwards seats and characters are set.
  */
-function HandoutCard() {
+function HandoutCard({ onTold }: { onTold?: () => void }) {
   const { state, issues } = useSetup();
+  const gardener = assignedByGardener(state);
   const { navigate, replace } = useNavigation();
   const progress = useHandout((s) => s.progress);
   const save = useHandout((s) => s.set);
   const problem = issues.find((i) => i.section === 'bag' && i.severity === 'error');
-  const ready =
-    !state.seats.includes(null) &&
-    state.seating.every((id) => state.players[id]?.characterId) &&
-    !problem;
+  const ready = readyForHandout(state, issues);
   const started = progress?.gameId === state.id;
   // Someone who's seen theirs has a different one now (who a Traveller's for was changed, say).
-  const changed = started && !!progress.shown && !canCarryOn(state, progress.seat, progress.shown);
+  const changed =
+    started &&
+    (gardener !== !!progress.assigned ||
+      (!!progress.shown && !canCarryOn(state, progress.seat, progress.shown)));
   const inProgress = started && progress.stage !== 'done';
   const start = (fresh: boolean) => {
-    if (fresh) save(newHandout(state.id));
+    if (gardener) {
+      save({
+        ...(fresh || !started ? newHandout(state.id) : progress),
+        assigned: true,
+        stage: 'pass',
+        again: false,
+      });
+    } else if (fresh) save(newHandout(state.id));
     navigate({ name: 'handout', gameId: state.id });
   };
 
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <strong>Hand out characters on the phone</strong>
+      {!gardener && <strong>Hand out characters on the phone</strong>}
       <span className="muted" style={{ fontSize: '0.9rem' }}>
-        {revolutionaryPair(state)
-          ? 'The pair goes first. Draw the second character at random or choose a match yourself.'
-          : 'Quickest: the phone shows each player their character, clockwise from you, so every character lands at the right seat. Or use the bag and place them yourself.'}
+        {gardener
+          ? 'Pass the phone clockwise. Each player sees only the role you assigned.'
+          : revolutionaryPair(state)
+            ? 'The pair goes first. Draw the second character at random or choose a match yourself.'
+            : 'Quickest: the phone shows each player their character, clockwise from you, so every character lands at the right seat. Or use the bag and place them yourself.'}
       </span>
-      {!ready && (
+      {!ready && (!gardener || problem) && (
         <span style={{ fontSize: '0.9rem', color: 'var(--warn)' }}>
           {problem?.message ?? 'Finish choosing the characters first.'}{' '}
           <button
@@ -300,7 +363,7 @@ function HandoutCard() {
         {inProgress && !changed ? (
           <>
             <button className="grow primary" disabled={!ready} onClick={() => start(false)}>
-              Continue ({revolutionaryPair(state) ? 'draw' : 'seat'} {progress.seat + 1})
+              Continue ({drawingPair(state) ? 'draw' : 'seat'} {progress.seat + 1})
             </button>
             <button className="grow" disabled={!ready} onClick={() => start(true)}>
               Start again
@@ -313,10 +376,27 @@ function HandoutCard() {
             style={{ opacity: ready ? 1 : 0.5 }}
             onClick={() => start(true)}
           >
-            {changed ? 'Hand them out again' : 'Hand out characters'}
+            {gardener
+              ? changed
+                ? 'Show everyone again'
+                : 'Show assigned characters'
+              : changed
+                ? 'Hand them out again'
+                : 'Hand out characters'}
           </button>
         )}
       </div>
+      {onTold && ready && (
+        <button
+          className="link-button"
+          onClick={() => {
+            if (started) save(null);
+            onTold();
+          }}
+        >
+          I’ve told everyone in person
+        </button>
+      )}
     </section>
   );
 }

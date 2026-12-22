@@ -23,6 +23,8 @@ export interface HandoutState {
   stage: HandoutStage;
   /** Showing someone their character again (no new draw). */
   again: boolean;
+  /** Only the Gardener placement screen starts a fixed clockwise handoff. */
+  assigned?: true;
   /** This deal only. A handoff already in progress on an older build used a manual pick. */
   partnerDraw?: 'random' | 'manual';
   /**
@@ -75,9 +77,10 @@ function load(): HandoutState | null {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as HandoutState | null;
     if (!saved || typeof saved.gameId !== 'string') return null;
-    const { shown, partnerDraw, ...rest } = saved;
+    const { shown, partnerDraw, assigned, ...rest } = saved;
     const checked: HandoutState = {
       ...rest,
+      ...(assigned === true && { assigned }),
       ...((partnerDraw === 'random' || partnerDraw === 'manual') && { partnerDraw }),
       putBack: validPutBack(saved.putBack) ?? {},
       ...(validShown(shown) && { shown }),

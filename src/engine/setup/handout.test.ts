@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { getScript } from '../../data/scripts';
+import { validateSetup } from './validate';
 import { getCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState } from '../model/state';
@@ -6,8 +8,13 @@ import { startingAlignment, type Alignment } from '../model/types';
 import { apply, buildGame, type SeatSpec } from '../testing/builders';
 import {
   canCarryOn,
+  placeToken,
+  readyForHandout,
   canReroll,
   handOutDraw,
+  handoutOrder,
+  individualDrawSide,
+  partnerTokens,
   handOutReroll,
   rerollsLeft,
   shownCharacter,
@@ -49,6 +56,120 @@ const characters = (state: GameState) =>
   state.seats.map((id) => state.players[id!]!.characterId).sort();
 const whoHas = (state: GameState, characterId: string) =>
   Object.values(state.players).find((p) => p.characterId === characterId)!;
+
+describe('Gardener assigns before the private reveal', () => {
+  const gardener = { type: 'StorytellerCharacterAdded', characterId: 'gardener' } as const;
+  it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
+    'shows the exact placements clockwise on %s even with re-rolls and side preferences',
+    (script) => {
+      const state = buildGame(
+        GAME,
+        [
+          TOMS,
+          gardener,
+          { type: 'DrawSideSet', playerId: 'zoe', alignment: 'evil' },
+          { type: 'RerollsAllowed', playerId: 'zoe', rerolls: 2 },
+          { type: 'CharactersSwapped', playerIds: ['zoe', 'mia'] },
+          { type: 'StorytellerPositioned', slot: 3 },
+        ],
+        script,
+      );
+      expect(handOutAll(state, () => 0.99)).toEqual(state);
+      expect(shownTo(state, 0)?.characterId).toBe('chef');
+      expect(shownTo(state, 3)?.characterId).toBe('monk');
+      expect(shownTo(state, 5)).toEqual({ characterId: 'gunslinger', alignment: 'evil' });
+      expect(individualDrawSide(state, 'zoe')).toBeUndefined();
+      expect(rerollsLeft(state, 'zoe', [])).toBe(0);
+      expect(canReroll(state, 0, ['chef'])).toBe(false);
+      expect(handOutReroll(state, 0, ['chef'])).toEqual([]);
+      const normal = apply(state, { type: 'StorytellerCharacterRemoved', characterId: 'gardener' });
+      expect(individualDrawSide(normal, 'zoe')).toBe('evil');
+      expect(rerollsLeft(normal, 'zoe', [])).toBe(2);
+      expect(handOutDraw(normal, 0, () => 0)).toHaveLength(1);
+    },
+  );
+  it('protects reserved Travellers while letting other tokens move', () => {
+    const table = buildGame(GAME, [TOMS, gardener]);
+    expect(placeToken(table, 'zoe', 'tom')).toEqual([]);
+    expect(placeToken(table, 'tom', 'mia')).toEqual([]);
+    const moved = apply(table, ...placeToken(table, 'ben', 'zoe'));
+    expect(shownTo(moved, 0)?.characterId).toBe('monk');
+    expect(moved.players.ben!.characterId).toBe('imp');
+    expect(moved.players.tom).toEqual(table.players.tom);
+  });
+  it('checks the actual pair and Traveller alignments before the reveal but allows night prep later', () => {
+    const s = buildGame(
+      [
+        ['A', 'monk'],
+        ['B', 'soldier'],
+        ['C', 'undertaker'],
+        ['D', 'poisoner'],
+        ['E', 'imp'],
+        ['F', 'gunslinger'],
+      ],
+      [
+        gardener,
+        traveller('gunslinger', 'f'),
+        { type: 'StorytellerCharacterAdded', characterId: 'angel' },
+        { type: 'StorytellerCharacterAdded', characterId: 'revolutionary' },
+        { type: 'RevolutionariesPaired', playerIds: ['b', 'c'] },
+        { type: 'RevolutionaryDrawSet', draw: 'random' },
+      ],
+    );
+    const ready = (t: GameState) => readyForHandout(t, validateSetup(t, getScript(t.scriptId)));
+    expect(ready(s)).toBe(false);
+    const aligned = apply(s, { type: 'TravellerAlignmentSet', playerId: 'f', alignment: 'good' });
+    expect(ready(aligned)).toBe(true);
+    expect(ready(apply(aligned, ...placeToken(aligned, 'b', 'e')))).toBe(false);
+  });
+  it('keeps the physical order with an already assigned Revolutionary pair', () => {
+    const state = buildGame(GAME, [
+      gardener,
+      TOMS,
+      { type: 'StorytellerCharacterAdded', characterId: 'revolutionary' },
+      { type: 'RevolutionariesPaired', playerIds: ['mia', 'ben'] },
+      { type: 'RevolutionaryDrawSet', draw: 'random' },
+    ]);
+    expect(handoutOrder(state)).toEqual(state.seats);
+    expect(partnerTokens(state)).toEqual([]);
+    expect(handOutAll(state, () => 0.8)).toEqual(state);
+    expect(canCarryOn(state, 1, { zoe: shownTo(state, 0)! })).toBe(true);
+  });
+  it('keeps a Lunatic’s Demon token when the Storyteller moves it', () => {
+    const state = buildGame(
+      [
+        ['Ann', 'lunatic'],
+        ['Bill', 'po'],
+        ['Cleo', 'sailor'],
+      ],
+      [
+        gardener,
+        { type: 'DrunkCharacterChosen', playerId: 'ann', believedCharacterId: 'po' },
+        { type: 'CharactersSwapped', playerIds: ['ann', 'cleo'] },
+      ],
+      'bad-moon-rising',
+    );
+    expect(
+      shownTo(
+        handOutAll(state, () => 0.99),
+        2,
+      )?.characterId,
+    ).toBe('po');
+  });
+  it('requires a restart if a Traveller has already seen a different side', () => {
+    const state = buildGame(GAME, [TOMS, gardener]);
+    const later = apply(state, {
+      type: 'TravellerAlignmentSet',
+      playerId: 'tom',
+      alignment: 'good',
+    });
+    const seen = Object.fromEntries(
+      state.seating.slice(0, 6).map((id, i) => [id, shownTo(state, i)!]),
+    );
+    expect(canCarryOn(state, 6, seen)).toBe(true);
+    expect(canCarryOn(later, 6, seen)).toBe(false);
+  });
+});
 
 describe('handing out characters on the phone', () => {
   it('hands out exactly the bag, one seat at a time', () => {

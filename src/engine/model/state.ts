@@ -250,7 +250,7 @@ export interface GameState {
   preparedBagBy: PersonRef | null;
   /** Who ran the game, as noted when it was set up and started. Null in older games. */
   storyteller: PersonRef | null;
-  /** Characters were handed out on the phone: seats and characters are fixed. */
+  /** Characters were handed out on the phone or confirmed in person with the Gardener. Seats and characters are fixed. */
   handedOut: boolean;
   /**
    * A house rule (not in the official rules): players who may put their character back and draw

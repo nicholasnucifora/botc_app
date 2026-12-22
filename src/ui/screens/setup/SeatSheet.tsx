@@ -10,6 +10,7 @@ import { seatedPlayers } from '../../../engine/selectors/players';
 import { removePlayerEvents, travellerGivenTo } from '../../../engine/setup/travellers';
 import { CharacterToken } from '../../components/CharacterToken';
 import { TravellerPicker, TravellerSheet } from './Travellers';
+import { assignedByGardener } from '../../../engine/setup/handout';
 import { revolutionaryPair } from '../../../engine/characters/storyteller/revolutionary';
 import { useSetup } from './useSetup';
 
@@ -39,6 +40,7 @@ export function SeatSheet({
   /** The Traveller they've been given, if they have. */
   const given = playerId ? travellerGivenTo(state, playerId) : null;
 
+  const draw = !given && !assignedByGardener(state);
   const theirs = placing || given !== null;
   const character = theirs && player?.characterId ? getCharacter(player.characterId) : undefined;
   const believed = player?.believedCharacterId
@@ -62,6 +64,7 @@ export function SeatSheet({
     onClose();
   };
 
+  const disguised = character?.id === 'drunk' || character?.id === 'lunatic';
   const setAlignment = (alignment: Alignment) =>
     playerId && dispatch({ type: 'TravellerAlignmentSet', playerId, alignment });
 
@@ -84,13 +87,10 @@ export function SeatSheet({
       <>
         {character ? (
           <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <CharacterToken
-              character={character.id === 'drunk' && believed ? believed : character}
-              size={72}
-            />
+            <CharacterToken character={disguised && believed ? believed : character} size={72} />
             <div>
               <div style={{ fontWeight: 600, fontSize: '1.1rem' }}>{character.name}</div>
-              {character.id === 'drunk' && believed && (
+              {disguised && believed && (
                 <div style={{ color: 'var(--warn)' }}>Thinks they're the {believed.name}</div>
               )}
               <div className="muted" style={{ fontSize: '0.9rem' }}>
@@ -163,9 +163,9 @@ export function SeatSheet({
           )}
         </div>
         {/* Someone who's been given a Traveller doesn't draw a character. */}
-        {player && !given && <RerollSetting player={player} />}
+        {player && draw && <RerollSetting player={player} />}
         {player &&
-          !given &&
+          draw &&
           (revolutionaryPair(state)?.includes(player.id) ? (
             <span className="muted">Choose a team for both partners under Revolutionary.</span>
           ) : (

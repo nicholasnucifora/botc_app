@@ -1,13 +1,15 @@
 import { revolutionaryPair, revolutionaryProblem } from '../characters/storyteller/revolutionary';
+import { hasStorytellerCharacter } from '../selectors/storyteller';
 import { alignmentOf, isTraveller } from '../selectors/players';
 import { findCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import { startingAlignment, type Alignment, type CharacterId, type PlayerId } from '../model/types';
+import type { SetupIssue } from './issues';
 import { travellerGivenTo, travellersInBag } from './travellers';
 
 /**
- * The Revolutionary pair, if any, goes first. Both draws must match, whether random or chosen.
+ * When drawing from the bag, the Revolutionary pair goes first. Both draws must match, whether random or chosen.
  * Everyone else draws clockwise from the Storyteller, skipping the pair. The draw
  * index follows that order and never changes physical seats.
  *
@@ -17,9 +19,37 @@ import { travellerGivenTo, travellersInBag } from './travellers';
  * else can draw it. One that's for someone at random is drawn like any other character.
  */
 
-/** Draw order is independent of physical seats. Only the pair goes out of order. */
+/** Gardener has already assigned every character, even those of a Revolutionary pair. */
+export function assignedByGardener(state: GameState) {
+  return hasStorytellerCharacter(state, 'gardener');
+}
+
+/** A fixed reveal needs valid seats and assignments up front. Night prep can wait. */
+export function readyForHandout(state: GameState, issues: readonly SetupIssue[]) {
+  const fixed = assignedByGardener(state);
+  return (
+    state.seats.length > 0 &&
+    state.seats.every((id) => id && state.players[id]?.characterId) &&
+    !issues.some(
+      (i) => i.severity === 'error' && (i.section === 'bag' || (fixed && i.section === 'grimoire')),
+    )
+  );
+}
+
+/** A Gardener reassigns a reserved Traveller from their seat, never by dragging another role over them. */
+export function placeToken(state: GameState, a: PlayerId, b: PlayerId): GameEvent[] {
+  if (assignedByGardener(state) && (travellerGivenTo(state, a) || travellerGivenTo(state, b)))
+    return [];
+  return [{ type: 'CharactersSwapped', playerIds: [a, b] }];
+}
+
+export function drawingPair(state: GameState) {
+  return assignedByGardener(state) ? null : revolutionaryPair(state);
+}
+
+/** Only a pair drawing from the bag goes out of order. */
 export function handoutOrder(state: GameState) {
-  const pair = revolutionaryPair(state);
+  const pair = drawingPair(state);
   return pair ? [...pair, ...state.seats.filter((id) => !id || !pair.includes(id))] : state.seats;
 }
 
@@ -45,7 +75,9 @@ function tokenSide(player: PlayerState): Alignment | null {
 
 /** The pair makes one decision. Keep earlier seat preferences for a change of pair. */
 export function individualDrawSide(state: GameState, id: string) {
-  return revolutionaryPair(state)?.includes(id) ? undefined : state.drawSide[id];
+  return assignedByGardener(state) || revolutionaryPair(state)?.includes(id)
+    ? undefined
+    : state.drawSide[id];
 }
 
 /**
@@ -112,6 +144,7 @@ export function readyForPairDraw(state: GameState) {
 }
 
 export function pairDrawProblem(state: GameState) {
+  if (assignedByGardener(state)) return revolutionaryProblem(state);
   const problem = revolutionaryProblem(state, true);
   const pair = revolutionaryPair(state);
   if (problem || !pair) return problem;
@@ -123,7 +156,7 @@ export function pairDrawProblem(state: GameState) {
 }
 
 export function partnerTokens(state: GameState) {
-  const pair = revolutionaryPair(state);
+  const pair = drawingPair(state);
   if (!pair) return [];
   return pairPool(
     state,
@@ -151,7 +184,7 @@ export function handOutDraw(
   random: () => number = Math.random,
 ): GameEvent[] {
   const seatPlayer = state.players[handoutOrder(state)[seatIndex] ?? ''];
-  if (!seatPlayer || wasGiven(state, seatPlayer)) return [];
+  if (assignedByGardener(state) || !seatPlayer || wasGiven(state, seatPlayer)) return [];
   const pool = onTheirSide(
     state,
     seatPlayer.id,
@@ -180,6 +213,7 @@ export function shownCharacter(player: PlayerState): CharacterId | null {
  * from their side if they've been set to one. Someone who was given a Traveller keeps it.
  */
 function rerollPool(state: GameState, seatIndex: number, had: readonly CharacterId[]) {
+  if (assignedByGardener(state)) return [];
   const seatPlayer = state.players[handoutOrder(state)[seatIndex] ?? ''];
   if (!seatPlayer || wasGiven(state, seatPlayer)) return [];
   const pool = remaining(state, seatIndex + 1).filter((p) => {
@@ -195,7 +229,7 @@ export function rerollsLeft(
   playerId: PlayerId,
   putBack: readonly CharacterId[],
 ): number {
-  if (travellerGivenTo(state, playerId)) return 0;
+  if (assignedByGardener(state) || travellerGivenTo(state, playerId)) return 0;
   return Math.max(0, (state.rerollsAllowed[playerId] ?? 0) - putBack.length);
 }
 
@@ -245,7 +279,9 @@ export function canCarryOn(
   seatIndex: number,
   shown: Readonly<Record<PlayerId, Shown>>,
 ): boolean {
-  const pair = revolutionaryPair(state);
+  const pair = drawingPair(state);
+  if (assignedByGardener(state) && (seatIndex >= state.seats.length || revolutionaryProblem(state)))
+    return false;
   if (pair && seatIndex > 0) {
     if (revolutionaryProblem(state, true)) return false;
     if (seatIndex === 1 && !partnerTokens(state).length) return false;
@@ -255,9 +291,13 @@ export function canCarryOn(
     handoutOrder(state)
       .slice(0, seatIndex)
       .every((id) => id !== null && shown[id] !== undefined) &&
-    Object.entries(shown).every(([id, { characterId }]) => {
+    Object.entries(shown).every(([id, { characterId, alignment }]) => {
       const player = state.players[id];
-      return player !== undefined && shownCharacter(player) === characterId;
+      return (
+        player !== undefined &&
+        shownCharacter(player) === characterId &&
+        (!assignedByGardener(state) || alignment === player.travellerAlignment)
+      );
     })
   );
 }

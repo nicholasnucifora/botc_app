@@ -17,6 +17,7 @@ import { Person } from '../game/ConsequenceForm';
 import { canRecordSilence } from '../../../engine/selectors/consequences';
 import { Sheet } from '../../components/Sheet';
 import { AngelProtection } from '../game/AngelProtection';
+import { TravellerCount } from '../game/TravellerCount';
 import { SpiritOfIvory } from '../game/SpiritOfIvory';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { newId } from '../../../app/ids';
@@ -243,6 +244,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
               <LeaveView playerId={leaving} onDone={closeGrimoire} />
             ) : (
               <>
+                <TravellerCount state={state} />
                 <GrimoireView
                   state={state}
                   onPlayerTap={(id) => {

@@ -224,7 +224,7 @@ describe('the review of a game', () => {
     const last = t.recap().slice(-2);
     expect(last.map((e) => `${e.title}: ${words(e)}`)).toEqual([
       'Imp: Zoe attacked Sam, who died',
-      "Game over: Evil wins / Only 2 players are alive (Travellers don't count).",
+      'Game over: Evil wins / Only 2 players are alive.',
     ]);
     expect(last[1]).toMatchObject({ kind: 'over', winner: 'evil' });
   });

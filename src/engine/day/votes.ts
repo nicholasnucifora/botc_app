@@ -1,6 +1,5 @@
 import type { GameState } from '../model/state';
-import { alivePlayers } from '../selectors/life';
-import { appearsAlive } from '../selectors/players';
+import { livingCounts } from '../selectors/life';
 import { workingVoudon, type Block } from './nominations';
 
 /**
@@ -10,19 +9,21 @@ import { workingVoudon, type Block } from './nominations';
  */
 export function votesToPutOnBlock(state: GameState): number {
   // With the Voudon any positive total qualifies. Record this at the time of the vote.
-  return workingVoudon(state) ? 1 : halfLiving(state);
+  return workingVoudon(state) ? 1 : halfLiving(livingCounts(state, 'vote').alive);
 }
 
-function halfLiving(state: GameState): number {
-  // The Zombuul after its first death counts as dead.
-  return Math.ceil(alivePlayers(state).filter(appearsAlive).length / 2);
+function halfLiving(alive: number): number {
+  return Math.ceil(alive / 2);
 }
 
 /** No target to announce under the Voudon. After exile even a tie needs half the living. */
 export function voteTargets(state: GameState, block: Block | null) {
   if (workingVoudon(state)) return null;
-  const minimum = halfLiving(state);
+  const { alive, travellers } = livingCounts(state, 'vote');
+  const minimum = halfLiving(alive);
   return {
+    alive,
+    travellers,
     needed: block ? Math.max(minimum, block.votes + 1) : minimum,
     tie: block && block.votes >= minimum ? block.votes : null,
   };

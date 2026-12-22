@@ -25,11 +25,9 @@ const VOUDON_VOTERS = 'Only the Voudon and dead players can vote.';
 /** Public voting rules and the current result, even with the grimoire hidden. */
 export function VoteLine({
   state,
-  alive,
   block,
 }: {
   state: GameState;
-  alive: number;
   block: ReturnType<typeof theBlock>;
 }) {
   const targets = voteTargets(state, block);
@@ -70,8 +68,10 @@ export function VoteLine({
   }
   return (
     <p className="vote-line">
-      {alive} alive: <strong>{plural(targets.needed, 'vote')}</strong> to put someone on the block.
-      After that, the same count ties (no execution) and more replaces them.
+      {targets.alive} alive
+      {targets.travellers > 0 && `, including ${plural(targets.travellers, 'Traveller')}`}.{' '}
+      <strong>{plural(targets.needed, 'vote')}</strong> to put someone on the block. More votes
+      replace them. A tie means no execution.
     </p>
   );
 }

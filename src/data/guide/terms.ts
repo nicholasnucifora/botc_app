@@ -78,7 +78,7 @@ export const TERMS: readonly Term[] = [
     word: 'On the block',
     group: 'life',
     means:
-      'Who will be executed at the end of the day, so far: they got votes from at least half the living players, and more than anyone else today. If someone else gets the same number, nobody is on the block.',
+      'A nominee needs at least half the living players, rounded up, and more votes than anyone else. Living Travellers count towards that minimum. A dead vote adds to the tally without raising the minimum. A tie leaves nobody on the block.',
   },
   {
     id: 'execution',
@@ -103,7 +103,7 @@ export const TERMS: readonly Term[] = [
     word: 'Exile',
     group: 'life',
     means:
-      'How Travellers are removed: they’re never executed. Anyone can support an exile, even dead players, and it isn’t a vote: it doesn’t use up anyone’s vote, it isn’t the day’s execution, and abilities can’t change it.',
+      'A Traveller can be exiled with support from at least half of everyone in the game, living and dead. Supporting exile costs no vote token. If the Traveller dies, they get one dead vote and stop counting towards the minimum for execution. Exile leaves the day’s execution available.',
   },
   {
     id: 'neighbours',
@@ -126,7 +126,9 @@ export const TERMS: readonly Term[] = [
     word: 'Who wins',
     group: 'teams',
     means:
-      'Good wins when the Demon dies. Evil wins when just 2 players are alive (Travellers don’t count). A few characters add other ways: the Saint, the Mayor, the Vortox, the Evil Twin, the Klutz, the Mastermind.',
+      'Normally good wins when the Demon dies. For evil’s two-player win, count living non-Travellers, including the Demon. A Traveller’s team makes no difference. Some characters change how a game ends.',
+    example:
+      'The Demon, two Townsfolk and four Travellers are alive. That’s final three, even though seven people are alive. If one Townsfolk dies and the Demon lives, evil wins. If a Traveller dies instead, all three still count.',
   },
   {
     id: 'townsfolk',
@@ -159,7 +161,7 @@ export const TERMS: readonly Term[] = [
     word: 'Traveller',
     group: 'teams',
     means:
-      'For people who arrive late or have to leave early: the game can go on without a Traveller, but not without its Demon. They usually pick their own character, and everyone knows which one it is. You pick their team, and only tell them. They’re exiled rather than executed, and evil ones learn who the Demon is.',
+      'Travellers can usually nominate and vote. Count them for execution votes while alive. Leave them out of the final two, even if they’re good. The same applies to players returning through Hindu. Announce their character and keep their team private. Evil Travellers learn who the Demon is.',
     example:
       'Someone has to go after an hour? Make them a Traveller when you choose the characters: "Add a Traveller" asks who it’s for.',
   },

@@ -3,6 +3,7 @@ import type { GameEvent } from '../model/events';
 import type { Death, GameState, PersonRef } from '../model/state';
 import type { Alignment, CharacterId, PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
+import { twoLeftReason } from '../resolution/wins';
 import { samePhase } from '../selectors/life';
 import {
   alignmentOf,
@@ -41,7 +42,7 @@ export const ENDING_LABELS: Record<Ending, string> = {
   'demon-died': 'The Demon died another way',
   'demon-left': 'The Demon left the game',
   'no-demon': 'No Demon left in play',
-  'two-left': 'Only 2 players left alive',
+  'two-left': 'Only 2 non-Travellers left alive',
   saint: 'The Saint was executed',
   mayor: "The Mayor's win",
   vortox: 'Nobody executed with the Vortox',
@@ -223,7 +224,9 @@ function endingOf(state: GameState, reason: string): Ending {
   if (reason.startsWith('The Saint (')) return 'saint';
   if (reason.startsWith('The Klutz (')) return 'klutz';
   if (reason.endsWith(', the good Twin, was executed.')) return 'twin';
-  if (/^Only \d+ players are alive \(/.test(reason)) return 'two-left';
+  // Earlier games didn't give the living Traveller total in their explanation.
+  if (/^Only \d+ players are alive \(/.test(reason) || reason === twoLeftReason(state))
+    return 'two-left';
   if (reason === 'There is no Demon in play.') return 'no-demon';
   if (reason === 'The Demon is dead.' || reason === 'Every Demon is dead.') {
     const death = state.deaths.findLast(

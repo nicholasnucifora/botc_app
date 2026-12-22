@@ -15,6 +15,19 @@ export function aliveCount(state: GameState, { travellers }: { travellers: boole
   return alivePlayers(state).filter((p) => travellers || !isTraveller(p)).length;
 }
 
+/** The table votes using who appears alive. A living Zombuul still counts for the evil win. */
+export function livingCounts(state: GameState, forRule: 'vote' | 'win') {
+  const here = seatedPlayers(state);
+  const living = here.filter((p) => (forRule === 'vote' ? appearsAlive(p) : p.alive));
+  const travellers = living.filter(isTraveller).length;
+  return {
+    alive: living.length,
+    travellers,
+    nonTravellers: living.length - travellers,
+    hasTravellers: here.some(isTraveller),
+  };
+}
+
 export function samePhase(a: Phase, b: Phase): boolean {
   if (a.kind === 'setup' || b.kind === 'setup') return a.kind === b.kind;
   if (a.kind === 'night' && b.kind === 'night') return a.night === b.night;

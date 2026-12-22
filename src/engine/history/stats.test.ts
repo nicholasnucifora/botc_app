@@ -288,6 +288,29 @@ describe('how games were won', () => {
     ],
   ];
 
+  it('groups earlier wins and wins with living Travellers under the same two-player ending', () => {
+    const events = [
+      ...seatEvents([...FIVE, ['Tom', 'thief', 'good'], ['Tim', 'judge', 'evil']]),
+      ...until({ kind: 'day', day: 1 }),
+      executed('mia'),
+      night(2),
+      killed('em'),
+      dawn(2),
+      executed('sam'),
+    ];
+    expect(play(endWith(events, detectWin))?.ending).toBe('two-left');
+    expect(
+      play([
+        ...events,
+        {
+          type: 'GameEnded',
+          winner: 'evil',
+          reason: "Only 2 players are alive (Travellers don't count).",
+        },
+      ])?.ending,
+    ).toBe('two-left');
+  });
+
   it.each(cases)('%s', (ending, events) => {
     expect(play(events)?.ending).toBe(ending);
   });

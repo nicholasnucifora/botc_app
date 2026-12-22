@@ -34,7 +34,6 @@ const line = (state: typeof day) =>
   renderToStaticMarkup(
     createElement(VoteLine, {
       state,
-      alive: 6,
       block: theBlock(state, 1),
     }),
   );

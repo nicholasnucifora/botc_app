@@ -28,6 +28,7 @@ import { infoKeyFor, oneOfTwoComplete } from '../../../engine/characters/tb/oneO
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
 import { characterAnswer } from '../../../engine/night/characterInfo';
+import { TravellerCount } from '../game/TravellerCount';
 import { WinCard } from '../game/WinCard';
 import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
 import { amigoChoices, pendingGnome } from '../../../engine/day/gnome';
@@ -464,6 +465,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       )}
       {step.kind === 'storyteller' && step.characterId === 'angel' && <AngelProtection announce />}
       {step.kind === 'dawn' && <FiascoReminder env={env} />}
+      {step.kind === 'dawn' && <TravellerCount state={env.state} />}
       {step.kind === 'dawn' && <Ferryman />}
       {announceAngelRemoval && (
         <div className="notice warning angel-stack">

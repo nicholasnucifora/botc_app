@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AngelProtection } from '../game/AngelProtection';
 import { FiddlerButton } from '../game/FiddlerButton';
 import { RevolutionaryStatus } from '../game/Revolutionary';
+import { TravellerCount } from '../game/TravellerCount';
 import { SpiritOfIvory } from '../game/SpiritOfIvory';
 import { AngelNotes } from '../game/AngelNotes';
 import { LibrarianNotes } from '../game/LibrarianNotes';
@@ -29,7 +30,7 @@ import {
 import type { DeathCause, GameState, PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 import { duskWin } from '../../../engine/resolution/wins';
-import { aliveCount, deathsDuring } from '../../../engine/selectors/life';
+import { livingCounts, deathsDuring } from '../../../engine/selectors/life';
 import { witchCurse } from '../../../engine/selectors/status';
 import { veteranSilenceMs } from '../../../engine/selectors/storyteller';
 import { GameClock } from '../../components/GameClock';
@@ -407,15 +408,13 @@ export function DayScreen({ day }: { day: number }) {
         gameId={state.id}
         day={day}
         dawnSeq={dawnSeq}
-        alive={aliveCount(state, { travellers: true })}
+        alive={livingCounts(state, 'vote').alive}
         nominationsOpen={open}
         onProceed={() => changeStage('NominationsOpened')}
       />
       {open && (
         <>
-          {!execution && (
-            <VoteLine state={state} alive={aliveCount(state, { travellers: true })} block={block} />
-          )}
+          {!execution && <VoteLine state={state} block={block} />}
           <SpeechTimerPanel gameId={state.id} dawnSeq={dawnSeq} />
         </>
       )}
@@ -427,6 +426,7 @@ export function DayScreen({ day }: { day: number }) {
               Hide grimoire
             </button>
           </section>
+          <TravellerCount state={state} />
           {gnome && <GnomeAnnouncement key={gnome.id} actor={gnome} />}
           <Ferryman />
           {!joining && !savantCard && !showingBluffs && (

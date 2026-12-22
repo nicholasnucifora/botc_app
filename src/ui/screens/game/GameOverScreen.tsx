@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
 import { GameClock } from '../../components/GameClock';
@@ -13,6 +14,10 @@ export function GameOverScreen() {
   const reset = useNavigation((s) => s.reset);
   const navigate = useNavigation((s) => s.navigate);
   const result = state.result!;
+  // An execution can be confirmed at the very bottom of the day screen.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [state.id]);
 
   return (
     <main className="screen">

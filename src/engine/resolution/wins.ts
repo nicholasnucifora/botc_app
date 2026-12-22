@@ -2,7 +2,7 @@ import { hinduDemonDeath, hinduHeirs } from '../characters/storyteller/hindu';
 import { findCharacter } from '../../data/characters';
 import type { GameResult, GameState, PlayerState } from '../model/state';
 import type { Alignment, PlayerId } from '../model/types';
-import { aliveCount, executionOn } from '../selectors/life';
+import { aliveCount, executionOn, livingCounts } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityOf, abilityWorks, vortoxWorks } from '../selectors/status';
 import { isDemon } from './death';
@@ -11,6 +11,35 @@ import { isDemon } from './death';
  * Win checks (TB rules §4.6, S&V §4). The app only ever announces a win: the Storyteller
  * confirms it before the game ends.
  */
+
+/** For the private grimoire only. The public voting total may be different. */
+export function travellerEndgame(state: GameState) {
+  const counts = livingCounts(state, 'win');
+  if (!counts.hasTravellers || state.result) return null;
+  return {
+    ...counts,
+    finalThree:
+      counts.nonTravellers === 3 && seatedPlayers(state).some((p) => p.alive && isDemon(p)),
+  };
+}
+
+/** Shared with game review so the full count also appears in the right Stats category. */
+export function twoLeftReason(state: GameState) {
+  const { alive, travellers, nonTravellers } = livingCounts(state, 'win');
+  if (nonTravellers > 2) return null;
+  if (!travellers)
+    return alive === 1 ? 'Only 1 player is alive.' : `Only ${alive} players are alive.`;
+  if (nonTravellers === 0) return 'Only Travellers are alive.';
+  const excluded = travellers === 1 ? '1 is a Traveller' : `${travellers} are Travellers`;
+  const remaining =
+    nonTravellers === 1 ? '1 non-Traveller remains' : `${nonTravellers} non-Travellers remain`;
+  const demon = seatedPlayers(state).filter((p) => p.alive && isDemon(p)).length === 1;
+  const who =
+    demon && nonTravellers === 1
+      ? 'The Demon is the last non-Traveller'
+      : `Only ${remaining}${demon ? ', including the Demon' : ''}`;
+  return `Of ${alive} living players, ${excluded}. ${who}.`;
+}
 
 /** Wins that follow from who's alive: checked after every death. */
 export function detectWin(state: GameState): GameResult | null {
@@ -42,14 +71,8 @@ export function detectWin(state: GameState): GameResult | null {
     const good = goodWins(state, reason);
     if (good) return good;
   }
-  const alive = aliveCount(state, { travellers: false });
-  if (alive <= 2) {
-    return {
-      winner: 'evil',
-      reason: `Only ${alive} players are alive (Travellers don't count).`,
-    };
-  }
-  return null;
+  const reason = twoLeftReason(state);
+  return reason ? { winner: 'evil', reason } : null;
 }
 
 /** Good wins, unless the Evil Twin stops it (both Twins alive). */

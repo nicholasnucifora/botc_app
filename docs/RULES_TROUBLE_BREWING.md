@@ -390,6 +390,7 @@ A nominee needs votes from at least half the living players to be "on the block"
 
 - **Good**: the Demon is dead and nobody takes over.
 - **Evil**: only **2** non-traveller players are alive.
+- Count the Demon as one of those two. [Travellers](https://wiki.bloodontheclocktower.com/Travellers#How_To_Run) of either team, including Hindu returns, count while alive for the [execution threshold](https://wiki.bloodontheclocktower.com/Glossary). An exiled Traveller who dies gets one dead vote. Dead votes add to the tally without raising the minimum. With the Demon, two Townsfolk and four Travellers, four votes are needed and it’s final three. Losing a Townsfolk leaves six alive but only two non-Travellers. Losing a Traveller leaves three non-Travellers.
 - **Evil**: the Saint was executed while sober and healthy.
 - **Good**: at the end of the day, the Mayor is alive, sober and healthy, exactly 3 players are alive (Travellers counted), and there was no execution today.
 

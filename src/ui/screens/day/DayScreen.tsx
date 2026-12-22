@@ -175,6 +175,7 @@ export function DayScreen({ day }: { day: number }) {
   const hide = () => {
     zen.close();
     setDuchess(false);
+    setFabled(false);
     setRevealed(false);
     setSeat(null);
     setAction(null);
@@ -186,6 +187,7 @@ export function DayScreen({ day }: { day: number }) {
     const onVisibility = () => {
       if (document.hidden) {
         setDuchess(false);
+        setFabled(false);
         setRevealed(false);
         setSeat(null);
         setAction(null);
@@ -702,7 +704,15 @@ export function DayScreen({ day }: { day: number }) {
         </button>
       )}
       {joining && <TravellerJoinSheet onJoin={handoff} onClose={() => setJoining(false)} />}
-      {fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
+      {revealed && fabled && (
+        <StorytellerCharactersPicker
+          onClose={(showDayNotes) => {
+            setFabled(false);
+            if (showDayNotes)
+              requestAnimationFrame(() => privateDay.current?.scrollIntoView({ block: 'start' }));
+          }}
+        />
+      )}
       {revealed && duchess && <DuchessSheet day={day} onClose={() => setDuchess(false)} />}
       {/* Keep the discussion timer running, with private controls out of reach during handoff. */}
       {savantCard &&

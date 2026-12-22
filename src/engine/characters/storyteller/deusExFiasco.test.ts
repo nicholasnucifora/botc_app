@@ -4,7 +4,8 @@ import type { GameState } from '../../model/state';
 import { apply, buildGame, until, type SeatSpec } from '../../testing/builders';
 import { nightBehaviour } from '../registry';
 import { nightContext } from '../../night/brief';
-import { fiascoAtNight, canAddFabled } from './deusExFiasco';
+import { fiascoAtNight } from './deusExFiasco';
+import { canAddExtra } from '../../setup/storytellerChoices';
 
 const seats: SeatSpec[] = [
   ['Ben', 'empath'],
@@ -61,13 +62,13 @@ it('offers a brief cue at info steps only and can save just the public announcem
 
 it('allows setup and old logs but does not offer a mid-game addition', () => {
   const setup = buildGame(seats);
-  expect(canAddFabled(setup, id)).toBe(true);
+  expect(canAddExtra(setup, id)).toBe(true);
   const night = apply(setup, first);
   expect(info(night)).toBeNull();
   const day = apply(night, dawn);
   expect(notice(day)).toBeUndefined();
-  expect(canAddFabled(day, id)).toBe(false);
-  expect(canAddFabled(day, 'angel')).toBe(true);
+  expect(canAddExtra(day, id)).toBe(false);
+  expect(canAddExtra(day, 'hellslibrarian')).toBe(true);
   const legacy = apply(day, add);
   expect(notice(legacy)).toBeDefined();
   expect(

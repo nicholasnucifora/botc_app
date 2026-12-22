@@ -170,7 +170,7 @@ export const TERMS: readonly Term[] = [
     word: 'Fabled and Loric',
     group: 'teams',
     means:
-      'Characters for you, not a player. You add them openly to change the rules a little: to suit your group (Fabled) or the game (Loric).',
+      'The Storyteller announces these rules to everyone. Choose all Loric and most Fabled before play. During the game, open Fabled & Loric in the private grimoire to add the Fiddler, Doomsayer, Hell’s Librarian or Ferryman when available.',
   },
   {
     id: 'in-play',

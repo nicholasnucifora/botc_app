@@ -69,7 +69,7 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   fibbin: {
     tip: 'One good player’s information can be wrong once, even on a sheet with little other misinformation.',
     run: [
-      'Tell everyone there is a chance of a single false result. Choose a particular piece of information a good player would receive.',
+      'Before night one, tell everyone there is a chance of a single false result. Choose a particular piece of information a good player would receive.',
       'Tap Use Fibbin before giving the answer. Choose a plausible wrong answer. Once you record it, the grimoire marks who received it and the prompts stop. You may leave it unused.',
     ],
     edge: [
@@ -80,7 +80,7 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   fiddler: {
     tip: 'You can call a final contest at any time, even on night one, if time runs out or the game stalls.',
     run: [
-      'Announce the Fiddler and any deadline. You can add it mid-game under Fabled & Loric by day or in the grimoire at night. Keep playing until you need to end.',
+      'Open Fabled & Loric in the private grimoire by day or at night. Choose Fiddler and tap Read aloud. Announce the rule and any deadline, then tap Announced · Continue. Keep playing until you need to end.',
       'Choose Fiddler contest under What happened today? during discussion or nominations, or in the night grimoire. You can also tap the Demon in either private grimoire. Calling it stops all abilities.',
       'Ask everyone to close their eyes. Wake the Demon alone to point or tap someone on the opposite team. Check the choice privately, put the Demon back to sleep and wake everyone. Announce just the two names.',
       'Give them a minute or two to speak. Take a show of hands for each contestant. The player with more hands wins for their whole team. Evil wins a tie.',

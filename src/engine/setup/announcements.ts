@@ -1,3 +1,5 @@
+import { ferrymanDay } from '../day/nominations';
+import { canAddExtra, canEndExtra } from './storytellerChoices';
 import { withSupplement, extraAbilities, publicJinxLines } from './bootlegger';
 import { getCharacter } from '../../data/characters';
 import { scriptExtras } from './jinxes';
@@ -16,7 +18,7 @@ interface Announcement {
 }
 
 /** Spoken from the Storyteller's perspective. Never read the private night instructions aloud. */
-export const fiddlerAnnouncement = {
+const fiddlerAnnouncement = {
   words:
     'If we run out of time or get stuck, I can call a final contest. Abilities stop. The Demon secretly chooses someone on the other team. Everyone, even the dead, votes. The winner’s team wins the game. Evil wins a tie.',
   prompt: 'If there’s a time limit, tell everyone when the game must end.',
@@ -32,10 +34,11 @@ const explanations: Readonly<Record<string, string>> = {
   djinn:
     'Our character sheet has special rules called jinxes. I’ll read them all, even for characters nobody drew.',
   doomsayer:
-    'While at least four players are alive, each living player can publicly call for a death once per game. I choose someone on their team to die.',
+    'During the day, while at least four players are alive, each living player can publicly call for a death once per game. I choose someone on their team to die.',
   duchess:
     'Each day, agree on exactly three volunteers and tell me before dusk. Dead players can join. With any other number, nobody visits. That night I’ll wake each visitor separately. Two learn how many of the three are evil. One gets a wrong number.',
-  ferryman: 'On the final day, everyone who’s dead gets their vote back.',
+  ferryman:
+    'At the start of the final day, dead players who spent their vote get it back. Nobody gets a second token.',
   fibbin: 'Once this game, one good player might receive false information.',
   fiddler: fiddlerAnnouncement.words,
   hellslibrarian: 'If you speak when I’ve asked for silence, something bad might happen to you.',
@@ -71,6 +74,48 @@ const prompts: Readonly<Record<string, string>> = {
   revolutionary: 'Keep their team secret.',
   stormcatcher: 'Name the character. Keep the player and whether the character is in play secret.',
 };
+
+/** Review only net changes. A cancelled edit must never clear a reminder or start a contest. */
+export function liveChanges(state: GameState, chosen: readonly string[]) {
+  if (state.phase.kind === 'setup') return [];
+  const night = state.phase.kind === 'night';
+  const offer = !night && chosen.includes('ferryman') && ferrymanDay(state);
+  const guidance: Record<string, string> = {
+    fiddler: `${fiddlerAnnouncement.prompt} Choose Fiddler contest ${night ? 'in the grimoire' : 'under What happened today?'} only when you’re ready to end the game.`,
+    doomsayer: `${night ? 'By day, use' : 'Use'} Doomsayer call. Pick the caller first, then choose who dies.`,
+    hellslibrarian:
+      'Ask for silence and say for how long. If someone speaks, tap their seat and choose Broke silence.',
+    ferryman: night
+      ? 'At dawn, decide if it’s the final day before returning any votes.'
+      : offer
+        ? 'If today is the final day, open Ferryman before voting. Votes spent today stay spent.'
+        : 'No votes to return yet. Check again at dawn.',
+  };
+  const added = [...new Set(chosen)]
+    .filter((id) => canAddExtra(state, id))
+    .map((id) => ({
+      character: getCharacter(id),
+      event: { type: 'StorytellerCharacterAdded', characterId: id } as const,
+      words: explanations[id] ?? getCharacter(id).ability,
+      prompt: guidance[id],
+      showDayNotes: !night && (id === 'doomsayer' || (id === 'ferryman' && !!offer)),
+    }));
+  const removed = state.storytellerCharacters
+    .filter((id) => !chosen.includes(id) && canEndExtra(state, id))
+    .map((id) => ({
+      character: getCharacter(id),
+      event: { type: 'StorytellerCharacterRemoved', characterId: id } as const,
+      words: `${getCharacter(id).name} is no longer in play.`,
+      showDayNotes: false,
+      prompt:
+        id === 'hellslibrarian' && state.librarianCases.length
+          ? 'This clears the remaining silence reminders.'
+          : id === 'duchess' && state.duchess?.visitorIds.length
+            ? 'This clears the recorded volunteers.'
+            : undefined,
+    }));
+  return [...removed, ...added];
+}
 
 export function openingAnnouncements(state: GameState, script: Script): Announcement[] {
   if (state.phase.kind !== 'setup') return [];

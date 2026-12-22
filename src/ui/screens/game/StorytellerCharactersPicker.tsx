@@ -3,15 +3,20 @@ import { repeated } from '../../../engine/setup/pope';
 import { requiredExtras } from '../../../engine/setup/bootlegger';
 import { effectiveBag } from '../../../engine/setup/bag';
 import { useState } from 'react';
-import { fiddlerAnnouncement } from '../../../engine/setup/announcements';
-import { Sheet } from '../../components/Sheet';
+import { liveChanges } from '../../../engine/setup/announcements';
+import { LiveAnnouncements } from './LiveAnnouncements';
 import { getCharacter } from '../../../data/characters';
 import type { Script } from '../../../data/scripts';
-import { publicJinxes, scriptExtras } from '../../../engine/setup/jinxes';
+import { manualExtras, publicJinxes, scriptExtras } from '../../../engine/setup/jinxes';
 import { CharacterToken } from '../../components/CharacterToken';
 import { JinxList } from '../../components/JinxList';
 import type { CharacterId } from '../../../engine/model/types';
-import { canAddExtra, storytellerGroups } from '../../../engine/setup/storytellerChoices';
+import type { GameState } from '../../../engine/model/state';
+import {
+  canEndExtra,
+  setupExtrasInPlay,
+  storytellerGroups,
+} from '../../../engine/setup/storytellerChoices';
 import { ivoryBagNote } from '../../../engine/characters/storyteller/spiritOfIvory';
 import { CharactersPicker, ChosenCharacters } from '../../components/CharactersPicker';
 import { useGame } from '../../useGame';
@@ -24,8 +29,7 @@ export function FabledLoricPicker({
   script,
   chosen,
   chosenNote,
-  live = false,
-  canAdd,
+  live,
   bootleggerInUse = false,
   bagIds,
   editBootlegger,
@@ -36,8 +40,7 @@ export function FabledLoricPicker({
   chosen: readonly CharacterId[];
   /** Shown on the chosen ones, e.g. "In play". */
   chosenNote: string;
-  live?: boolean;
-  canAdd?: (id: string) => boolean;
+  live?: GameState;
   bootleggerInUse?: boolean;
   bagIds: readonly string[];
   editBootlegger?: () => void;
@@ -46,6 +49,8 @@ export function FabledLoricPicker({
 }) {
   const [hadBootlegger] = useState(chosen.includes('bootlegger'));
   const pairs = publicJinxes(script);
+  const current = live ? manualExtras(live.storytellerCharacters) : [];
+  const fromSetup = live ? setupExtrasInPlay(live) : [];
   return (
     <CharactersPicker
       title="Fabled & Loric"
@@ -73,37 +78,52 @@ export function FabledLoricPicker({
         </>
       }
       groups={storytellerGroups(live)}
-      live={live}
-      {...(canAdd && { canAdd })}
+      {...(live && { inPlay: current })}
       chosen={chosen}
       chosenNote={chosenNote}
-      locked={(id) =>
-        id === 'tor' && live
-          ? 'Identities stay hidden until death for this game.'
-          : id === 'stormcatcher' && live
-            ? 'The character was announced before night one.'
-            : id === 'pope' && live
-              ? 'Duplicates are decided before the game.'
-              : id === 'pope' && bagIds.some((c) => repeated(bagIds, c))
-                ? 'Use − above to remove the extra copies first.'
-                : id === 'knaves' && live
-                  ? 'Both Storytellers are chosen before the game.'
-                  : id === 'hindu' && live
-                    ? 'Hindu applies to the first four deaths from the start of the game.'
-                    : id !== 'bootlegger'
-                      ? null
-                      : live
-                        ? 'The public sheet and house rules are fixed for this game.'
-                        : bootleggerInUse
-                          ? 'Remove extra characters from the bag, bluffs, Drunk’s token and Storm Catcher choice first.'
-                          : null
-      }
+      locked={(id) => {
+        if (live)
+          return current.includes(id) && !canEndExtra(live, id)
+            ? 'The final day has already been declared.'
+            : null;
+        if (id === 'pope' && bagIds.some((c) => repeated(bagIds, c)))
+          return 'Use − above to remove the extra copies first.';
+        if (id === 'bootlegger' && bootleggerInUse)
+          return 'Remove extra characters from the bag, bluffs, Drunk’s token and Storm Catcher choice first.';
+        return null;
+      }}
       onToggle={(c) => onToggle(c.id)}
       onClose={() => {
         onClose();
         if (!hadBootlegger && chosen.includes('bootlegger')) editBootlegger?.();
       }}
-    />
+    >
+      {live && fromSetup.length > 0 && (
+        <details className="extra-existing">
+          <summary>In play from setup · {fromSetup.length}</summary>
+          {fromSetup.map((id) => {
+            const character = getCharacter(id);
+            const active = chosen.includes(id);
+            return (
+              <div key={id} className="opening-announcement">
+                <div className="row">
+                  <CharacterToken character={character} size={32} tight />
+                  <strong className="grow">{character.name}</strong>
+                  {canEndExtra(live, id) && (
+                    <button type="button" className="chip" onClick={() => onToggle(id)}>
+                      {active ? 'Remove' : 'Keep'}
+                    </button>
+                  )}
+                </div>
+                <div className="extra-hint">
+                  {active ? character.ability : 'Removing when announced.'}
+                </div>
+              </div>
+            );
+          })}
+        </details>
+      )}
+    </CharactersPicker>
   );
 }
 
@@ -165,30 +185,22 @@ export function StorytellerCharactersPicker({
   onClose,
   editBootlegger,
 }: {
-  onClose: () => void;
+  onClose: (showDayNotes?: boolean) => void;
   editBootlegger?: () => void;
 }) {
   const { state, script, dispatch } = useGame();
   const inPlay = state.storytellerCharacters;
   const bag = effectiveBag(state);
-  const [hadFiddler] = useState(inPlay.includes('fiddler'));
-  const [announce, setAnnounce] = useState(false);
-  if (announce)
-    return (
-      <Sheet label="Announce the Fiddler" onClose={onClose}>
-        <strong>Read aloud · Fiddler</strong>
-        <div>{fiddlerAnnouncement.words}</div>
-        <div className="muted">
-          {fiddlerAnnouncement.prompt} When it’s time, choose Fiddler contest under What happened
-          today?
-        </div>
-        <button onClick={onClose}>Continue playing</button>
-      </Sheet>
-    );
+  const live = state.phase.kind !== 'setup';
+  const [draft, setDraft] = useState(() => manualExtras(inPlay));
+  const [review, setReview] = useState(false);
+  const changes = liveChanges(state, draft);
+  if (review && changes.length)
+    return <LiveAnnouncements changes={changes} onBack={() => setReview(false)} onDone={onClose} />;
   return (
     <FabledLoricPicker
       script={script}
-      chosen={inPlay}
+      chosen={live ? draft : inPlay}
       bagIds={bag.characterIds}
       {...(editBootlegger && { editBootlegger })}
       bootleggerInUse={
@@ -200,19 +212,21 @@ export function StorytellerCharactersPicker({
           state.stormCatcher,
         ).length > 0
       }
-      live={state.phase.kind !== 'setup'}
-      canAdd={(id) => canAddExtra(state, id)}
+      {...(live && { live: state })}
       chosenNote="In play"
-      onToggle={(id) =>
+      onToggle={(id) => {
+        if (live) {
+          setDraft((ids) => (ids.includes(id) ? ids.filter((c) => c !== id) : [...ids, id]));
+          return;
+        }
         dispatch(
           inPlay.includes(id)
             ? { type: 'StorytellerCharacterRemoved', characterId: id }
             : { type: 'StorytellerCharacterAdded', characterId: id },
-        )
-      }
+        );
+      }}
       onClose={() => {
-        if (state.phase.kind !== 'setup' && !hadFiddler && inPlay.includes('fiddler'))
-          setAnnounce(true);
+        if (changes.length) setReview(true);
         else onClose();
       }}
     />

@@ -212,12 +212,12 @@ export function deadVoteChange(state: GameState, playerId: PlayerId) {
 
 /** The Storyteller judges the final day. Falling to three is a cue, never an automatic grant. */
 export function ferrymanOffer(state: GameState) {
-  if (
-    state.phase.kind === 'setup' ||
-    state.result ||
-    !state.storytellerCharacters.includes('ferryman')
-  )
-    return null;
+  return state.storytellerCharacters.includes('ferryman') ? ferrymanDay(state) : null;
+}
+
+/** Also used to preview the next step before announcing the Ferryman. */
+export function ferrymanDay(state: GameState) {
+  if (state.phase.kind === 'setup' || state.result) return null;
   const day = state.phase.kind === 'night' ? state.phase.night : state.phase.day;
   if (state.ferryman?.returned)
     return state.ferryman.day === day

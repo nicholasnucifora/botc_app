@@ -109,3 +109,16 @@
 .extra-jinx {
   padding-top: 8px;
 }
+.extra-characters .card.opening-announcement {
+  margin: 0;
+  gap: 10px;
+}
+.extra-existing {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.extra-existing summary {
+  padding: 14px 0;
+  cursor: pointer;
+  color: var(--accent);
+}

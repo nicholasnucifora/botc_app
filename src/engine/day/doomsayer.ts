@@ -8,6 +8,11 @@ import { hasStorytellerCharacter } from '../selectors/storyteller';
 export function doomsayerCallers(state: GameState) {
   if (state.phase.kind !== 'day' || state.result || !hasStorytellerCharacter(state, 'doomsayer'))
     return [];
+  return eligibleCallers(state);
+}
+
+/** Also used before offering to introduce the Doomsayer, including at night. */
+export function eligibleCallers(state: GameState) {
   const living = seatedPlayers(state).filter(appearsAlive);
   if (living.length < 4) return [];
   return living.filter((p) => !state.doomsayerCalls.some((c) => c.callerId === p.id));

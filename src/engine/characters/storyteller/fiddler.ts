@@ -32,9 +32,14 @@ function opposing(a: PlayerState, b: PlayerState) {
 }
 
 export function canCallFiddler(state: GameState, demonId: string) {
-  if (!fiddlerAvailable(state)) return false;
-  const demon = fiddlerDemons(state).find((p) => p.id === demonId);
-  return !!demon && fiddlerPlayers(state).some((p) => opposing(demon, p));
+  return fiddlerAvailable(state) && hasFiddlerOpponent(state, demonId);
+}
+
+export function hasFiddlerOpponent(state: GameState, demonId?: string) {
+  const players = fiddlerPlayers(state);
+  return fiddlerDemons(state).some(
+    (demon) => (!demonId || demon.id === demonId) && players.some((p) => opposing(demon, p)),
+  );
 }
 
 /** Public eligibility only. Even a same-team pick gets the identical locked handback. */

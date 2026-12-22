@@ -107,7 +107,7 @@ The phone is literally in a player's hands, so player mode is a **locked kiosk**
 
 ### 2d. Fabled and Loric
 
-In setup and prepared bags, browse all optional Storyteller characters by purpose. The private Day screen opens _Fabled & Loric_ on the four mid-game choices, plus anything already in play. Browse setup choices to see the rest. Each token has a short reason to use it. Show abilities reveals the full wording. The Djinn is automatic. The grimoire shows active tokens in the middle. Tap one for its ability.
+In setup and prepared bags, browse all optional Storyteller characters by purpose. During discussion, nominations and in the private night grimoire, _Fabled & Loric_ offers only the applicable mid-game options. Rules chosen during setup have their own reference section. _Read aloud_ shows the changes, covers the grimoire and separates public wording from Storyteller instructions. _Announced · Continue_ applies the changes together and brings any new day reminders into view. Each token has a short reason to use it. Show abilities reveals the full wording. The Djinn is automatic. The grimoire shows active tokens in the middle. Tap one for its ability.
 
 ### 2h. Putting the app on a phone (added 2026-11-25)
 

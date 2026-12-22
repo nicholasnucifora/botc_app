@@ -1,41 +1,27 @@
 import { getCharacter } from '../../data/characters';
-import { canAddFabled } from '../characters/storyteller/deusExFiasco';
+import { duchessDeliveries } from '../characters/storyteller/duchess';
+import { hasFiddlerOpponent } from '../characters/storyteller/fiddler';
+import { eligibleCallers } from '../day/doomsayer';
 import type { GameState } from '../model/state';
-import { isManualExtra } from './jinxes';
+import { isManualExtra, manualExtras } from './jinxes';
 
-/** Timing for new choices only. Earlier games can contain mid-game Loric additions. */
-export function canAddExtra(state: GameState, id: string) {
-  const { team } = getCharacter(id);
-  if (team === 'loric' || id === 'revolutionary') return state.phase.kind === 'setup';
-  return team === 'fabled' && isManualExtra(id) && canAddFabled(state, id);
-}
-
-function group(title: string, choices: [id: string, hint: string][], duringPlay = false) {
+function group(title: string, choices: [id: string, hint: string][]) {
   return {
     title,
-    duringPlay,
     items: choices.map(([id, hint]) => ({ character: getCharacter(id), hint })),
   };
 }
 
-/** Recommendations are separate from permission to add a character. */
+/** Only these Fabled allow a first announcement during play. */
 const duringPlay = [
-  group(
-    'Short on time',
-    [
-      ['fiddler', 'Out of time or stuck? You call the final contest.'],
-      ['doomsayer', 'With 4+ alive, players can speed things up by calling for deaths.'],
-    ],
-    true,
-  ),
-  group(
-    'Keep everyone involved',
-    [
-      ['hellslibrarian', 'Get the room quiet for a vote or explanation.'],
-      ['ferryman', 'Give the dead their spent votes back on the final day.'],
-    ],
-    true,
-  ),
+  group('Short on time', [
+    ['fiddler', 'Out of time or stuck? You call the final contest.'],
+    ['doomsayer', 'With 4+ alive, players can speed things up by calling for deaths.'],
+  ]),
+  group('Keep everyone involved', [
+    ['hellslibrarian', 'Get the room quiet for a vote or explanation.'],
+    ['ferryman', 'Give the dead their spent votes back on the final day.'],
+  ]),
 ];
 
 const preparation = [
@@ -73,7 +59,57 @@ const preparation = [
   ]),
 ];
 
-export function storytellerGroups(live: boolean) {
-  return live ? [...duringPlay, ...preparation] : [...preparation, ...duringPlay];
+const liveIds = new Set(duringPlay.flatMap((g) => g.items.map((item) => item.character.id)));
+
+/** Apply to new choices only. Earlier games with late additions must still replay. */
+export function canAddExtra(state: GameState, id: string) {
+  if (state.result || state.fiddler || state.storytellerCharacters.includes(id)) return false;
+  if (state.phase.kind === 'setup') {
+    const { team } = getCharacter(id);
+    return (team === 'loric' || team === 'fabled') && isManualExtra(id);
+  }
+  if (!liveIds.has(id)) return false;
+  if (id === 'doomsayer') return eligibleCallers(state).length > 0;
+  if (id === 'ferryman') return !state.ferryman?.returned;
+  if (id === 'fiddler') return hasFiddlerOpponent(state);
+  return true;
+}
+
+export function canEndExtra(state: GameState, id: string) {
+  if (state.result || state.fiddler || !state.storytellerCharacters.includes(id)) return false;
+  if (id === 'ferryman' && state.ferryman?.returned) return false;
+  // Finish any visits already in progress before retiring the Duchess.
+  if (id === 'duchess' && state.phase.kind === 'night') {
+    const night = state.phase.night;
+    const steps = state.completedSteps.filter((s) => s.night === night);
+    const result = steps.find((s) => s.stepId === 'duchess')?.result;
+    if (
+      result?.kind === 'duchess' &&
+      duchessDeliveries(result).some(
+        (visit) =>
+          state.seating.includes(visit.id) && !steps.some((step) => step.stepId === visit.stepId),
+      )
+    )
+      return false;
+  }
+  return liveIds.has(id) || ['angel', 'buddhist', 'duchess'].includes(id);
+}
+
+/** The Storyteller can still look up rules chosen before night one. */
+export function setupExtrasInPlay(state: GameState) {
+  return manualExtras(state.storytellerCharacters).filter((id) => !liveIds.has(id));
+}
+
+export function storytellerGroups(state?: GameState) {
+  if (!state || state.phase.kind === 'setup') return [...preparation, ...duringPlay];
+  return duringPlay
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(
+        ({ character: { id } }) =>
+          state.storytellerCharacters.includes(id) || canAddExtra(state, id),
+      ),
+    }))
+    .filter((g) => g.items.length > 0);
 }
 export type StorytellerGroup = (typeof preparation)[number];

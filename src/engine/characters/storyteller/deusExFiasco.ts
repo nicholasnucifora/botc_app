@@ -8,11 +8,6 @@ import type { CharacterModule } from '../types';
 const id = 'deusexfiasco';
 const admission = 'Tell everyone “I made a mistake and corrected it.” Keep the details private.';
 
-/** Only restrict new picks. Games saved before the rule was enforced must still replay. */
-export function canAddFabled(state: GameState, characterId: string) {
-  return characterId !== id || state.phase.kind === 'setup';
-}
-
 export const deusExFiasco: CharacterModule = {
   id,
   tableNotices: (state) => {

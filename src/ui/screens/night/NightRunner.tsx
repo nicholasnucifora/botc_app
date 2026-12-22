@@ -16,6 +16,7 @@ import {
 import { goonTrigger } from '../../../engine/night/choice';
 import { useEffect, useMemo, useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
+import { StorytellerCharactersPicker } from '../game/StorytellerCharactersPicker';
 import { FiddlerButton } from '../game/FiddlerButton';
 import { fiddlerAvailable, fiddlerDemons } from '../../../engine/characters/storyteller/fiddler';
 import { LibrarianAction, LibrarianNotes } from '../game/LibrarianNotes';
@@ -56,12 +57,14 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const stored = useRunnerStore((s) => s.runner);
   const update = useRunnerStore((s) => s.update);
   const zen = useZenomancer();
+  const [fabled, setFabled] = useState(false);
   const [showGrimoire, setShowGrimoire] = useState(false);
   /** A player tapped in the night's grimoire: they have to leave the game. */
   const [leaving, setLeaving] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const librarian = hasStorytellerCharacter(state, 'hellslibrarian');
   const closeGrimoire = () => {
+    setFabled(false);
     setShowGrimoire(false);
     setLeaving(null);
     setSelected(null);
@@ -330,6 +333,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                 />
                 <ZenomancerGoals open={zen.open} />
                 <FiddlerButton allowAdd />
+                <button onClick={() => setFabled(true)}>Fabled &amp; Loric</button>
                 {registration ? <RevolutionaryWakeChoice /> : <RevolutionaryStatus />}
                 {hasStorytellerCharacter(state, 'toymaker') && (
                   <p className="notice info">Toymaker · {toymakerStatus(state)}</p>
@@ -383,6 +387,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
           </div>
         </div>
       )}
+      {showGrimoire && fabled && <StorytellerCharactersPicker onClose={() => setFabled(false)} />}
       {zen.sheet}
     </main>
   );

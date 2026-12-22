@@ -280,11 +280,13 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   zenomancer: {
     tip: 'Give one or more players personal challenges that earn reliable information.',
     run: [
-      'Privately set a specific, achievable goal. Decide how you’ll recognise success and keep a note for each player.',
-      'When you judge a goal complete, give its owner one true fact about the game privately.',
+      'At dusk, when everyone has closed their eyes, tap Give a private goal. Pick a player on the circle and write a short, achievable challenge. Wake them alone, show the note and put them back to sleep.',
+      'You can also take someone aside by day. Open the private grimoire and tap their seat. Give different players goals at different times. One to three challenges across the game is a useful starting point.',
+      'You decide when they succeed. Tap Goal achieved and privately show or tell them one true fact about the game. A player who never manages it learns nothing.',
     ],
     edge: [
-      'The reward comes from the Zenomancer. It stays true even if the recipient’s normal ability is poisoned. Keep the challenge fun and voluntary.',
+      'Dead players and Travellers can have goals. A goal can involve the game or something playful outside it. Players can bluff about having one or completing it.',
+      'The reward comes from the Zenomancer. Give a true clue even if the player is drunk or poisoned. Keep the challenge fun and voluntary.',
     ],
   },
 };

@@ -38,8 +38,11 @@ export function GrimoireView({
   legend,
   storytellerName,
   showRoles = false,
+  showGoals = false,
 }: {
   state: GameState;
+  /** Private Storyteller circles only. Keep personal goals out of player handoffs. */
+  showGoals?: boolean;
   /** A Spy playing with Tor sees the other seats but no label or reminders on their own. */
   concealId?: PlayerId;
   /** Names each character under its player, as a real token does, for reading them out. */
@@ -79,7 +82,7 @@ export function GrimoireView({
         seats={players.map((p, i) =>
           p.id === concealId
             ? { key: p.id, name: p.name, seatNumber: i + 1 }
-            : { ...grimoireSeat(p, i, state), ...seat?.(p) },
+            : { ...grimoireSeat(p, i, state, showGoals), ...seat?.(p) },
         )}
         {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
         {...(gaps && { gaps })}

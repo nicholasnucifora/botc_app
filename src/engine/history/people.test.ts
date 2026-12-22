@@ -196,6 +196,27 @@ describe("a game's people swapped for others", () => {
     ]);
   });
 
+  it('updates names in Zenomancer goals and clues when moving a game', () => {
+    const moved = withPeople(
+      logged([
+        ...seated(TABLE),
+        { type: 'StorytellerCharacterAdded', characterId: 'zenomancer' },
+        { type: 'NightStarted', night: 1 },
+        { type: 'ZenomancerGoalSet', playerId: 'nick', goal: 'Convince Michael.', given: true },
+        { type: 'ZenomancerGoalAchieved', playerId: 'nick' },
+        { type: 'ZenomancerCluePrepared', playerId: 'nick', clue: 'Michael is good.' },
+        { type: 'ZenomancerClueGiven', playerId: 'nick', clue: 'Michael is good.' },
+      ]),
+      michaelKid,
+    );
+    expect(moved.at(-4)?.event).toMatchObject({ goal: 'Convince Michael Kid.' });
+    expect(moved.at(-2)?.event).toMatchObject({ clue: 'Michael Kid is good.' });
+    expect(stateOf(moved).zenomancerGoals[0]).toMatchObject({
+      playerId: 'nick',
+      clue: 'Michael Kid is good.',
+    });
+  });
+
   it('names written into how it ended, or what the Savant was told, are the new ones', () => {
     const moved = withPeople(
       logged([

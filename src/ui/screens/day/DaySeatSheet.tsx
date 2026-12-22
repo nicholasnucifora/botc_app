@@ -1,3 +1,4 @@
+import { ZenomancerAction } from '../game/Zenomancer';
 import { daySpeaker, knavesPair, type Knave } from '../../../engine/characters/storyteller/knaves';
 import { KnavesChoice } from '../game/Knaves';
 import { useState } from 'react';
@@ -74,8 +75,10 @@ export function DaySeatSheet({
   playerId,
   onAction,
   onClose,
+  onGoal,
 }: {
   playerId: PlayerId;
+  onGoal: (id?: string) => void;
   onAction: (start: ActionStart) => void;
   onClose: () => void;
 }) {
@@ -226,6 +229,7 @@ export function DaySeatSheet({
       {(actions.length > 0 || hasQuestion) && <div className="section-title">What happened?</div>}
       <div className="list">
         <FiddlerButton demonId={player.id} />
+        <ZenomancerAction playerId={player.id} open={onGoal} />
         <LibrarianAction playerId={player.id} onDone={onClose} />
         {knaves && (
           <KnavesChoice

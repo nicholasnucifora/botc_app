@@ -1,3 +1,4 @@
+import { ZenomancerGoals } from '../game/Zenomancer';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { oneOfTwoRegistrationProblem } from '../../../engine/characters/storyteller/revolutionary';
 import { NightRevolutionary } from '../game/Revolutionary';
@@ -42,7 +43,15 @@ import { angelAtDawn, angelDawnEvents } from '../../../engine/selectors/angel';
  * The Storyteller's view before waking anyone: reminders about the current situation first,
  * then whatever needs deciding, then the action that hands the phone over.
  */
-export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] }) {
+export function StepBrief({
+  env,
+  notices,
+  onGoal,
+}: {
+  env: StepEnv;
+  notices: Notice[];
+  onGoal: (id?: string) => void;
+}) {
   const { dispatch } = useGame();
   const { step, behaviour, ctx, night, runner } = env;
   const { issues } = useSetup(
@@ -80,6 +89,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
 
   switch (step.kind) {
     case 'dusk':
+      body = <ZenomancerGoals dusk open={onGoal} />;
       primary = { label: 'Eyes are closed: begin', onClick: () => env.complete({ kind: 'done' }) };
       break;
     case 'dawn': {

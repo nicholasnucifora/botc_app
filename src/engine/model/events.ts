@@ -11,6 +11,8 @@ import { z } from 'zod';
  */
 
 const id = z.string().min(1);
+export const ZENOMANCER_NOTE_LENGTH = 600;
+const privateNote = z.string().trim().min(1).max(ZENOMANCER_NOTE_LENGTH);
 export const houseRuleSchema = z.string().trim().min(1).max(600);
 export const bootleggerSchema = z.object({
   characterIds: z.array(id).max(200),
@@ -436,6 +438,18 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     statements: z.array(z.string()),
     truths: z.array(z.boolean()).optional(),
   }),
+  /** Private goals can be prepared before the player receives the note. */
+  z.object({
+    type: z.literal('ZenomancerGoalSet'),
+    playerId: id,
+    goal: privateNote,
+    given: z.boolean(),
+  }),
+  z.object({ type: z.literal('ZenomancerGoalAchieved'), playerId: id }),
+  z.object({ type: z.literal('ZenomancerCluePrepared'), playerId: id, clue: privateNote }),
+  /** Null means the Storyteller gave the information verbally without writing it down. */
+  z.object({ type: z.literal('ZenomancerClueGiven'), playerId: id, clue: privateNote.nullable() }),
+  z.object({ type: z.literal('ZenomancerGoalRemoved'), playerId: id }),
   /** The Artist's question was answered (for the game's history). */
   z.object({
     type: z.literal('ArtistAnswered'),

@@ -83,6 +83,12 @@ export function withPeople(
         const maker = whoIs({ rosterId: event.preparedBy ?? null, name: event.preparedByName });
         return { ...event, preparedBy: maker.rosterId, preparedByName: maker.name };
       }
+      case 'ZenomancerGoalSet':
+        return { ...event, goal: reword(event.goal) };
+      case 'ZenomancerCluePrepared':
+        return { ...event, clue: reword(event.clue) };
+      case 'ZenomancerClueGiven':
+        return event.clue ? { ...event, clue: reword(event.clue) } : event;
       case 'SavantTold':
         return { ...event, statements: event.statements.map(reword) };
       case 'AngelConsequenceSet':

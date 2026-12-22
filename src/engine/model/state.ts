@@ -8,6 +8,16 @@ import type {
 } from './events';
 import type { Alignment, CharacterId, PlayerId } from './types';
 
+/** One current private challenge per player, independent of their character. */
+export type ZenomancerGoal = {
+  playerId: PlayerId;
+  goal: string;
+} & (
+  | { stage: 'draft' | 'active' }
+  | { stage: 'achieved'; clue?: string }
+  | { stage: 'rewarded'; clue: string | null }
+);
+
 export interface PlayerState {
   id: PlayerId;
   name: string;
@@ -307,6 +317,7 @@ export interface GameState {
   } | null;
   angelProtected: PlayerId[];
   librarianCases: LibrarianCase[];
+  zenomancerGoals: ZenomancerGoal[];
   /** Shared by day and night. Hiding the cue leaves the Fabled in play. */
   fiascoReminder: 'pending' | 'announce' | 'hidden';
   /**

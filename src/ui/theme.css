@@ -1255,6 +1255,39 @@ button:active {
 
 /* --- Day timer and settings --------------------------------------------------------- */
 
+.zen-show:disabled {
+  opacity: 0.5;
+}
+.zen-entry .action-text {
+  min-width: 0;
+}
+.zen-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.zen-entry .action-hint {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.zen-due,
+.zen-ideas summary {
+  color: var(--accent);
+}
+.zen-ideas summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+.zen-ideas button {
+  display: block;
+  text-align: left;
+  margin-top: 6px;
+  width: 100%;
+}
+
 .angel-stack {
   display: flex;
   flex-direction: column;

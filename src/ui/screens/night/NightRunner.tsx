@@ -1,3 +1,6 @@
+import { useZenomancer } from '../game/useZenomancer';
+import { ZenomancerAction, ZenomancerGoals } from '../game/Zenomancer';
+import { canHaveGoal } from '../../../engine/characters/storyteller/zenomancer';
 import { MissingStormChoice } from '../game/StormCatcher';
 import { nightSpeaker } from '../../../engine/characters/storyteller/knaves';
 import { KnavesSetup, KnavesDusk, NightKnaves } from '../game/Knaves';
@@ -52,6 +55,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const setLocked = useNavigation((s) => s.setLocked);
   const stored = useRunnerStore((s) => s.runner);
   const update = useRunnerStore((s) => s.update);
+  const zen = useZenomancer();
   const [showGrimoire, setShowGrimoire] = useState(false);
   /** A player tapped in the night's grimoire: they have to leave the game. */
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -75,6 +79,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     stored.stepId !== step.id &&
     ['player', 'handback', 'asked'].includes(stored.stage);
   const locked =
+    !!zen.card ||
     oldHandoff ||
     runner.stage === 'player' ||
     runner.stage === 'handback' ||
@@ -170,6 +175,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     },
   };
 
+  if (zen.card) return zen.card;
   if (oldHandoff)
     return (
       <PlayerMode
@@ -282,7 +288,11 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         <>
           {behaviour?.kind !== 'choose' && <NightKnaves env={env} />}
           {(!knaves?.waiting || behaviour?.kind === 'choose') && (
-            <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />
+            <StepBrief
+              env={env}
+              onGoal={zen.open}
+              notices={stepNotices(state, step, night, newId)}
+            />
           )}
         </>
       ) : (
@@ -306,9 +316,11 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
               <>
                 <TravellerCount state={state} />
                 <GrimoireView
+                  showGoals
                   state={state}
                   onPlayerTap={(id) => {
                     if (
+                      canHaveGoal(state, id) ||
                       canRecordSilence(state, id) ||
                       (fiddlerAvailable(state) && fiddlerDemons(state).some((p) => p.id === id))
                     )
@@ -316,6 +328,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                     else if (state.players[id]?.alive) setLeaving(id);
                   }}
                 />
+                <ZenomancerGoals open={zen.open} />
                 <FiddlerButton allowAdd />
                 {registration ? <RevolutionaryWakeChoice /> : <RevolutionaryStatus />}
                 {hasStorytellerCharacter(state, 'toymaker') && (
@@ -327,9 +340,11 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                 <AngelNotes all />
                 <LibrarianNotes all onDone={closeGrimoire} />
                 <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>
-                  {librarian
-                    ? 'Tap a player if they broke silence or need to leave.'
-                    : 'Someone has to leave? Tap them.'}
+                  {zen.enabled
+                    ? 'Tap a player to manage a private goal or other actions.'
+                    : librarian
+                      ? 'Tap a player if they broke silence or need to leave.'
+                      : 'Someone has to leave? Tap them.'}
                 </p>
                 {selected && (
                   <Sheet label="Player actions" onClose={() => setSelected(null)}>
@@ -342,6 +357,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                       </button>
                     </div>
                     <LibrarianNotes playerId={selected} onDone={closeGrimoire} />
+                    <ZenomancerAction
+                      playerId={selected}
+                      open={(id) => {
+                        setSelected(null);
+                        zen.open(id);
+                      }}
+                    />
                     <FiddlerButton demonId={selected} />
                     <LibrarianAction playerId={selected} onDone={closeGrimoire} />
                     {state.players[selected]?.alive && (
@@ -361,6 +383,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
           </div>
         </div>
       )}
+      {zen.sheet}
     </main>
   );
 }

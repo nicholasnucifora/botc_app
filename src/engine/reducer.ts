@@ -1,3 +1,4 @@
+import { updateGoals } from './characters/storyteller/zenomancer';
 import { popePlayers } from './setup/pope';
 import { canSwitchKnaves, knavesIssue, sameHost } from './characters/storyteller/knaves';
 import { hinduNumber, pendingHindu, validHinduPick } from './characters/storyteller/hindu';
@@ -120,6 +121,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       fiddler: null,
       angelProtected: [],
       librarianCases: [],
+      zenomancerGoals: [],
       fiascoReminder: 'pending',
       startingInfo: {},
       reminders: [],
@@ -1061,6 +1063,16 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ],
       };
     }
+    case 'ZenomancerGoalSet':
+    case 'ZenomancerGoalAchieved':
+    case 'ZenomancerCluePrepared':
+    case 'ZenomancerClueGiven':
+    case 'ZenomancerGoalRemoved': {
+      const zenomancerGoals = updateGoals(state, event);
+      if (!zenomancerGoals)
+        throw new InvalidEventError(event, 'No matching Zenomancer goal or player');
+      return { ...state, zenomancerGoals };
+    }
     case 'SavantTold': {
       requirePlayer(state, event, event.savantId);
       if (state.phase.kind !== 'day') return state;
@@ -1172,6 +1184,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         }),
         ...(event.characterId === 'stormcatcher' && { stormCatcher: null, stormRecipients: [] }),
         ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
+        ...(event.characterId === 'zenomancer' && { zenomancerGoals: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),
       };
     case 'FiascoReminderSet':

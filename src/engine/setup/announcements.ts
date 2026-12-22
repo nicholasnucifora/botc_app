@@ -61,7 +61,7 @@ const explanations: Readonly<Record<string, string>> = {
   ventriloquist:
     'While you’re nominated, try to convince us you’re a character you haven’t claimed before. If you do, you might survive execution today.',
   zenomancer:
-    'I’ll give one or more players a private goal. Reach yours and I’ll tell you something true about the game.',
+    'I’ll give one or more players a private goal, by day or at night. If I judge you’ve achieved yours, I’ll give you one true clue about the game.',
 };
 
 const prompts: Readonly<Record<string, string>> = {

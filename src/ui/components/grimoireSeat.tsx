@@ -1,3 +1,4 @@
+import { goalMarker } from '../../engine/characters/storyteller/zenomancer';
 import { stormCaught } from '../../engine/characters/storyteller/stormCatcher';
 import { findCharacter } from '../../data/characters';
 import { revolutionaryPair } from '../../engine/characters/storyteller/revolutionary';
@@ -44,7 +45,12 @@ export function remindersFor(player: PlayerState, state: GameState): SeatReminde
  * How a player looks in the Storyteller's grimoire. The Drunk shows the Townsfolk they believe
  * they are, with a DRUNK badge. Travellers show their alignment.
  */
-export function grimoireSeat(player: PlayerState, index: number, state?: GameState): SeatView {
+export function grimoireSeat(
+  player: PlayerState,
+  index: number,
+  state?: GameState,
+  showGoals = false,
+): SeatView {
   const def = characterOf(player);
   // The Drunk and the Lunatic are shown as who they think they are, with a badge.
   const isDrunk = player.characterId === 'drunk' || player.characterId === 'lunatic';
@@ -80,6 +86,8 @@ export function grimoireSeat(player: PlayerState, index: number, state?: GameSta
   }
 
   const reminders = state ? remindersFor(player, state) : [];
+  const goal = showGoals && state && goalMarker(state, player.id);
+  if (goal) reminders.push({ key: 'zenomancer', label: goal, characterId: 'zenomancer' });
 
   return {
     key: player.id,

@@ -1,3 +1,5 @@
+import { useZenomancer } from '../game/useZenomancer';
+import { ZenomancerGoals } from '../game/Zenomancer';
 import { MissingStormChoice } from '../game/StormCatcher';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -123,6 +125,7 @@ export function DayScreen({ day }: { day: number }) {
     }
   };
   const matron = useMatronDraft(state, day);
+  const zen = useZenomancer();
   const privateDay = useRef<HTMLElement>(null);
   const [fabled, setFabled] = useState(false);
   const [duchess, setDuchess] = useState(false);
@@ -134,11 +137,12 @@ export function DayScreen({ day }: { day: number }) {
   /** The phone is with the Savant, showing them what they were told. */
   const [savantCard, setSavantCard] = useState<string[] | null>(null);
   const setLocked = useNavigation((s) => s.setLocked);
+  const handingOver = !!savantCard || !!zen.card;
   useEffect(() => {
-    if (!savantCard) return;
+    if (!handingOver) return;
     setLocked(true);
     return () => setLocked(false);
-  }, [savantCard, setLocked]);
+  }, [handingOver, setLocked]);
   /** The phone is with the Demon, showing them their bluffs. */
   const [showingBluffs, setShowingBluffs] = useState(false);
   const showCircle = () =>
@@ -169,6 +173,7 @@ export function DayScreen({ day }: { day: number }) {
   const [revealed, setRevealed] = useState(false);
   const gnome = revealed && !joining && !seat && pendingGnome(state);
   const hide = () => {
+    zen.close();
     setDuchess(false);
     setRevealed(false);
     setSeat(null);
@@ -276,6 +281,8 @@ export function DayScreen({ day }: { day: number }) {
     !duchess &&
     !arrival &&
     !matron.draft &&
+    !zen.sheet &&
+    !zen.card &&
     !showingBluffs &&
     !savantCard;
   const cancelTap = () => {
@@ -378,7 +385,7 @@ export function DayScreen({ day }: { day: number }) {
     <main
       ref={topRef}
       className="screen"
-      style={savantCard ? { display: 'none' } : revealed ? { paddingBottom: 88 } : undefined}
+      style={handingOver ? { display: 'none' } : revealed ? { paddingBottom: 88 } : undefined}
     >
       <header className="screen-header">
         <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
@@ -434,6 +441,7 @@ export function DayScreen({ day }: { day: number }) {
             <>
               <AngelNotes autoOpen={idleCircle} />
               <LibrarianNotes />
+              <ZenomancerGoals open={zen.open} />
               <MissingStormChoice />
               <AngelProtection />
               <SpiritOfIvory />
@@ -515,6 +523,7 @@ export function DayScreen({ day }: { day: number }) {
         )}
         {revealed ? (
           <GrimoireView
+            showGoals
             state={state}
             bluffs="none"
             {...(!picking &&
@@ -647,7 +656,15 @@ export function DayScreen({ day }: { day: number }) {
       {seat && !action && (
         <Sheet label={state.players[seat]?.name ?? 'Player'} onClose={() => setSeat(null)}>
           {revealed ? (
-            <DaySeatSheet playerId={seat} onAction={setAction} onClose={() => setSeat(null)} />
+            <DaySeatSheet
+              playerId={seat}
+              onAction={setAction}
+              onClose={() => setSeat(null)}
+              onGoal={(id) => {
+                setSeat(null);
+                zen.open(id);
+              }}
+            />
           ) : (
             <>
               <div className="row">
@@ -693,6 +710,8 @@ export function DayScreen({ day }: { day: number }) {
           <SavantCard statements={savantCard} onDone={() => setSavantCard(null)} />,
           document.body,
         )}
+      {revealed && zen.sheet}
+      {zen.card && createPortal(zen.card, document.body)}
       {showingBluffs && (
         <DemonBluffs bluffs={state.bluffs} onDone={() => setShowingBluffs(false)} />
       )}

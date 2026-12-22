@@ -41,6 +41,7 @@ import { hasBlockingIssues, validateSetup } from '../../../engine/setup/validate
 import { PrepStep } from '../setup/PrepStep';
 import { TravellersToCome } from '../setup/TravellerAlignments';
 import { useSetup } from '../setup/useSetup';
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { RoleSpinner } from './RoleSpinner';
 
 /**
@@ -135,7 +136,7 @@ function Handout({ gameId }: { gameId: string }) {
     [state],
   );
 
-  const locked = stage !== 'menu' && stage !== 'done';
+  const locked = hiddenIdentities(state) || (stage !== 'menu' && stage !== 'done');
   useEffect(() => {
     setLocked(locked);
   }, [locked, setLocked]);
@@ -182,6 +183,13 @@ function Handout({ gameId }: { gameId: string }) {
     set({ stage: 'shown', ...shownSoFar() });
   };
 
+  if (hiddenIdentities(state))
+    return (
+      <PlayerMode
+        message="Hand the phone back to the Storyteller."
+        onStorytellerUnlock={toGrimoire}
+      />
+    );
   if (state.phase.kind !== 'setup') {
     return (
       <main className="screen">

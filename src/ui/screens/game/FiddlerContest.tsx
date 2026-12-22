@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect, useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { useGameStore } from '../../../app/gameStore';
@@ -47,7 +48,7 @@ export function FiddlerContest() {
     return (
       <PlayerMode
         title="Fiddler"
-        message="Choose someone on the other team"
+        message={hiddenIdentities(state) ? 'Choose a player' : 'Choose someone on the other team'}
         onStorytellerUnlock={undo}
         holdLabel="Storyteller: hold to cancel"
       >

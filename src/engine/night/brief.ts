@@ -22,12 +22,18 @@ export function nightContext(
   night: number,
   actor: PlayerState,
   newId: () => string,
+  step?: NightStep,
 ): NightContext {
+  // Each Twin picks a Knave separately. Both clues come from the Evil Twin's ability.
+  const source =
+    step?.otherTwin && actor.id === state.goodTwinId
+      ? state.players[step.otherTwin.playerId]
+      : actor;
   return {
     state,
     night,
     actor,
-    ...informationStatus(state, actor),
+    ...informationStatus(state, source ?? actor),
     label: (id) => playerLabel(state, id),
     labelWithRole: (id) => {
       const player = state.players[id];
@@ -189,6 +195,20 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
     }
     case 'told': {
       const actor = state.players[step.actorIds[0]!]!;
+      if (step.tor)
+        return [
+          {
+            tone: 'info',
+            text: `Wake only ${label(actor.id)}. Show their true character and team, even if drunk or poisoned. Put them back to sleep.`,
+          },
+        ];
+      if (step.otherTwin)
+        return [
+          {
+            tone: 'info',
+            text: `Wake only ${label(actor.id)}. Show the other Twin’s name and character, then put this player back to sleep.`,
+          },
+        ];
       if (step.storm)
         return [
           {
@@ -275,7 +295,9 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         const role = getCharacter(death.hindu.travellerId);
         notices.push({
           tone: 'warning',
-          text: `Hindu · Tell everyone that ${playerMark(death.playerId)} came back as the ${role.name}. ${role.ability}`,
+          text: hasStorytellerCharacter(state, 'tor')
+            ? `Hindu · Tell everyone that ${playerMark(death.playerId)} came back as a Traveller. Keep their character secret.`
+            : `Hindu · Tell everyone that ${playerMark(death.playerId)} came back as the ${role.name}. ${role.ability}`,
         });
       }
       const back = state.resurrections.filter(

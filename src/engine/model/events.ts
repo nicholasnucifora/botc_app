@@ -320,6 +320,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
       'other',
     ]),
   }),
+  /** Night visits use NightStepCompleted. This records an immediate private reveal. */
+  z.object({ type: z.literal('TorDeathShown'), playerId: id }),
   /** A Hindu choice is private until the new Traveller has been told. */
   z.object({ type: z.literal('HinduSuccessionSet'), enabled: z.boolean() }),
   z.object({

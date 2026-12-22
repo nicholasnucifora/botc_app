@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { oneOfTwoRegistrationProblem } from '../../../engine/characters/storyteller/revolutionary';
 import { NightRevolutionary } from '../game/Revolutionary';
 import { useState } from 'react';
@@ -14,7 +15,7 @@ import { DecisionList } from '../../components/DecisionList';
 import { Sheet } from '../../components/Sheet';
 import { NoteParts } from '../../components/NoteParts';
 import { AnswerPicker } from './AnswerPicker';
-import { decideOutcome, gainOutcome, type StepEnv } from './stepEnv';
+import { completeShownStep, decideOutcome, gainOutcome, type StepEnv } from './stepEnv';
 import { MissingStormChoice } from '../game/StormCatcher';
 import { StormCard, EvilInfoView, PeopleView, TokensView } from './PlayerCards';
 import { FakeDemonInfo } from './FakeDemonInfo';
@@ -366,11 +367,17 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
             )}
           </>
         );
-        primary = {
-          label: `Show ${actorName} their ability`,
-          enabled: gained !== null,
-          onClick: () => env.set({ stage: 'player' }),
-        };
+        primary = hiddenIdentities(env.state)
+          ? {
+              label: 'Assign ability privately',
+              enabled: gained !== null,
+              onClick: () => completeShownStep(env),
+            }
+          : {
+              label: `Show ${actorName} their ability`,
+              enabled: gained !== null,
+              onClick: () => env.set({ stage: 'player' }),
+            };
       } else if (behaviour.kind === 'fakeDemonInfo') {
         const count = behaviour.minions(ctx);
         const picked = Array.isArray(runner.answer) ? runner.answer : [];
@@ -546,11 +553,13 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
           {(step.kind === 'told' ||
             (step.kind === 'character' && behaviour && !sequential && !step.toymaker)) && (
             <button onClick={() => env.complete({ kind: 'done' })} style={{ fontSize: '0.9rem' }}>
-              {step.storm
-                ? 'I showed them by hand'
-                : step.duchess
-                  ? `I signalled ${step.duchess.number} by hand`
-                  : 'Skip this step'}
+              {step.tor || step.otherTwin
+                ? 'I told them privately'
+                : step.storm
+                  ? 'I showed them by hand'
+                  : step.duchess
+                    ? `I signalled ${step.duchess.number} by hand`
+                    : 'Skip this step'}
             </button>
           )}
         </div>

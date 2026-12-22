@@ -2,6 +2,7 @@ import { stormCard } from '../characters/storyteller/stormCatcher';
 import { findCharacter, getCharacter } from '../../data/characters';
 import { characterModule, nightBehaviour } from '../characters/registry';
 import type { Script } from '../../data/scripts';
+import type { TorDeath } from '../characters/storyteller/tor';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { deathsDuring, samePhase } from '../selectors/life';
@@ -18,7 +19,7 @@ import {
   TWICE,
 } from '../selectors/players';
 import { abilityOf, abilityWorks, actsTwice, hasAbility, remindersOn } from '../selectors/status';
-import { startingEvilInfo } from '../selectors/storyteller';
+import { hiddenIdentities, startingEvilInfo } from '../selectors/storyteller';
 import { duchessChoices, duchessDeliveries } from '../characters/storyteller/duchess';
 import { toymakerPass, withToymaker, type ToymakerTurn } from '../characters/storyteller/toymaker';
 import type { NightBehaviour } from './behaviour';
@@ -56,8 +57,12 @@ export interface NightStep {
   shownCharacterId?: CharacterId;
   /** "Told" steps: what to tell them. */
   message?: string;
-  /** One private Duchess visit. Never pass the registration or the other numbers to the player. */
+  /** The only identity reveal under Tor. */
+  tor?: TorDeath['tor'];
+  /** The other Twin's token is shown separately under Tor. */
+  otherTwin?: { playerId: PlayerId; characterId: CharacterId };
   storm?: NonNullable<ReturnType<typeof stormCard>>;
+  /** One private Duchess visit. Never pass the registration or the other numbers to the player. */
   duchess?: { number: number; incorrect: boolean };
   /**
    * A Demon stopped by the Exorcist or Toymaker. Only what happens without them
@@ -86,6 +91,8 @@ export { isStepOf, stepIdOf };
 
 /** What the step's character does tonight (on someone's first night with it, what it does then). */
 export function stepBehaviour(step: NightStep, night: number): NightBehaviour | undefined {
+  const twin = step.otherTwin;
+  if (twin) return { kind: 'show', card: () => ({ title: 'The other Twin', people: [twin] }) };
   return step.kind === 'character' && step.characterId
     ? nightBehaviour(step.characterId, night, step.first)
     : undefined;
@@ -107,6 +114,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   const firstOrder = masterNightOrder('first', script);
   const players = seatedPlayers(state);
   const info = evilTeam(state);
+  const tor = hiddenIdentities(state);
   /** Steps with the night-order slot each one goes in. */
   const slotted: Array<{ step: NightStep; slot: string }> = [];
   const add = (step: NightStep, slot = step.id) => {
@@ -137,6 +145,23 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     // doesn't run itself (another script's) still wakes them, with the official reminder.
     if (module.wakes ? !module.wakes(ctx) : !hasAbility(state, player.id)) continue;
     const actorIds = module.actors?.(ctx) ?? [player.id];
+    if (tor && wakesAs === 'eviltwin' && actorIds.length === 2) {
+      for (const [i, id] of actorIds.entries()) {
+        const other = state.players[actorIds[1 - i]!];
+        if (other?.characterId && other.id !== id)
+          add(
+            {
+              id: `tor-twin-${i + 1}`,
+              kind: 'told',
+              characterId: wakesAs,
+              actorIds: [id],
+              otherTwin: { playerId: other.id, characterId: other.characterId },
+            },
+            wakesAs,
+          );
+      }
+      continue;
+    }
     let step: NightStep = {
       id: stepIdOf(player, wakesAs),
       kind: 'character',
@@ -216,7 +241,23 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   }
 
   // Fabled and Loric with a slot in the night order (e.g. the Toymaker, Storm Catcher).
+  const lateReveals: NightStep[] = [];
   for (const id of state.storytellerCharacters) {
+    if (id === 'tor') {
+      for (const [i, death] of deathsDuring(state, { kind: 'night', night }).entries()) {
+        if (!death.tor || death.hindu || !state.seating.includes(death.playerId)) continue;
+        const visit: NightStep = {
+          id: `tor-death-${i + 1}`,
+          kind: 'told',
+          characterId: id,
+          actorIds: [death.playerId],
+          tor: death.tor,
+        };
+        if (order.includes(id)) add(visit, id);
+        else lateReveals.push(visit);
+      }
+      continue;
+    }
     if (id === 'toymaker' && night > 1 && (toymakerPass(state)?.night ?? night) < night) continue;
     if (id === 'stormcatcher' && night === 1) {
       const card = stormCard(state);
@@ -273,7 +314,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       state.players[c.playerId]?.alive &&
       !(c.cause === 'hindu' && findCharacter(c.to)?.team === 'traveller'),
   );
-  for (const change of changedByDay) {
+  for (const change of tor ? [] : changedByDay) {
     const step: NightStep = {
       id: order.includes(change.cause) ? change.cause : `youare-${change.playerId}`,
       kind: 'youare',
@@ -330,6 +371,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   // Barista is told too.
   const told = new Set<string>();
   for (const step of toldTonight(state, night)) {
+    if (tor && (step.step.kind === 'youare' || step.step.characterId === 'apprentice')) continue;
     let at = step.after.map((id) => ordered.findIndex((s) => s.id === id)).find((i) => i >= 0);
     // After the step that caused it, and after anyone already told about that step.
     if (at === undefined) at = ordered.length - 1;
@@ -338,7 +380,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     told.add(step.step.id);
   }
 
-  if (night === 1 && info.evilTravellers.length > 0 && info.demon) {
+  if (!tor && night === 1 && info.evilTravellers.length > 0 && info.demon) {
     const after = TRAVELLER_INFO_AFTER.map((id) => ordered.findIndex((s) => s.id === id)).find(
       (i) => i >= 0,
     )!;
@@ -348,7 +390,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       actorIds: info.evilTravellers.map((p) => p.id),
     });
   }
-  ordered.push({ id: 'dawn', kind: 'dawn', actorIds: [] });
+  ordered.push(...lateReveals, { id: 'dawn', kind: 'dawn', actorIds: [] });
   return ordered;
 }
 
@@ -492,7 +534,9 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
         kind: 'told',
         characterId: 'exorcist',
         actorIds: [demonId],
-        message: `${exorcist.name} is the Exorcist. You don't wake to attack tonight.`,
+        message: hiddenIdentities(state)
+          ? `${exorcist.name} is the Exorcist.`
+          : `${exorcist.name} is the Exorcist. You don't wake to attack tonight.`,
       },
     });
   }
@@ -619,6 +663,8 @@ export function stepTitle(step: NightStep): string {
     case 'youare':
       return `New ${getCharacter(step.characterId!).name}`;
     case 'told':
+      if (step.tor) return 'Tor · Private reveal';
+      if (step.otherTwin) return 'Tor · Other Twin';
       if (step.storm) return 'Storm Catcher';
       if (step.duchess) return 'Duchess visit';
       return `Chosen by the ${getCharacter(step.characterId!).name}`;

@@ -1,4 +1,4 @@
-import { assignedByGardener, pairDrawOptions } from '../../../engine/setup/handout';
+import { fixedAssignments, pairDrawOptions } from '../../../engine/setup/handout';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { getCharacter } from '../../../data/characters';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -33,18 +33,16 @@ export function PairNames({ ids }: { ids: readonly string[] }) {
 /** Private and separate from the announcement. No team is preselected. */
 function PairDraw() {
   const { state, dispatch } = useGame();
-  const gardener = assignedByGardener(state);
+  const fixed = fixedAssignments(state);
   const draw = state.revolutionaryDraw;
   const options = pairDrawOptions(state);
   return (
     <>
-      <strong>
-        Private · {gardener ? 'Which team for the pair?' : 'How should the pair draw?'}
-      </strong>
+      <strong>Private · {fixed ? 'Which team for the pair?' : 'How should the pair draw?'}</strong>
       <div
         className="segmented three"
         role="group"
-        aria-label={gardener ? 'Revolutionary team' : 'Revolutionary draw'}
+        aria-label={fixed ? 'Revolutionary team' : 'Revolutionary draw'}
       >
         {(['random', 'good', 'evil'] as const).map((side) => (
           <button
@@ -59,14 +57,14 @@ function PairDraw() {
         ))}
       </div>
       <div className="muted">
-        {gardener
+        {fixed
           ? draw && draw !== 'random'
             ? `Assign both players ${draw} characters in the grimoire.`
-            : 'With the Gardener, Random leaves the team open. Assign both characters to the same team.'
+            : 'Random leaves the team open. Assign both characters to the same team.'
           : draw && draw !== 'random'
             ? `Both must draw ${draw} tokens, including on re-rolls. This is a house rule.`
             : 'Random lets the first token decide their team. The second token must match.'}
-        {!gardener &&
+        {!fixed &&
           state.revolutionaries?.some((id) => state.drawSide[id]) &&
           ' This replaces both players’ individual draw preferences for this deal.'}
       </div>
@@ -94,7 +92,7 @@ export function RevolutionaryPairing() {
   const allowed = (id: string) =>
     picks.includes(id) || (!second && (!first || canPair(state, first, id)));
   const beforeDeal = setup && !state.handedOut;
-  const gardener = assignedByGardener(state);
+  const fixed = fixedAssignments(state);
   const invalid = pair && !adjacentSeats(state, ...pair) && revolutionaryProblem(state, true);
   return (
     <section className="card angel-stack">
@@ -115,7 +113,7 @@ export function RevolutionaryPairing() {
       {pair ? (
         <>
           <div>
-            {beforeDeal && !gardener ? 'Before the draw, say' : 'Announce'} “
+            {beforeDeal && !fixed ? 'Before the draw, say' : 'Announce'} “
             <PairNames ids={pair} /> are Revolutionaries. They share a team. Once this game, I can
             make either of them appear to be a different character, on the opposite team, or both,
             for one ability.”
@@ -149,7 +147,7 @@ export function RevolutionaryPairing() {
           </div>
           <div>
             {!first
-              ? gardener
+              ? fixed
                 ? 'Tap either member of the pair.'
                 : 'Tap the player who draws first.'
               : !second

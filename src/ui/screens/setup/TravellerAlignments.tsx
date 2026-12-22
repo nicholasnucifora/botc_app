@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import type { ReactNode } from 'react';
 import { useHandout } from '../../../app/handout';
 import { getCharacter } from '../../../data/characters';
@@ -26,7 +27,9 @@ export function TravellerAlignments() {
         <strong>Travellers</strong>
         <span className="action-hint">
           {travellers.some((p) => !p.travellerAlignment) && 'Good or evil? (Your choice.) '}
-          Tell everyone who they are and what they do, but not which side they're on.
+          {hiddenIdentities(state)
+            ? 'Tor · Keep their characters and teams secret.'
+            : "Tell everyone who they are and what they do, but not which side they're on."}
         </span>
       </div>
       {travellers.map((p) => {
@@ -42,7 +45,7 @@ export function TravellerAlignments() {
               dispatch({ type: 'TravellerAlignmentSet', playerId: p.id, alignment })
             }
             note={
-              !now ? null : told?.alignment === now ? (
+              hiddenIdentities(state) || !now ? null : told?.alignment === now ? (
                 `The phone told them they're ${now}.`
               ) : told?.alignment ? (
                 <span style={{ color: 'var(--warn)' }}>
@@ -73,9 +76,11 @@ export function TravellersToCome({ from }: { from: number }) {
       <div>
         <strong>Travellers</strong>
         <span className="action-hint">
-          {undecided
-            ? 'Good or evil? (Your choice.) Choose now and the phone tells them.'
-            : 'The phone tells them which side they’re on.'}
+          {hiddenIdentities(state)
+            ? 'Tor · Choose teams privately.'
+            : undecided
+              ? 'Good or evil? (Your choice.) Choose now and the phone tells them.'
+              : 'The phone tells them which side they’re on.'}
         </span>
       </div>
       {toCome.map((id) => {

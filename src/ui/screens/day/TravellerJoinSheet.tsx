@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect, useState } from 'react';
 import { useFriends } from '../../../app/friends';
 import { newId } from '../../../app/ids';
@@ -75,7 +76,8 @@ export function TravellerJoinSheet({
       { type: 'CharacterAssigned', playerId, characterId },
       { type: 'TravellerAlignmentSet', playerId, alignment },
     );
-    onJoin(playerId);
+    if (hiddenIdentities(state)) onClose();
+    else onJoin(playerId);
   };
 
   return (
@@ -155,8 +157,9 @@ export function TravellerJoinSheet({
             : 'Add Traveller'}
         </button>
         <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-          Next, hand them the phone: it shows who they are, their side and, if evil, who the Demon
-          is.
+          {hiddenIdentities(state)
+            ? 'Tor · Announce that a Traveller joined. Keep their character and team secret.'
+            : 'Next, hand them the phone: it shows who they are, their side and, if evil, who the Demon is.'}
         </p>
       </div>
     </div>
@@ -172,7 +175,7 @@ export function TravellerArrival({ playerId, onClose }: { playerId: string; onCl
     return () => setLocked(false);
   }, [setLocked]);
   const joined = state.players[playerId];
-  if (!joined?.characterId || !joined.travellerAlignment)
+  if (hiddenIdentities(state) || !joined?.characterId || !joined.travellerAlignment)
     return <PlayerMode message="Hand back to the Storyteller" onStorytellerUnlock={onClose} />;
   const demon = evilTeam(state).demon;
   return (

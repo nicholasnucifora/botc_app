@@ -4,6 +4,7 @@ import { useNavigation, type SetupStep } from '../../../app/navigation';
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
 import { storytellerEvents, useGameStoryteller } from '../../../app/storyteller';
 import type { SetupIssue, SetupSection } from '../../../engine/setup/issues';
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { assignedByGardener } from '../../../engine/setup/handout';
 import { hasBlockingIssues } from '../../../engine/setup/validate';
 import { isTraveller, seatedPlayers } from '../../../engine/selectors/players';
@@ -64,7 +65,7 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
         );
       })}
 
-      {assignedByGardener(state) && !state.handedOut ? (
+      {!hiddenIdentities(state) && assignedByGardener(state) && !state.handedOut ? (
         <section className="card angel-stack">
           <strong>Gardener</strong>
           <div>

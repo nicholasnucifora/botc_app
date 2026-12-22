@@ -1,3 +1,5 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
+import { torPickPrompt } from '../../../engine/characters/storyteller/tor';
 import { useState } from 'react';
 import { useGameStorytellerName } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
@@ -44,6 +46,25 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     if (!completeChoiceStep(env)) env.set({ stage: 'result' });
   };
 
+  const tor = hiddenIdentities(state);
+  if (step.tor)
+    return (
+      <PlayerMode onStorytellerUnlock={toResult}>
+        <CharacterReveal
+          characterId={step.tor.characterId}
+          caption="You are"
+          alignment={step.tor.alignment}
+        />
+      </PlayerMode>
+    );
+  // A handoff saved on an older phone may still be at a reveal.
+  if (
+    tor &&
+    (step.kind === 'youare' ||
+      behaviour?.kind === 'gain' ||
+      (step.kind === 'told' && step.characterId === 'apprentice'))
+  )
+    return <PlayerMode message="Hand back to the Storyteller" onStorytellerUnlock={toResult} />;
   if (step.storm)
     return (
       <PlayerMode title="Storm Catcher" onStorytellerUnlock={toResult}>
@@ -95,7 +116,7 @@ export function PlayerStage({ env }: { env: StepEnv }) {
       </PlayerMode>
     );
   }
-  if (step.kind === 'told') {
+  if (step.kind === 'told' && !step.otherTwin) {
     return (
       <PlayerMode onStorytellerUnlock={toResult}>
         <CharacterReveal
@@ -121,7 +142,9 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           <PlayerMode title={title} onStorytellerUnlock={answered}>
             <YesNoView
               value={runner.answer}
-              {...(behaviour.yesNoMeaning && { meaning: behaviour.yesNoMeaning })}
+              {...(tor
+                ? { meaning: null }
+                : behaviour.yesNoMeaning && { meaning: behaviour.yesNoMeaning })}
             />
           </PlayerMode>
         );
@@ -159,22 +182,34 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     }
     case 'number':
       return (
-        <PlayerMode title={title} message={`${behaviour.prompt}:`} onStorytellerUnlock={toResult}>
+        <PlayerMode
+          title={title}
+          message={tor ? undefined : `${behaviour.prompt}:`}
+          onStorytellerUnlock={toResult}
+        >
           <NumberView value={typeof runner.answer === 'number' ? runner.answer : 0} />
         </PlayerMode>
       );
     case 'yesno':
       return (
-        <PlayerMode title={title} message={behaviour.prompt} onStorytellerUnlock={toResult}>
+        <PlayerMode
+          title={title}
+          message={tor ? undefined : behaviour.prompt}
+          onStorytellerUnlock={toResult}
+        >
           {typeof runner.answer === 'boolean' && (
-            <YesNoView value={runner.answer} meaning={behaviour.meaning} />
+            <YesNoView value={runner.answer} meaning={tor ? null : behaviour.meaning} />
           )}
         </PlayerMode>
       );
     case 'players': {
       const ids = Array.isArray(runner.answer) ? runner.answer : [];
       return (
-        <PlayerMode title={title} message={`${behaviour.prompt}:`} onStorytellerUnlock={toResult}>
+        <PlayerMode
+          title={title}
+          message={tor ? undefined : `${behaviour.prompt}:`}
+          onStorytellerUnlock={toResult}
+        >
           {behaviour.showCharacters ? (
             <PeopleView
               state={state}
@@ -198,10 +233,13 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     case 'show': {
       const card = behaviour.card(ctx);
       return (
-        <PlayerMode message={card.title} onStorytellerUnlock={toResult}>
+        <PlayerMode message={tor ? undefined : card.title} onStorytellerUnlock={toResult}>
           <PeopleView state={state} people={card.people} />
           {card.characters && <TokensView characterIds={card.characters} />}
-          {card.message && (
+          {tor && card.characters?.length === 0 && card.people.length === 0 && (
+            <NumberView value={0} />
+          )}
+          {!tor && card.message && (
             <div className="player-message">
               <RichText text={card.message} state={state} />
             </div>
@@ -233,14 +271,22 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     }
     case 'character':
       return (
-        <PlayerMode title={title} message={`${behaviour.prompt}:`} onStorytellerUnlock={toResult}>
+        <PlayerMode
+          title={title}
+          message={tor ? undefined : `${behaviour.prompt}:`}
+          onStorytellerUnlock={toResult}
+        >
           {typeof runner.answer === 'string' && <CharacterReveal characterId={runner.answer} />}
         </PlayerMode>
       );
     case 'grimoire':
       return (
-        <PlayerMode title={title} message="The Grimoire" onStorytellerUnlock={toResult}>
-          <GrimoireView state={state} />
+        <PlayerMode
+          title={title}
+          message={tor ? undefined : 'The Grimoire'}
+          onStorytellerUnlock={toResult}
+        >
+          <GrimoireView state={state} {...(tor && { concealId: ctx.actor.id })} />
         </PlayerMode>
       );
     case 'decide':
@@ -291,10 +337,11 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
       decisions: {},
       answer: null,
     });
+  const tor = hiddenIdentities(state);
   const pass = env.step.toymaker?.mayPass;
   const decline = (pass || chooseOptional(behaviour, ctx)) && (
     <button style={{ minHeight: 48 }} onClick={() => handBack([], null, true)}>
-      {pass ? 'Do not attack' : 'Not tonight'}
+      {pass && !tor ? 'Do not attack' : 'Not tonight'}
     </button>
   );
 
@@ -302,7 +349,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
     return (
       <PlayerMode
         title={title}
-        message={behaviour.character.prompt}
+        message={tor ? 'Choose a character' : behaviour.character.prompt}
         footer={
           needsPlayers ? (
             <button style={{ minHeight: 48 }} onClick={() => setStage('players')}>
@@ -331,11 +378,11 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
   return (
     <PlayerMode
       title={title}
-      message={choosePrompt(behaviour, ctx)}
+      message={tor ? torPickPrompt(count) : choosePrompt(behaviour, ctx)}
       footer={
         (count > 1 || decline) && (
           <>
-            {pass && (
+            {pass && !tor && (
               <div className="toymaker-rule">Toymaker · Skip an attack at least once per game.</div>
             )}
             {count > 1 && (
@@ -357,7 +404,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         canChoose={(id) =>
           !hasLeft(state, id) && (behaviour.canChoose?.({ ...ctx, state: seen }, id) ?? true)
         }
-        {...(behaviour.chooseHint && { hint: behaviour.chooseHint })}
+        {...(!tor && behaviour.chooseHint && { hint: behaviour.chooseHint })}
         selected={selected}
         onChange={(next) => {
           setSelected(next);
@@ -446,7 +493,7 @@ export function ChoiceHandBack({ env }: { env: StepEnv }) {
     >
       {runner.declined && (
         <div className="player-name-big">
-          {env.step.toymaker ? 'No attack tonight' : 'Nothing tonight'}
+          {env.step.toymaker && !hiddenIdentities(state) ? 'No attack tonight' : 'Nothing tonight'}
         </div>
       )}
       {players.length > 0 && (

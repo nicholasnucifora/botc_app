@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { usePlayerPhotos } from '../../../app/friends';
 import { getCharacter } from '../../../data/characters';
 import type { EvilInfoCard } from '../../../engine/night/brief';
@@ -113,16 +114,18 @@ export function YesNoView({
 }: {
   value: boolean;
   /** What yes and no mean (default: the Fortune Teller's). */
-  meaning?: readonly [yes: string, no: string];
+  meaning?: readonly [yes: string, no: string] | null;
 }) {
   return (
     <>
       <div className="big-number" style={{ fontSize: '4.5rem' }}>
         {value ? 'Yes' : 'No'}
       </div>
-      <div className="player-message" style={{ fontSize: '1.2rem' }}>
-        {value ? meaning[0] : meaning[1]}
-      </div>
+      {meaning && (
+        <div className="player-message" style={{ fontSize: '1.2rem' }}>
+          {value ? meaning[0] : meaning[1]}
+        </div>
+      )}
     </>
   );
 }
@@ -190,7 +193,9 @@ export function OneOfTwoView({ state, info }: { state: GameState; info: Starting
     return (
       <>
         <div className="big-number">0</div>
-        <div className="player-message">There are no Outsiders in play.</div>
+        {!hiddenIdentities(state) && (
+          <div className="player-message">There are no Outsiders in play.</div>
+        )}
       </>
     );
   }

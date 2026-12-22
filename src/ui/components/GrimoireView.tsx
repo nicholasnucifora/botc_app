@@ -4,7 +4,7 @@ import { getCharacter } from '../../data/characters';
 import { gameScript } from '../../engine/setup/bootlegger';
 import { publicJinxes, scriptExtras } from '../../engine/setup/jinxes';
 import { JinxList } from './JinxList';
-import { fibbinUse } from '../../engine/selectors/storyteller';
+import { hiddenIdentities, fibbinUse } from '../../engine/selectors/storyteller';
 import { playerMark } from '../../engine/day/note';
 import { RichText } from './RichText';
 import type { GameState, PlayerState } from '../../engine/model/state';
@@ -29,6 +29,7 @@ export interface LegendItem {
  */
 export function GrimoireView({
   state,
+  concealId,
   bluffs = 'show',
   onShowBluffs,
   onPlayerTap,
@@ -39,6 +40,8 @@ export function GrimoireView({
   showRoles = false,
 }: {
   state: GameState;
+  /** A Spy playing with Tor sees the other seats but no label or reminders on their own. */
+  concealId?: PlayerId;
   /** Names each character under its player, as a real token does, for reading them out. */
   showRoles?: boolean;
   /** Whose name goes in the Storyteller's place (default: this game's Storyteller). */
@@ -73,7 +76,11 @@ export function GrimoireView({
         storytellerSlot={state.storytellerSlot}
         storytellerName={storytellerName ?? gameStoryteller}
         showRoles={showRoles}
-        seats={players.map((p, i) => ({ ...grimoireSeat(p, i, state), ...seat?.(p) }))}
+        seats={players.map((p, i) =>
+          p.id === concealId
+            ? { key: p.id, name: p.name, seatNumber: i + 1 }
+            : { ...grimoireSeat(p, i, state), ...seat?.(p) },
+        )}
         {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
         {...(gaps && { gaps })}
       >
@@ -139,10 +146,10 @@ export function GrimoireView({
           ))}
         </div>
       )}
-      {state.bluffs.length > 0 && onShowBluffs && (
+      {!hiddenIdentities(state) && state.bluffs.length > 0 && onShowBluffs && (
         <button onClick={onShowBluffs}>Show the Demon bluffs (if the Demon asks)</button>
       )}
-      {state.bluffs.length > 0 && bluffs === 'show' && (
+      {!hiddenIdentities(state) && state.bluffs.length > 0 && bluffs === 'show' && (
         <div>
           <div className="section-title">Demon bluffs</div>
           <div className="row" style={{ justifyContent: 'center' }}>

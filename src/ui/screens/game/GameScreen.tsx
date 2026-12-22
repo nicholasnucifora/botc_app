@@ -1,3 +1,5 @@
+import { immediateTorDeath } from '../../../engine/characters/storyteller/tor';
+import { TorReveal } from './TorReveal';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
@@ -14,6 +16,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
   const loadedId = useGameStore((s) => s.state?.id);
   const phase = useGameStore((s) => s.state?.phase);
   const ended = useGameStore((s) => Boolean(s.state?.result));
+  const torDeath = useGameStore((s) => s.state && immediateTorDeath(s.state));
   const hindu = useGameStore((s) => s.state && pendingHindu(s.state));
   const contest = useGameStore((s) => Boolean(s.state?.fiddler));
   const open = useGameStore((s) => s.open);
@@ -47,6 +50,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
     );
   }
   if (ended) return <GameOverScreen />;
+  if (torDeath) return <TorReveal key={gameId + '-' + torDeath.playerId} death={torDeath} />;
   if (hindu) return <HinduReturn key={gameId + '-' + hindu.hindu.number} death={hindu} />;
   if (contest) return <FiddlerContest key={gameId} />;
   if (phase.kind === 'night') return <NightRunner gameId={gameId} night={phase.night} />;

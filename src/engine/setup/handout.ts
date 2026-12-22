@@ -1,5 +1,5 @@
 import { revolutionaryPair, revolutionaryProblem } from '../characters/storyteller/revolutionary';
-import { hasStorytellerCharacter } from '../selectors/storyteller';
+import { hiddenIdentities, hasStorytellerCharacter } from '../selectors/storyteller';
 import { alignmentOf, isTraveller } from '../selectors/players';
 import { findCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
@@ -24,8 +24,14 @@ export function assignedByGardener(state: GameState) {
   return hasStorytellerCharacter(state, 'gardener');
 }
 
+/** Both modes put the tokens straight into the grimoire. Only Gardener can reveal them. */
+export function fixedAssignments(state: GameState) {
+  return assignedByGardener(state) || hiddenIdentities(state);
+}
+
 /** A fixed reveal needs valid seats and assignments up front. Night prep can wait. */
 export function readyForHandout(state: GameState, issues: readonly SetupIssue[]) {
+  if (hiddenIdentities(state)) return false;
   const fixed = assignedByGardener(state);
   return (
     state.seats.length > 0 &&
@@ -38,13 +44,13 @@ export function readyForHandout(state: GameState, issues: readonly SetupIssue[])
 
 /** A Gardener reassigns a reserved Traveller from their seat, never by dragging another role over them. */
 export function placeToken(state: GameState, a: PlayerId, b: PlayerId): GameEvent[] {
-  if (assignedByGardener(state) && (travellerGivenTo(state, a) || travellerGivenTo(state, b)))
+  if (fixedAssignments(state) && (travellerGivenTo(state, a) || travellerGivenTo(state, b)))
     return [];
   return [{ type: 'CharactersSwapped', playerIds: [a, b] }];
 }
 
 export function drawingPair(state: GameState) {
-  return assignedByGardener(state) ? null : revolutionaryPair(state);
+  return fixedAssignments(state) ? null : revolutionaryPair(state);
 }
 
 /** Only a pair drawing from the bag goes out of order. */
@@ -75,7 +81,7 @@ function tokenSide(player: PlayerState): Alignment | null {
 
 /** The pair makes one decision. Keep earlier seat preferences for a change of pair. */
 export function individualDrawSide(state: GameState, id: string) {
-  return assignedByGardener(state) || revolutionaryPair(state)?.includes(id)
+  return fixedAssignments(state) || revolutionaryPair(state)?.includes(id)
     ? undefined
     : state.drawSide[id];
 }
@@ -144,7 +150,7 @@ export function readyForPairDraw(state: GameState) {
 }
 
 export function pairDrawProblem(state: GameState) {
-  if (assignedByGardener(state)) return revolutionaryProblem(state);
+  if (fixedAssignments(state)) return revolutionaryProblem(state);
   const problem = revolutionaryProblem(state, true);
   const pair = revolutionaryPair(state);
   if (problem || !pair) return problem;
@@ -184,7 +190,7 @@ export function handOutDraw(
   random: () => number = Math.random,
 ): GameEvent[] {
   const seatPlayer = state.players[handoutOrder(state)[seatIndex] ?? ''];
-  if (assignedByGardener(state) || !seatPlayer || wasGiven(state, seatPlayer)) return [];
+  if (fixedAssignments(state) || !seatPlayer || wasGiven(state, seatPlayer)) return [];
   const pool = onTheirSide(
     state,
     seatPlayer.id,
@@ -213,7 +219,7 @@ export function shownCharacter(player: PlayerState): CharacterId | null {
  * from their side if they've been set to one. Someone who was given a Traveller keeps it.
  */
 function rerollPool(state: GameState, seatIndex: number, had: readonly CharacterId[]) {
-  if (assignedByGardener(state)) return [];
+  if (fixedAssignments(state)) return [];
   const seatPlayer = state.players[handoutOrder(state)[seatIndex] ?? ''];
   if (!seatPlayer || wasGiven(state, seatPlayer)) return [];
   const pool = remaining(state, seatIndex + 1).filter((p) => {
@@ -229,7 +235,7 @@ export function rerollsLeft(
   playerId: PlayerId,
   putBack: readonly CharacterId[],
 ): number {
-  if (assignedByGardener(state) || travellerGivenTo(state, playerId)) return 0;
+  if (fixedAssignments(state) || travellerGivenTo(state, playerId)) return 0;
   return Math.max(0, (state.rerollsAllowed[playerId] ?? 0) - putBack.length);
 }
 
@@ -264,6 +270,7 @@ export interface Shown {
 
 /** What the player in this seat sees: what they were handed, and (for a Traveller) their side. */
 export function shownTo(state: GameState, seatIndex: number): Shown | null {
+  if (hiddenIdentities(state)) return null;
   const player = state.players[handoutOrder(state)[seatIndex] ?? ''];
   const characterId = player ? shownCharacter(player) : null;
   return player && characterId ? { characterId, alignment: player.travellerAlignment } : null;
@@ -279,6 +286,7 @@ export function canCarryOn(
   seatIndex: number,
   shown: Readonly<Record<PlayerId, Shown>>,
 ): boolean {
+  if (hiddenIdentities(state)) return false;
   const pair = drawingPair(state);
   if (assignedByGardener(state) && (seatIndex >= state.seats.length || revolutionaryProblem(state)))
     return false;

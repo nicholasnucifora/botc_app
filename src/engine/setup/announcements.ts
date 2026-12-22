@@ -57,7 +57,7 @@ const explanations: Readonly<Record<string, string>> = {
   pope: 'Some good characters are in play more than once. They may also be Demon bluffs.',
   stormcatcher:
     'I’ll name a good character. If they’re in play, only execution can kill them, and evil players learn who they are.',
-  tor: 'You won’t know your character or your team until you die.',
+  tor: 'You won’t draw a token. Your ability works as usual. I’ll tell you your character and team privately when you die.',
   ventriloquist:
     'While you’re nominated, try to convince us you’re a character you haven’t claimed before. If you do, you might survive execution today.',
   zenomancer:
@@ -80,6 +80,9 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
     let explanation = explanations[id] ?? character.ability;
     if (id === 'knaves' && state.knaves && state.storyteller)
       explanation = `${state.storyteller.name} and ${state.knaves.second.name} are your Storytellers. ${explanation}`;
+    if (id === 'hindu' && state.storytellerCharacters.includes('tor'))
+      explanation =
+        'The first four players to die return immediately as Travellers on the same team. I’ll announce each return and keep the new character secret.';
     if (id === 'hindu')
       explanation += state.hinduSuccession
         ? ' If the Demon dies in those four, a living Minion takes over if possible. Otherwise good wins.'

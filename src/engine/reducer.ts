@@ -32,7 +32,8 @@ import { canRecordSilence, consequenceDueRound } from './selectors/consequences'
 import { executionOn } from './selectors/life';
 import { alignmentOf, appearsAlive, characterOf, isTraveller } from './selectors/players';
 import { reminderActive } from './selectors/status';
-import { fibbinUse } from './selectors/storyteller';
+import { immediateTorDeath } from './characters/storyteller/tor';
+import { hiddenIdentities, fibbinUse } from './selectors/storyteller';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
 export class InvalidEventError extends Error {
@@ -645,6 +646,17 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           ...state.deaths,
           { playerId: player.id, cause: event.cause, phase: state.phase, seeming: true },
         ],
+      };
+    }
+    case 'TorDeathShown': {
+      const death = immediateTorDeath(state);
+      if (!death || death.playerId !== event.playerId)
+        throw new InvalidEventError(event, 'No Tor reveal pending for this player');
+      return {
+        ...state,
+        deaths: state.deaths.map((d) =>
+          d === death ? { ...d, tor: { ...death.tor, told: true } } : d,
+        ),
       };
     }
     case 'HinduSuccessionSet':
@@ -1280,6 +1292,7 @@ function spendToken(state: GameState, id: PlayerId, nominationId: string | null)
 function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameState {
   const player = state.players[playerId]!;
   const number = cause === 'left' ? null : hinduNumber(state);
+  const side = cause !== 'left' && hiddenIdentities(state) && alignmentOf(player);
   // The Djinn lets only the Mastermind's active ability outlast the Vigormortis.
   // Keep other effects, including the neighbour's poison, tied to the Demon.
   const reminders =
@@ -1308,6 +1321,8 @@ function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameStat
         playerId,
         cause,
         phase: state.phase,
+        ...(side &&
+          player.characterId && { tor: { characterId: player.characterId, alignment: side } }),
         ...(number && { hindu: { number, before: player } }),
         ...(cause !== 'left' && state.angelProtected.includes(playerId) && { angel: null }),
       },

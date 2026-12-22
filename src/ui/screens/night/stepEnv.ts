@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import type { nightSpeaker } from '../../../engine/characters/storyteller/knaves';
 import type { RegistrationOffer } from '../../../engine/characters/storyteller/revolutionary';
 import { newId } from '../../../app/ids';
@@ -217,7 +218,7 @@ export function gainOutcome(env: StepEnv): { result: StepResult; outcome: Choice
 /** "You are the Monk": the character the player believes they are (or gained). */
 export function believedTitle(env: StepEnv): string | undefined {
   const id = env.step.characterId;
-  if (!id) return undefined;
+  if (hiddenIdentities(env.state) || !id) return undefined;
   const actor = env.ctx?.actor;
   // The Lunatic is told they're the Demon they think they are.
   if (id === 'lunatic' && actor?.believedCharacterId) {

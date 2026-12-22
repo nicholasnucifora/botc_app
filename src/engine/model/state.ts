@@ -131,6 +131,8 @@ export interface Death {
   cause: DeathCause;
   /** When it happened (the night or day). */
   phase: Phase;
+  /** Actual identity when they died, before any later changes or resurrection. */
+  tor?: { characterId: CharacterId; alignment: Alignment; told?: true };
   /** A real death under Hindu. Keep the original character for death and execution information. */
   hindu?: {
     before: PlayerState;

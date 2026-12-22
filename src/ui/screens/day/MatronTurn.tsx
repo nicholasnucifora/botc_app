@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect } from 'react';
 import { useNavigation } from '../../../app/navigation';
 import { matronLimit, matronPlan, canMoveSeat } from '../../../engine/day/matron';
@@ -49,7 +50,13 @@ export function MatronTurn({
   return (
     <PhoneHolders.Provider value={[player]}>
       <PlayerMode
-        title={review ? 'Hand the phone back to the Storyteller' : 'Matron'}
+        title={
+          review
+            ? 'Hand the phone back to the Storyteller'
+            : hiddenIdentities(state)
+              ? undefined
+              : 'Matron'
+        }
         message={
           review
             ? plan

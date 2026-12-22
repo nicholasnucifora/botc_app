@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { adjustCopies, bluffAvailable } from '../../../engine/setup/pope';
 import { KnavesSetup } from '../game/Knaves';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -300,8 +301,10 @@ export function BagStep({ next }: { next: ReactNode }) {
           {!using && (
             <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
               Tap the tokens you put in the bag. "Random legal bag" keeps the ones you tapped and
-              picks the rest{startingEvilInfo(state) && ", with the Demon's bluffs"}. They're dealt
-              at random; you'll drag them to the right people next.
+              picks the rest{startingEvilInfo(state) && ", with the Demon's bluffs"}.{' '}
+              {hiddenIdentities(state)
+                ? 'With Tor, check the private assignments in the grimoire. Nobody draws a token.'
+                : "They're dealt at random; you'll drag them to the right people next."}
             </p>
           )}
 

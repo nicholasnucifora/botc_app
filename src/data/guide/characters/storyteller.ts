@@ -259,11 +259,12 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   tor: {
     tip: 'Players work out their roles and teams from what happens to them.',
     run: [
-      'Set the roles privately. Skip the normal character reveal and the Minion and Demon introductions. Give only the prompts each ability requires.',
-      'On death, privately show the correct character and alignment. At night do this without revealing other deaths.',
+      'Keep the phone and check the private assignments in the grimoire. Nobody draws a token. Skip the Minion and Demon introductions and bluffs. Ask for choices without explaining what they do.',
+      'If someone dies by day, take them aside and hold to show their character and team. At night, wake each victim alone for the Tor reveal. Put one back to sleep before waking the next.',
     ],
     edge: [
-      'The death reveal is reliable even for a drunk or poisoned player. Avoid saying a character’s name or showing a labelled answer screen while they live.',
+      'The Drunk learns they were the Drunk. Poison never changes this reveal. A player who survives execution or merely appears dead learns nothing.',
+      'Keep new characters and teams secret if they change. Give clues about other players normally. For example, show the Washerwoman a token and two names without naming the Washerwoman.',
     ],
   },
   ventriloquist: {

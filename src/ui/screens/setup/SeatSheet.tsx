@@ -10,7 +10,7 @@ import { seatedPlayers } from '../../../engine/selectors/players';
 import { removePlayerEvents, travellerGivenTo } from '../../../engine/setup/travellers';
 import { CharacterToken } from '../../components/CharacterToken';
 import { TravellerPicker, TravellerSheet } from './Travellers';
-import { assignedByGardener } from '../../../engine/setup/handout';
+import { fixedAssignments } from '../../../engine/setup/handout';
 import { revolutionaryPair } from '../../../engine/characters/storyteller/revolutionary';
 import { useSetup } from './useSetup';
 
@@ -40,7 +40,7 @@ export function SeatSheet({
   /** The Traveller they've been given, if they have. */
   const given = playerId ? travellerGivenTo(state, playerId) : null;
 
-  const draw = !given && !assignedByGardener(state);
+  const draw = !given && !fixedAssignments(state);
   const theirs = placing || given !== null;
   const character = theirs && player?.characterId ? getCharacter(player.characterId) : undefined;
   const believed = player?.believedCharacterId

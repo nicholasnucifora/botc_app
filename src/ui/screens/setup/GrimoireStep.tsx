@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { newHandout, useHandout } from '../../../app/handout';
@@ -46,7 +47,7 @@ const stageByGame = new Map<string, Stage>();
  */
 export function GrimoireStep({ onNext }: { onNext: () => void }) {
   const { state } = useSetup();
-  if (state.handedOut) return <HandedOutGrimoire onNext={onNext} />;
+  if (state.handedOut && !hiddenIdentities(state)) return <HandedOutGrimoire onNext={onNext} />;
   return <ArrangeGrimoire onNext={onNext} />;
 }
 
@@ -76,11 +77,13 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   const storytellerName = useGameStorytellerName(state);
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [requestedStage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
-  const gardener = assignedByGardener(state);
+  const tor = hiddenIdentities(state);
+  const gardener = !tor && assignedByGardener(state);
+  const fixed = tor || gardener;
   const readyToDeal = readyForPairDraw(state);
   const stage = readyToDeal ? requestedStage : 'seats';
   const [dragMode, setMode] = useState<DragMode>('roles');
-  const mode = gardener ? 'roles' : dragMode;
+  const mode = fixed ? 'roles' : dragMode;
   const seats = state.seats;
   const photos = usePlayerPhotos(Object.values(state.players));
   const setStage = (next: Stage) => {
@@ -157,7 +160,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
           name: state.players[id]!.name,
           seatNumber: i + 1,
           ...(photos[id] && { photo: photos[id] }),
-          ...(badge && { badge }),
+          ...(!tor && badge && { badge }),
         }
       : grimoireSeat(state.players[id]!, i, state);
   });
@@ -172,18 +175,24 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
     <>
       {stage === 'seats' ? (
         <p style={{ margin: 0 }}>
-          <strong>First, seat everyone.</strong>{' '}
-          <span className="muted">
-            Drag names to where people really sit, and {storytellerName || 'your name'} to where you
-            sit.
-          </span>
+          {tor ? (
+            <strong>Drag each name to its seat.</strong>
+          ) : (
+            <>
+              <strong>First, seat everyone.</strong>{' '}
+              <span className="muted">
+                Drag names to where people really sit, and {storytellerName || 'your name'} to where
+                you sit.
+              </span>
+            </>
+          )}
         </p>
-      ) : gardener ? (
+      ) : fixed ? (
         <div className="row">
           <button className="chip" onClick={() => setStage('seats')}>
             ‹ Back to seating
           </button>
-          <strong>Gardener</strong>
+          <strong>{tor ? 'Tor · Private' : 'Gardener'}</strong>
         </div>
       ) : (
         <>
@@ -206,7 +215,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
       )}
       <SeatCircle
         seats={views}
-        showRoles={gardener && stage === 'roles'}
+        showRoles={fixed && stage === 'roles'}
         storytellerSlot={state.storytellerSlot}
         onSeatTap={setSheetFor}
         onSeatDrop={dropSeat}
@@ -222,7 +231,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
             ? 'to where they sit.'
             : mode === 'people'
               ? 'to where they sit. Tokens stay put.'
-              : gardener
+              : fixed
                 ? 'to assign them.'
                 : 'to who has them. People stay put.'}
         </span>
@@ -232,7 +241,17 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
 
       {stage === 'seats' ? (
         readyToDeal &&
-        (gardener ? (
+        (tor ? (
+          <section className="card angel-stack">
+            <strong>Tor · Keep the phone</strong>
+            <div>
+              Nobody draws a token. Keep each character and team secret until that player dies.
+            </div>
+            <button className="primary" onClick={() => setStage('roles')}>
+              Check private assignments
+            </button>
+          </section>
+        ) : gardener ? (
           <section className="card angel-stack">
             <strong>Gardener</strong>
             <div>

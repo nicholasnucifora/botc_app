@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
@@ -304,8 +305,14 @@ export function TravellerSheet({
           <h2 className="grow">{title}</h2>
         </div>
         <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-          Your choice. If you hand out characters on the phone, it tells{' '}
-          {whose ? 'them' : 'whoever gets it'} in private.
+          {hiddenIdentities(state) ? (
+            'Tor · Choose privately. Keep their character and team secret.'
+          ) : (
+            <>
+              Your choice. If you hand out characters on the phone, it tells{' '}
+              {whose ? 'them' : 'whoever gets it'} in private.
+            </>
+          )}
         </p>
         <div className="traveller-sides">
           {(['good', 'evil'] as const).map((alignment) => (
@@ -351,7 +358,11 @@ export function TravellerSheet({
         <Dice size={32} />
         <span className="grow">
           Someone at random
-          <span className="action-hint">It goes in the bag: whoever draws it plays it.</span>
+          <span className="action-hint">
+            {hiddenIdentities(state)
+              ? 'Assigned privately in the grimoire.'
+              : 'It goes in the bag: whoever draws it plays it.'}
+          </span>
         </span>
       </button>
       <p style={{ margin: '4px 0 0' }}>

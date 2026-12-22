@@ -28,7 +28,8 @@ import { useNavigation } from '../../../app/navigation';
 import { runnerFor, useRunnerStore } from '../../../app/nightRunner';
 import { nightContext, stepNotices } from '../../../engine/night/brief';
 import { toymakerStatus } from '../../../engine/characters/storyteller/toymaker';
-import { hasStorytellerCharacter } from '../../../engine/selectors/storyteller';
+import { PlayerMode } from './PlayerMode';
+import { hiddenIdentities, hasStorytellerCharacter } from '../../../engine/selectors/storyteller';
 import { fibbinAtNight, fibbinForAnswer } from '../../../engine/characters/storyteller/fibbin';
 import { buildNightPlan, currentStep, stepBehaviour, stepTitle } from '../../../engine/night/plan';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -65,8 +66,19 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const plan = useMemo(() => buildNightPlan(state, script, night), [state, script, night]);
   const step = currentStep(state, plan, night) ?? plan[plan.length - 1]!;
   const runner = runnerFor(stored, gameId, night, step.id);
+  const tor = hiddenIdentities(state);
+  // Older versions may have left the phone with a player at a step Tor now skips.
+  const oldHandoff =
+    tor &&
+    stored?.gameId === gameId &&
+    stored.night === night &&
+    stored.stepId !== step.id &&
+    ['player', 'handback', 'asked'].includes(stored.stage);
   const locked =
-    runner.stage === 'player' || runner.stage === 'handback' || runner.stage === 'asked';
+    oldHandoff ||
+    runner.stage === 'player' ||
+    runner.stage === 'handback' ||
+    runner.stage === 'asked';
 
   useWakeLock(true);
   useEffect(() => {
@@ -77,7 +89,9 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const actor = step.actorIds[0] ? state.players[step.actorIds[0]] : undefined;
   const behaviour = stepBehaviour(step, night);
   const ctx =
-    actor && step.kind === 'character' ? nightContext(state, night, actor, newId) : undefined;
+    actor && (step.kind === 'character' || step.otherTwin)
+      ? nightContext(state, night, actor, newId, step)
+      : undefined;
   const knaves =
     ctx && !step.asleep && !runner.declined
       ? nightSpeaker(
@@ -111,10 +125,14 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     if (behaviour?.kind === 'number' || behaviour?.kind === 'oneOfTwo')
       ctx.state = registeredView(state, registration);
   }
-  const leaveAsleep = step.kind === 'character' && behaviour?.kind === 'decide';
+  const leaveAsleep =
+    step.kind === 'character' &&
+    (behaviour?.kind === 'decide' || (tor && behaviour?.kind === 'gain'));
   const waking = !step.asleep && !leaveAsleep && runner.stage === 'brief';
-  const helper = waking && revolutionaryHelper(state, step.actorIds);
+  const privateVisit = step.tor || step.otherTwin;
+  const helper = !privateVisit && waking && revolutionaryHelper(state, step.actorIds);
   const askPair =
+    !privateVisit &&
     waking &&
     state.revolutionaryWakeTogether === null &&
     presentPair(state)?.some((id) => step.actorIds.includes(id));
@@ -152,12 +170,22 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     },
   };
 
+  if (oldHandoff)
+    return (
+      <PlayerMode
+        message="Hand back to the Storyteller"
+        onStorytellerUnlock={() => update(runner)}
+      />
+    );
   // These players see the same card separately. Never give the player screen the recipient
   // list, even on reload (which normally restores a locked handback for a player's choices).
   if (locked && (step.kind === 'travellerinfo' || step.duchess || step.storm))
     return <PlayerStage env={env} />;
   if (
     runner.stage === 'player' ||
+    (tor &&
+      runner.stage === 'handback' &&
+      (behaviour?.kind !== 'choose' || runner.view === 'answer')) ||
     (locked && (step.kind === 'minioninfo' || step.kind === 'demoninfo'))
   ) {
     return (

@@ -3,6 +3,11 @@ import type { CharacterId } from '../model/types';
 import { EVIL_INFO_MIN_PLAYERS } from '../setup/counts';
 import { nonTravellers } from './players';
 
+/** Tor keeps identities out of all player handoffs except the private death reveal. */
+export function hiddenIdentities(state: GameState) {
+  return hasStorytellerCharacter(state, 'tor');
+}
+
 /** A Fabled or Loric is in play. */
 export function hasStorytellerCharacter(state: GameState, id: CharacterId): boolean {
   return state.storytellerCharacters.includes(id);

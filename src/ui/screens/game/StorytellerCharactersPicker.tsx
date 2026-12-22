@@ -78,23 +78,25 @@ export function FabledLoricPicker({
       chosen={chosen}
       chosenNote={chosenNote}
       locked={(id) =>
-        id === 'stormcatcher' && live
-          ? 'The character was announced before night one.'
-          : id === 'pope' && live
-            ? 'Duplicates are decided before the game.'
-            : id === 'pope' && bagIds.some((c) => repeated(bagIds, c))
-              ? 'Use − above to remove the extra copies first.'
-              : id === 'knaves' && live
-                ? 'Both Storytellers are chosen before the game.'
-                : id === 'hindu' && live
-                  ? 'Hindu applies to the first four deaths from the start of the game.'
-                  : id !== 'bootlegger'
-                    ? null
-                    : live
-                      ? 'The public sheet and house rules are fixed for this game.'
-                      : bootleggerInUse
-                        ? 'Remove extra characters from the bag, bluffs, Drunk’s token and Storm Catcher choice first.'
-                        : null
+        id === 'tor' && live
+          ? 'Identities stay hidden until death for this game.'
+          : id === 'stormcatcher' && live
+            ? 'The character was announced before night one.'
+            : id === 'pope' && live
+              ? 'Duplicates are decided before the game.'
+              : id === 'pope' && bagIds.some((c) => repeated(bagIds, c))
+                ? 'Use − above to remove the extra copies first.'
+                : id === 'knaves' && live
+                  ? 'Both Storytellers are chosen before the game.'
+                  : id === 'hindu' && live
+                    ? 'Hindu applies to the first four deaths from the start of the game.'
+                    : id !== 'bootlegger'
+                      ? null
+                      : live
+                        ? 'The public sheet and house rules are fixed for this game.'
+                        : bootleggerInUse
+                          ? 'Remove extra characters from the bag, bluffs, Drunk’s token and Storm Catcher choice first.'
+                          : null
       }
       onToggle={(c) => onToggle(c.id)}
       onClose={() => {

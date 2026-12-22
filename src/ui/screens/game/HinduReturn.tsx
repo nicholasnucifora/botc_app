@@ -1,3 +1,4 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
@@ -35,6 +36,7 @@ export function HinduReturn({ death }: { death: HinduDeath }) {
   }, [setLocked]);
   const { playerId, hindu } = death;
   const { choices, fallback } = hinduChoices(state);
+  const tor = hiddenIdentities(state);
   const night = state.phase.kind === 'night';
   const role = hindu.travellerId ? getCharacter(hindu.travellerId) : undefined;
   const intro = hinduIntroduction(state, death);
@@ -54,7 +56,7 @@ export function HinduReturn({ death }: { death: HinduDeath }) {
         onStorytellerUnlock={() => setView('returned')}
       />
     );
-  if (role && view === 'show')
+  if (role && !tor && view === 'show')
     return (
       <PlayerMode
         title="You are now the"
@@ -97,23 +99,31 @@ export function HinduReturn({ death }: { death: HinduDeath }) {
         <>
           <section className="card angel-stack">
             <h2 className="section-title">{night ? 'Announce at dawn' : 'Tell everyone now'}</h2>
-            <div className="row">
-              <CharacterToken character={role} size={52} tight />
-              <strong>
-                <Person id={playerId} /> is back as the {role.name}.
-              </strong>
-            </div>
-            <div>{role.ability}</div>
+            {tor ? (
+              <div>
+                <Person id={playerId} /> is back as a Traveller.
+              </div>
+            ) : (
+              <>
+                <div className="row">
+                  <CharacterToken character={role} size={52} tight />
+                  <strong>
+                    <Person id={playerId} /> is back as the {role.name}.
+                  </strong>
+                </div>
+                <div>{role.ability}</div>
+              </>
+            )}
             <div>
               Swap their life token for a living Traveller token. They don’t get a dead vote now.
-              Keep their team secret.
+              {tor ? 'Tor · Keep their new character and team secret.' : 'Keep their team secret.'}
             </div>
             {night && <small>The announcement will appear again when everyone wakes.</small>}
           </section>
           <button className="primary" onClick={finish}>
             {night ? 'Continue the night' : 'I’ve told everyone'}
           </button>
-          <button onClick={() => setView('show')}>Show privately again</button>
+          {!tor && <button onClick={() => setView('show')}>Show privately again</button>}
         </>
       ) : needsHeir && !heir ? (
         <>
@@ -139,9 +149,11 @@ export function HinduReturn({ death }: { death: HinduDeath }) {
               <Person id={playerId} /> died and returns immediately.
             </strong>
             <div>
-              {night
-                ? 'Wake them privately now. Announce their new character at dawn.'
-                : 'Tell them privately, then announce their new character.'}
+              {tor
+                ? 'Tor · Assign the new character privately.'
+                : night
+                  ? 'Wake them privately now. Announce their new character at dawn.'
+                  : 'Tell them privately, then announce their new character.'}
             </div>
           </div>
           {fallback && (
@@ -159,13 +171,15 @@ export function HinduReturn({ death }: { death: HinduDeath }) {
           {token && (
             <div className="card angel-stack" style={{ position: 'sticky', bottom: 8 }}>
               <div>{token.ability}</div>
-              <small className="muted">
-                Keep the next screen private. Only <Person id={playerId} /> should see it.
-              </small>
+              {!tor && (
+                <small className="muted">
+                  Keep the next screen private. Only <Person id={playerId} /> should see it.
+                </small>
+              )}
               <button
                 className="primary"
                 onClick={() => {
-                  setView('show');
+                  setView(tor ? 'returned' : 'show');
                   dispatch({
                     type: 'HinduReincarnated',
                     playerId,
@@ -174,7 +188,7 @@ export function HinduReturn({ death }: { death: HinduDeath }) {
                   });
                 }}
               >
-                Show privately
+                {tor ? 'Assign privately' : 'Show privately'}
               </button>
             </div>
           )}

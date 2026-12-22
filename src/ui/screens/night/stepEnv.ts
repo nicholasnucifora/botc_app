@@ -1,3 +1,4 @@
+import type { nightSpeaker } from '../../../engine/characters/storyteller/knaves';
 import type { RegistrationOffer } from '../../../engine/characters/storyteller/revolutionary';
 import { newId } from '../../../app/ids';
 import { noAttack } from '../../../engine/characters/storyteller/toymaker';
@@ -21,6 +22,7 @@ export interface StepEnv {
   step: NightStep;
   runner: RunnerState;
   offerFibbin?: boolean;
+  knaves?: ReturnType<typeof nightSpeaker>;
   registrationOffer?: RegistrationOffer | null;
   behaviour: NightBehaviour | undefined;
   /** For character steps: context for the waking player. */
@@ -56,7 +58,7 @@ export function completeShownStep(env: StepEnv): void {
     env.complete({
       kind: 'players',
       playerIds: ids(runner.answer),
-      ...(ctx?.fibbin &&
+      ...((ctx?.fibbin || ctx?.knavesLie) &&
         behaviour.showCharacters &&
         runner.picked && { shownCharacterId: runner.picked }),
       ...(ctx?.revolutionary?.characterId &&
@@ -128,6 +130,8 @@ export function choiceOutcome(env: StepEnv): {
   if (!allAnswered(decisions, answers)) return null;
   // Keep the same information rules as the preview. resolveChoice generates fresh ids.
   const outcome = resolveChoice(ctx, behaviour, runner.choices, answers, runner.picked);
+  if (env.knaves?.waiting && (outcome.yesNo || outcome.character || outcome.pair || outcome.number))
+    return null;
   const yesNo = typeof runner.answer === 'boolean' ? runner.answer : outcome.yesNo?.truth;
   const character = typeof runner.answer === 'string' ? runner.answer : outcome.character?.truth;
   let result: StepResult;

@@ -1,3 +1,4 @@
+import { KnavesSetup } from '../game/Knaves';
 import { useEffect, useState, type ReactNode } from 'react';
 import { checkForChanges } from '../../../app/backgroundSync';
 import { useFriends } from '../../../app/friends';
@@ -345,6 +346,7 @@ export function BagStep({ next }: { next: ReactNode }) {
           )}
 
           <StorytellerCharactersRow playerCount={counted} onEdit={() => setPickingFabled(true)} />
+          <KnavesSetup />
           {pickingFabled && (
             <StorytellerCharactersPicker
               editBootlegger={() => setEditingBootlegger(true)}

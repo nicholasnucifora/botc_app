@@ -18,7 +18,12 @@ import { UPDATE_TO_OPEN } from './game/NotOpened';
 import { useNavigation } from '../../app/navigation';
 import { listGames, store, type GameListing } from '../../app/persistence/db';
 import type { SavedGame } from '../../app/persistence/saveFormat';
-import { playingTonight, storytellerEvents, useStoryteller } from '../../app/storyteller';
+import {
+  gameStorytellerNames,
+  playingTonight,
+  storytellerEvents,
+  useStoryteller,
+} from '../../app/storyteller';
 import { backupMessage } from '../../app/sync';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
@@ -423,7 +428,8 @@ function GamesInProgress({
   const open = useGameStore((s) => s.open);
   /** A game from another device, about to be opened here. */
   const [takingOver, setTakingOver] = useState<string | null>(null);
-  const takingOverFrom = games.find((g) => g.listing.id === takingOver)?.state?.storyteller?.name;
+  const takingOverGame = games.find((g) => g.listing.id === takingOver)?.state;
+  const takingOverFrom = gameStorytellerNames(takingOverGame);
   const current = games.filter((g) => !g.state?.result);
   if (current.length === 0) return null;
 
@@ -468,7 +474,7 @@ function GamesInProgress({
           <h2>Open this game here?</h2>
           <p style={{ margin: 0 }}>
             {takingOverFrom
-              ? `${takingOverFrom} is hosting it on another device.`
+              ? `${takingOverFrom} ${takingOverGame?.knaves ? 'are' : 'is'} hosting it on another device.`
               : "It's being run on another device."}{' '}
             Opening it here shows every player's character, so only do this if you're taking over as
             Storyteller.
@@ -679,7 +685,8 @@ function GameRow({
 }) {
   const [confirming, setConfirming] = useState(false);
   const { listing } = saved;
-  const host = saved.state?.storyteller?.name;
+  const host = gameStorytellerNames(saved.state);
+  const verb = saved.state?.knaves ? 'are' : 'is';
   if (!listing.game) {
     // Almost always saved by a newer version on another phone. Deleting it here would delete it
     // for everyone using this host, so there's no Delete.
@@ -700,7 +707,7 @@ function GameRow({
           <div className="muted" style={{ fontSize: '0.85rem' }}>
             {phaseLabel(saved)} · {new Date(listing.updatedAt).toLocaleString()}
             {elsewhere &&
-              (host ? ` · ${host} is hosting it on another device` : ' · on another device')}
+              (host ? ` · ${host} ${verb} hosting it on another device` : ' · on another device')}
           </div>
         </div>
         {action}
@@ -709,8 +716,8 @@ function GameRow({
         // Someone might be in the middle of running it: one tap too many would end it on them.
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
           <p className="notice warning">
-            {host ?? 'Someone'} is hosting this on another device. Deleting it ends it there too,
-            for good.
+            {host || 'Someone'} {verb} hosting this on another device. Deleting it ends it there
+            too, for good.
           </p>
           <button onClick={() => setConfirming(false)}>Keep it</button>
           <HoldButton

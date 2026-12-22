@@ -60,11 +60,13 @@ export function StorytellerRoster({
   lastTime,
   onPick,
   submitLabel = 'Add',
+  canPick,
 }: {
   current?: string | null;
   lastTime?: string | null;
   onPick: (choice: Friend | string) => void;
   submitLabel?: string;
+  canPick?: (friend: Friend) => boolean;
 }) {
   const friends = useFriends((s) => s.friends);
   const [name, setName] = useState('');
@@ -73,7 +75,9 @@ export function StorytellerRoster({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
-    onPick(friends.find((f) => sameName(f.name, trimmed)) ?? trimmed);
+    const person = friends.find((f) => sameName(f.name, trimmed));
+    if (person && canPick && !canPick(person)) return;
+    onPick(person ?? trimmed);
   };
   return (
     <>
@@ -84,6 +88,7 @@ export function StorytellerRoster({
               key={f.id}
               className={`friend-name${f.id === current ? ' selected' : ''}`}
               aria-pressed={f.id === current}
+              disabled={canPick && !canPick(f)}
               onClick={() => onPick(f)}
             >
               <Avatar name={f.name} {...(f.photo && { photo: f.photo })} size={28} />

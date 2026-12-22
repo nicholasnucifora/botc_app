@@ -189,6 +189,13 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     /** A missing credit confirmed in review stays with the game even if play is undone. */
     recordedLater: z.literal(true).optional(),
   }),
+  z.object({
+    type: z.literal('KnavesSet'),
+    rosterId: id.nullable(),
+    name: z.string().trim().min(1),
+    liar: z.enum(['first', 'second']),
+  }),
+  z.object({ type: z.literal('KnavesSwitched') }),
   /**
    * Everyone was handed their character on the phone, seat by seat, so seats and characters are
    * now fixed (changing the bag undoes this).

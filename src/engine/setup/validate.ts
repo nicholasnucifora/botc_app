@@ -1,3 +1,4 @@
+import { knavesIssue } from '../characters/storyteller/knaves';
 import { withSupplement } from './bootlegger';
 import { findCharacter, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
@@ -60,6 +61,8 @@ export function validateSetup(state: GameState, script: Script, fibbinFor?: stri
     if (p.gainedAbility) involved.add(p.gainedAbility);
   }
   for (const id of involved) issues.push(...(characterModule(id).validateSetup?.(ctx) ?? []));
+  const knaves = state.phase.kind === 'setup' && knavesIssue(state);
+  if (knaves) issues.push({ section: 'bag', topic: 'knaves', severity: 'error', message: knaves });
   const problem = revolutionaryProblem(state);
   if (problem)
     issues.push({

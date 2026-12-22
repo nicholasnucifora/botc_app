@@ -122,13 +122,17 @@ export function storytellerEvents(
   return [{ type: 'StorytellerSet', rosterId: storyteller.id, name: storyteller.name }];
 }
 
+export function gameStorytellerNames(state: GameState | null | undefined): string {
+  return [state?.storyteller?.name, state?.knaves?.second.name].filter(Boolean).join(' & ');
+}
+
 /**
  * The Storyteller's name in a game's circle: whoever it's noted for. Older games didn't note it: a
  * game still going shows whoever's storytelling now, and a finished one just says "Storyteller".
  */
 export function useGameStorytellerName(state: GameState): string {
   const current = useStorytellerName();
-  if (state.storyteller) return state.storyteller.name;
+  if (state.storyteller) return gameStorytellerNames(state);
   return state.result ? '' : current;
 }
 

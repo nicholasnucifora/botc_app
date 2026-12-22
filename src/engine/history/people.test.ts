@@ -7,7 +7,7 @@ import { participants } from '../selectors/players';
 import { replay } from '../reducer';
 import { randomGame } from '../testing/randomGame';
 import { seatEvents, type SeatSpec } from '../testing/builders';
-import { BAG_MAKER, placesIn, STORYTELLER, withPeople } from './people';
+import { BAG_MAKER, placesIn, STORYTELLER, SECOND_STORYTELLER, withPeople } from './people';
 import { gameRecap } from './recap';
 import { playedGame } from './stats';
 
@@ -26,6 +26,30 @@ const seated = (specs: readonly SeatSpec[]): GameEvent[] =>
   seatEvents(specs).map((event) =>
     event.type === 'PlayerSeated' ? { ...event, rosterId: `old-${event.playerId}` } : event,
   );
+
+it('moves both Knaves by identity even after a private switch', () => {
+  const log = logged([
+    ...seatEvents([['Dom', 'imp']]),
+    { type: 'StorytellerSet', ...person('Steve') },
+    { type: 'StorytellerCharacterAdded', characterId: 'knaves' },
+    { type: 'KnavesSet', ...person('Alex'), liar: 'second' },
+    { type: 'NightStarted', night: 1 },
+    { type: 'KnavesSwitched' },
+  ]);
+  expect(placesIn(stateOf(log)).map((p) => p.key)).toEqual([
+    'dom',
+    STORYTELLER,
+    SECOND_STORYTELLER,
+  ]);
+  const next = stateOf(
+    withPeople(
+      log,
+      found({ [STORYTELLER]: person('Steven'), [SECOND_STORYTELLER]: person('Alexandra') }),
+    ),
+  );
+  expect(next.storyteller).toEqual(person('Steven'));
+  expect(next.knaves).toEqual({ second: person('Alexandra'), liar: 'first', switchedAt: 1 });
+});
 
 const TABLE: SeatSpec[] = [
   ['Dom', 'imp'],

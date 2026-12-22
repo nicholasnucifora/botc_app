@@ -89,6 +89,11 @@ export function StorytellerPanel({
           An hour with 8 players adds 8 player-hours. Late arrivals and early departures count for
           the time they played.
         </p>
+        {games.some((g) => g.secondStoryteller) && (
+          <p className="stats-note muted">
+            Shared games count once here. Both Storytellers get the full time and result below.
+          </p>
+        )}
         {missing}
         {timed < known && (
           <p className="stats-note muted">

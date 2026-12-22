@@ -37,6 +37,8 @@ export interface RunnerState {
   answer: number | boolean | string | string[] | null;
   /** Pending until the Storyteller records the answer. */
   fibbin?: boolean;
+  speaker?: 'first' | 'second' | null;
+  otherSpeaker?: 'first' | 'second' | null;
   revolutionary?: RevolutionaryRegistration | null;
   /** A character the player chose (Philosopher, Cerenovus, Pit-Hag). */
   picked: string | null;
@@ -110,6 +112,9 @@ function load(): RunnerState | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as RunnerState | null;
     if (!saved || typeof saved.stepId !== 'string') return null;
+    if (saved.speaker !== 'first' && saved.speaker !== 'second') saved.speaker = null;
+    if (saved.otherSpeaker !== 'first' && saved.otherSpeaker !== 'second')
+      saved.otherSpeaker = null;
     const registration = gameEventSchema.safeParse(saved.revolutionary);
     saved.revolutionary =
       registration.success && registration.data.type === 'RevolutionaryRegistered'

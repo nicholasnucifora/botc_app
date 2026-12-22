@@ -1,3 +1,4 @@
+import { NightKnaves } from '../game/Knaves';
 import { NightRevolutionary } from '../game/Revolutionary';
 import { getCharacter } from '../../../data/characters';
 import { toymakerPass } from '../../../engine/characters/storyteller/toymaker';
@@ -31,8 +32,9 @@ export function StepResultView({ env }: { env: StepEnv }) {
           stage: 'brief',
           view: 'prompt',
           fibbin: false,
+          speaker: null,
           revolutionary: null,
-          answer: ctx?.fibbin || ctx?.revolutionary ? null : runner.answer,
+          answer: env.knaves || ctx?.fibbin || ctx?.revolutionary ? null : runner.answer,
         })
       }
     >
@@ -50,6 +52,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           picked: null,
           declined: false,
           fibbin: false,
+          speaker: null,
           revolutionary: null,
           answer: null,
         })
@@ -134,6 +137,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
               declined: false,
               answer: null,
               revolutionary: null,
+              speaker: null,
               toldAbout: [...runner.toldAbout, ...changed],
             })
           }
@@ -151,6 +155,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
   const answered = allAnswered(decisions, answers);
   const preview = previewChoice(env)!;
   const { yesNo, character, pair, number } = preview;
+  const waiting = env.knaves?.waiting && !!(yesNo || character || pair || number);
   const numberAnswer = typeof runner.answer === 'number' ? runner.answer : (number?.truth ?? null);
   const yesNoAnswer = typeof runner.answer === 'boolean' ? runner.answer : (yesNo?.truth ?? null);
   const characterAnswer =
@@ -187,14 +192,15 @@ export function StepResultView({ env }: { env: StepEnv }) {
           a pass.
         </p>
       )}
-      {answered && (yesNo || character || pair || number) && (
+      {(yesNo || character || pair || number) && <NightKnaves env={env} />}
+      {!waiting && answered && (yesNo || character || pair || number) && (
         <>
           <NightRevolutionary env={env} />
           <NightFibbin env={env} />
-          {!ctx.fibbin && <FiascoReminder env={env} />}
+          {!ctx.fibbin && !ctx.knavesLie && <FiascoReminder env={env} />}
         </>
       )}
-      {yesNo && (
+      {!waiting && yesNo && (
         <>
           <AnswerPicker
             registered={!!ctx.revolutionary}
@@ -207,7 +213,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           {toPhone(yesNoAnswer, 'Show the answer on the phone')}
         </>
       )}
-      {character && (
+      {!waiting && character && (
         <>
           {(!ctx.revolutionary || !character.truth) && (
             <CharacterAnswerPicker
@@ -220,7 +226,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           {toPhone(characterAnswer, 'Show the character on the phone')}
         </>
       )}
-      {number && (
+      {!waiting && number && (
         <>
           <AnswerPicker
             registered={!!ctx.revolutionary}
@@ -241,7 +247,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           </button>
         </>
       )}
-      {pair && (
+      {!waiting && pair && (
         <>
           <PairPicker
             state={state}

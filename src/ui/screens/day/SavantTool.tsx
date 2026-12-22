@@ -1,3 +1,5 @@
+import { daySpeaker, knavesPair, type Knave } from '../../../engine/characters/storyteller/knaves';
+import { KnavesChoice } from '../game/Knaves';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   nextSavantIdea,
@@ -64,10 +66,15 @@ export function SavantSheet({
   const ordinaryRule = real ? savantRule(state, savant.id) : 'one-of-each';
   const visits = state.savantVisits.filter((v) => v.savantId === savant.id);
   const today = visits.find((v) => v.day === day);
-  const offerFibbin = real && !today && canUseFibbin(state, savant);
+  const [speaker, setSpeaker] = useState<Knave | null>(null);
+  const knaves = real && knavesPair(state);
+  const instruction = daySpeaker(state, savant, speaker);
+  const lie = instruction?.rule === 'lie';
+  const offerFibbin =
+    real && !today && (!knaves || instruction?.rule === 'truth') && canUseFibbin(state, savant);
   const [selected, setSelected] = useState(false);
   const fibbin = offerFibbin && selected;
-  const rule = fibbin ? 'any' : ordinaryRule;
+  const rule = fibbin || lie ? 'any' : ordinaryRule;
   const told = visits.flatMap((v) => v.statements.map((s) => s.text));
   const recommended = savantStrengthFor(day);
   const [strength, setStrength] = useState<SavantStrength>(recommended);
@@ -137,7 +144,16 @@ export function SavantSheet({
   };
   const statements = slots.map((s) => s.text.trim());
   const ready =
-    statements.every((s) => s.length > 0) && (!fibbin || slots[0].truth === slots[1].truth);
+    (!knaves || !!instruction) &&
+    statements.every((s) => s.length > 0) &&
+    (!(fibbin || lie) || slots[0].truth === slots[1].truth);
+  const restorePair = () => {
+    if (ordinaryRule !== 'one-of-each') return;
+    const [a, b] = slots;
+    if (a.truth === b.truth)
+      change(a.truth ? 1 : 0, deal({ ...(a.truth ? b : a), truth: !a.truth }, [a.truth ? a : b]));
+    else if (!a.truth) setSlots([b, a]);
+  };
   const record = () => {
     if (real) {
       dispatch(...(fibbin ? spendFibbin(state, savant, newId) : []), {
@@ -197,25 +213,36 @@ export function SavantSheet({
           . This is just so you look busy: nothing is recorded.
         </p>
       )}
+      {knaves && (
+        <KnavesChoice
+          player={savant.name}
+          speaker={speaker}
+          instruction={instruction}
+          fibbin={fibbin}
+          onPick={(key) => {
+            if (key === speaker) return;
+            setSpeaker(key);
+            setSelected(false);
+            restorePair();
+          }}
+        />
+      )}
+      {lie && (
+        <div className="notice warning">
+          Give two truths or two lies. Tap a truth label to change one statement.
+        </div>
+      )}
       {offerFibbin && (
         <FibbinReminder
           selected={fibbin}
           hint="Tap a truth label to make both statements true or both false. Giving them spends the Fibbin."
           onChange={(next) => {
             setSelected(next);
-            if (!next) {
-              const [a, b] = slots;
-              if (a.truth === b.truth)
-                change(
-                  a.truth ? 1 : 0,
-                  deal({ ...(a.truth ? b : a), truth: !a.truth }, [a.truth ? a : b]),
-                );
-              else if (!a.truth) setSlots([b, a]);
-            }
+            if (!next) restorePair();
           }}
         />
       )}
-      {real && !fibbin && rule !== 'one-of-each' && (
+      {real && !fibbin && !lie && rule !== 'one-of-each' && (
         <p className="notice warning">
           {rule === 'both-false'
             ? 'The Vortox is in play: tell them 2 false things.'

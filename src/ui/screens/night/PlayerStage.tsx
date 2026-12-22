@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useStorytellerName } from '../../../app/storyteller';
+import { useGameStorytellerName } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
 import { evilInfoCard } from '../../../engine/night/brief';
@@ -176,7 +176,9 @@ export function PlayerStage({ env }: { env: StepEnv }) {
                 ...(state.players[id]?.characterId && {
                   characterId:
                     ctx?.revolutionary?.characterId ??
-                    (ctx?.fibbin && runner.picked ? runner.picked : state.players[id].characterId),
+                    ((ctx?.fibbin || ctx?.knavesLie) && runner.picked
+                      ? runner.picked
+                      : state.players[id].characterId),
                 }),
               }))}
             />
@@ -262,12 +264,11 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
   const [character, setCharacter] = useState<string | null>(runner.picked);
   const [stage, setStage] = useState<'players' | 'character'>('players');
   // Older games didn't note their Storyteller: whoever's storytelling on this phone.
-  const fallbackName = useStorytellerName();
+  const storytellerName = useGameStorytellerName(state);
   if (behaviour?.kind !== 'choose' || !ctx) return null;
   // Only what they know: at night, who's dead is who was dead at dusk (deaths tonight are
   // announced at dawn), and that's also who they may choose.
   const seen = asSeenBy(state, ctx.actor.id, runner.toldAbout);
-  const storytellerName = state.storyteller?.name ?? fallbackName;
   const players = seatedPlayers(seen);
   const count = chooseCount(behaviour, ctx);
   const needsPlayers = count > 0;

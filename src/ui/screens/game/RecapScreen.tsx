@@ -58,6 +58,9 @@ export function RecapScreen({ gameId }: { gameId: string }) {
               onSave={recap.recordStoryteller}
             />
           )}
+          {ending?.state.knaves && (
+            <ReviewStoryteller person={ending.state.knaves.second} onSave={null} />
+          )}
           <section className="recap-grimoire">
             <GrimoireView
               state={start.state}

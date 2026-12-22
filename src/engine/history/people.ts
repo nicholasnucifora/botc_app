@@ -17,6 +17,7 @@ export interface Place {
 }
 
 export const STORYTELLER = 'the-storyteller';
+export const SECOND_STORYTELLER = 'the-second-storyteller';
 export const BAG_MAKER = 'the-bag-maker';
 
 /**
@@ -33,6 +34,7 @@ export function placesIn(state: GameState): Place[] {
     if (person && !placeOf(person, places)) places.push({ key, person });
   };
   add(STORYTELLER, state.storyteller);
+  add(SECOND_STORYTELLER, state.knaves?.second ?? null);
   add(BAG_MAKER, state.preparedBagBy);
   return places;
 }
@@ -72,6 +74,7 @@ export function withPeople(
         return { ...event, ...whoIsAt(event.playerId, event.name) };
       case 'PlayerRenamed':
         return { ...event, name: whoIsAt(event.playerId, event.name).name };
+      case 'KnavesSet':
       case 'StorytellerSet':
         return { ...event, ...whoIs(event) };
       case 'PreparedBagChosen': {

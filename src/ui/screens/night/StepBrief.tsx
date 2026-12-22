@@ -44,7 +44,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
   const { dispatch } = useGame();
   const { step, behaviour, ctx, night, runner } = env;
   const { issues } = useSetup(
-    ctx?.fibbin ? ctx.actor.id : undefined,
+    ctx?.fibbin || ctx?.knavesLie ? ctx.actor.id : undefined,
     ctx?.revolutionary ? ctx.state : undefined,
   );
   const announceAngelRemoval = step.kind === 'dawn' && angelAtDawn(env.state) === 'announce';
@@ -205,8 +205,9 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
         const selected = Array.isArray(runner.answer) ? runner.answer : [];
         const avoid = answer.avoid ?? [];
         const canPick = (id: string) =>
-          (!ctx.fibbin || !avoid.includes(id)) && (behaviour.canPick?.(ctx, id) ?? true);
-        const showRole = ctx.fibbin && behaviour.showCharacters;
+          (!(ctx.fibbin || ctx.knavesLie) || !avoid.includes(id)) &&
+          (behaviour.canPick?.(ctx, id) ?? true);
+        const showRole = (ctx.fibbin || ctx.knavesLie) && behaviour.showCharacters;
         const target = selected[0] ? env.state.players[selected[0]] : undefined;
         picking = {
           selected,
@@ -448,6 +449,19 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
 
   const sequential =
     step.kind === 'character' && behaviour?.kind === 'decide' && behaviour.sequential;
+  if (env.knaves?.manual) {
+    body = (
+      <div className="notice warning">
+        {step.actorIds.length > 1
+          ? 'Give each Twin their own answer in person. Keep the shared reveal hidden.'
+          : 'Give a false version in person. Keep the real grimoire and tokens hidden.'}
+      </div>
+    );
+    primary = {
+      label: 'Information given in person',
+      onClick: () => env.complete({ kind: 'done' }),
+    };
+  }
   const showActions = !sequential || primary?.enabled !== false;
   return (
     <>
@@ -489,7 +503,7 @@ export function StepBrief({ env, notices }: { env: StepEnv; notices: Notice[] })
       {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
         <>
           <NightFibbin env={env} />
-          {!ctx?.fibbin && <FiascoReminder env={env} />}
+          {!ctx?.fibbin && !ctx?.knavesLie && <FiascoReminder env={env} />}
         </>
       )}
       {body}
@@ -616,7 +630,7 @@ function OfficialReminder({
 function OneOfTwoBrief({ env }: { env: StepEnv }) {
   const { behaviour, ctx } = env;
   const { issues } = useSetup(
-    ctx?.fibbin ? ctx.actor.id : undefined,
+    ctx?.fibbin || ctx?.knavesLie ? ctx.actor.id : undefined,
     ctx?.revolutionary ? ctx.state : undefined,
   );
   if (behaviour?.kind !== 'oneOfTwo' || !ctx) return null;
@@ -628,7 +642,7 @@ function OneOfTwoBrief({ env }: { env: StepEnv }) {
       <StartingInfoEditor
         rules={behaviour.rules}
         holder={ctx.actor}
-        fibbin={!!ctx.fibbin}
+        fibbin={!!ctx.fibbin || !!ctx.knavesLie}
         check={ctx.state}
       />
       {problem ? (

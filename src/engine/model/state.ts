@@ -258,6 +258,7 @@ export interface GameState {
   preparedBagBy: PersonRef | null;
   /** Who ran the game, as noted when it was set up and started. Null in older games. */
   storyteller: PersonRef | null;
+  knaves: { second: PersonRef; liar: 'first' | 'second'; switchedAt: number | null } | null;
   /** Characters were handed out on the phone or confirmed in person with the Gardener. Seats and characters are fixed. */
   handedOut: boolean;
   /**

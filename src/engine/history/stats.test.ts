@@ -341,6 +341,35 @@ describe('stats across games', () => {
     30 * 60 * 1000,
   )!;
 
+  it('gives both Knaves the full hour and result without duplicating the group game', () => {
+    const game = play(
+      endWith(
+        [
+          ...seatEvents(SEVEN),
+          { type: 'StorytellerSet', rosterId: 'steve', name: 'Steve' },
+          { type: 'StorytellerCharacterAdded', characterId: 'knaves' },
+          { type: 'KnavesSet', rosterId: 'alex', name: 'Alex', liar: 'second' },
+          ...SEVEN_PLAYED.slice(seatEvents(SEVEN).length),
+        ],
+        detectWin,
+      ),
+      'both',
+      20 * HOUR,
+      HOUR,
+    )!;
+    const report = storytellerStats([game]);
+    expect(report).toMatchObject({ known: 1, timed: 1, hosting: HOUR, playerTime: 7 * HOUR });
+    expect(report.rows.map((r) => r.name)).toEqual(['Steve', 'Alex']);
+    for (const row of report.rows)
+      expect(row).toMatchObject({
+        games: 1,
+        hosting: HOUR,
+        good: 1,
+        finalThree: 1,
+        playerTime: 7 * HOUR,
+      });
+  });
+
   it('credits the recorded Storyteller and counts games reaching three once per game', () => {
     const run = play(
       endWith(

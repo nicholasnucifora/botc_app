@@ -1,3 +1,5 @@
+import { daySpeaker, knavesPair, type Knave } from '../../../engine/characters/storyteller/knaves';
+import { KnavesChoice } from '../game/Knaves';
 import { useState } from 'react';
 import { AngelNotes } from '../game/AngelNotes';
 import { FiddlerButton } from '../game/FiddlerButton';
@@ -79,6 +81,7 @@ export function DaySeatSheet({
 }) {
   const { state, dispatch } = useGame();
   const [reviving, setReviving] = useState(false);
+  const [speaker, setSpeaker] = useState<Knave | null>(null);
   const [fibbin, setFibbin] = useState(false);
   const player = state.players[playerId];
   if (!player) return null;
@@ -162,7 +165,10 @@ export function DaySeatSheet({
   const hasQuestion =
     holders(state, 'artist').some((p) => p.id === player.id) &&
     !abilityUsed(state, player.id, 'artist');
-  const offerFibbin = hasQuestion && canUseFibbin(state, player);
+  const knaves = hasQuestion && knavesPair(state);
+  const instruction = daySpeaker(state, player, speaker);
+  const offerFibbin =
+    hasQuestion && (!knaves || instruction?.rule === 'truth') && canUseFibbin(state, player);
   const questionAsked = () => {
     dispatch(...(fibbin && offerFibbin ? spendFibbin(state, player, newId) : []), {
       type: 'ReminderAdded',
@@ -221,6 +227,18 @@ export function DaySeatSheet({
       <div className="list">
         <FiddlerButton demonId={player.id} />
         <LibrarianAction playerId={player.id} onDone={onClose} />
+        {knaves && (
+          <KnavesChoice
+            player={player.name}
+            speaker={speaker}
+            instruction={instruction}
+            fibbin={fibbin && offerFibbin}
+            onPick={(key) => {
+              setSpeaker(key);
+              setFibbin(false);
+            }}
+          />
+        )}
         {offerFibbin && (
           <FibbinReminder
             selected={fibbin}
@@ -229,7 +247,11 @@ export function DaySeatSheet({
           />
         )}
         {hasQuestion && (
-          <button className="list-button" onClick={questionAsked}>
+          <button
+            className="list-button"
+            disabled={!!knaves && !instruction}
+            onClick={questionAsked}
+          >
             <span className="action-text">
               Asked their question (Artist)
               <span className="action-hint">

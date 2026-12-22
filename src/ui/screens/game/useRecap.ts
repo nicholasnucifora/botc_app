@@ -1,3 +1,4 @@
+import { gameStorytellerNames } from '../../../app/storyteller';
 import { useEffect, useMemo, useState } from 'react';
 import { useBackgroundSync } from '../../../app/backgroundSync';
 import { viewingOnly } from '../../../app/hostSession';
@@ -68,6 +69,6 @@ export function useRecap(gameId: string): Recap {
         : null,
     missing: !open && saved === null,
     entries,
-    storytellerName: ending?.storyteller?.name ?? '',
+    storytellerName: gameStorytellerNames(ending),
   };
 }

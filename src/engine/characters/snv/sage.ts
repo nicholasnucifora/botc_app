@@ -54,7 +54,7 @@ export const sage: CharacterModule = {
       const demon = killer(ctx.state, ctx.actor.id, ctx.night);
       if (!demon) return { truth: null, options: [] };
       // Showing the real killer would always be true, even with a Recluse.
-      if (ctx.falseInfo || ctx.fibbin)
+      if (ctx.falseInfo || ctx.fibbin || ctx.knavesLie)
         return inform(ctx, { truth: demon.id, options: [] }, () => []);
       const options = seatedPlayers(ctx.state)
         .filter((p) => registersAsTeam(p, 'demon', ctx.state) === 'maybe')

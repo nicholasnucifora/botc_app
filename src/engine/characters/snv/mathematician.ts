@@ -124,17 +124,18 @@ export const mathematician: CharacterModule = {
       })),
     answer(ctx) {
       const count = abnormalSinceDawn(ctx.state, ctx.night, ctx.actor.id).length;
-      const why = ctx.fibbin
-        ? 'Decide the correct count first, then give a different number.'
-        : ctx.falseInfo
-          ? 'The Vortox is in play: the number you give must be false.'
-          : ctx.sober
-            ? `Your call. The cases listed suggest ${count}.`
-            : "They're drunk or poisoned: any number is your call.";
+      const why =
+        ctx.fibbin || ctx.knavesLie
+          ? 'Decide the correct count first, then give a different number.'
+          : ctx.falseInfo
+            ? 'The Vortox is in play: the number you give must be false.'
+            : ctx.sober
+              ? `Your call. The cases listed suggest ${count}.`
+              : "They're drunk or poisoned: any number is your call.";
       return {
         truth: null,
         options: [],
-        ...(ctx.sober && !ctx.falseInfo && !ctx.fibbin
+        ...(ctx.sober && !ctx.falseInfo && !ctx.fibbin && !ctx.knavesLie
           ? {
               suggestions: [
                 { value: count, reason: `${count} case${count === 1 ? '' : 's'} listed` },

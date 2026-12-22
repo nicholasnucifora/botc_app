@@ -27,7 +27,12 @@ export function needsKeepAwakeTip(
   done: readonly string[],
 ): boolean {
   if (done.includes(storytellerId)) return false;
-  return !games.some((g) => g.state?.result && g.state.storyteller?.rosterId === storytellerId);
+  return !games.some(
+    (g) =>
+      g.state?.result &&
+      (g.state.storyteller?.rosterId === storytellerId ||
+        g.state.knaves?.second.rosterId === storytellerId),
+  );
 }
 
 /** Caffeine: an Android app that keeps the screen on. */

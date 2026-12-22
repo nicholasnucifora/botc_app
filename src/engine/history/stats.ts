@@ -86,6 +86,7 @@ export interface PlayedGame {
   scriptId: string;
   /** Taken from this game, never from today's signup. */
   storyteller: PersonRef | null;
+  secondStoryteller?: PersonRef;
   /** Total time spent by all players at the table (ms), including Travellers. */
   playerTime: number | null;
   /** When it ended (ms since 1970). */
@@ -190,6 +191,7 @@ export function playedGame({
     endedAt,
     duration,
     storyteller: state.storyteller,
+    ...(state.knaves && { secondStoryteller: state.knaves.second }),
     playerTime,
     winner: result.winner,
     ending: endingOf(state, result.reason),
@@ -445,19 +447,23 @@ export function storytellerStats(
   games: readonly PlayedGame[],
   history: readonly PlayedGame[] = games,
 ) {
-  const who = identify(history.flatMap((g) => (g.storyteller ? [g.storyteller] : [])));
+  const hosts = (game: PlayedGame) =>
+    [game.storyteller, game.secondStoryteller].filter(
+      (p): p is PersonRef => !!(p?.name.trim() || p?.rosterId),
+    );
+  const who = identify(history.flatMap(hosts));
   const groups = new Map<string, { person: PersonRef; hosted: PlayedGame[] }>();
-  let unknown = 0;
-  for (const game of [...games].sort((a, b) => a.endedAt - b.endedAt)) {
-    const person = game.storyteller;
-    if (!person?.name.trim() && !person?.rosterId) {
-      unknown++;
-      continue;
+  const knownGames = games.filter((g) => hosts(g).length > 0);
+  for (const game of knownGames.sort((a, b) => a.endedAt - b.endedAt)) {
+    const credited = new Set<string>();
+    for (const person of hosts(game)) {
+      const { key, rosterId } = who(person);
+      if (credited.has(key)) continue;
+      credited.add(key);
+      const hosted = groups.get(key)?.hosted ?? [];
+      hosted.push(game);
+      groups.set(key, { person: { rosterId, name: person.name.trim() || 'Storyteller' }, hosted });
     }
-    const { key, rosterId } = who(person);
-    const hosted = groups.get(key)?.hosted ?? [];
-    hosted.push(game);
-    groups.set(key, { person: { rosterId, name: person.name.trim() || 'Storyteller' }, hosted });
   }
   const rows = Array.from(groups, ([key, { person, hosted }]): StorytellerStats => {
     const finalThree = hosted.filter((g) => g.players.some((p) => p.finalThree));
@@ -490,17 +496,18 @@ export function storytellerStats(
       ),
     };
   });
-  const timed = rows.reduce((sum, row) => sum + row.timed, 0);
+  // A shared session counts once in the overview, and in full on each host's row.
+  const timed = knownGames.filter((g) => Number.isFinite(g.duration));
   return {
     rows,
-    unknown,
-    known: games.length - unknown,
-    timed,
-    hosting: timed ? rows.reduce((sum, r) => sum + (r.hosting ?? 0), 0) : null,
+    unknown: games.length - knownGames.length,
+    known: knownGames.length,
+    timed: timed.length,
+    hosting: timed.length ? timed.reduce((sum, g) => sum + g.duration!, 0) : null,
     playerTime:
-      !timed || rows.some((r) => r.timed && r.playerTime === null)
+      !timed.length || timed.some((g) => g.playerTime === null)
         ? null
-        : rows.reduce((sum, r) => sum + (r.playerTime ?? 0), 0),
+        : timed.reduce((sum, g) => sum + g.playerTime!, 0),
   };
 }
 

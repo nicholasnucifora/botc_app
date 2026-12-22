@@ -1,3 +1,4 @@
+import { knavesIssue } from '../../../engine/characters/storyteller/knaves';
 import { useEffect, useMemo, useState } from 'react';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { PairNames } from '../game/Revolutionary';
@@ -103,7 +104,7 @@ function Handout({ gameId }: { gameId: string }) {
   const takeBack = manualPartner && seat === 0;
   const seats = handoutOrder(state);
   const seatNumber = state.seats.indexOf(seats[seat] ?? null) + 1;
-  const drawProblem = seat === 0 ? pairDrawProblem(state) : null;
+  const drawProblem = seat === 0 ? (knavesIssue(state) ?? pairDrawProblem(state)) : null;
   const canStart = !drawProblem && (!askPartnerDraw || !!progress.partnerDraw);
   const player = state.players[seats[seat] ?? ''];
   const photos = usePlayerPhotos(player ? [player] : []);

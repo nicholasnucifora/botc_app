@@ -1,3 +1,4 @@
+import { KnavesSetup } from '../game/Knaves';
 import { useEffect } from 'react';
 import { useNavigation, type SetupStep } from '../../../app/navigation';
 import { bagForGame, usePreparedBags } from '../../../app/preparedBags';
@@ -46,6 +47,7 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
         {travellers > 0 && ` + ${travellers} Traveller${travellers > 1 ? 's' : ''}`}
       </p>
 
+      <KnavesSetup />
       {SECTIONS.map(([section, step, label]) => {
         const sectionIssues: SetupIssue[] = issues.filter((i) => i.section === section);
         if (sectionIssues.length === 0) return null;

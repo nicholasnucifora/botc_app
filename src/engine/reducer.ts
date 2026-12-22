@@ -1,3 +1,4 @@
+import { canSwitchKnaves, knavesIssue, sameHost } from './characters/storyteller/knaves';
 import { hinduNumber, pendingHindu, validHinduPick } from './characters/storyteller/hindu';
 import { validSupplement } from './setup/bootlegger';
 import { findCharacter } from '../data/characters';
@@ -97,6 +98,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       preparedBagId: null,
       preparedBagBy: null,
       storyteller: null,
+      knaves: null,
       handedOut: false,
       rerollsAllowed: {},
       drawSide: {},
@@ -428,11 +430,42 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             ? null
             : { rosterId: event.preparedBy ?? null, name: event.preparedByName },
       };
+    case 'KnavesSet': {
+      const second = { rosterId: event.rosterId, name: event.name };
+      if (
+        !state.storytellerCharacters.includes('knaves') ||
+        state.result ||
+        (state.phase.kind !== 'setup' && state.knaves) ||
+        knavesIssue(state, second)
+      )
+        throw new InvalidEventError(
+          event,
+          'Choose two different non-playing Storytellers before starting',
+        );
+      return { ...state, knaves: { second, liar: event.liar, switchedAt: null } };
+    }
+    case 'KnavesSwitched': {
+      if (!state.knaves || state.phase.kind !== 'night' || !canSwitchKnaves(state))
+        throw new InvalidEventError(event, 'Both Storytellers may switch once at dusk');
+      return {
+        ...state,
+        knaves: {
+          ...state.knaves,
+          liar: state.knaves.liar === 'first' ? 'second' : 'first',
+          switchedAt: state.phase.night,
+        },
+      };
+    }
     case 'StorytellerSet':
       if (state.result && state.storyteller)
         throw new InvalidEventError(event, 'this game already has a Storyteller');
       if (!event.rosterId && !event.name.trim()) return { ...state, storyteller: null };
-      return { ...state, storyteller: { rosterId: event.rosterId, name: event.name } };
+      return {
+        ...state,
+        storyteller: { rosterId: event.rosterId, name: event.name },
+        ...(state.knaves &&
+          (!state.storyteller || !sameHost(state.storyteller, event)) && { knaves: null }),
+      };
     case 'CharactersHandedOut':
       if (state.phase.kind !== 'setup') throw new InvalidEventError(event, 'the game has started');
       return { ...state, handedOut: true };
@@ -1088,6 +1121,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             revolutionaryWakeTogether: null,
           }),
         ...(event.characterId === 'hindu' && { hinduSuccession: false }),
+        ...(event.characterId === 'knaves' && { knaves: null }),
         ...(event.characterId === 'bootlegger' && { bootlegger: null }),
         ...(event.characterId === 'hellslibrarian' && { librarianCases: [] }),
         storytellerCharacters: state.storytellerCharacters.filter((c) => c !== event.characterId),

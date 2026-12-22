@@ -6,7 +6,7 @@ import { seatedPlayers } from '../selectors/players';
 import type { Answer, NightContext } from './behaviour';
 import { characterChoices } from './characterInfo';
 
-type InfoContext = Pick<NightContext, 'sober' | 'trueInfo' | 'falseInfo' | 'fibbin'>;
+type InfoContext = Pick<NightContext, 'sober' | 'trueInfo' | 'falseInfo' | 'fibbin' | 'knavesLie'>;
 
 /**
  * Turns the true answer (what a sober, healthy player would get) into what this player may be
@@ -31,7 +31,7 @@ export function inform<T>(
     suggest(truth)
       .filter((v) => v !== truth && !avoid.includes(v))
       .slice(0, 3);
-  if (ctx.falseInfo || ctx.fibbin) {
+  if (ctx.falseInfo || ctx.fibbin || ctx.knavesLie) {
     // With Spy/Recluse registration in play, some registration makes any answer false.
     const avoid = answer.options.length === 0 ? [truth] : [];
     return {
@@ -40,7 +40,7 @@ export function inform<T>(
       reference: truth,
       avoid,
       suggestions: others(avoid).map((value) => ({ value, reason: 'False' })),
-      ...(ctx.fibbin
+      ...(ctx.fibbin || ctx.knavesLie
         ? avoid.length
           ? {}
           : { note: 'Choose how the players register so the answer is incorrect.' }

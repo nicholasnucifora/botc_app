@@ -345,7 +345,12 @@ function WhoSitsHere({
   const storyteller = useGameStoryteller(state);
   const [name, setName] = useState('');
   const seatedRosterIds = new Set(seatedPlayers(state).map((p) => p.rosterId));
-  const available = friends.filter((f) => !seatedRosterIds.has(f.id) && f.id !== storyteller?.id);
+  const available = friends.filter(
+    (f) =>
+      !seatedRosterIds.has(f.id) &&
+      f.id !== storyteller?.id &&
+      f.id !== state.knaves?.second.rosterId,
+  );
 
   const addNew = (e: FormEvent) => {
     e.preventDefault();

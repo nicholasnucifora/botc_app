@@ -2309,6 +2309,34 @@ button.timer-clock {
 }
 
 /* Choosing who's storytelling: everyone on the list, in two columns. */
+.knave-name {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  vertical-align: middle;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.knave-duties {
+  display: grid;
+  gap: 6px;
+}
+.knave-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.knave-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+}
+.knave-options button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px currentColor;
+  color: var(--accent);
+}
 .storyteller-choices {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

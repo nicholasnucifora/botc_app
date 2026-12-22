@@ -27,6 +27,8 @@ export interface NightContext {
   falseInfo: boolean;
   /** Private draft for this answer only. It never disables the player's ability. */
   fibbin?: boolean;
+  /** The chosen Storyteller must give a false clue, without spending the Fibbin. */
+  knavesLie?: boolean;
   revolutionary?: RevolutionaryRegistration;
   /**
    * The Goon was chosen at this position among several attacks (the Shabaloth's, the Po's):

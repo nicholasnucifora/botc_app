@@ -23,17 +23,11 @@ export function nightContext(
   actor: PlayerState,
   newId: () => string,
 ): NightContext {
-  const status = abilityStatus(state, actor.id);
   return {
     state,
     night,
     actor,
-    // A Philosopher who chose while drunk or poisoned only thinks they gained an ability.
-    sober:
-      abilityWorks(state, actor.id) &&
-      !(actor.gainedAbility && abilityUsed(state, actor.id, 'philosopher')),
-    trueInfo: status.soberAndHealthy,
-    falseInfo: !status.soberAndHealthy && isTownsfolk(state, actor) && vortoxWorks(state),
+    ...informationStatus(state, actor),
     label: (id) => playerLabel(state, id),
     labelWithRole: (id) => {
       const player = state.players[id];
@@ -41,6 +35,19 @@ export function nightContext(
       return role ? `${playerLabel(state, id)}, the ${role}` : playerLabel(state, id);
     },
     newId,
+  };
+}
+
+/** The same information exceptions apply to daytime visits and night clues. */
+export function informationStatus(state: GameState, actor: PlayerState) {
+  const status = abilityStatus(state, actor.id);
+  return {
+    // A Philosopher who chose while drunk or poisoned only thinks they gained an ability.
+    sober:
+      abilityWorks(state, actor.id) &&
+      !(actor.gainedAbility && abilityUsed(state, actor.id, 'philosopher')),
+    trueInfo: status.soberAndHealthy,
+    falseInfo: !status.soberAndHealthy && isTownsfolk(state, actor) && vortoxWorks(state),
   };
 }
 

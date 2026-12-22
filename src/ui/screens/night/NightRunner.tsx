@@ -1,3 +1,5 @@
+import { nightSpeaker } from '../../../engine/characters/storyteller/knaves';
+import { KnavesSetup, KnavesDusk, NightKnaves } from '../game/Knaves';
 import { PairNames, RevolutionaryStatus, RevolutionaryWakeChoice } from '../game/Revolutionary';
 import {
   registeredView,
@@ -75,12 +77,29 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const behaviour = stepBehaviour(step, night);
   const ctx =
     actor && step.kind === 'character' ? nightContext(state, night, actor, newId) : undefined;
+  const knaves =
+    ctx && !step.asleep && !runner.declined
+      ? nightSpeaker(
+          ctx,
+          behaviour,
+          runner.choices,
+          runner.speaker,
+          step.actorIds[1],
+          runner.otherSpeaker,
+        )
+      : null;
+  if (ctx && knaves?.lie) ctx.knavesLie = true;
   const offerFibbin =
-    !!ctx && !step.asleep && !runner.declined && fibbinAtNight(ctx, behaviour, runner.choices);
+    !!ctx &&
+    !ctx.knavesLie &&
+    !step.asleep &&
+    !runner.declined &&
+    fibbinAtNight(ctx, behaviour, runner.choices);
   if (ctx && offerFibbin && runner.fibbin === true) ctx.fibbin = true;
   const registrationOffer =
     ctx &&
     !step.asleep &&
+    !ctx.knavesLie &&
     !runner.declined &&
     !(behaviour?.kind === 'choose' && goonTrigger(ctx, runner.choices))
       ? nightRegistration(ctx, behaviour, runner.choices, runner.answer)
@@ -105,6 +124,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     runner,
     behaviour,
     ctx,
+    knaves,
     offerFibbin: offerFibbin && !registration,
     registrationOffer,
     set: (patch) => update({ ...runner, ...patch }),
@@ -115,8 +135,10 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         stage: 'brief',
         view: 'prompt',
         fibbin: false,
+        speaker: null,
+        otherSpeaker: null,
         revolutionary: null,
-        answer: ctx?.fibbin || registration ? null : runner.answer,
+        answer: ctx?.fibbin || knaves || registration ? null : runner.answer,
       });
       dispatch(
         ...revolutionaryForAnswer(ctx, result),
@@ -223,8 +245,16 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         (step.kind === 'demoninfo' || step.kind === 'character') && (
           <FiddlerButton compact demonId={actor.id} />
         )}
-      {runner.stage === 'brief' ? (
-        <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />
+      {step.kind === 'dusk' && <KnavesDusk />}
+      {state.storytellerCharacters.includes('knaves') && !state.knaves ? (
+        <KnavesSetup />
+      ) : runner.stage === 'brief' ? (
+        <>
+          {behaviour?.kind !== 'choose' && <NightKnaves env={env} />}
+          {(!knaves?.waiting || behaviour?.kind === 'choose') && (
+            <StepBrief env={env} notices={stepNotices(state, step, night, newId)} />
+          )}
+        </>
       ) : (
         <StepResultView env={env} />
       )}

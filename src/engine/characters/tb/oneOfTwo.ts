@@ -123,7 +123,8 @@ function validateHolder(
       info.shownCharacterId === null
         ? !ctx.players.some((p) => findTeam(p) === rules.team)
         : info.playerIds.some((id) => ctx.state.players[id]?.characterId === info.shownCharacterId);
-    if (trueClue) issues.push(issue('error', 'This clue is true. Change it or cancel the Fibbin.'));
+    if (trueClue)
+      issues.push(issue('error', 'This clue is true. Choose a false clue before continuing.'));
     return issues;
   }
 

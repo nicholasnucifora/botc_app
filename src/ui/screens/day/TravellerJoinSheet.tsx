@@ -44,7 +44,8 @@ export function TravellerJoinSheet({
   const players = seatedPlayers(state);
   const seatedRoster = new Set(Object.values(state.players).map((p) => p.rosterId));
   const available = (friends ?? []).filter(
-    (f) => !seatedRoster.has(f.id) && f.id !== storyteller?.id,
+    (f) =>
+      !seatedRoster.has(f.id) && f.id !== storyteller?.id && f.id !== state.knaves?.second.rosterId,
   );
   const inPlay = new Set(players.map((p) => p.characterId));
   const travellers = TRAVELLERS.filter((t) => !inPlay.has(t.id)).sort(

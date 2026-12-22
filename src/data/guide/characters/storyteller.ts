@@ -224,11 +224,13 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   knaves: {
     tip: 'Two Storytellers share the game. One gives true character information and the other lies.',
     run: [
-      'Privately agree who does which job. Each time a player receives information, let them choose which Storyteller gives it.',
-      'Coordinate each answer. Once at dusk, you may secretly exchange jobs. Track the change together.',
+      'Choose your partner under Fabled & Loric in Characters and agree in private who lies. Announce both names and explain the choice. Keep your jobs secret.',
+      'At each ability clue, even a daytime visit, have the player point to one of you. Tap that name privately. Only that Storyteller gives the answer. Use the same phone and show only the final clue.',
     ],
     edge: [
-      'Both tell the truth about the game rules, public events and ordinary evil introductions. A drunk or poisoned player can get either answer.',
+      'At dusk you can quietly agree to swap if players have worked you out. Tap the switch before starting that night. You can do this once or keep your jobs throughout.',
+      'Both tell the truth about the game rules, public events and ordinary evil introductions, including Demon bluffs. A drunk or poisoned player can get either answer.',
+      'A normal Savant visit gives one true and one false statement. A lying Storyteller can give two true statements or two false ones. If a clue needs a false grimoire or a separate private reveal, arrange it in person.',
     ],
   },
   pope: {

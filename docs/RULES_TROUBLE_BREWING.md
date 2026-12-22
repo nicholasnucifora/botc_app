@@ -255,6 +255,10 @@ Other Travellers available on every script
 
 ### Fabled and Loric (Storyteller characters)
 
+**[Knaves](https://wiki.bloodontheclocktower.com/Knaves)** (all scripts). Before dealing, record two different non-playing Storytellers. ★ Agree privately which one lies. At each ability clue, including daytime visits, the recipient picks one of them again and only that person answers. A sober Empath with one evil neighbour gets 1 from the truthful Storyteller, 0 or 2 from the liar. Either can give arbitrary information to a drunk or poisoned player. Rules, public announcements, actual character changes and starting evil information stay accurate. At dusk, if both agree, they can secretly trade jobs once. No switch is required.
+
+The wiki leaves some combined abilities open. In this app, a compulsory truth or falsehood takes priority, and the lying Savant answer breaks the usual pair by making both statements true or both false. For a shared reveal or a whole grimoire, coordinate separate answers in person if a false version is needed. The recipient can point silently while the hosts share a phone. Both Storytellers get full credit in their personal stats, with the shared game counted once in group totals.
+
 **[Djinn](https://wiki.bloodontheclocktower.com/Djinn#How_to_Run)** covers the specific exceptions printed for pairs on the character sheet. Use the official [pair list](https://github.com/ThePandemoniumInstitute/botc-release/tree/main/resources/data) bundled with the app. When a pair appears on the sheet, announce both names and its rule even if neither character was drawn. The same text can describe several different pairs. With no matching pair there is nothing to announce. The sheet controls this even when a saved game or bag contains a legacy Djinn selection. All three individual editions have no jinxes. Mixing their characters can produce seven.
 
 - [Recluse and Sage](https://wiki.bloodontheclocktower.com/Sage) ★ After a Demon kill, the Recluse may count as the Demon in the pair shown to the Sage.

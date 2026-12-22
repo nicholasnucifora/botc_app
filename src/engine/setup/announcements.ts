@@ -53,7 +53,7 @@ const explanations: Readonly<Record<string, string>> = {
   hindu:
     'The first four players to die immediately return as Travellers I choose. I’ll announce each new character. Their team stays the same and remains secret.',
   knaves:
-    'You have two Storytellers. One lies and one tells the truth. Once this game, they might swap at dusk.',
+    'For each ability clue, point to one of us. Only that Storyteller answers. One tells the truth and the other lies. We may swap secretly at dusk once. Rules and starting evil information are always accurate.',
   pope: 'Some good characters are in play more than once. They may also be Demon bluffs.',
   stormcatcher:
     'I’ll name a good character. If they’re in play, only execution can kill them, and evil players learn who they are.',
@@ -78,6 +78,8 @@ export function openingAnnouncements(state: GameState, script: Script): Announce
   return scriptExtras(script, state.storytellerCharacters).map((id) => {
     const character = getCharacter(id);
     let explanation = explanations[id] ?? character.ability;
+    if (id === 'knaves' && state.knaves && state.storyteller)
+      explanation = `${state.storyteller.name} and ${state.knaves.second.name} are your Storytellers. ${explanation}`;
     if (id === 'hindu')
       explanation += state.hinduSuccession
         ? ' If the Demon dies in those four, a living Minion takes over if possible. Otherwise good wins.'

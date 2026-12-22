@@ -418,6 +418,13 @@ describe('the review of Bad Moon Rising', () => {
     expect(other.told('Po')).toEqual(['Eve attacked Jo: nobody died']);
   });
 
+  it('a fresh claim can save an executed player and the review credits the Ventriloquist', () => {
+    const t = atNight(2, { Gus: 'pacifist' });
+    t.record({ type: 'StorytellerCharacterAdded', characterId: 'ventriloquist' });
+    t.dawn(2);
+    t.does({ kind: 'execute', playerId: 'cat' }, { ventriloquist: 'save' });
+    expect(t.told('Execution')[0]).toBe("Cat was executed, but didn't die (the Ventriloquist)");
+  });
   it('why someone survived their execution', () => {
     const survive = (changes: Record<string, string>, playerId: string, answers: Answers = {}) => {
       const t = atNight(2, changes);

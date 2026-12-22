@@ -274,7 +274,7 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'If they are executed that day, you may let them live. Announce the execution and the outcome normally.',
     ],
     edge: [
-      'A real effort gives you discretion. It never guarantees survival. Leave the reason for any survival unconfirmed.',
+      'A first-ever claim isn’t a change. A convincing new claim gives you a choice. Never save the Demon if that would hand evil the win. Keep the reason for survival secret.',
     ],
   },
   zenomancer: {

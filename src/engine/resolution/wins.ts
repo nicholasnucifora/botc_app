@@ -55,7 +55,8 @@ export function detectWin(state: GameState): GameResult | null {
   const players = seatedPlayers(state);
   const demons = players.filter(isDemon);
   // The Mastermind's extra day: the game goes on until that day's execution (or dusk).
-  if (!early && !demons.some((p) => p.alive) && !state.mastermind) {
+  if (state.mastermind) return null;
+  if (!early && !demons.some((p) => p.alive)) {
     // A game with no Demon at all is only possible mid-setup, unless an ability (the Pit-Hag)
     // turned the Demon into something else.
     const demonRemoved = state.characterChanges.some(

@@ -4,7 +4,13 @@ import type { GameState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { killPlayer } from '../../resolution/kill';
 import { alivePlayers, deathsDuring } from '../../selectors/life';
-import { characterOf, firstNightWith, seatedPlayers, stepIdOf } from '../../selectors/players';
+import {
+  appearsAlive,
+  characterOf,
+  firstNightWith,
+  seatedPlayers,
+  stepIdOf,
+} from '../../selectors/players';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { chosenLastNight } from './townsfolk';
@@ -81,7 +87,7 @@ export const devilsadvocate: CharacterModule = {
     count: 1,
     allowSelf: true,
     canChoose: (ctx, id) =>
-      ctx.state.players[id]!.alive &&
+      appearsAlive(ctx.state.players[id]!) &&
       id !== chosenLastNight(ctx.state, stepIdOf(ctx.actor, 'devilsadvocate'), ctx.night),
     chooseHint: 'Only living players, and not the same one as last night.',
     resolve(ctx, [target]) {

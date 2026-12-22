@@ -15,7 +15,13 @@ import { startingAlignment, type Alignment, type CharacterId } from '../model/ty
 import { chooseCount, chooseOptional, type Answer } from '../night/behaviour';
 import { nightContext } from '../night/brief';
 import { choiceDecisions, resolveChoice } from '../night/choice';
-import { buildNightPlan, currentStep, stepBehaviour, type NightStep } from '../night/plan';
+import {
+  buildNightPlan,
+  currentStep,
+  stepBehaviour,
+  wokeForAbility,
+  type NightStep,
+} from '../night/plan';
 import { applyEvent } from '../reducer';
 import { allAnswered, type Answers, type Decision } from '../resolution/decisions';
 import { detectWin, duskWin } from '../resolution/wins';
@@ -48,7 +54,12 @@ export function seeded(seed: number): () => number {
  * step and plenty of things by day with random choices and Storyteller answers, until someone wins.
  * Nobody would play like this, which is the point: it gets into corners no hand-written test does.
  */
-export function randomGame(script: Script, playerCount: number, seed: number): LoggedEvent[] {
+export function randomGame(
+  script: Script,
+  playerCount: number,
+  seed: number,
+  extras?: (state: GameState) => GameEvent[],
+): LoggedEvent[] {
   const random = seeded(seed);
   const chance = (p: number) => random() < p;
   const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
@@ -142,12 +153,27 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
 
   // --- Nights --------------------------------------------------------------------------------
   const runStep = (step: NightStep, night: number) => {
-    const complete = (result: StepResult, effects: GameEvent[] = [], then: GameEvent[] = []) =>
-      record(...effects, { type: 'NightStepCompleted', night, stepId: step.id, result }, ...then);
+    const complete = (
+      result: StepResult,
+      effects: GameEvent[] = [],
+      then: GameEvent[] = [],
+      skipped = false,
+    ) =>
+      record(
+        ...effects,
+        {
+          type: 'NightStepCompleted',
+          night,
+          stepId: step.id,
+          result,
+          wokePlayerId: wokeForAbility(state, step, night, skipped),
+        },
+        ...then,
+      );
     const actor = state.players[step.actorIds[0] ?? ''];
     const behaviour = step.kind === 'character' ? stepBehaviour(step, night) : undefined;
     // Sometimes a step is skipped.
-    if (!behaviour || !actor || chance(0.03)) return complete({ kind: 'done' });
+    if (!behaviour || !actor || chance(0.03)) return complete({ kind: 'done' }, [], [], true);
     const ctx = nightContext(state, night, actor, newId);
     switch (behaviour.kind) {
       case 'choose': {
@@ -435,6 +461,8 @@ export function randomGame(script: Script, playerCount: number, seed: number): L
       doing({ kind: 'execute', playerId: pick(targets).id });
     }
   };
+
+  if (extras) record(...extras(state));
 
   // --- The game ------------------------------------------------------------------------------
   for (let n = 1; ; n++) {

@@ -28,7 +28,13 @@ export function stepActor(state: GameState, stepId: string): PlayerState | undef
 export function wokeTonight(state: GameState, night: number): Set<PlayerId> {
   const woke = new Set<PlayerId>();
   for (const step of state.completedSteps) {
-    if (step.night !== night || step.result.kind === 'done') continue;
+    if (step.night !== night) continue;
+    if (step.wokePlayerId !== undefined) {
+      if (step.wokePlayerId) woke.add(step.wokePlayerId);
+      continue;
+    }
+    // Older games didn't distinguish a card shown from a skipped step.
+    if (step.result.kind === 'done') continue;
     if (step.stepId === 'barber') continue;
     const characterId = stepCharacterId(step.stepId);
     if (!findCharacter(characterId)) continue;

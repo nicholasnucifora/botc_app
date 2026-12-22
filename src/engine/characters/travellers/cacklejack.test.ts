@@ -49,6 +49,24 @@ const change = (s: GameState, answers: Record<string, string>) =>
 const note = (s: GameState) => dayNotices(s).find((n) => n.characterId === 'cacklejack');
 
 describe('Cacklejack', () => {
+  it('a fresh character does not restore the game’s spent Fibbin', () => {
+    const s = night(
+      mark(
+        apply(day(), {
+          type: 'ReminderAdded',
+          playerId: 'bea',
+          reminderId: 'fib',
+          sourceCharacterId: 'fibbin',
+          sourcePlayerId: null,
+          expires: 'never',
+          label: 'No Ability',
+        }),
+      ),
+    );
+    const after = change(s, { target: 'bea', role: 'monk' });
+    expect(after.players.bea?.characterId).toBe('monk');
+    expect(after.reminders.some((r) => r.id === 'fib')).toBe(true);
+  });
   it.each(['trouble-brewing', 'bad-moon-rising', 'sects-and-violets'])(
     'on %s marks one player in either part of the day, until dawn',
     (script) => {

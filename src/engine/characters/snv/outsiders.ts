@@ -1,3 +1,4 @@
+import { chooseTwin } from './twins';
 import type { GameEvent } from '../../model/events';
 import { isDemon } from '../../resolution/death';
 import { characterSummary } from '../../selectors/players';
@@ -54,7 +55,14 @@ export const barber: CharacterModule = {
     optional: true,
     canChoose: (ctx, id) => id === ctx.actor.id || !isDemon(ctx.state.players[id]!),
     chooseHint: "You can't choose another Demon.",
-    resolve(ctx, choices) {
+    decisions(ctx, choices) {
+      const [a, b] = choices.map((id) => ctx.state.players[id]);
+      if (!a || !b) return [];
+      if (a.characterId === 'eviltwin') return chooseTwin(ctx.state, b);
+      if (b.characterId === 'eviltwin') return chooseTwin(ctx.state, a);
+      return [];
+    },
+    resolve(ctx, choices, answers) {
       const [a, b] = choices.map((id) => ctx.state.players[id]!);
       if (!a || !b || !a.characterId || !b.characterId) {
         return { summary: 'Nothing happens.', events: [] };
@@ -79,7 +87,13 @@ export const barber: CharacterModule = {
       ];
       return {
         summary: `${ctx.label(a.id)} becomes the ${characterSummary(b)} and ${ctx.label(b.id)} becomes the ${characterSummary(a)}. Alignments stay the same. Both are told next.`,
-        events: [...swap(a, b), ...swap(b, a)],
+        events: [
+          ...swap(a, b),
+          ...swap(b, a),
+          ...(a.characterId === 'eviltwin' || b.characterId === 'eviltwin'
+            ? [{ type: 'TwinChosen' as const, playerId: answers.twin ?? null }]
+            : []),
+        ],
       };
     },
   },

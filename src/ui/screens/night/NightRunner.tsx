@@ -35,7 +35,13 @@ import { toymakerStatus } from '../../../engine/characters/storyteller/toymaker'
 import { PlayerMode } from './PlayerMode';
 import { hiddenIdentities, hasStorytellerCharacter } from '../../../engine/selectors/storyteller';
 import { fibbinAtNight, fibbinForAnswer } from '../../../engine/characters/storyteller/fibbin';
-import { buildNightPlan, currentStep, stepBehaviour, stepTitle } from '../../../engine/night/plan';
+import {
+  buildNightPlan,
+  currentStep,
+  stepBehaviour,
+  stepTitle,
+  wokeForAbility,
+} from '../../../engine/night/plan';
 import { GrimoireView } from '../../components/GrimoireView';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGame } from '../../useGame';
@@ -179,7 +185,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         ...revolutionaryForAnswer(ctx, result),
         ...fibbinForAnswer(ctx, result),
         ...effects,
-        { type: 'NightStepCompleted', night, stepId: step.id, result },
+        {
+          type: 'NightStepCompleted',
+          night,
+          stepId: step.id,
+          result,
+          wokePlayerId: wokeForAbility(state, step, night, skipped),
+        },
         ...then,
       );
       window.scrollTo(0, 0);

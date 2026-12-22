@@ -169,11 +169,6 @@ export const cacklejack: CharacterModule = {
       if (!notMe(state, actor.id) && answers.notMe && answers.notMe !== 'none') {
         events.push(notMeEvent(actor.id, answers.notMe, ctx.newId()));
       }
-      // Old once-per-game markers must not spend a fresh ability.
-      for (const r of state.reminders) {
-        if (r.playerId === target && r.label === 'No Ability')
-          events.push({ type: 'ReminderRemoved', reminderId: r.id });
-      }
       if (player.characterId === 'eviltwin' && state.goodTwinId)
         events.push({ type: 'TwinChosen', playerId: null });
       events.push({

@@ -6,8 +6,10 @@ import { applyEvent } from '../reducer';
 import { aliveNeighbours } from '../selectors/seating';
 import {
   alignmentOf,
+  appearsAlive,
   characterOf,
   characterSummary,
+  firstNightWith,
   isThe,
   playerLabel,
   seatedPlayers,
@@ -15,6 +17,8 @@ import {
   theyAre,
 } from '../selectors/players';
 import { abilityOf, abilityUsed, abilityWorks, hasAbility, remindersOn } from '../selectors/status';
+import { hasStorytellerCharacter } from '../selectors/storyteller';
+import { twinsBlockGood } from './wins';
 import { hinduNumber } from '../characters/storyteller/hindu';
 import { deathAftermath, isDemon, scarletWomanHeir } from './death';
 import { allAnswered, type Answers, type Decision, type Line } from './decisions';
@@ -73,10 +77,8 @@ export function teaLadyFor(state: GameState, playerId: PlayerId): PlayerState | 
     if (abilityOf(state, lady) !== 'tealady' || !lady.alive || !abilityWorks(state, lady.id)) {
       continue;
     }
-    const { clockwise, counterclockwise } = aliveNeighbours(
-      state.seating,
-      lady.id,
-      (id) => state.players[id]!.alive,
+    const { clockwise, counterclockwise } = aliveNeighbours(state.seating, lady.id, (id) =>
+      appearsAlive(state.players[id]!),
     );
     const neighbours = [clockwise, counterclockwise].filter((id): id is string => id !== null);
     if (!neighbours.includes(playerId)) continue;
@@ -307,7 +309,10 @@ export function grandchildOf(
   for (const grandmother of seatedPlayers(state)) {
     if (abilityOf(state, grandmother) !== 'grandmother') continue;
     const id = stepIdOf(grandmother, 'grandmother');
-    const step = state.completedSteps.find((s) => s.stepId === id && s.result.kind === 'players');
+    const step = state.completedSteps.findLast(
+      (s) =>
+        s.stepId === id && s.result.kind === 'players' && s.night >= firstNightWith(grandmother),
+    );
     const grandchild = step?.result.kind === 'players' ? step.result.playerIds[0] : undefined;
     if (grandchild) return { grandmother, grandchild };
   }
@@ -353,6 +358,27 @@ export function executePlayer(
     (p) => p.alive && abilityOf(state, p) === 'pacifist' && abilityWorks(state, p.id),
   );
   const decisions: Decision[] = [];
+  if (
+    state.phase.kind === 'day' &&
+    player.alive &&
+    hasStorytellerCharacter(state, 'ventriloquist')
+  ) {
+    decisions.push({
+      id: 'ventriloquist',
+      question: `Ventriloquist · Did ${label} seriously claim a different character during their nomination today, before voting ended? If so, you may let them live.${isDemon(player) ? ' Never save the Demon if doing so hands evil the win.' : ''}`,
+      options: [
+        { value: 'save', label: `Yes, save ${label}` },
+        { value: 'pass', label: 'Continue without a save' },
+      ],
+    });
+    if (!allAnswered(decisions, answers)) return { decisions, lines: [], events: [], died: false };
+    if (answers.ventriloquist === 'save') {
+      return {
+        ...survives('the Ventriloquist', [], decisions),
+        events: [{ type: 'Executed', playerId, survived: true, savedBy: 'ventriloquist' }],
+      };
+    }
+  }
   if (pacifist && alignmentOf(player) === 'good') {
     decisions.push({
       id: 'pacifist',
@@ -428,6 +454,7 @@ export function executePlayer(
     !hinduNumber(state) &&
     isDemon(player) &&
     !scarletWomanHeir(state, playerId) &&
+    !twinsBlockGood(after) &&
     !seatedPlayers(after).some((p) => p.alive && isDemon(p))
   ) {
     events.push({ type: 'MastermindTriggered' });

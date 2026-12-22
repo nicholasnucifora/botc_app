@@ -5,7 +5,7 @@ import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import type { NightBehaviour } from '../../night/behaviour';
 import { nightContext } from '../../night/brief';
-import { buildNightPlan } from '../../night/plan';
+import { buildNightPlan, stepBehaviour } from '../../night/plan';
 import type { Answers } from '../../resolution/decisions';
 import { detectWin, duskWin } from '../../resolution/wins';
 import { alignmentOf } from '../../selectors/players';
@@ -276,6 +276,23 @@ describe('Vortox', () => {
 });
 
 describe('Philosopher', () => {
+  it('affects a matching character created later and stops when the Philosopher dies', () => {
+    const s = atNight(2, { 8: 'pithag', 5: 'vigormortis' });
+    const picked = complete(
+      s,
+      'philosopher',
+      chooses(s, 'philosopher', 'jo', [], {}, 'artist').outcome.events,
+    );
+    const made = complete(
+      picked,
+      'pithag',
+      chooses(picked, 'pithag', 'hal', ['ann'], {}, 'artist').outcome.events,
+    );
+    expect(abilityWorks(made, 'ann')).toBe(false);
+    expect(
+      abilityWorks(apply(made, { type: 'PlayerDied', playerId: 'jo', cause: 'other' }), 'ann'),
+    ).toBe(true);
+  });
   it('gains an ability in play: the holder is drunk until the Philosopher dies', () => {
     const state = atNight(1, { 5: 'vortox' });
     const { outcome } = chooses(state, 'philosopher', 'jo', [], {}, 'dreamer');
@@ -366,6 +383,28 @@ describe('Sage', () => {
 });
 
 describe('Barber', () => {
+  it('moves Philosopher drunkenness to the new holder and gives a swapped Clockmaker starting information', () => {
+    const s = atNight(1, { 5: 'vigormortis', 6: 'barber' });
+    const day = apply(
+      s,
+      ...chooses(s, 'philosopher', 'jo', [], {}, 'dreamer').outcome.events,
+      { type: 'DawnReached', night: 1 },
+      { type: 'Executed', playerId: 'fin' },
+      { type: 'NightStarted', night: 2 },
+    );
+    const swapped = complete(
+      day,
+      'barber',
+      chooses(day, 'barber', 'eve', ['ann', 'ben']).outcome.events,
+      ['ann', 'ben'],
+    );
+    expect(abilityWorks(swapped, 'ben')).toBe(true);
+    expect(abilityWorks(swapped, 'ann')).toBe(false);
+    expect(planIds(swapped)).toContain('clockmaker');
+    expect(planIds(swapped).indexOf('clockmaker')).toBeGreaterThan(
+      planIds(swapped).indexOf('youare-ben'),
+    );
+  });
   it('if the Barber died today, the Demon may swap 2 players: alignments stay', () => {
     const state = apply(
       atDay(1, { 5: 'vortox', 6: 'barber' }),
@@ -433,6 +472,49 @@ describe('Cerenovus', () => {
 });
 
 describe('Pit-Hag', () => {
+  it('introduces a new Clockmaker before giving their starting number, once', () => {
+    const s = atNight(2, { 1: 'savant', 8: 'pithag' });
+    const changed = complete(
+      s,
+      'pithag',
+      chooses(s, 'pithag', 'hal', ['ben'], {}, 'clockmaker').outcome.events,
+    );
+    const steps = planIds(changed);
+    expect(steps).toContain('clockmaker');
+    expect(steps.indexOf('clockmaker')).toBeGreaterThan(steps.indexOf('youare-ben'));
+    const later = apply(
+      changed,
+      { type: 'DawnReached', night: 2 },
+      { type: 'NightStarted', night: 3 },
+    );
+    expect(planIds(later)).not.toContain('clockmaker');
+  });
+  it('keeps the Storyteller’s choice when a Pit-Hag death triggers the Sweetheart', () => {
+    const s = atNight(2, { 5: 'vortox', 8: 'pithag' });
+    const change = (answers: Answers) =>
+      chooses(s, 'pithag', 'hal', ['ann'], { death1: 'fin', ...answers }, 'fanggu');
+    expect(change({}).decisions.map((d) => d.id)).toEqual(['death1', 'death1:sweetheart']);
+    const made = apply(s, ...change({ 'death1:sweetheart': 'ben', death2: 'none' }).outcome.events);
+    expect(made.players.fin?.alive).toBe(false);
+    expect(abilityWorks(made, 'ben')).toBe(false);
+  });
+
+  it('a newly made good Evil Twin needs an evil partner and a private meeting', () => {
+    const s = atNight(2, { 8: 'pithag' });
+    const choose = chooses(s, 'pithag', 'hal', ['ben'], {}, 'eviltwin');
+    expect(choose.decisions[0]?.options.map((o) => o.value).sort()).toEqual(['dan', 'eve', 'hal']);
+    const changed = complete(
+      s,
+      'pithag',
+      chooses(s, 'pithag', 'hal', ['ben'], { twin: 'dan' }, 'eviltwin').outcome.events,
+    );
+    expect(changed.goodTwinId).toBe('dan');
+    const steps = buildNightPlan(changed, SECTS_AND_VIOLETS, 2);
+    expect(steps.find((step) => step.id === 'eviltwin')?.actorIds).toEqual(['ben', 'dan']);
+    expect(planIds(changed).indexOf('eviltwin')).toBeGreaterThan(
+      planIds(changed).indexOf('youare-ben'),
+    );
+  });
   it('does nothing if the character is in play; otherwise alignment stays', () => {
     const state = atNight(2, { 5: 'vortox', 8: 'pithag' });
     expect(chooses(state, 'pithag', 'hal', ['ann'], {}, 'vortox').outcome.events).toEqual([]);
@@ -444,6 +526,26 @@ describe('Pit-Hag', () => {
     expect(alignmentOf(after.players.ann!)).toBe('good');
   });
 
+  it('keeps offering Pit-Hag deaths until the Storyteller stops, even in a large game', () => {
+    const s = atNight(2, { 5: 'vortox', 8: 'pithag' });
+    const decisions = chooses(
+      s,
+      'pithag',
+      'hal',
+      ['ann'],
+      { death1: 'cat', death2: 'ben', death3: 'jo', death4: 'ivy', death5: 'gus' },
+      'fanggu',
+    ).decisions;
+    expect(decisions.at(-1)?.id).toBe('death6');
+    expect(decisions.at(-1)?.options.map((o) => o.value)).toEqual([
+      'ann',
+      'dan',
+      'eve',
+      'fin',
+      'hal',
+      'none',
+    ]);
+  });
   it('★ making a Demon makes deaths arbitrary', () => {
     const state = atNight(2, { 5: 'vortox', 8: 'pithag' });
     const ask = chooses(state, 'pithag', 'hal', ['ann'], {}, 'nodashii');
@@ -503,6 +605,32 @@ describe('Evil Twin', () => {
     expect(
       detectWin(apply(state, { type: 'PlayerDied', playerId: 'eve', cause: 'other' }))?.winner,
     ).toBe('good');
+  });
+
+  it('re-pairs the Twins privately when the Snake Charmer takes the Demon’s team', () => {
+    const start = atNight(2, { 5: 'vortox', 8: 'eviltwin' }, [
+      { type: 'TwinChosen', playerId: 'cat' },
+    ]);
+    const swap = chooses(start, 'snakecharmer', 'cat', ['eve']).outcome;
+    const changed = complete(start, 'snakecharmer', swap.events);
+    expect(alignmentOf(changed.players.cat!)).toBe('evil');
+    const replace = buildNightPlan(changed, SECTS_AND_VIOLETS, 2).find(
+      (s) => s.characterId === 'eviltwin',
+    );
+    expect(replace).toBeDefined();
+    const ask = stepBehaviour(replace!, 2);
+    if (ask?.kind !== 'decide') throw new Error('The Storyteller must choose');
+    const ctx = ctxFor(changed, 'hal');
+    expect(ask.decisions(ctx, {})[0]?.options.map((o) => o.value)).not.toContain('cat');
+    const pair = complete(changed, replace!.id, ask.resolve(ctx, { twin: 'ben' }).events, ['ben']);
+    expect(pair.goodTwinId).toBe('ben');
+    expect(
+      buildNightPlan(pair, SECTS_AND_VIOLETS, 2).find(
+        (s) => s.characterId === 'eviltwin' && s.actorIds.length === 2,
+      )?.actorIds,
+    ).toEqual(['hal', 'ben']);
+    const next = apply(pair, { type: 'DawnReached', night: 2 });
+    expect(act(next, { kind: 'execute', playerId: 'ben' }).win?.winner).toBe('evil');
   });
 
   it('wakes both Twins on the first night', () => {

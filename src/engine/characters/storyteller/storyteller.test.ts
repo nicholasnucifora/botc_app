@@ -7,6 +7,7 @@ import { veteranSilenceMs } from '../../selectors/storyteller';
 import { validateBag } from '../../setup/bag';
 import { validateSetup } from '../../setup/validate';
 import { apply, buildGame, until, type SeatSpec } from '../../testing/builders';
+import { proposeDayAction } from '../../day/actions';
 import { dayNotices } from '../../day/notices';
 
 const FIVE: SeatSpec[] = [
@@ -97,6 +98,31 @@ describe('Fabled and Loric', () => {
     };
     expect(validateBag(buildGame(FIVE, [bag]), TROUBLE_BREWING)).toHaveLength(1);
     expect(validateBag(buildGame(FIVE, [bag, add('sentinel')]), TROUBLE_BREWING)).toEqual([]);
+  });
+
+  it('Ventriloquist asks at execution, preserves the execution and never carries protection over', () => {
+    const discussion = buildGame(FIVE, [add('ventriloquist'), ...until({ kind: 'day', day: 1 })]);
+    const notices = (s: typeof discussion) =>
+      dayNotices(s).some((n) => n.characterId === 'ventriloquist');
+    expect(notices(discussion)).toBe(false);
+    const day = apply(discussion, { type: 'NominationsOpened' });
+    expect(notices(day)).toBe(true);
+    const execute = (s: typeof day, answers: Record<string, string>) =>
+      proposeDayAction(s, { kind: 'execute', playerId: 'zoe' }, answers, () => 'id');
+    expect(execute(day, {}).events).toEqual([]);
+    const save = execute(day, { ventriloquist: 'save' });
+    expect(save.win).toBeNull();
+    const after = apply(day, ...save.events);
+    expect(after.players.zoe!.alive).toBe(true);
+    expect(notices(after)).toBe(false);
+    expect(execute(after, {}).blocked).toBeTruthy();
+    const next = apply(
+      after,
+      { type: 'NightStarted', night: 2 },
+      { type: 'DawnReached', night: 2 },
+      { type: 'NominationsOpened' },
+    );
+    expect(execute(next, { ventriloquist: 'pass' }).win?.winner).toBe('good');
   });
 
   it('Doomsayer: a day note while 4 or more are alive', () => {

@@ -48,6 +48,25 @@ export function tellStep(
 ): Told | null {
   const { before } = scene;
   if (step.tor) return torReveal(scene, step.actorIds[0]!, step.tor);
+  if (step.id.startsWith('choose-twin-')) return null;
+  if (
+    step.characterId === 'eviltwin' &&
+    step.kind === 'character' &&
+    step.actorIds.length === 2 &&
+    result.kind === 'done' &&
+    scene.after.completedSteps.at(-1)?.wokePlayerId === step.actorIds[0]
+  ) {
+    const [owner, twin] = step.actorIds;
+    const partner = twin ? before.players[twin] : null;
+    if (owner && partner?.characterId)
+      return {
+        title: 'Evil Twin',
+        icon: { characterId: 'eviltwin' },
+        lines: [
+          note`${scene.who(owner)} and ${scene.who(partner.id)}, the ${named(partner.characterId)}, met as Twins.`,
+        ],
+      };
+  }
   if (step.otherTwin) {
     const { playerId, characterId } = step.otherTwin;
     return {

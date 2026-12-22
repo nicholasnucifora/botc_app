@@ -1,3 +1,4 @@
+import { chooseTwin } from './twins';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
@@ -115,9 +116,6 @@ export const cerenovus: CharacterModule = {
   },
 };
 
-/** How many more players the Storyteller may kill tonight after the Pit-Hag makes a Demon. */
-const MAX_ARBITRARY_DEATHS = 5;
-
 /**
  * "Each night*, choose a player & a character they become (if not in play). If a Demon is
  * made, deaths tonight are arbitrary." Alignment stays the same. ★ If a Demon is made, you
@@ -137,8 +135,17 @@ export const pithag: CharacterModule = {
     },
     decisions(ctx, [target], answers, characterId) {
       if (!ctx.sober || !characterId || inPlay(ctx.state, characterId)) return [];
+      if (!target) return [];
+      if (characterId === 'eviltwin') return chooseTwin(ctx.state, ctx.state.players[target]!);
       if (getCharacter(characterId).team !== 'demon') return [];
-      return arbitraryDeaths(ctx.state, target!, answers);
+      const changed = applyEvent(ctx.state, {
+        type: 'CharacterChanged',
+        playerId: target,
+        characterId,
+        cause: 'pithag',
+      });
+      let n = 0;
+      return arbitraryDeaths(changed, target, answers, () => `preview-${++n}`).decisions;
     },
     resolve(ctx, [targetId], answers, characterId) {
       const target = ctx.state.players[targetId!]!;
@@ -154,18 +161,24 @@ export const pithag: CharacterModule = {
       const lines = [
         `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}). They're told next.`,
       ];
+      if (characterId === 'eviltwin' || target.characterId === 'eviltwin') {
+        events.push({
+          type: 'TwinChosen',
+          playerId: characterId === 'eviltwin' ? (answers.twin ?? null) : null,
+        });
+      }
       if (def.team === 'demon') {
-        lines.push(
-          'A Demon was made, so deaths tonight are your call: you chose who else dies, and each Demon kill tonight is up to you too.',
+        const deaths = arbitraryDeaths(
+          events.reduce(applyEvent, ctx.state),
+          target.id,
+          answers,
+          ctx.newId,
         );
-        for (const decision of arbitraryDeaths(ctx.state, target.id, answers)) {
-          const who = answers[decision.id];
-          if (!who || who === 'none') continue;
-          const before = events.reduce(applyEvent, ctx.state);
-          const kill = killPlayer(before, who, 'other', answers, ctx.newId);
-          events.push(...kill.events);
-          lines.push(...kill.lines.map((l) => l.text));
-        }
+        events.push(...deaths.events);
+        lines.push(
+          'A Demon was made. You decide who dies tonight, including each Demon attack.',
+          ...deaths.lines,
+        );
       }
       return { summary: lines.join(' '), events };
     },
@@ -182,10 +195,15 @@ function arbitraryDeaths(
   state: GameState,
   newDemonId: string,
   answers: Readonly<Record<string, string>>,
-): Decision[] {
+  newId: () => string,
+) {
   const decisions: Decision[] = [];
+  const events: GameEvent[] = [];
+  const lines: string[] = [];
   const dying: string[] = [];
-  for (let i = 1; i <= MAX_ARBITRARY_DEATHS; i++) {
+  for (let i = 1; i <= state.seating.length; i++) {
+    const options = alivePlayers(state).filter((p) => !dying.includes(p.id));
+    if (!options.length) break;
     const decision: Decision = {
       id: `death${i}`,
       pick: 'player',
@@ -194,20 +212,32 @@ function arbitraryDeaths(
           ? 'A Demon was made: does anyone else die tonight? (Pick them, or nobody.)'
           : 'Anyone else?',
       options: [
-        ...alivePlayers(state)
-          .filter((p) => !dying.includes(p.id))
-          .map((p) => ({
-            value: p.id,
-            label: `${p.name} dies (${p.id === newDemonId ? 'the new Demon' : characterSummary(p)})`,
-          })),
+        ...options.map((p) => ({
+          value: p.id,
+          label: `${p.name} dies (${p.id === newDemonId ? 'the new Demon' : characterSummary(p)})`,
+        })),
         { value: 'none', label: i === 1 ? 'Nobody' : 'Nobody else' },
       ],
     };
     decisions.push(decision);
     if (!allAnswered([decision], answers) || answers[decision.id] === 'none') break;
-    dying.push(answers[decision.id]!);
+    const victim = answers[decision.id]!;
+    dying.push(victim);
+    // Resolve each death before asking for the next. Two deaths may ask the same question.
+    const prefix = decision.id + ':';
+    const mine = Object.fromEntries(
+      Object.entries(answers)
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, value]) => [key.slice(prefix.length), value]),
+    );
+    const kill = killPlayer(state, victim, 'other', mine, newId);
+    decisions.push(...kill.decisions.map((d) => ({ ...d, id: prefix + d.id })));
+    if (!allAnswered(kill.decisions, mine)) break;
+    events.push(...kill.events);
+    lines.push(...kill.lines.map((l) => l.text));
+    state = kill.events.reduce(applyEvent, state);
   }
-  return decisions;
+  return { decisions, events, lines };
 }
 
 /**

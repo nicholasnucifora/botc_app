@@ -2,16 +2,15 @@ import type { NightContext } from '../../night/behaviour';
 import { inform, numberSuggestions } from '../../night/answers';
 import { alignmentScenarios, countAnswer } from '../../night/scenarios';
 import { possibleAlignments } from '../../selectors/registration';
+import { appearsAlive } from '../../selectors/players';
 import { aliveNeighbours } from '../../selectors/seating';
 import type { CharacterModule } from '../types';
 
 /** The nearest alive player on each side, skipping the dead (one entry if they're the same). */
 function neighboursOf(ctx: NightContext) {
   const { state, actor } = ctx;
-  const { counterclockwise, clockwise } = aliveNeighbours(
-    state.seating,
-    actor.id,
-    (id) => state.players[id]!.alive,
+  const { counterclockwise, clockwise } = aliveNeighbours(state.seating, actor.id, (id) =>
+    appearsAlive(state.players[id]!),
   );
   return [...new Set([counterclockwise, clockwise])]
     .filter((id): id is string => id !== null)

@@ -236,6 +236,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     type: z.literal('NightStepCompleted'),
     night: z.number().int().min(1),
     stepId: id,
+    wokePlayerId: id.nullable().optional(),
     result: stepResultSchema,
   }),
   /** Dawn: the night ends and the day begins. Reminders that last "until dawn" come off. */
@@ -272,6 +273,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
      * still the day's execution.
      */
     survived: z.boolean().optional(),
+    savedBy: z.literal('ventriloquist').optional(),
   }),
   z.object({ type: z.literal('TravellerLeft'), playerId: id }),
   z.object({ type: z.literal('ExileFailed'), playerId: id }),

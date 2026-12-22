@@ -55,7 +55,11 @@ If the Pit-Hag turns the only Demon into a non-Demon, there is no living Demon, 
 
 ### 1.7 Character changes at night
 
-Anyone whose character changes at night is told straight away: "YOU ARE" and the new token (Snake Charmer, Pit-Hag, Fang Gu, Barber). The app adds a "New character" step right after the step that caused it.
+Anyone whose character changes at night is told straight away: "YOU ARE" and the new token (Snake Charmer, Pit-Hag, Fang Gu, Barber). The app adds a "New character" step right after the step that caused it. Tor keeps the new token hidden.
+
+- [Abilities](https://wiki.bloodontheclocktower.com/Abilities) and the [Barber](https://wiki.bloodontheclocktower.com/Barber) ⚠ A new character starts fresh. Give starting information that night after the change. A newly created Clockmaker still gets a number.
+- [Philosopher](https://wiki.bloodontheclocktower.com/Philosopher) ⚠ The drunkenness follows the chosen character even if it enters play later or moves in a swap.
+- [Pit-Hag](https://wiki.bloodontheclocktower.com/Pit-Hag) ⚠ After making a Demon, resolve each discretionary death before asking for the next. A Sweetheart death still needs the Storyteller's choice of whom to make drunk.
 
 ---
 
@@ -98,7 +102,7 @@ Anyone whose character changes at night is told straight away: "YOU ARE" and the
 - **Witch** (each night): chooses a player; if they nominate tomorrow, they die immediately (nominations carry on). Loses the ability when just 3 players live. Calling for an exile isn't a nomination.
 - **Cerenovus** (each night): chooses a player and a good character (Townsfolk or Outsider on the script): that player must be mad they're that character tomorrow, or might be executed (1.5). Dead players can be chosen.
 - **Pit-Hag** (night*) ★: chooses a player and a character; if that character isn't in play, the player becomes it (alignment unchanged) and is told. If a Demon is made, deaths tonight are arbitrary: you choose who else dies or is protected (these count as Pit-Hag attacks, not the Demon's, so the Sage doesn't wake).
-- **Evil Twin** ⚠: on night 1 the twins learn each other (the Evil Twin learns the good twin's character; the good twin learns the Evil Twin). They're woken together, so the app shows both on one screen; a Drunk twin's real token (the Drunk) is shown, as the rules say. While both live, good can't win (including the Mayor's and Klutz's good wins). If the **good-aligned** twin is executed, evil wins. Needs the Evil Twin alive with their ability working. "If both Twins are the same alignment, the Storyteller chooses a new Twin": change it in setup.
+- **Evil Twin** ⚠: on night 1 the twins learn each other (the Evil Twin learns the good twin's character; the good twin learns the Evil Twin). They're woken together, so the app shows both on one screen; a Drunk twin's real token (the Drunk) is shown, as the rules say. While both live, good can't win (including the Mayor's and Klutz's good wins). If the **good-aligned** twin is executed, evil wins. Needs the Evil Twin alive with their ability working. [Evil Twin](https://wiki.bloodontheclocktower.com/Evil_Twin) ⚠ When a new player gets the ability, pick an opposing partner and arrange a private meeting. If the pair end up on the same side, choose a new partner at night and introduce them. A good holder of the Evil Twin token needs an evil partner.
 
 ### Demons
 

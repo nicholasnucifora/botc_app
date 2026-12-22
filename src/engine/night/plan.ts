@@ -1,3 +1,4 @@
+import { replaceTwin, twinMeeting } from '../characters/snv/twins';
 import { stormCard } from '../characters/storyteller/stormCatcher';
 import { findCharacter, getCharacter } from '../../data/characters';
 import { characterModule, nightBehaviour } from '../characters/registry';
@@ -89,8 +90,31 @@ const GAINED = /-(philosopher|apprentice)$/;
 
 export { isStepOf, stepIdOf };
 
+/** Chambermaid counts the person who actually woke, even if their token moves later.
+ * Only the Evil Twin wakes for their own ability at a Twin meeting. */
+export function wokeForAbility(
+  state: GameState,
+  step: NightStep,
+  night: number,
+  skipped = false,
+): PlayerId | null {
+  if (skipped || step.asleep) return null;
+  if (step.otherTwin)
+    return step.actorIds[0] !== state.goodTwinId ? (step.actorIds[0] ?? null) : null;
+  if (step.kind !== 'character' || step.characterId === 'barber') return null;
+  const behaviour = stepBehaviour(step, night);
+  if (
+    !behaviour ||
+    behaviour.kind === 'decide' ||
+    (behaviour.kind === 'gain' && hiddenIdentities(state))
+  )
+    return null;
+  return step.actorIds[0] ?? null;
+}
+
 /** What the step's character does tonight (on someone's first night with it, what it does then). */
 export function stepBehaviour(step: NightStep, night: number): NightBehaviour | undefined {
+  if (step.id.startsWith('choose-twin-')) return replaceTwin;
   const twin = step.otherTwin;
   if (twin) return { kind: 'show', card: () => ({ title: 'The other Twin', people: [twin] }) };
   return step.kind === 'character' && step.characterId
@@ -143,7 +167,21 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     // A gained ability wakes them just as it would its own character: at its place in the night
     // order. One with none (the Savant's, the Artist's) gives no reason to wake, and one the app
     // doesn't run itself (another script's) still wakes them, with the official reminder.
-    if (module.wakes ? !module.wakes(ctx) : !hasAbility(state, player.id)) continue;
+    const meeting = wakesAs === 'eviltwin' ? twinMeeting(state, player, night) : null;
+    if (meeting?.choose) {
+      add(
+        {
+          id: `choose-twin-${meeting.count}`,
+          kind: 'character',
+          characterId: wakesAs,
+          actorIds: [player.id],
+        },
+        'dusk',
+      );
+      continue;
+    }
+    if (!meeting && (module.wakes ? !module.wakes(ctx) : !hasAbility(state, player.id))) continue;
+    const meetingSuffix = meeting ? `-meeting-${meeting.count}` : '';
     const actorIds = module.actors?.(ctx) ?? [player.id];
     if (tor && wakesAs === 'eviltwin' && actorIds.length === 2) {
       for (const [i, id] of actorIds.entries()) {
@@ -151,15 +189,32 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
         if (other?.characterId && other.id !== id)
           add(
             {
-              id: `tor-twin-${i + 1}`,
+              id: `tor-twin-${i + 1}${meetingSuffix}`,
               kind: 'told',
               characterId: wakesAs,
               actorIds: [id],
               otherTwin: { playerId: other.id, characterId: other.characterId },
             },
-            wakesAs,
+            meeting
+              ? 'dusk'
+              : order.includes(wakesAs)
+                ? wakesAs
+                : (player.newRole?.source ?? 'dusk'),
           );
       }
+      continue;
+    }
+    if (meeting) {
+      add(
+        {
+          id: wakesAs + meetingSuffix,
+          kind: 'character',
+          characterId: wakesAs,
+          actorIds,
+          first: true,
+        },
+        'dusk',
+      );
       continue;
     }
     let step: NightStep = {
@@ -177,10 +232,15 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
         ...(night > 1 && night === firstNightWith(player) && { first: true }),
       };
       slot = gainedSlot(order, firstOrder, night, player);
-    } else if (player.newRole?.night === night && firstOrder.includes(wakesAs)) {
+    } else if (
+      player.newRole?.night === night &&
+      (firstOrder.includes(wakesAs) || order.includes(wakesAs))
+    ) {
       // Starting information follows the new token. Recurring roles keep their normal slot.
-      step = { ...step, first: true };
-      slot = order.includes(wakesAs) ? wakesAs : 'cacklejack';
+      if (firstOrder.includes(wakesAs)) step = { ...step, first: true };
+      const source = player.newRole.source;
+      slot = order.indexOf(wakesAs) > order.indexOf(source) ? wakesAs : source;
+      if (!order.includes(slot)) slot = 'dusk';
     } else {
       // Their first night in play, with no slot on tonight's sheet (an Apprentice who joined
       // later): straight after dusk.

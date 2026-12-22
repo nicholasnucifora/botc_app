@@ -90,6 +90,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     edge: [
       'They act at that character’s time, starting tonight if it comes later.',
       'If the Philosopher dies or becomes drunk or poisoned, the drunk player is sober again.',
+      'If the Pit-Hag later makes that character, the new holder is drunk too. After a Barber swap the drunkenness follows the token.',
       'They still register as the Philosopher.',
     ],
   },
@@ -155,12 +156,13 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     ],
   },
   eviltwin: {
-    tip: 'Learns a good player, who learns them back. If that good twin is executed, evil wins; while both live, good can’t win.',
+    tip: 'The Twins know each other. Executing the good one gives evil the win. While both live, good can’t win.',
     run: [
       'When you set up: choose a good player as the twin. First night: wake both together and show each the other’s character.',
     ],
     edge: [
       'While both live, good can’t win at all, not even by the Mayor or the Klutz.',
+      'If a good player becomes the Evil Twin, choose an evil partner. If a team change puts both Twins on the same side, choose a new partner. Introduce the new pair privately.',
       'If the good twin is executed, evil wins.',
       'Drunk or poisoned: neither rule applies.',
     ],
@@ -191,7 +193,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Each night after the first: they choose a player and a character. If that character isn’t in play, the player becomes it, keeping their alignment. Wake them to tell them.',
     ],
     edge: [
-      'If they make a Demon, you choose who dies tonight, if anyone.',
+      'Give a new character their starting information tonight. A new Clockmaker gets a number.',
+      'If they make a Demon, choose deaths one at a time. If a Sweetheart dies, choose who becomes drunk before the next death.',
       'There can be 2 Demons: good only wins when every Demon is dead.',
       'The app’s reading: turning the only Demon into something else leaves no Demon, so good wins.',
     ],

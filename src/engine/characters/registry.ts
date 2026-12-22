@@ -53,6 +53,7 @@ import { sage } from './snv/sage';
 import { seamstress } from './snv/seamstress';
 import { snakecharmer } from './snv/snakecharmer';
 import { towncrier } from './snv/towncrier';
+import { ventriloquist } from './storyteller/ventriloquist';
 import { doomsayer } from './storyteller/doomsayer';
 import { deusExFiasco } from './storyteller/deusExFiasco';
 import { duchess } from './storyteller/duchess';
@@ -161,6 +162,7 @@ const MODULES: ReadonlyMap<CharacterId, CharacterModule> = new Map(
     bonecollector,
     deviant,
     doomsayer,
+    ventriloquist,
     deusExFiasco,
     duchess,
     sentinel,

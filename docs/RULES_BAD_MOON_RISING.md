@@ -29,9 +29,11 @@ A protected execution **still counts as the day's execution** ("executed but rem
 
 The first time the Zombuul dies (any cause, the Assassin too: it does die, it just lives on), they **stay alive but register as dead**: announced as dead, a shroud, they lose their vote after using it once, they can't nominate. They still attack. The second death is real. A drunk or poisoned Zombuul that dies, dies for real. The Zombuul only wakes if **nobody died today** (an execution of a dead player isn't a death; the Zombuul's own first "death" is).
 
+The [Zombuul](https://wiki.bloodontheclocktower.com/Zombuul) still counts for the end of the game. Skip it when finding living neighbours for the Tea Lady or Empath. A Moonchild or Klutz needs a visibly living choice. Only wake the Chambermaid if there are two other eligible players.
+
 ### 1.3 Resurrection
 
-The Professor and the Shabaloth bring players back. They regain their ability, even a used "once per game" one. At dawn, announce who is alive again (not why).
+The Professor and the Shabaloth bring players back. They regain their ability, even a used "once per game" one. At dawn, announce who is alive again (not why). Apply [the fresh ability rule](https://wiki.bloodontheclocktower.com/Abilities) when someone returns. A revived Grandmother learns a grandchild again. Use the latest choice for future deaths. The Fibbin's game-wide use remains spent.
 
 ### 1.3a Choosing someone who died tonight ⚠
 
@@ -60,6 +62,8 @@ The Lunatic is an Outsider who thinks they're a Demon (like the Drunk, they're s
 
 If the Demon dies by **execution** and that would end the game (no other Demon, no Scarlet Woman), and the Mastermind is alive with their ability working: the game goes on for one more night and day. On that day, if a player is executed, **their team loses**; if nobody is executed, good wins.
 
+The [Mastermind](https://wiki.bloodontheclocktower.com/Mastermind) overrides the usual two-player ending even if Travellers remain. A Zombuul's apparent death or two living, working [Twins](https://wiki.bloodontheclocktower.com/Evil_Twin) already keep play going, so neither triggers the extra day. On that extra day the execution itself settles the result even if the executed player survives.
+
 ### 1.8 Durations
 
 - The Courtier's drunk lasts 3 nights and 3 days: from tonight until the dusk 3 nights later.
@@ -82,6 +86,7 @@ If the Demon dies by **execution** and that would end the game (no other Demon, 
 
 - **Grandmother** ⚠ (night 1): learns a good player and their character (the grandchild). If the **Demon** kills the grandchild (any Demon kill, the Pukka's included), the Grandmother dies too. Execution or other deaths don't count.
 - **Sailor** ⚠ (each night): chooses an alive player (may be themself): ★ either the Sailor or the chosen player is drunk until dusk (choosing themself: the Sailor). Can't die while sober.
+- [Chambermaid](https://wiki.bloodontheclocktower.com/Chambermaid) ⚠ Record who actually woke at the time. A [Godfather](https://wiki.bloodontheclocktower.com/Godfather) shown Outsiders counts even if the answer was none or the token changes hands later. Ignore skipped steps and count any one player at most once.
 - **Chambermaid** (each night): chooses 2 alive players (not themself): how many woke tonight because of their **own** ability (drunk ones count; Storyteller wake-ups, Minion/Demon info and being woken by someone else's ability don't).
 - **Exorcist** ⚠ (night\*): see 1.4.
 - **Innkeeper** ⚠ (night\*): chooses 2 players (may include themself): they can't die tonight, ★ 1 of them is drunk until dusk.

@@ -49,6 +49,7 @@ function computed(state: GameState): Computed {
     const active = [
       ...state.reminders.filter((r) => effectOn(state, r, works)),
       ...noDashiiPoison(state, works),
+      ...newPhilosopherHolders(state, works),
     ];
     const next = new Map(players.map((p) => [p.id, soberAndHealthy(p, active)]));
     result = { works: next, active };
@@ -88,11 +89,62 @@ function isBaristaSober(r: Reminder): boolean {
   return r.sourceCharacterId === 'barista' && r.label === 'Sober & Healthy';
 }
 
+/** A copied role may enter play later or move to a new player. Reuse the
+ * original marker when possible so the grimoire never shows two. */
+function newPhilosopherHolders(
+  state: GameState,
+  works: ReadonlyMap<PlayerId, boolean>,
+): Reminder[] {
+  const active: Reminder[] = [];
+  for (const source of Object.values(state.players)) {
+    if (
+      source.gainedBy !== 'philosopher' ||
+      !source.gainedAbility ||
+      !works.get(source.id) ||
+      !keepsAbility(state, source, works)
+    )
+      continue;
+    const markers = state.reminders.filter(
+      (r) => r.sourceCharacterId === 'philosopher' && r.playerId === source.id,
+    );
+    if (markers.some((r) => r.label === 'No Ability')) continue;
+    for (const id of state.seating) {
+      if (id === source.id || state.players[id]?.characterId !== source.gainedAbility) continue;
+      if (
+        state.reminders.some(
+          (r) =>
+            r.sourceCharacterId === 'philosopher' &&
+            r.sourcePlayerId === source.id &&
+            r.playerId === id &&
+            r.label === 'Drunk',
+        )
+      )
+        continue;
+      active.push({
+        id: `philosopher-${source.id}-${id}`,
+        sourceCharacterId: 'philosopher',
+        playerId: id,
+        label: 'Drunk',
+        sourcePlayerId: source.id,
+        phase: state.phase,
+        expires: 'never',
+      });
+    }
+  }
+  return active;
+}
+
 /** Whether a stored reminder is in effect, given who is currently sober and healthy. */
 function effectOn(state: GameState, r: Reminder, works: ReadonlyMap<PlayerId, boolean>): boolean {
   if (!r.sourcePlayerId) return true;
   const source = state.players[r.sourcePlayerId];
   if (!source) return false;
+  if (
+    r.sourceCharacterId === 'philosopher' &&
+    r.label === 'Drunk' &&
+    source.gainedAbility !== state.players[r.playerId]?.characterId
+  )
+    return false;
   // Theirs, or one they gained: an Apprentice who's the Philosopher still makes someone drunk.
   const sameCharacter =
     source.characterId === r.sourceCharacterId ||

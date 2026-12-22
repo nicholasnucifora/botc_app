@@ -549,7 +549,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           throw new InvalidEventError(event, 'invalid Duchess answers');
         }
       }
-      const step = { night: event.night, stepId: event.stepId, result: event.result };
+      const { wokePlayerId } = event;
+      if (wokePlayerId != null) requirePlayer(state, event, wokePlayerId);
+      const step = {
+        night: event.night,
+        stepId: event.stepId,
+        result: event.result,
+        ...(wokePlayerId !== undefined && { wokePlayerId }),
+      };
       return { ...state, completedSteps: [...state.completedSteps, step] };
     }
     case 'DawnReached':
@@ -720,7 +727,22 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...state,
         players: {
           ...state.players,
-          [player.id]: { ...player, alive: true, registersDead: false },
+          [player.id]: {
+            ...player,
+            alive: true,
+            registersDead: false,
+            ...(state.phase.kind === 'night' &&
+              event.cause !== 'hindu' && {
+                newRole: {
+                  night: state.phase.night,
+                  source: event.cause,
+                  copy: player.newRole?.copy ?? null,
+                },
+                gainedAbility: null,
+                gainedBy: null,
+                gainedNight: null,
+              }),
+          },
         },
         ...resetDeadVote(state, player.id),
         resurrections: [
@@ -849,38 +871,49 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             gainedNight: null,
             popeCopy: undefined,
             newRole:
-              event.cause === 'cacklejack' && state.phase.kind === 'night'
+              ['cacklejack', 'pithag', 'barber'].includes(event.cause) &&
+              state.phase.kind === 'night'
                 ? {
                     night: state.phase.night,
-                    copy: state.seating.some(
-                      (id) =>
-                        id !== player.id &&
-                        (state.players[id]?.characterId === event.characterId ||
-                          state.players[id]?.believedCharacterId === event.characterId),
-                    )
-                      ? state.characterChanges.length + 1
-                      : null,
+                    source: event.cause,
+                    copy:
+                      event.cause !== 'barber' &&
+                      state.seating.some(
+                        (id) =>
+                          id !== player.id &&
+                          (state.players[id]?.characterId === event.characterId ||
+                            state.players[id]?.believedCharacterId === event.characterId),
+                      )
+                        ? state.characterChanges.length + 1
+                        : null,
                   }
                 : undefined,
           },
         },
         characterChanges: [...state.characterChanges, change],
-        // A new character doesn't inherit a dead Mastermind's retained ability.
-        ...(player.characterId === 'mastermind' && {
-          reminders: state.reminders.filter(
-            (r) =>
-              !(
-                r.playerId === player.id &&
-                r.label === 'Has Ability' &&
-                r.sourceCharacterId === 'vigormortis'
-              ),
-          ),
-        }),
-        // A later change back to Gnome calls for a fresh announcement.
-        ...(player.characterId === 'gnome' && {
-          reminders: state.reminders.filter(
-            (r) => r.sourcePlayerId !== player.id || r.sourceCharacterId !== 'gnome',
-          ),
+        // A fresh character gains a fresh use. Game-wide uses belong to their
+        // Fabled, even when the token sits beside the affected player.
+        reminders: state.reminders.filter((r) => {
+          if (
+            r.playerId === player.id &&
+            r.label === 'No Ability' &&
+            r.sourceCharacterId !== 'fibbin'
+          )
+            return false;
+          if (
+            player.characterId === 'mastermind' &&
+            r.playerId === player.id &&
+            r.label === 'Has Ability' &&
+            r.sourceCharacterId === 'vigormortis'
+          )
+            return false;
+          if (
+            player.characterId === 'gnome' &&
+            r.sourcePlayerId === player.id &&
+            r.sourceCharacterId === 'gnome'
+          )
+            return false;
+          return true;
         }),
       };
     }

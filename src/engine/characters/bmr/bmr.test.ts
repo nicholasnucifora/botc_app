@@ -7,7 +7,7 @@ import type { NightBehaviour } from '../../night/behaviour';
 import { chooseCount } from '../../night/behaviour';
 import { nightContext } from '../../night/brief';
 import { changedTonight, changedTonightNote, resolveChoice } from '../../night/choice';
-import { buildNightPlan } from '../../night/plan';
+import { buildNightPlan, wokeForAbility } from '../../night/plan';
 import type { Answers } from '../../resolution/decisions';
 import { executePlayer, killPlayer } from '../../resolution/kill';
 import { detectWin, duskWin } from '../../resolution/wins';
@@ -187,6 +187,42 @@ describe('protection from death', () => {
 });
 
 describe('Zombuul', () => {
+  it('the apparently dead Zombuul is skipped by both neighbour checks', () => {
+    const tea = atDay(1, { 4: 'gossip', 6: 'tealady', 7: 'professor' }, [
+      { type: 'PlayerSeemedToDie', playerId: 'eve', cause: 'execution' },
+    ]);
+    expect(killPlayer(tea, 'dan', 'other', {}, newId).died).toBe(false);
+    const mixed = atNight(2, { 4: 'gossip', 6: 'empath', 7: 'professor' }, [
+      { type: 'PlayerSeemedToDie', playerId: 'eve', cause: 'execution' },
+    ]);
+    expect(behaviour('empath', 'number').answer(ctxFor(mixed, 'fin')).truth).toBe(0);
+  });
+
+  it('the Chambermaid needs two others who appear alive and the Moonchild cannot choose an apparently dead player', () => {
+    const day = atDay(1, { 6: 'moonchild' }, [
+      { type: 'PlayerSeemedToDie', playerId: 'eve', cause: 'execution' },
+      { type: 'PlayerDied', playerId: 'fin', cause: 'other' },
+    ]);
+    expect(
+      act(day, { kind: 'moonchild', moonchildId: 'fin', chosenId: 'eve' }).blocked,
+    ).toBeTruthy();
+    const last = buildGame(
+      [
+        ['Ann', 'chambermaid'],
+        ['Ben', 'fool'],
+        ['Cat', 'zombuul'],
+      ],
+      [
+        ...until({ kind: 'night', night: 2 }),
+        { type: 'PlayerSeemedToDie', playerId: 'cat', cause: 'execution' },
+      ],
+      'bad-moon-rising',
+    );
+    expect(buildNightPlan(last, BAD_MOON_RISING, 2).some((s) => s.id === 'chambermaid')).toBe(
+      false,
+    );
+  });
+
   it('the first death: alive but registers as dead, and the game goes on; the second is real', () => {
     const state = atDay(1);
     const first = act(state, { kind: 'execute', playerId: 'eve' });
@@ -315,6 +351,56 @@ describe('Lunatic', () => {
 });
 
 describe('Mastermind', () => {
+  it('executing the last Demon at three gives the final two an extra day, with or without Travellers', () => {
+    for (const visitors of [[], [['Ted', 'thief', 'good'] as SeatSpec]]) {
+      const state = buildGame(
+        [['Eve', 'po'], ['Max', 'mastermind'], ['Jo', 'fool'], ...visitors],
+        until({ kind: 'day', day: 1 }),
+        'bad-moon-rising',
+      );
+      const execution = act(state, { kind: 'execute', playerId: 'eve' });
+      expect(execution.win).toBeNull();
+      const night = apply(state, ...execution.events, { type: 'NightStarted', night: 2 });
+      expect(detectWin(night)).toBeNull();
+      expect(planIds(night)).not.toContain('po');
+      const day = apply(night, { type: 'DawnReached', night: 2 });
+      expect(detectWin(day)).toBeNull();
+      expect(duskWin(day, 2)?.winner).toBe('good');
+      expect(act(day, { kind: 'execute', playerId: 'max' }).win?.winner).toBe('good');
+      const spared = act(day, { kind: 'execute', playerId: 'jo' });
+      expect(apply(day, ...spared.events).players.jo?.alive).toBe(true);
+      expect(spared.win?.winner).toBe('evil');
+    }
+  });
+  it('the extra day only starts when the execution would otherwise end the game', () => {
+    const state = atDay(1, { 4: 'eviltwin', 5: 'po', 8: 'mastermind' }, [
+      { type: 'TwinChosen', playerId: 'ann' },
+    ]);
+    const execution = act(state, { kind: 'execute', playerId: 'eve' });
+    expect(execution.win).toBeNull();
+    expect(apply(state, ...execution.events).mastermind).toBeNull();
+  });
+  it('the Zombuul must really die before the extra day starts', () => {
+    const day = buildGame(
+      [
+        ['Eve', 'zombuul'],
+        ['Max', 'mastermind'],
+        ['Jo', 'fool'],
+      ],
+      until({ kind: 'day', day: 1 }),
+      'bad-moon-rising',
+    );
+    const first = apply(day, ...act(day, { kind: 'execute', playerId: 'eve' }).events);
+    expect(first.mastermind).toBeNull();
+    const tomorrow = apply(
+      first,
+      { type: 'NightStarted', night: 2 },
+      { type: 'DawnReached', night: 2 },
+    );
+    const second = act(tomorrow, { kind: 'execute', playerId: 'eve' });
+    expect(second.win).toBeNull();
+    expect(apply(tomorrow, ...second.events).mastermind).toEqual({ day: 2 });
+  });
   it('the Demon’s execution doesn’t end the game; the next day decides', () => {
     const state = atDay(1, { 8: 'mastermind', 5: 'po' });
     const executed = act(state, { kind: 'execute', playerId: 'eve' });
@@ -420,6 +506,70 @@ describe('Gossip, Moonchild, Godfather', () => {
 });
 
 describe('info and choices', () => {
+  it('a resurrected Grandmother gets a new starting clue and the Fibbin stays spent', () => {
+    const state = atNight(2, { 8: 'professor' }, [
+      {
+        type: 'ReminderAdded',
+        reminderId: 'fib',
+        sourcePlayerId: null,
+        sourceCharacterId: 'fibbin',
+        playerId: 'ann',
+        expires: 'never',
+        label: 'No Ability',
+      },
+      { type: 'PlayerDied', playerId: 'ann', cause: 'other' },
+    ]);
+    const outcome = chooses(state, 'professor', 'hal', ['ann']).outcome;
+    const back = complete(state, 'professor', outcome.events, {
+      kind: 'choice',
+      playerIds: ['ann'],
+    });
+    expect(back.players.ann?.alive).toBe(true);
+    expect(planIds(back)).toContain('grandmother');
+    expect(back.reminders.some((r) => r.id === 'fib')).toBe(true);
+  });
+  it('Chambermaid counts a shown Godfather card even after a swap, but ignores skipped cards and starting evil info', () => {
+    const initial = atNight(1);
+    const plan = buildNightPlan(initial, BAD_MOON_RISING, 1);
+    const godfather = plan.find((step) => step.id === 'godfather')!;
+    expect(wokeForAbility(initial, godfather, 1)).toBe('dan');
+    expect(wokeForAbility(initial, godfather, 1, true)).toBeNull();
+    expect(
+      wokeForAbility(
+        initial,
+        plan.find((step) => step.id === 'minioninfo')!,
+        1,
+      ),
+    ).toBeNull();
+    const shown = apply(
+      initial,
+      {
+        type: 'NightStepCompleted',
+        night: 1,
+        stepId: 'minioninfo',
+        result: { kind: 'done' },
+        wokePlayerId: null,
+      },
+      {
+        type: 'NightStepCompleted',
+        night: 1,
+        stepId: 'godfather',
+        result: { kind: 'done' },
+        wokePlayerId: 'dan',
+      },
+      { type: 'CharacterChanged', playerId: 'dan', characterId: 'witch', cause: 'pithag' },
+    );
+    expect(chooses(shown, 'chambermaid', 'cat', ['dan', 'hal']).outcome.number?.truth).toBe(1);
+    const skipped = apply(atNight(1), {
+      type: 'NightStepCompleted',
+      night: 1,
+      stepId: 'godfather',
+      result: { kind: 'done' },
+      wokePlayerId: null,
+    });
+    expect(chooses(skipped, 'chambermaid', 'cat', ['dan', 'hal']).outcome.number?.truth).toBe(0);
+  });
+
   it('Chambermaid: how many of the 2 woke tonight for their own ability', () => {
     let state = atNight(2);
     state = complete(state, 'innkeeper', [], { kind: 'choice', playerIds: ['ann', 'jo'] });

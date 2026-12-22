@@ -12,6 +12,7 @@ import { killPlayer, teaLadyFor } from '../../resolution/kill';
 import { alivePlayers } from '../../selectors/life';
 import {
   actsAs,
+  appearsAlive,
   alignmentOf,
   characterOf,
   characterSummary,
@@ -96,7 +97,7 @@ export const sailor: CharacterModule = {
     prompt: 'Choose an alive player: either you or they are drunk until dusk.',
     count: 1,
     allowSelf: true,
-    canChoose: (ctx, id) => ctx.state.players[id]!.alive,
+    canChoose: (ctx, id) => appearsAlive(ctx.state.players[id]!),
     chooseHint: 'Only living players.',
     decisions(ctx, [target]) {
       if (!ctx.sober || target === ctx.actor.id) return [];
@@ -143,7 +144,7 @@ export const chambermaid: CharacterModule = {
   id: 'chambermaid',
   wakes: ({ state, player }) =>
     hasAbility(state, player.id) &&
-    alivePlayers(state).filter((p) => p.id !== player.id).length >= 2,
+    seatedPlayers(state).filter((p) => p.id !== player.id && appearsAlive(p)).length >= 2,
   night: {
     kind: 'choose',
     prompt:
@@ -151,7 +152,7 @@ export const chambermaid: CharacterModule = {
     count: 2,
     allowSelf: false,
     givesInfo: true,
-    canChoose: (ctx, id) => ctx.state.players[id]!.alive,
+    canChoose: (ctx, id) => appearsAlive(ctx.state.players[id]!),
     chooseHint: 'Only living players, not yourself.',
     resolve(ctx, choices) {
       const woke = wokeTonight(ctx.state, ctx.night);
@@ -410,7 +411,7 @@ export const professor: CharacterModule = {
     count: 1,
     allowSelf: false,
     optional: true,
-    canChoose: (ctx, id) => !ctx.state.players[id]!.alive,
+    canChoose: (ctx, id) => !appearsAlive(ctx.state.players[id]!),
     chooseHint: 'Only dead players.',
     decisions(ctx, [targetId]) {
       const target = ctx.state.players[targetId!]!;
@@ -449,7 +450,10 @@ export function resurrect(state: GameState, playerId: PlayerId, cause: string): 
   return [
     { type: 'PlayerResurrected', playerId, cause },
     ...state.reminders
-      .filter((r) => r.playerId === playerId && r.label === 'No Ability')
+      .filter(
+        (r) =>
+          r.playerId === playerId && r.label === 'No Ability' && r.sourceCharacterId !== 'fibbin',
+      )
       .map((r): GameEvent => ({ type: 'ReminderRemoved', reminderId: r.id })),
   ];
 }

@@ -292,7 +292,7 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
             ? ': nothing happened'
             : executed.playerId !== nominatorId
               ? note` and ${who(executed.playerId)} was ${negative('executed')} instead (Scapegoat)`
-              : note` and was ${negative('executed')}${executed.survived ? survived(before, nominatorId, because) : []}`
+              : note` and was ${negative('executed')}${executed.survived ? survived(before, nominatorId, because, executed.savedBy) : []}`
         }`,
       { note: executed ? undefined : flawOf(before, virginId, 'effect') },
     );
@@ -325,7 +325,7 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
             : seemed
               ? note` and ${seemedToDie}`
               : executed.survived
-                ? survived(before, playerId, because)
+                ? survived(before, playerId, because, executed.savedBy)
                 : []
         }`,
     );
@@ -485,12 +485,17 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
 }
 
 /** ", but didn't die (the Devil's Advocate)": what saved them from execution, if it's known. */
-function survived(state: GameState, playerId: PlayerId, because: Scene['because']): NotePart[] {
+function survived(
+  state: GameState,
+  playerId: PlayerId,
+  because: Scene['because'],
+  save?: 'ventriloquist',
+): NotePart[] {
   // The Pacifist's is the Storyteller's choice, so it only shows in how it turned out.
   const pacifist = seatedPlayers(state).some(
     (p) => p.alive && abilityOf(state, p) === 'pacifist' && abilityWorks(state, p.id),
   );
-  const by = savedBy(state, playerId, 'execution') ?? (pacifist ? 'pacifist' : null);
+  const by = save ?? savedBy(state, playerId, 'execution') ?? (pacifist ? 'pacifist' : null);
   // Their own icon says it already (the Fool, the Sailor).
   const own = state.players[playerId]?.characterId;
   return note`, but ${positive("didn't die")}${by && by !== own ? because(by) : []}`;

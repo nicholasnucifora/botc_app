@@ -33,6 +33,7 @@ import {
 } from './nominations';
 import {
   actsAs,
+  appearsAlive,
   alignmentOf,
   characterSummary,
   isTraveller,
@@ -862,7 +863,7 @@ export function proposeDayAction(
     case 'klutz': {
       const klutz = player(action.klutzId);
       const chosen = player(action.chosenId);
-      if (!chosen.alive) return blocked('The Klutz must choose an alive player.');
+      if (!appearsAlive(chosen)) return blocked('The Klutz must choose an alive player.');
       const events: GameEvent[] = [
         { type: 'KlutzChose', klutzId: klutz.id, chosenId: chosen.id },
         noAbility(newId(), klutz.id, 'klutz'),
@@ -894,7 +895,7 @@ export function proposeDayAction(
 
     case 'moonchild': {
       const chosen = player(action.chosenId);
-      if (!chosen.alive) return blocked('The Moonchild must choose an alive player.');
+      if (!appearsAlive(chosen)) return blocked('The Moonchild must choose an alive player.');
       return finish(
         state,
         [],

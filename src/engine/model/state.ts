@@ -43,8 +43,8 @@ export interface PlayerState {
   gainedBy: CharacterId | null;
   /** The night they gained it, their first night with it. Null if it wasn't at night. */
   gainedNight: number | null;
-  /** A fresh character from the Cacklejack. A second copy needs its own night steps. */
-  newRole?: { night: number; copy: number | null } | undefined;
+  /** A fresh ability after a swap, character change or resurrection. */
+  newRole?: { night: number; copy: number | null; source: CharacterId } | undefined;
   popeCopy?: number | undefined;
   alive: boolean;
   /** Alive, but registers (and is shown) as dead: the Zombuul after its first death. */
@@ -108,6 +108,8 @@ export interface Reminder {
 
 /** A night step the Storyteller has finished. */
 export interface CompletedStep {
+  /** Who woke for their own ability. Null means nobody, omitted in older games. */
+  wokePlayerId?: PlayerId | null;
   night: number;
   stepId: string;
   result: StepResult;

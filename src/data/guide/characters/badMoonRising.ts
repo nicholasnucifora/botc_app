@@ -28,6 +28,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Drunk or poisoned players still count if they woke for their ability.',
+      'The Godfather learning there are no Outsiders counts. Showing them the Demon during Minion info doesn’t. Count each person once.',
       'On a mixed sheet, count a Mathematician who will wake later tonight.',
       'Being woken by you for something else (Minion info, the Exorcist’s Demon learning who chose them) doesn’t count.',
     ],
@@ -206,7 +207,8 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'If the Demon dies by execution and that would end the game, play one more night and day. On that day, whoever is executed, their team loses; if nobody is, good wins.',
     ],
     edge: [
-      'Not if the game would carry on anyway (the Scarlet Woman, another Demon).',
+      'Play the extra day even with only two players left. An execution still decides the game if the player survives.',
+      'There’s no extra day if play would continue anyway, for example after the Zombuul’s apparent death or a Scarlet Woman takeover.',
       'Only execution: a Demon killed another way ends the game as normal.',
       'Drunk or poisoned: no extra day.',
     ],
@@ -216,6 +218,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: ['Each night after the first, only if nobody died today: they choose a player, who dies.'],
     edge: [
       'The first time it dies, it lives on but registers as dead: announce it as dead. It can’t nominate, has one vote left, and keeps killing.',
+      'Skip the apparently dead Zombuul when finding the Tea Lady’s living neighbours. Still count them when checking whether evil has won.',
       'The second death is real. Drunk or poisoned when it dies: it really dies.',
       'Executing an already-dead player isn’t a death, so it can still kill that night.',
     ],

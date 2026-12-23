@@ -158,6 +158,13 @@ export interface LibrarianCase {
 export interface Death {
   /** A Demon killed this player while they were waking as the Sage. */
   sage?: true;
+  /** They had (or believed they had) the Ravenkeeper ability at death. */
+  ravenkeeper?: true;
+  /** The character who registered as dying by execution, before later changes. */
+  executedAs?: Pick<
+    PlayerState,
+    'characterId' | 'believedCharacterId' | 'gainedAbility' | 'gainedBy'
+  >;
   playerId: PlayerId;
   cause: DeathCause;
   /** When it happened (the night or day). */
@@ -234,6 +241,8 @@ export interface Nomination {
   afterExecution: boolean;
   nominatorId: PlayerId;
   nomineeId: PlayerId;
+  /** The Bishop seat stood for the Storyteller when the nomination was made. */
+  byStoryteller?: true;
   /** Their side when nominated, for the Bishop's daily reminder. */
   nomineeAlignment: Alignment | null;
   nominatorCharacter: CharacterId | null;

@@ -74,7 +74,11 @@ export function soberSoldier(state: GameState, player: PlayerState): boolean {
  */
 export function teaLadyFor(state: GameState, playerId: PlayerId): PlayerState | null {
   for (const lady of seatedPlayers(state)) {
-    if (abilityOf(state, lady) !== 'tealady' || !lady.alive || !abilityWorks(state, lady.id)) {
+    if (
+      abilityOf(state, lady) !== 'tealady' ||
+      !hasAbility(state, lady.id) ||
+      !abilityWorks(state, lady.id)
+    ) {
       continue;
     }
     const { clockwise, counterclockwise } = aliveNeighbours(state.seating, lady.id, (id) =>

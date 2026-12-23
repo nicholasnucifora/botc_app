@@ -19,6 +19,8 @@ export interface NightContext {
   night: number;
   /** The player waking. */
   actor: PlayerState;
+  /** Private choice of subject when more than one execution caused a death. */
+  subjectId?: PlayerId;
   /** Their ability works (sober and healthy). If false, any info is the Storyteller's call. */
   sober: boolean;
   /** The Barista made them sober & healthy: their info is true, whatever else applies. */
@@ -266,6 +268,7 @@ export type NightBehaviour = {
       /** Shown to the player above the token, e.g. "Executed today". */
       prompt: string;
       /** Who the token is about (null: nobody, so there's nothing to show). */
+      subjects?(ctx: NightContext): PlayerId[];
       subject(ctx: NightContext): PlayerId | null;
       answer(ctx: NightContext): Answer<CharacterId>;
     }

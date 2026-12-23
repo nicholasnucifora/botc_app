@@ -2,6 +2,7 @@ import { stormCaught } from '../storyteller/stormCatcher';
 import { fangGuJumped } from '../../resolution/demonKill';
 import { alivePlayers } from '../../selectors/life';
 import { characterOf, nearestTownsfolk } from '../../selectors/players';
+import { duskWin } from '../../resolution/wins';
 import { remindersOn, vortoxWorks } from '../../selectors/status';
 import { demonDayNotices, demonKill } from '../demon';
 import { ivoryBlocks } from '../storyteller/spiritOfIvory';
@@ -120,7 +121,12 @@ export const vortox: CharacterModule = {
   night: demonKill(),
   dayNotices(ctx) {
     const notices = demonDayNotices(ctx);
-    if (vortoxWorks(ctx.state) && !ctx.executionToday) {
+    if (
+      vortoxWorks(ctx.state) &&
+      !ctx.executionToday &&
+      ctx.state.phase.kind === 'day' &&
+      duskWin(ctx.state, ctx.state.phase.day)?.winner === 'evil'
+    ) {
       notices.push({
         tone: 'warning',
         parts: note`If nobody is executed today, at dusk ${ends(wins('evil'))} (${who(ctx.player)}; exiles don’t count).`,

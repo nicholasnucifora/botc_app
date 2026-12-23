@@ -5,6 +5,7 @@ import type { CharacterId, PlayerId } from '../model/types';
 import { aliveCount, executionOn } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
 import { abilityStatus, failedGain, hasAbility, impairment } from '../selectors/status';
+import { butcherTurn } from './nominations';
 import type { DayAction } from './actions';
 import { role, who, type NotePart } from './note';
 
@@ -29,8 +30,10 @@ export interface DayContext {
   impaired: NotePart[] | null;
   /** Living players, not counting Travellers (for Scarlet Woman and win checks). */
   aliveNonTravellers: number;
-  /** Someone has already been executed today (so there can't be another execution). */
+  /** Someone has already been executed today. */
   executionToday: boolean;
+  /** Also true for the Butcher's extra round. */
+  executionPossible: boolean;
 }
 
 /** The two parts of a day: everyone talks, then nominations. */
@@ -82,6 +85,7 @@ export function dayNotices(state: GameState): DayNotice[] {
   const aliveNonTravellers = aliveCount(state, { travellers: false });
   const executionToday =
     state.phase.kind === 'day' && executionOn(state, state.phase.day) !== undefined;
+  const executionPossible = !executionToday || !!butcherTurn(state);
   const stage: DayStage = state.nominationsOpen ? 'nominations' : 'discussion';
   const notices: DayNotice[] = [];
 
@@ -115,6 +119,7 @@ export function dayNotices(state: GameState): DayNotice[] {
               : [...subject, why === "they're drunk" ? ' is drunk' : ' is poisoned'],
       aliveNonTravellers,
       executionToday,
+      executionPossible,
     };
     const module = characterModule(characterId);
     for (const notice of module.dayNotices?.(ctx) ?? []) {

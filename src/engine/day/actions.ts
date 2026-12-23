@@ -25,6 +25,10 @@ import {
   exileThreshold,
   canDonate,
   storytellerNominates,
+  fixedNominator,
+  bishopMark,
+  bishopOwed,
+  tracksNominations,
   butcherTurn,
   currentNomination,
   firstVote,
@@ -139,10 +143,13 @@ export function dayActors(state: GameState): DayActors {
   const able = seatedPlayers(state).filter((p) => hasAbility(state, p.id));
   // As the character they think they are, or whose ability they gained (an Apprentice's).
   const believes = (id: CharacterId) =>
-    able.find((p) => actsAs(p) === id && !abilityUsed(state, p.id, id)) ?? null;
+    able.find(
+      (p) =>
+        actsAs(p) === id && !(id === 'virgin' && isTraveller(p)) && !abilityUsed(state, p.id, id),
+    ) ?? null;
   return {
     slayer: believes('slayer'),
-    virgin: believes('virgin'),
+    virgin: dayIsOver(state) ? null : believes('virgin'),
     gunslinger:
       able.find((p) => p.characterId === 'gunslinger' && gunslingerCanShoot(state, p.id)) ?? null,
     travellers: alive.filter(isTraveller),
@@ -682,17 +689,25 @@ export function proposeDayAction(
 
     case 'virgin': {
       const virgin = player(action.virginId);
-      const nominator = player(action.nominatorId);
+      if (isTraveller(virgin)) return blocked('Travellers cannot be nominated.');
+      if (dayIsOver(state)) return blocked('Nominations have ended.');
+      const fixed = fixedNominator(state, virgin.id);
+      const nominator = fixed?.player ?? player(action.nominatorId);
       if (abilityUsed(state, virgin.id, 'virgin')) {
         return blocked(`${label(virgin.id)} has already been nominated once.`);
       }
-      if (!nominator.alive) {
+      if (!fixed && !appearsAlive(nominator)) {
         return blocked(
           `${label(nominator.id)} is dead, and the dead can't nominate: the nomination doesn't count, and the Virgin keeps their ability.`,
         );
       }
       const used: GameEvent[] = [
-        { type: 'VirginNominated', virginId: virgin.id, nominatorId: nominator.id },
+        {
+          type: 'VirginNominated',
+          virginId: virgin.id,
+          nominatorId: nominator.id,
+          ...(fixed?.byStoryteller && { byStoryteller: true as const }),
+        },
         noAbility(newId(), virgin.id, 'virgin'),
       ];
       const carryOn = {
@@ -701,6 +716,15 @@ export function proposeDayAction(
           ? "The Barista made their ability work twice: it works the next time they're nominated today, too. Carry on with the vote as normal."
           : "The Virgin's ability is used up. Carry on with the vote as normal.",
       };
+      if (fixed?.byStoryteller) {
+        const owed = bishopOwed(state);
+        if (!tracksNominations(state) && owed && alignmentOf(virgin) === owed)
+          used.push(bishopMark(nominator.id, owed, newId()));
+        return finish(state, [], used, [
+          { tone: 'info', text: 'The Storyteller nominated. Nobody is executed by the Virgin.' },
+          carryOn,
+        ]);
+      }
       if (!abilityWorks(state, virgin.id)) {
         return finish(state, [], used, [
           {
@@ -836,7 +860,12 @@ export function proposeDayAction(
     }
 
     case 'witch': {
-      if (storytellerNominates(state) && !executionOn(state, day))
+      const vote = currentNomination(state);
+      if (
+        vote?.nominatorId === action.playerId
+          ? vote.byStoryteller
+          : storytellerNominates(state) && !executionOn(state, day)
+      )
         return blocked('The Storyteller nominated. The Witch cannot kill the Bishop for it.');
       const target = player(action.playerId);
       if (!target.alive) {

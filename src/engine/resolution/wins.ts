@@ -4,7 +4,7 @@ import type { GameResult, GameState } from '../model/state';
 import type { Alignment, PlayerId } from '../model/types';
 import { aliveCount, executionOn, livingCounts } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityOf, abilityWorks, vortoxWorks } from '../selectors/status';
+import { abilityOf, abilityWorks, hasAbility, vortoxWorks } from '../selectors/status';
 import { blockingTwins, workingTwins } from '../selectors/twins';
 import { isDemon } from './death';
 
@@ -181,7 +181,9 @@ export function duskWin(state: GameState, day: number): GameResult | null {
   if (state.mastermind && day === state.mastermind.day + 1 && !executionOn(state, day)) {
     return goodWins(state, "Nobody was executed on the Mastermind's extra day.");
   }
-  return vortoxWin(state, day) ?? mayorWin(state, day);
+  // Simultaneous ability wins go to good. A working pair of Twins
+  // can still block a good Mayor, leaving the Vortox win in place.
+  return mayorWin(state, day) ?? vortoxWin(state, day);
 }
 
 /** "Each day, if no-one is executed, evil wins." Exiles don't count. */
@@ -191,18 +193,22 @@ export function vortoxWin(state: GameState, day: number): GameResult | null {
 }
 
 /**
- * At dusk: good wins if exactly 3 players are alive (Travellers count), nobody was executed
- * today, and the Mayor is alive, sober and healthy.
+ * At dusk the Mayor's team wins with 3 alive (including Travellers), no execution
+ * and a working ability. The Bone Collector can temporarily restore it.
  */
 export function mayorWin(state: GameState, day: number): GameResult | null {
   if (state.result || executionOn(state, day)) return null;
   if (aliveCount(state, { travellers: true }) !== 3) return null;
-  const mayor = seatedPlayers(state).find(
-    (p) => p.alive && abilityOf(state, p) === 'mayor' && abilityWorks(state, p.id),
+  const mayors = seatedPlayers(state).filter(
+    (p) => hasAbility(state, p.id) && abilityOf(state, p) === 'mayor' && abilityWorks(state, p.id),
   );
+  const mayor =
+    mayors.find((p) => alignmentOf(p) === 'good' && !twinsBlockGood(state)) ??
+    mayors.find((p) => alignmentOf(p) === 'evil');
   if (!mayor) return null;
-  return goodWins(
+  return teamWins(
     state,
+    alignmentOf(mayor) ?? 'good',
     `Only 3 players are alive, nobody was executed today, and ${playerLabel(state, mayor.id)} is the Mayor.`,
   );
 }

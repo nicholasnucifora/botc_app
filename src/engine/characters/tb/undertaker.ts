@@ -1,22 +1,20 @@
-import { atDeath } from '../storyteller/hindu';
 import { characterAnswer } from '../../night/characterInfo';
 import type { NightContext } from '../../night/behaviour';
-import { executionOn } from '../../selectors/life';
+import { hasAbility } from '../../selectors/status';
 import { characterSummary } from '../../selectors/players';
 import type { CharacterModule } from '../types';
 
-/** Who died by execution today (the day before this night), if anyone. */
+/** The Butcher can give the Undertaker a choice. Count deaths as they register to the Undertaker. */
 function executedToday(ctx: Pick<NightContext, 'state' | 'night'>) {
-  const execution = executionOn(ctx.state, ctx.night - 1);
-  if (!execution?.died) return;
-  const death = ctx.state.deaths.find(
-    (d) =>
-      d.cause === 'execution' &&
-      d.playerId === execution.playerId &&
-      d.phase.kind === 'day' &&
-      d.phase.day === execution.day,
+  return ctx.state.deaths.filter(
+    (d) => d.executedAs && d.phase.kind === 'day' && d.phase.day === ctx.night - 1,
   );
-  return death ? atDeath(ctx.state, death) : ctx.state.players[execution.playerId];
+}
+function chosen(ctx: NightContext) {
+  const options = executedToday(ctx);
+  const death =
+    options.length === 1 ? options[0] : options.find((d) => d.playerId === ctx.subjectId);
+  return death && { ...ctx.state.players[death.playerId]!, ...death.executedAs };
 }
 
 /** "Each night*, you learn which character died by execution today." */
@@ -24,12 +22,12 @@ export const undertaker: CharacterModule = {
   id: 'undertaker',
   // Only after an execution that killed someone (not an exile, nor executing a dead player).
   wakes: ({ state, player, night }) =>
-    player.alive && executedToday({ state, night }) !== undefined,
+    hasAbility(state, player.id) && executedToday({ state, night }).length > 0,
   night: {
     kind: 'character',
     prompt: 'The player executed today was',
     notices(ctx) {
-      const executed = executedToday(ctx);
+      const executed = chosen(ctx);
       return executed
         ? [
             {
@@ -37,15 +35,24 @@ export const undertaker: CharacterModule = {
               text: `Executed today: ${ctx.label(executed.id)}, the ${characterSummary(executed)}.`,
             },
           ]
-        : [];
+        : [
+            {
+              tone: 'info',
+              text: 'Two players died by execution. Pick either on the circle and show the Undertaker just that character.',
+            },
+          ];
     },
     highlights: (ctx) => {
-      const executed = executedToday(ctx);
-      return executed ? [{ playerId: executed.id, tone: 'info', label: 'Executed today' }] : [];
+      return executedToday(ctx).map((d) => ({
+        playerId: d.playerId,
+        tone: 'info' as const,
+        label: 'Died by execution',
+      }));
     },
-    subject: (ctx) => executedToday(ctx)?.id ?? null,
+    subjects: (ctx) => executedToday(ctx).map((d) => d.playerId),
+    subject: (ctx) => chosen(ctx)?.id ?? null,
     answer(ctx) {
-      const executed = executedToday(ctx);
+      const executed = chosen(ctx);
       return executed ? characterAnswer(ctx, executed) : { truth: null, options: [] };
     },
   },

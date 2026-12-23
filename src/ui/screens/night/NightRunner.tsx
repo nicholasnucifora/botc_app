@@ -106,6 +106,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     actor && (step.kind === 'character' || step.otherTwin)
       ? nightContext(state, night, actor, newId, step)
       : undefined;
+  if (ctx && behaviour?.kind === 'character' && runner.subjectId) ctx.subjectId = runner.subjectId;
   const knaves =
     ctx && !step.asleep && !runner.declined
       ? nightSpeaker(
@@ -212,9 +213,9 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     return <PlayerStage env={env} />;
   if (
     runner.stage === 'player' ||
-    (tor &&
-      runner.stage === 'handback' &&
-      (behaviour?.kind !== 'choose' || runner.view === 'answer')) ||
+    // A clue remains a clue on reload. Only a player who chose something
+    // should ever see the choice confirmation screen.
+    (runner.stage === 'handback' && (behaviour?.kind !== 'choose' || runner.view === 'answer')) ||
     (locked && (step.kind === 'minioninfo' || step.kind === 'demoninfo'))
   ) {
     return (

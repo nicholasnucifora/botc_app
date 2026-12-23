@@ -29,6 +29,8 @@ export interface RunnerState {
   view: PlayerView;
   /** Players the player chose (confirmed). */
   choices: PlayerId[];
+  /** Private subject of a clue, never part of a player's choices. */
+  subjectId?: PlayerId;
   /**
    * The answer the Storyteller picked: a number (Chef, Empath), yes/no (Fortune Teller), a
    * character id (Ravenkeeper, Undertaker), or several ids (the Dreamer's 2 tokens, the Sage's
@@ -115,6 +117,7 @@ function load(): RunnerState | null {
     if (saved.speaker !== 'first' && saved.speaker !== 'second') saved.speaker = null;
     if (saved.otherSpeaker !== 'first' && saved.otherSpeaker !== 'second')
       saved.otherSpeaker = null;
+    if (typeof saved.subjectId !== 'string') delete saved.subjectId;
     const registration = gameEventSchema.safeParse(saved.revolutionary);
     saved.revolutionary =
       registration.success && registration.data.type === 'RevolutionaryRegistered'

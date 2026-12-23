@@ -9,9 +9,9 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'The Drunk isn’t a Townsfolk: they can be the other player, but never the right one for the Townsfolk they think they are.',
-      'A Spy might register as a Townsfolk (your call), so they can be the right player.',
+      'A healthy, sober Spy can be your Townsfolk. An Apprentice with the Spy ability can do this too. A known Traveller usually gives away the other player, so the app avoids suggesting one as a decoy.',
       'On a mixed script, choose a fresh clue each time she comes back to life. Check who has the character now. A second Washerwoman still has her own clue.',
-      'The Poisoner acts before her on night 1. If she’s poisoned, any token and any 2 players will do.',
+      'The Poisoner acts before her on night 1. If she’s poisoned you choose the clue. With a working Vortox, make it false. A Barista’s truth effect takes priority.',
     ],
   },
   librarian: {
@@ -21,8 +21,8 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'If the Drunk is the one, show the Drunk token, not the Townsfolk they think they are.',
-      'A Spy might register as an Outsider (your call).',
-      'Drunk or poisoned: anything goes, even "0" when there are Outsiders.',
+      'A Spy can register as an Outsider. If the only Outsider is a sober, healthy Recluse, you can register them as a Minion or Demon and show zero. A Barista requiring true information rules out both tricks.',
+      'An impaired Librarian can get zero with Outsiders in play. If a Vortox requires false information, check whether zero would be true first.',
     ],
   },
   investigator: {
@@ -32,7 +32,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'A Recluse might register as a Minion (your call), so they can be the right player.',
-      'Drunk or poisoned: any Minion, any 2 players.',
+      'A poisoned Recluse can’t stand in for a Minion. A poisoned Investigator can get an invented clue. A working Vortox requires false information unless the Barista requires truth.',
     ],
   },
   chef: {
@@ -40,7 +40,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: ['First night: show the number of pairs of evil players sitting next to each other.'],
     edge: [
       '3 evil players in a row make 2 pairs; 4 in a row make 3. The circle wraps around.',
-      'The Recluse might count as evil, and the Spy as good (your call).',
+      'Decide separately for each pair. With the Recluse between the Imp and Poisoner, you can count neither pair, either one, or both. A Spy can count as good on just one side too.',
       'Evil Travellers already in the circle count.',
     ],
   },
@@ -59,7 +59,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'When making the bag, tap Random or choose a good character. Whoever draws it is the red herring and reads as a Demon to the Fortune Teller all game.',
     ],
     edge: [
-      'They can choose dead players, and themself. The red herring can be the Fortune Teller.',
+      'They can choose dead players, and themself. The red herring can be the Fortune Teller or a good Traveller. If this ability first appears mid-game, choose privately when prompted. A later copy uses the existing mark.',
       'A dead Demon still counts, like the old Imp after a starpass.',
       'The Recluse might register as the Demon too (your call), separately from the red herring.',
     ],
@@ -72,7 +72,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'No death by execution today (nobody executed, a protected execution, or a dead player executed): they learn nothing.',
       'An executed Drunk shows as the Drunk. The Spy and the Recluse might show as something else (your call).',
-      'An exile isn’t an execution. The Virgin’s instant execution is.',
+      'An exile gives no clue. The Virgin’s instant execution counts if someone dies. If two players die by execution after a Butcher vote, tap either on the circle and show only that character. A later role change doesn’t rewrite the clue.',
     ],
   },
   monk: {
@@ -92,20 +92,20 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'If they die at night, wake them that night: they choose any player, and you show that player’s character.',
     ],
     edge: [
-      'Only a death at night counts (the Demon, or the Mayor’s bounce). Executed, they learn nothing.',
+      'Only a night death while they have the ability counts. Turning someone into a Ravenkeeper after they died doesn’t wake them.',
       'The Drunk shows as the Drunk; the Spy and the Recluse might show as something else (your call).',
       'Drunk or poisoned when they die: show any character you like.',
     ],
   },
   virgin: {
-    tip: 'The first time a Townsfolk nominates them, that player is executed on the spot, proving both good. The Drunk doesn’t count as a Townsfolk; the Spy might.',
+    tip: 'Only the first nomination matters. A Townsfolk nominator is executed immediately. A Spy might register as a Townsfolk, so this doesn’t prove both are good.',
     run: [
-      'The first time they’re nominated: if the nominator is a Townsfolk, that player is executed at once and the day ends. Record it with "Virgin nominated".',
+      'Record the first nomination with “Virgin nominated”. If a Townsfolk nominated, resolve the execution immediately. Check for a Butcher before ending the day.',
     ],
     edge: [
       'Used up after the first nomination, whatever happens: a non-Townsfolk nominator, or the Virgin drunk or poisoned.',
       'The Drunk isn’t a Townsfolk, so nothing happens. The Spy might register as one (your call).',
-      'The instant execution is the day’s execution: the Undertaker learns the nominator’s character.',
+      'A Bishop makes you the nominator. Mark the first nomination and continue to the vote. Nobody is executed by the Virgin. A Butcher makes their own extra nomination.',
     ],
   },
   slayer: {
@@ -116,7 +116,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'Used up even if it misses, or they’re drunk or poisoned.',
       'A Recluse might register as the Demon and die (your call). The real Demon lives on.',
-      'If the Imp dies, the Scarlet Woman may take over (5 or more alive).',
+      'If the Imp dies, check for a working Scarlet Woman. Count at least five living players just before the shot, excluding Travellers.',
       'Anyone can claim to shoot: if they’re not the Slayer, nothing happens, just like a miss.',
     ],
   },
@@ -129,15 +129,17 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   mayor: {
-    tip: 'With 3 alive and no execution, good wins. If the Demon attacks them, you may have someone else die instead: a handy way to balance the game.',
+    tip: 'With 3 alive and no execution, the Mayor’s team wins. If the Demon attacks them, you may have someone else die instead: a handy way to balance the game.',
     run: [
-      'If exactly 3 players are alive and nobody is executed today, good wins at dusk. The app asks at the end of the day.',
+      'With exactly three alive and no execution today, the Mayor wins for their current team at dusk. This is normally good.',
       'If the Demon attacks them at night, you may choose another player to die instead (the app asks).',
     ],
     edge: [
       'Travellers count towards the 3. An exile doesn’t stop the win; a failed or tied vote means no execution; executing a dead player does count as one.',
       'Bouncing onto a dead player, the Soldier or a Monk-protected player means nobody dies.',
-      'Drunk or poisoned: no win and no bounce.',
+      'A drunk or poisoned Mayor has neither effect. A Mayor who is already safe cannot redirect the death.',
+      'A Bone Collector can restore a dead Mayor’s ability. Still count only living players.',
+      'A good Mayor and Vortox can trigger together. Good wins that tie unless a working Evil Twin pair blocks good.',
     ],
   },
   butler: {
@@ -147,7 +149,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'It’s theirs to follow: you don’t police it.',
-      'The Master can be anyone, even a dead player.',
+      'They may choose any other player, even a dead one. If the Barista gives two turns and they choose different Masters, the app treats both choices as restrictions. Explain that both should vote. Count hands normally.',
       'Drunk or poisoned: they can really vote freely (they don’t know it).',
     ],
   },
@@ -160,7 +162,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'They never learn they’re the Drunk. To every ability they’re the Drunk, an Outsider: the Librarian or the Undertaker sees "Drunk".',
       'They’re not a Townsfolk, so nominating the Virgin does nothing.',
-      'A Drunk "Slayer" shot does nothing, but it’s still used up.',
+      'A Drunk “Slayer” shot is still spent. Even a Barista can’t give the Drunk a real shot or a Monk’s protection. If the Barista requires true information, give a true clue on a pretend information turn.',
     ],
   },
   recluse: {
@@ -214,8 +216,8 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'Count the players alive just before the Demon died.',
       'By day, tell her at her night step. After a starpass at night, she’s woken as the new Imp.',
-      'With fewer than 5 alive, the Demon dying means good wins.',
-      'Drunk or poisoned: she doesn’t take over.',
+      'Below five, she has no automatic takeover. If the Imp kills themself, a living Scarlet Woman can still be chosen as the Minion to take over.',
+      'An impaired Scarlet Woman has no automatic takeover. She is still a Minion for the Imp’s own ability.',
     ],
   },
   baron: {
@@ -232,7 +234,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'If they choose themself, they die and a living Minion becomes the Imp: you choose which, but the Scarlet Woman must, if she can. Wake the new Imp to tell them; they don’t kill that night.',
       'Stopped by the Monk, a sober Soldier, the Mayor’s bounce, or the Imp being poisoned.',
       'Choosing a dead player does nothing.',
-      'A starpass with no living Minion means the Demon is dead: good wins.',
+      'An Innkeeper protecting the Imp also stops a starpass. If the last Demon dies with no living Minion, good normally wins. Check for special rules such as the Evil Twin.',
     ],
   },
 };

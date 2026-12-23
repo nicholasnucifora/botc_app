@@ -99,7 +99,7 @@ export const devilsadvocate: CharacterModule = {
   },
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
-    if (ctx.executionToday) return [];
+    if (!ctx.executionPossible) return [];
     const chosen = alivePlayers(ctx.state).filter((p) =>
       remindersOn(ctx.state, p.id).some(
         (r) => r.label === 'Survives Execution' && r.sourcePlayerId === ctx.player.id,

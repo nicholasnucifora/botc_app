@@ -7,7 +7,7 @@ import {
 } from '../../../engine/characters/tb/oneOfTwo';
 import type { PlayerState, GameState } from '../../../engine/model/state';
 import { playerLabel } from '../../../engine/selectors/players';
-import { abilityWorks } from '../../../engine/selectors/status';
+import { abilityStatus, abilityWorks, failedGain } from '../../../engine/selectors/status';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -22,18 +22,20 @@ import { useSetup } from './useSetup';
 export function StartingInfoEditor({
   rules,
   holder,
-  fibbin = false,
+  forceFalse = false,
   check,
 }: {
   rules: OneOfTwoRules;
   holder: PlayerState;
-  fibbin?: boolean;
+  forceFalse?: boolean;
   check?: GameState;
 }) {
-  const { state, script, issues, dispatch } = useSetup(fibbin ? holder.id : undefined, check);
+  const { state, script, issues, dispatch } = useSetup(forceFalse ? holder.id : undefined, check);
   const def = getCharacter(rules.holderId);
   const isDrunk = holder.characterId === 'drunk';
-  const sober = abilityWorks(state, holder.id);
+  const sober =
+    abilityStatus(state, holder.id).soberAndHealthy ||
+    (abilityWorks(state, holder.id) && !failedGain(state, holder.id));
   const key = infoKeyFor(holder, rules.holderId);
   const personal = key !== rules.holderId;
   const info = state.startingInfo[key];
@@ -76,7 +78,7 @@ export function StartingInfoEditor({
         </div>
       </div>
 
-      {!sober && (
+      {!sober && !forceFalse && (
         <p className="issue warning">
           {holder.name} is {isDrunk ? 'the Drunk' : 'poisoned'}. Their info can be anything: your
           call. The app won't suggest any.
@@ -138,12 +140,12 @@ export function StartingInfoEditor({
       {!oneOfTwoComplete(info, rules) && (
         <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
           Pick the character shown{rules.allowsZero ? ' (or 0)' : ''} and 2 players, in any order
-          {sober && !fibbin ? ', or tap Suggest true info' : ''}.
+          {sober && !forceFalse ? ', or tap Suggest true info' : ''}.
         </p>
       )}
 
       <div className="row">
-        {sober && !fibbin && (
+        {sober && !forceFalse && (
           <button className="grow" onClick={suggest}>
             Suggest true info
           </button>

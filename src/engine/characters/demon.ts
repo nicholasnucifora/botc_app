@@ -1,3 +1,4 @@
+import { savedBy } from '../resolution/kill';
 import { stormCaught } from './storyteller/stormCatcher';
 import type { DayContext, DayNotice } from '../day/notices';
 import type { Highlight, NightBehaviour, NightContext, Notice } from '../night/behaviour';
@@ -63,7 +64,12 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
                 },
           );
         }
-        if (abilityOf(state, p) === 'mayor' && abilityWorks(state, p.id)) {
+        if (
+          ctx.sober &&
+          abilityOf(state, p) === 'mayor' &&
+          abilityWorks(state, p.id) &&
+          !savedBy(state, p.id, 'demon')
+        ) {
           notices.push({
             tone: 'info',
             text: `${ctx.label(p.id)} ${isThe(p, 'mayor')}: if attacked, you may choose someone else to die instead.`,
@@ -116,7 +122,7 @@ export function demonKill(extras: DemonExtras = {}): ChooseBehaviour {
  */
 export function demonDayNotices(ctx: DayContext): Array<Omit<DayNotice, 'characterId'>> {
   const { state } = ctx;
-  if (!state.nominationsOpen || ctx.executionToday) return [];
+  if (!state.nominationsOpen || !ctx.executionPossible) return [];
   const others = seatedPlayers(state).filter(
     (p) => p.alive && p.id !== ctx.player.id && !isTraveller(p),
   );

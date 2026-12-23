@@ -21,6 +21,7 @@ import { pendingGnome } from '../../../engine/day/gnome';
 import { dayNotices } from '../../../engine/day/notices';
 import {
   storytellerNominates,
+  fixedNominator,
   bishopOwed,
   canBeNominated,
   canNominate,
@@ -223,7 +224,8 @@ export function DayScreen({ day }: { day: number }) {
   const startAction = (start: ActionStart) => {
     setSeat(null);
     if (start.kind !== 'gnome' || !start.playerId) setNominating(null);
-    setAction(start);
+    const forced = start.kind === 'virgin' ? fixedNominator(state, start.actorId) : undefined;
+    setAction(forced ? { ...start, playerId: forced.player.id } : start);
     showCircle();
   };
   const done = () => {

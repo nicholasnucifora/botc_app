@@ -1,3 +1,4 @@
+import { redHerringQuestion, redHerringEvents } from '../tb/redHerring';
 import { chooseTwin } from '../snv/twins';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
@@ -6,9 +7,14 @@ import type { CharacterId } from '../../model/types';
 import type { Decision } from '../../resolution/decisions';
 import { alignmentOf, seatedPlayers } from '../../selectors/players';
 import { hasAbility } from '../../selectors/status';
-import { availableJudge, dayIsOver } from '../../day/actions';
+import { availableJudge } from '../../day/actions';
 import { matronLimit, matronTurnsToday } from '../../day/matron';
-import { currentNomination, bishopDone, tracksNominations } from '../../day/nominations';
+import {
+  currentNomination,
+  bishopDone,
+  bishopMark,
+  tracksNominations,
+} from '../../day/nominations';
 import type { CharacterModule } from '../types';
 import { note, strong, who } from '../../day/note';
 import { masterNightOrder } from '../../night/nightOrder';
@@ -64,15 +70,7 @@ export const apprentice: CharacterModule = {
     },
     questions(ctx, characterId) {
       const decisions: Decision[] = [];
-      const good = seatedPlayers(ctx.state).filter((p) => alignmentOf(p) === 'good');
-      if (characterId === 'fortuneteller' && ctx.state.redHerringId === null) {
-        decisions.push({
-          id: 'redherring',
-          question: 'Who is their red herring? (a good player, even themselves)',
-          pick: 'player',
-          options: good.map((p) => ({ value: p.id, label: p.name })),
-        });
-      }
+      decisions.push(...redHerringQuestion(ctx.state, characterId));
       if (characterId === 'eviltwin') decisions.push(...chooseTwin(ctx.state, ctx.actor));
       return decisions;
     },
@@ -81,7 +79,7 @@ export const apprentice: CharacterModule = {
       const events: GameEvent[] = [
         { type: 'AbilityGained', playerId: ctx.actor.id, characterId, cause: 'apprentice' },
       ];
-      if (answers.redherring) events.push({ type: 'RedHerringSet', playerId: answers.redherring });
+      events.push(...redHerringEvents(ctx.state, characterId, answers.redherring));
       if (characterId === 'eviltwin' && answers.twin)
         events.push({ type: 'TwinChosen', ownerId: ctx.actor.id, playerId: answers.twin });
       // It's their first night with it: a first-night ability works tonight.
@@ -159,8 +157,8 @@ export const judge: CharacterModule = {
 export const bishop: CharacterModule = {
   id: 'bishop',
   dayNoticesWhen: 'nominations',
-  dayNotices({ state, player, impaired }) {
-    if (state.phase.kind !== 'day' || dayIsOver(state)) return [];
+  dayNotices({ state, player, impaired, executionToday }) {
+    if (state.phase.kind !== 'day' || executionToday) return [];
     if (impaired) {
       return [{ tone: 'warning', parts: note`${impaired}. Players nominate as usual.` }];
     }
@@ -176,7 +174,6 @@ export const bishop: CharacterModule = {
     }
     const target = side === 'good' ? 'evil' : 'good';
     const tracking = tracksNominations(state);
-    const label = `Nominated ${target}`;
     const done = bishopDone(state, player, target);
     const instruction = done
       ? note`You’ve nominated ${target === 'evil' ? 'an evil' : 'a good'} player today.`
@@ -190,17 +187,7 @@ export const bishop: CharacterModule = {
           !done && {
             mark: {
               label: 'Mark as done',
-              events: (newId): GameEvent[] => [
-                {
-                  type: 'ReminderAdded',
-                  reminderId: newId(),
-                  playerId: player.id,
-                  label,
-                  sourceCharacterId: 'bishop',
-                  sourcePlayerId: player.id,
-                  expires: 'dusk',
-                },
-              ],
+              events: (newId): GameEvent[] => [bishopMark(player.id, target, newId())],
             },
           }),
       },

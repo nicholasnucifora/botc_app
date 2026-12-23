@@ -1,3 +1,4 @@
+import { redHerringQuestion, redHerringEvents } from '../tb/redHerring';
 import { chooseTwin } from '../snv/twins';
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
@@ -95,15 +96,7 @@ function questions(ctx: NightContext, answers: Answers): Decision[] {
       ),
     );
   }
-  if (role === 'fortuneteller' && !state.redHerringId) {
-    decisions.push(
-      pick(
-        'herring',
-        'Who is their red herring?',
-        players.filter((p) => alignmentOf(p) === 'good'),
-      ),
-    );
-  }
+  decisions.push(...redHerringQuestion(state, role, 'herring'));
   if (role === 'eviltwin') decisions.push(...chooseTwin(state, target));
   return decisions;
 }
@@ -173,8 +166,7 @@ export const cacklejack: CharacterModule = {
         events.push({ type: 'StartingInfoCleared', playerId: target, characterId: shown });
       if (shown !== role)
         events.push({ type: 'DrunkCharacterChosen', playerId: target, believedCharacterId: shown });
-      if (role === 'fortuneteller' && !state.redHerringId && herring)
-        events.push({ type: 'RedHerringSet', playerId: herring });
+      events.push(...redHerringEvents(state, role, herring));
       if (role === 'eviltwin' && twin)
         events.push({ type: 'TwinChosen', ownerId: target, playerId: twin });
       const side = alignmentOf(player);

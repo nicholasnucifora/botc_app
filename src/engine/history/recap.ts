@@ -287,7 +287,7 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       { characterId: 'virgin' },
       virginId,
       ({ who, because }) =>
-        note`${who(nominatorId)} nominated ${who(virginId)}${
+        note`${virgin.byStoryteller ? 'The Storyteller' : who(nominatorId)} nominated ${who(virginId)}${
           !executed
             ? ': nothing happened'
             : executed.playerId !== nominatorId
@@ -531,7 +531,11 @@ function publicly(
 
   const made = take('NominationMade');
   for (const e of made) {
-    nominated.set(e.nominationId, note`${who(e.nominatorId)} nominated ${who(e.nomineeId)}`);
+    const byStoryteller = after.nominations.find((n) => n.id === e.nominationId)?.byStoryteller;
+    nominated.set(
+      e.nominationId,
+      note`${byStoryteller ? 'The Storyteller' : who(e.nominatorId)} nominated ${who(e.nomineeId)}`,
+    );
   }
   if (made.length + take('VoteRecorded').length + take('NominationRemoved').length > 0) {
     const lines = after.nominations

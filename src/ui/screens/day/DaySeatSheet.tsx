@@ -1,3 +1,4 @@
+import { fixedNominator } from '../../../engine/day/nominations';
 import { ZenomancerAction } from '../game/Zenomancer';
 import {
   daySpeaker,
@@ -116,7 +117,7 @@ export function DaySeatSheet({
           },
         ]
       : []),
-    ...(open && actors.virgin
+    ...(open && actors.virgin && !fixedNominator(state, actors.virgin.id)
       ? [
           {
             label: `Nominated the Virgin (${actors.virgin.name})`,

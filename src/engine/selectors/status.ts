@@ -74,8 +74,9 @@ function computed(state: GameState): Computed {
 
 function soberAndHealthy(player: PlayerState, active: readonly Reminder[]): boolean {
   const on = active.filter((r) => r.playerId === player.id);
-  if (on.some(isBaristaSober) || player.characterId === 'beggar') return true;
+  // The Barista can require true information but cannot grant a missing ability.
   if (player.characterId === 'drunk') return false;
+  if (on.some(isBaristaSober) || player.characterId === 'beggar') return true;
   if (minstrelDrunk(player, active)) return false;
   return !on.some((r) => r.label === 'Drunk' || r.label === 'Poisoned');
 }
@@ -251,7 +252,7 @@ export function impairment(state: GameState, playerId: PlayerId): string | null 
   const status = abilityStatus(state, playerId);
   if (failedGain(state, playerId))
     return "they're acting without the ability they chose while drunk or poisoned";
-  if (status.isTheDrunk && !status.soberAndHealthy) return "they're the Drunk";
+  if (status.isTheDrunk) return "they're the Drunk";
   if (status.drunk) return "they're drunk";
   return status.poisonedBy ? "they're poisoned" : null;
 }

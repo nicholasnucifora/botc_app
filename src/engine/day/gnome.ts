@@ -85,11 +85,12 @@ export function gnomeOpportunity(state: GameState, actorId: PlayerId) {
   const amigo = mark && state.players[mark.playerId];
   if (!amigo || isTraveller(amigo)) return;
   const day = state.phase.day;
+  const vote = currentNomination(state);
   if (executionOn(state, day)) {
     if (!butcherTurn(state)) return;
-  } else if (storytellerNominates(state)) return;
+  } else if (vote?.nomineeId === amigo.id ? vote.byStoryteller : storytellerNominates(state))
+    return;
   if (!tracksNominations(state)) return { amigo, manual: true, nominator: undefined };
-  const vote = currentNomination(state);
   if (vote?.nomineeId === amigo.id) {
     const nominator = state.players[vote.nominatorId];
     if (vote.voterIds.length || !nominator || !appearsAlive(nominator)) return;

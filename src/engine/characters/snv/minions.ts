@@ -1,3 +1,4 @@
+import { redHerringQuestion, redHerringEvents } from '../tb/redHerring';
 import { changeInstructions } from '../../selectors/storyteller';
 import { twinPartner } from '../../selectors/twins';
 import { chooseTwin } from './twins';
@@ -153,6 +154,7 @@ export const pithag: CharacterModule = {
     decisions(ctx, [target], answers, characterId) {
       if (!ctx.sober || !characterId || inPlay(ctx.state, characterId)) return [];
       if (!target) return [];
+      if (characterId === 'fortuneteller') return redHerringQuestion(ctx.state, characterId);
       if (characterId === 'eviltwin') return chooseTwin(ctx.state, ctx.state.players[target]!);
       if (getCharacter(characterId).team !== 'demon') return [];
       const changed = applyEvent(ctx.state, {
@@ -174,6 +176,7 @@ export const pithag: CharacterModule = {
       }
       const events: GameEvent[] = [
         { type: 'CharacterChanged', playerId: target.id, characterId, cause: 'pithag' },
+        ...redHerringEvents(ctx.state, characterId, answers.redherring),
       ];
       const lines = [
         `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}). ${changeInstructions(ctx.state, characterId === 'lunatic' ? 'Choose a Demon token for them privately.' : "They're told next.")}`,

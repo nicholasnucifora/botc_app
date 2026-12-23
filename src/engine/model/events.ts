@@ -364,7 +364,12 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   /** The Slayer used their once-per-game shot (whatever it did). */
   z.object({ type: z.literal('SlayerShot'), slayerId: id, targetId: id }),
   /** The Virgin was nominated for the first time (whatever it did). */
-  z.object({ type: z.literal('VirginNominated'), virginId: id, nominatorId: id }),
+  z.object({
+    type: z.literal('VirginNominated'),
+    virginId: id,
+    nominatorId: id,
+    byStoryteller: z.literal(true).optional(),
+  }),
   /**
    * A player's character changes mid-game, e.g. the Scarlet Woman or a Minion becoming the Imp.
    * `cause` is the character whose ability did it.

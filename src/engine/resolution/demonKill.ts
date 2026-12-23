@@ -217,6 +217,15 @@ function ordinaryAttack(
       asked,
     );
   }
+  // A starpass requires a death. A Mayor can only divert a death that
+  // would happen. This also covers ongoing protection on a mixed script.
+  if (
+    (target.id === demon.id || abilityOf(state, target) === 'mayor') &&
+    savedBy(state, target.id, 'demon')
+  ) {
+    const result = dies(state, target, answers, newId);
+    return { ...result, decisions: [...asked, ...result.decisions] };
+  }
   if (target.id === demon.id) {
     const self =
       demon.characterId === 'imp' && !hinduNumber(state)

@@ -3,7 +3,8 @@ import type { Team } from '../../../data/schema';
 import { infoKey, type GameState, type PlayerState, type StartingInfo } from '../../model/state';
 import type { CharacterId } from '../../model/types';
 import { isTraveller, seatedPlayers } from '../../selectors/players';
-import { abilityWorks } from '../../selectors/status';
+import { registersAsTeam } from '../../selectors/registration';
+import { abilityWorks, abilityStatus, failedGain, vortoxAffects } from '../../selectors/status';
 import type { SetupContext, SetupIssue } from '../../setup/issues';
 
 /**
@@ -84,8 +85,8 @@ function validateHolder(
 
   const issues: SetupIssue[] = [];
   // Drunk or poisoned (poisoning happens on night 1, after setup): any info is the ST's call.
-  const isDrunk = holder.characterId === 'drunk';
-  const sober = !isDrunk && abilityWorks(ctx.state, holder.id);
+  const trueOnly = abilityStatus(ctx.state, holder.id).soberAndHealthy;
+  const sober = abilityWorks(ctx.state, holder.id) && !failedGain(ctx.state, holder.id);
   const shown = info.shownCharacterId ? findCharacter(info.shownCharacterId) : undefined;
 
   // Complete info is "0" (Librarian: nothing more to check here) or a character and 2 players.
@@ -104,10 +105,18 @@ function validateHolder(
   }
   if (issues.length > 0) return issues;
 
-  // Travellers are never Townsfolk, Outsiders or Minions, so pointing at one gives the other
-  // player away. Legal, but easy to do by accident.
-  const traveller = info.playerIds.map((id) => ctx.state.players[id]!).find((p) => isTraveller(p));
-  if (traveller && shown) {
+  // A public Traveller usually gives the other player away. An Apprentice
+  // with a working Spy ability can be a genuine option.
+  const traveller = info.playerIds
+    .map((id) => ctx.state.players[id])
+    .find(
+      (p) => p && isTraveller(p) && shown && (trueOnly || ctx.registersAs(p, shown.id) === 'no'),
+    );
+  if (
+    traveller &&
+    shown &&
+    (trueOnly || (sober && !vortoxAffects(ctx.state, holder) && ctx.fibbinFor !== holder.id))
+  ) {
     const other = info.playerIds.find((id) => id !== traveller.id);
     issues.push(
       issue(
@@ -118,10 +127,8 @@ function validateHolder(
     );
   }
 
-  // Truth. A drunk or poisoned holder's info can be anything (Storyteller's choice).
-  if (!sober) return issues;
-
-  if (ctx.fibbinFor === holder.id) {
+  // Compulsory false information takes priority over ordinary impairment.
+  if (!trueOnly && (ctx.fibbinFor === holder.id || vortoxAffects(ctx.state, holder))) {
     const trueClue =
       info.shownCharacterId === null
         ? !ctx.players.some((p) => findTeam(p) === rules.team)
@@ -131,9 +138,22 @@ function validateHolder(
     return issues;
   }
 
+  if (!sober && !trueOnly) return issues;
   if (info.shownCharacterId === null) {
     const inPlay = ctx.players.filter((p) => findTeam(p) === rules.team);
-    if (inPlay.length > 0) {
+    if (
+      inPlay.length &&
+      !trueOnly &&
+      inPlay.every((p) => registersAsTeam(p, 'minion', ctx.state) === 'maybe')
+    ) {
+      issues.push(
+        issue(
+          'warning',
+          `Zero is possible if you count ${inPlay.map((p) => ctx.label(p.id)).join(' and ')} as evil for this clue. Your call.`,
+          inPlay.map((p) => p.id),
+        ),
+      );
+    } else if (inPlay.length > 0) {
       issues.push(
         issue(
           'error',
@@ -149,7 +169,7 @@ function validateHolder(
   const names = info.playerIds.map(ctx.label);
   if (!registrations.includes('yes')) {
     const maybe = players.find((_, i) => registrations[i] === 'maybe');
-    if (maybe) {
+    if (maybe && !trueOnly) {
       issues.push(
         issue(
           'warning',
@@ -188,7 +208,13 @@ export function suggestOneOfTwo(
   random: () => number = Math.random,
 ): StartingInfo | null {
   const players = seatedPlayers(state);
-  if (!holder || !abilityWorks(state, holder.id)) return null;
+  if (
+    !holder ||
+    (!abilityStatus(state, holder.id).soberAndHealthy &&
+      (!abilityWorks(state, holder.id) || failedGain(state, holder.id))) ||
+    vortoxAffects(state, holder)
+  )
+    return null;
 
   const others = players.filter((p) => p.id !== holder.id);
   const candidates = others.filter((p) => findTeam(p) === rules.team);
@@ -196,10 +222,11 @@ export function suggestOneOfTwo(
     return rules.allowsZero ? { shownCharacterId: null, playerIds: [] } : null;
   }
   const right = pick(candidates, random);
-  const wrong = pick(
-    others.filter((p) => p.id !== right.id),
-    random,
+  const decoys = others.filter(
+    (p) => p.id !== right.id && !isTraveller(p) && p.characterId !== right.characterId,
   );
+  if (!decoys.length) return null;
+  const wrong = pick(decoys, random);
   const pair = random() < 0.5 ? [right.id, wrong.id] : [wrong.id, right.id];
   return { shownCharacterId: right.characterId, playerIds: pair };
 }

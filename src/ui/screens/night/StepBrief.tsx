@@ -449,6 +449,16 @@ export function StepBrief({
       } else if (behaviour.kind === 'character') {
         const answer = behaviour.answer(ctx);
         const value = (runner.answer as string | null) ?? answer.truth;
+        const ids = behaviour.subjects?.(ctx) ?? [];
+        const subject = behaviour.subject(ctx);
+        if (ids.length > 1) {
+          picking = {
+            selected: subject ? [subject] : [],
+            canPick: (id) => ids.includes(id),
+            onTap: (id) => env.set({ subjectId: id, answer: null, revolutionary: null }),
+          };
+          if (!subject) break;
+        }
         body =
           ctx.revolutionary && answer.truth ? null : (
             <CharacterAnswerPicker
@@ -676,7 +686,7 @@ function OneOfTwoBrief({ env }: { env: StepEnv }) {
       <StartingInfoEditor
         rules={behaviour.rules}
         holder={ctx.actor}
-        fibbin={!!ctx.fibbin || !!ctx.knavesLie}
+        forceFalse={!!ctx.fibbin || !!ctx.knavesLie || ctx.falseInfo}
         check={ctx.state}
       />
       {problem ? (

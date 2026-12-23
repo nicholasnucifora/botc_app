@@ -44,7 +44,7 @@ export function validateSetup(state: GameState, script: Script, fibbinFor?: stri
     players,
     withCharacter: (id) => players.filter((p) => p.characterId === id),
     believing: (id) => players.filter((p) => p.believedCharacterId === id),
-    registersAs,
+    registersAs: (player, id) => registersAs(player, id, state),
     label: (id) => playerLabel(state, id),
   };
 

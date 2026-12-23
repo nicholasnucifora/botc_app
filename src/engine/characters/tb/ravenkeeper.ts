@@ -9,7 +9,8 @@ export const ravenkeeper: CharacterModule = {
   // Only the night they die (by the Demon or the Mayor's bounce). Execution doesn't count.
   wakes: ({ state, player, night }) =>
     !player.alive &&
-    deathsDuring(state, { kind: 'night', night }).some((d) => d.playerId === player.id),
+    deathsDuring(state, { kind: 'night', night }).findLast((d) => d.playerId === player.id)
+      ?.ravenkeeper === true,
   night: {
     kind: 'choose',
     prompt: 'You died tonight. Choose a player: you learn their character.',

@@ -478,7 +478,7 @@ export const minstrel: CharacterModule = {
       ];
     }
     const minions = alivePlayers(ctx.state).filter((p) => characterOf(p)?.team === 'minion');
-    return ctx.sober && minions.length > 0 && !ctx.executionToday
+    return ctx.sober && minions.length > 0 && ctx.executionPossible
       ? [
           {
             tone: 'info',

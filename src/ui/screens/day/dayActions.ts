@@ -1,4 +1,4 @@
-import { exileThreshold } from '../../../engine/day/nominations';
+import { fixedNominator, exileThreshold } from '../../../engine/day/nominations';
 import { proposeDayAction, type DayAction } from '../../../engine/day/actions';
 import type { GameState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
@@ -79,7 +79,7 @@ export function actionTitle(state: GameState, start: ActionStart, playerId: Play
     case 'slayer':
       return `${actor} (Slayer) chooses ${name}`;
     case 'virgin':
-      return `${name} nominates ${actor} (Virgin)`;
+      return `${fixedNominator(state, start.actorId)?.byStoryteller ? 'Storyteller' : name} nominates ${actor} (Virgin)`;
     case 'gunslinger':
       return `${actor} (Gunslinger) shoots ${name}`;
     case 'witch':

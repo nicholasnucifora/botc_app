@@ -75,6 +75,14 @@ export function statusNotices(
         { tone: 'info', text: 'The Barista requires true information for this turn.' },
       ];
   }
+  if (status.isTheDrunk && status.soberAndHealthy) {
+    return [
+      {
+        tone: 'warning',
+        text: `${playerMark(player.id)} is the Drunk and has no Townsfolk ability. Keep up the usual turn.${info ? ' The Barista requires true information.' : ''}`,
+      },
+    ];
+  }
   if (status.soberAndHealthy) {
     return [
       {

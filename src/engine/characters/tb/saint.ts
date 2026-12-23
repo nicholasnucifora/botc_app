@@ -7,7 +7,7 @@ export const saint: CharacterModule = {
   id: 'saint',
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
-    if (ctx.executionToday) return [];
+    if (!ctx.executionPossible) return [];
     return [
       ctx.impaired
         ? {

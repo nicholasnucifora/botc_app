@@ -1,3 +1,4 @@
+import type { GameEvent } from '../model/events';
 import { gameScript } from '../setup/bootlegger';
 import type { GameState, Nomination, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
@@ -20,6 +21,22 @@ import { hasAbility, abilityUsed, abilityWorks, remindersOn } from '../selectors
 
 export function nominationsOn(state: GameState, day: number): Nomination[] {
   return state.nominations.filter((n) => n.day === day);
+}
+
+/** A Bishop stands for the Storyteller only before the Butcher's extra round. */
+export function fixedNominator(state: GameState, nomineeId: PlayerId | undefined) {
+  if (state.phase.kind !== 'day') return;
+  const current = currentNomination(state);
+  if (current && current.nomineeId === nomineeId)
+    return { player: state.players[current.nominatorId]!, byStoryteller: !!current.byStoryteller };
+
+  if (executionOn(state, state.phase.day)) {
+    const turn = butcherTurn(state);
+    if (turn) return { player: turn.player, byStoryteller: false };
+    return;
+  }
+  const bishop = working(state, 'bishop');
+  if (bishop) return { player: bishop, byStoryteller: true };
 }
 
 /**
@@ -62,11 +79,23 @@ function working(state: GameState, characterId: CharacterId): PlayerState | unde
   );
 }
 
+export function bishopMark(playerId: string, target: string, reminderId: string): GameEvent {
+  return {
+    type: 'ReminderAdded',
+    reminderId,
+    playerId,
+    label: 'Nominated ' + target,
+    sourceCharacterId: 'bishop',
+    sourcePlayerId: playerId,
+    expires: 'dusk',
+  };
+}
+
 export function bishopDone(state: GameState, player: PlayerState, target: string) {
   if (state.phase.kind !== 'day') return false;
   return tracksNominations(state)
     ? nominationsOn(state, state.phase.day).some(
-        (n) => n.nominatorId === player.id && n.nomineeAlignment === target,
+        (n) => n.byStoryteller && n.nominatorId === player.id && n.nomineeAlignment === target,
       )
     : remindersOn(state, player.id).some(
         (r) => r.sourceCharacterId === 'bishop' && r.label === `Nominated ${target}`,

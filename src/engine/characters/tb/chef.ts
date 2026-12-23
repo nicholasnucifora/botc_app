@@ -38,6 +38,27 @@ export const chef: CharacterModule = {
         scenarios,
         (evil) => pairs.filter(([a, b]) => evil.has(a) && evil.has(b)).length,
       );
+      // Each neighbouring pair is a separate registration. A Recluse can count
+      // on only one side. Keep the simpler whole-player explanations where possible.
+      const flexible = pairs.filter(([a, b]) =>
+        [a, b].every((id) =>
+          possibleAlignments(ctx.state, ctx.state.players[id]!).includes('evil'),
+        ),
+      );
+      const fixed = flexible.filter((pair) =>
+        pair.every((id) => !possibleAlignments(ctx.state, ctx.state.players[id]!).includes('good')),
+      );
+      const optional = flexible.filter((pair) => !fixed.includes(pair));
+      for (let n = fixed.length + 1; n < flexible.length; n++) {
+        if (n === answer.truth || answer.options.some((o) => o.value === n)) continue;
+        const counted = optional
+          .slice(0, n - fixed.length)
+          .map(([a, b]) => ctx.label(a) + ' and ' + ctx.label(b));
+        answer.options.push({
+          value: n,
+          reason: `If you count ${counted.join(', ')} together and skip the other uncertain pairs`,
+        });
+      }
       return inform(ctx, answer, numberSuggestions(max(ctx)));
     },
   },

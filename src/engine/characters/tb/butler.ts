@@ -1,7 +1,7 @@
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
-import { note, who } from '../../day/note';
+import { note, who, listOf } from '../../day/note';
 
 /** "Each night, choose a player (not yourself): tomorrow, you may only vote if they are voting too." */
 export const butler: CharacterModule = {
@@ -21,7 +21,7 @@ export const butler: CharacterModule = {
   },
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
-    const master = ctx.state.seating.find((id) =>
+    const masters = ctx.state.seating.filter((id) =>
       remindersOn(ctx.state, id).some(
         (r) => r.label === 'Master' && r.sourcePlayerId === ctx.player.id,
       ),
@@ -37,9 +37,12 @@ export const butler: CharacterModule = {
     return [
       {
         tone: 'info',
-        parts: master
-          ? note`${ctx.subject} may only vote if their Master, ${who(master)}, votes too.`
-          : note`${ctx.subject} may only vote if their Master votes too.`,
+        parts:
+          masters.length > 1
+            ? note`${ctx.subject} chose two Masters. Both ${listOf(masters)} must be voting for them to vote.`
+            : masters[0]
+              ? note`${ctx.subject} may only vote if their Master, ${who(masters[0])}, votes too.`
+              : note`${ctx.subject} may only vote if their Master votes too.`,
       },
     ];
   },

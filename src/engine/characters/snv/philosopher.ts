@@ -1,3 +1,4 @@
+import { redHerringQuestion, redHerringEvents } from '../tb/redHerring';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
@@ -34,7 +35,10 @@ export const philosopher: CharacterModule = {
           return (team === 'townsfolk' || team === 'outsider') && id !== 'philosopher';
         }),
     },
-    resolve(ctx, _choices, _answers, characterId) {
+    decisions(ctx, _choices, _answers, characterId) {
+      return ctx.sober ? redHerringQuestion(ctx.state, characterId) : [];
+    },
+    resolve(ctx, _choices, answers, characterId) {
       if (!characterId) return { summary: 'No character chosen.', events: [] };
       const name = getCharacter(characterId).name;
       const events: GameEvent[] = [
@@ -56,6 +60,7 @@ export const philosopher: CharacterModule = {
           events,
         };
       }
+      events.push(...redHerringEvents(ctx.state, characterId, answers.redherring));
       const holders = seatedPlayers(ctx.state).filter(
         (p) => p.id !== ctx.actor.id && p.characterId === characterId,
       );

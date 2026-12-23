@@ -14,7 +14,14 @@ import {
   fiddlerResult,
 } from './characters/storyteller/fiddler';
 import { doomsayerTargets } from './day/doomsayer';
-import { canVote, deadVoteChange, ferrymanOffer, voteWeight, votingRound } from './day/nominations';
+import {
+  storytellerNominates,
+  canVote,
+  deadVoteChange,
+  ferrymanOffer,
+  voteWeight,
+  votingRound,
+} from './day/nominations';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
 import {
@@ -732,7 +739,13 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         players: { ...state.players, [player.id]: { ...player, registersDead: true } },
         deaths: [
           ...state.deaths,
-          { playerId: player.id, cause: event.cause, phase: state.phase, seeming: true },
+          {
+            playerId: player.id,
+            cause: event.cause,
+            phase: state.phase,
+            seeming: true,
+            ...(event.cause === 'execution' && { executedAs: executionRole(player) }),
+          },
         ],
       };
     }
@@ -1088,6 +1101,9 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         nomineeId: event.nomineeId,
         nomineeAlignment: alignmentOf(state.players[event.nomineeId]!),
         nominatorCharacter: state.players[event.nominatorId]!.characterId,
+        ...(!executionOn(state, day) &&
+          state.players[event.nominatorId]!.characterId === 'bishop' &&
+          storytellerNominates(state) && { byStoryteller: true as const }),
         nominatedOutsider: characterOf(state.players[event.nomineeId]!)?.team === 'outsider',
         evilVoterIds: [],
         outsiderVoterIds: [],
@@ -1558,6 +1574,10 @@ function afterLosingPlayer(
   return reminders.filter((r) => r.sourceCharacterId !== 'witch' || r.label !== 'Cursed');
 }
 
+function executionRole({ characterId, believedCharacterId, gainedAbility, gainedBy }: PlayerState) {
+  return { characterId, believedCharacterId, gainedAbility, gainedBy };
+}
+
 function kill(
   state: GameState,
   playerId: PlayerId,
@@ -1598,6 +1618,9 @@ function kill(
         phase: state.phase,
         ...(killerId && { killerId }),
         ...(cause === 'demon' && actsAs(player) === 'sage' && { sage: true as const }),
+        ...(cause === 'execution' &&
+          !player.registersDead && { executedAs: executionRole(player) }),
+        ...(cause !== 'left' && actsAs(player) === 'ravenkeeper' && { ravenkeeper: true as const }),
         ...(cause !== 'left' &&
           !number &&
           abilityOf(state, player) === 'barber' &&

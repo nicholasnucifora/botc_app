@@ -1,3 +1,4 @@
+import { chooseBarberDemon } from '../characters/snv/outsiders';
 import { replaceTwin, twinMeeting } from '../characters/snv/twins';
 import { stormCard } from '../characters/storyteller/stormCatcher';
 import { findCharacter, getCharacter } from '../../data/characters';
@@ -17,6 +18,7 @@ import {
   seatedPlayers,
   stepCharacterId,
   stepIdOf,
+  stepActor,
   TWICE,
 } from '../selectors/players';
 import { abilityOf, abilityWorks, actsTwice, hasAbility, remindersOn } from '../selectors/status';
@@ -121,6 +123,7 @@ export function stepBehaviour(step: NightStep, night: number): NightBehaviour | 
   if (step.characterId === 'lunatic' && step.id.endsWith('-attack'))
     return nightBehaviour('lunatic', night, false);
   if (step.id.startsWith('choose-twin-')) return replaceTwin;
+  if (step.id.startsWith('choose-barber')) return chooseBarberDemon;
   const twin = step.otherTwin;
   if (twin) return { kind: 'show', card: () => ({ title: 'The other Twin', people: [twin] }) };
   return step.kind === 'character' && step.characterId
@@ -358,11 +361,8 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     }
   }
 
-  // The Barber died today or tonight: the Demon may swap 2 players' characters.
-  const barberDemons = barberActors(state, night);
-  if (barberDemons.length > 0) {
-    add({ id: 'barber', kind: 'character', characterId: 'barber', actorIds: barberDemons });
-  }
+  // One optional swap per working Barber death. Never wake two Demons together.
+  for (const step of barberSteps(state, night)) add(step, 'barber');
 
   // Fabled and Loric with a slot in the night order (e.g. the Toymaker, Storm Catcher).
   const lateReveals: NightStep[] = [];
@@ -588,20 +588,35 @@ export function exorcisms(state: GameState, night: number) {
   return hits;
 }
 
-/** The Demons who act for a Barber who died today or tonight (with their ability working). */
-function barberActors(state: GameState, night: number): PlayerId[] {
-  if (night === 1) return [];
-  const barberDied = [
+function barberSteps(state: GameState, night: number): NightStep[] {
+  const deaths = [
     ...deathsDuring(state, { kind: 'day', day: night - 1 }),
     ...deathsDuring(state, { kind: 'night', night }),
-  ].some((d) => {
-    const player = state.players[d.playerId];
-    return !!player && abilityOf(state, player) === 'barber' && abilityWorks(state, player.id);
-  });
-  if (!barberDied) return [];
-  return seatedPlayers(state)
+  ].filter((d) => d.barber);
+  if (!deaths.length) return [];
+  const demons = seatedPlayers(state)
     .filter((p) => p.alive && characterOf(p)?.team === 'demon')
     .map((p) => p.id);
+  const steps: NightStep[] = [];
+  for (const [i, death] of deaths.entries()) {
+    const id = i === 0 ? 'barber' : `barber@${i + 1}`;
+    const pick = 'choose-' + id;
+    const picked = state.completedSteps.find((s) => s.night === night && s.stepId === pick);
+    const played = state.completedSteps.some((s) => s.night === night && s.stepId === id);
+    let actor = demons[0];
+    if (picked || (demons.length > 1 && !played)) {
+      steps.push({
+        id: pick,
+        kind: 'character',
+        characterId: 'barber',
+        actorIds: [death.playerId],
+      });
+      actor = picked?.result.kind === 'choice' ? picked.result.playerIds[0] : undefined;
+    }
+    if (actor && (played || demons.includes(actor)))
+      steps.push({ id, kind: 'character', characterId: 'barber', actorIds: [actor] });
+  }
+  return steps;
 }
 
 /** Steps for players told something tonight, and the steps each one could follow (first found). */
@@ -645,6 +660,7 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
           kind: 'told',
           characterId: 'cerenovus',
           shownCharacterId: done.result.characterId,
+          chosenBy: done.wokePlayerId ?? stepActor(state, done.stepId)?.id,
           actorIds: [target],
           message: `Tomorrow you must be "mad" that you are the ${as}: try to convince everyone of it, or you might be executed.`,
         },

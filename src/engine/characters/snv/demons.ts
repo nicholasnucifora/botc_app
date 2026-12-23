@@ -1,7 +1,7 @@
 import { stormCaught } from '../storyteller/stormCatcher';
-import { fangGuJumped, nearestTownsfolk } from '../../resolution/demonKill';
+import { fangGuJumped } from '../../resolution/demonKill';
 import { alivePlayers } from '../../selectors/life';
-import { characterOf } from '../../selectors/players';
+import { characterOf, nearestTownsfolk } from '../../selectors/players';
 import { remindersOn, vortoxWorks } from '../../selectors/status';
 import { demonDayNotices, demonKill } from '../demon';
 import { ivoryBlocks } from '../storyteller/spiritOfIvory';

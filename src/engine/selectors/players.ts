@@ -9,6 +9,38 @@ export function seatedPlayers(state: GameState): PlayerState[] {
   return state.seating.map((id) => state.players[id]!);
 }
 
+/** The nearest Townsfolk each way round the circle from a player (alive or dead). */
+export function nearestTownsfolk(state: GameState, playerId: PlayerId): PlayerId[] {
+  const seating = state.seating;
+  const n = seating.length;
+  const i = seating.indexOf(playerId);
+  const found: PlayerId[] = [];
+  for (const step of [1, -1]) {
+    for (let k = 1; k < n; k++) {
+      const other = seating[(((i + step * k) % n) + n) % n]!;
+      const team = characterOf(state.players[other]!)?.team;
+      if (team !== 'townsfolk') continue;
+      if (!found.includes(other)) found.push(other);
+      break;
+    }
+  }
+  return found;
+}
+
+/** Who woke for a night step with their own ability: e.g. "dreamer-philosopher" → the Philosopher. */
+export function stepActor(state: GameState, stepId: string): PlayerState | undefined {
+  const base = stepId.replace(/-twice$/, '');
+  const characterId = stepCharacterId(stepId);
+  return seatedPlayers(state).find(
+    (p) =>
+      stepIdOf(p, characterId) === base &&
+      (p.gainedAbility === characterId ||
+        (p.characterId === 'lunatic'
+          ? characterId === 'lunatic'
+          : p.believedCharacterId === characterId)),
+  );
+}
+
 /** Everyone credited for this game, including Travellers who left the circle early. */
 export function participants(state: GameState) {
   const present = new Set(state.seating);

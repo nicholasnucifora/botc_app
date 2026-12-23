@@ -1,5 +1,6 @@
 import { TRAVELLERS, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
+import { movedPoison, movePoison } from '../characters/snv/poison';
 import { noAttack } from '../characters/storyteller/toymaker';
 import { angelDawnEvents } from '../selectors/angel';
 import { infoKeyFor } from '../characters/tb/oneOfTwo';
@@ -79,6 +80,8 @@ export function randomGame(
       log.push({ seq: log.length + 1, action, at: '2026-10-06T00:00:00.000Z', event });
       state = applyEvent(state, event);
     }
+    const move = movedPoison(state);
+    if (move) record(...movePoison(state, pick(move.options), newId));
   };
   const everyone = () => seatedPlayers(state).map((p) => p.id);
   const alive = () => seatedPlayers(state).filter((p) => p.alive);

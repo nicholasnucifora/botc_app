@@ -119,6 +119,15 @@ export function StepResultView({ env }: { env: StepEnv }) {
   // They chose someone who died (or came back to life) earlier tonight, without knowing: the
   // rules don't allow it, so they choose again, and now they know.
   const changed = changedTonight(ctx, behaviour, runner.choices);
+  if (changed.length > 0 && behaviour.checkPrivately) {
+    return (
+      <>
+        <p className="notice warning">{behaviour.checkPrivately}</p>
+        {chooseAgain}
+        {backToBrief}
+      </>
+    );
+  }
   if (changed.length > 0) {
     return (
       <>

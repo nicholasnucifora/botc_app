@@ -402,7 +402,9 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         count={count}
         allowSelf={behaviour.allowSelf}
         canChoose={(id) =>
-          !hasLeft(state, id) && (behaviour.canChoose?.({ ...ctx, state: seen }, id) ?? true)
+          !hasLeft(state, id) &&
+          (!!behaviour.checkPrivately ||
+            (behaviour.canChoose?.({ ...ctx, state: seen }, id) ?? true))
         }
         {...(!tor && behaviour.chooseHint && { hint: behaviour.chooseHint })}
         selected={selected}

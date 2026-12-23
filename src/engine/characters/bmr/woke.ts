@@ -1,22 +1,8 @@
 import { findCharacter } from '../../../data/characters';
-import type { GameState, PlayerState } from '../../model/state';
+import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
-import { seatedPlayers, stepCharacterId, stepIdOf } from '../../selectors/players';
+import { stepActor, stepCharacterId } from '../../selectors/players';
 import { nightBehaviour } from '../registry';
-
-/** Who woke for a night step with their own ability: e.g. "dreamer-philosopher" → the Philosopher. */
-export function stepActor(state: GameState, stepId: string): PlayerState | undefined {
-  const base = stepId.replace(/-twice$/, '');
-  const characterId = stepCharacterId(stepId);
-  return seatedPlayers(state).find(
-    (p) =>
-      stepIdOf(p, characterId) === base &&
-      (p.gainedAbility === characterId ||
-        (p.characterId === 'lunatic'
-          ? characterId === 'lunatic'
-          : p.believedCharacterId === characterId)),
-  );
-}
 
 /**
  * Players who woke tonight because of their own ability (Chambermaid): their step was run.

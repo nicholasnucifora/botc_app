@@ -8,6 +8,8 @@ import { DayScreen } from '../day/DayScreen';
 import { NightRunner } from '../night/NightRunner';
 import { GameOverScreen } from './GameOverScreen';
 import { pendingHindu } from '../../../engine/characters/storyteller/hindu';
+import { movedPoison } from '../../../engine/characters/snv/poison';
+import { VigormortisPoison } from './VigormortisPoison';
 import { HinduReturn } from './HinduReturn';
 import { FiddlerContest } from './FiddlerContest';
 
@@ -18,6 +20,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
   const ended = useGameStore((s) => Boolean(s.state?.result));
   const torDeath = useGameStore((s) => s.state && immediateTorDeath(s.state));
   const hindu = useGameStore((s) => s.state && pendingHindu(s.state));
+  const poisonId = useGameStore((s) => s.state && movedPoison(s.state)?.r.id);
   const contest = useGameStore((s) => Boolean(s.state?.fiddler));
   const open = useGameStore((s) => s.open);
   const { reset, replace } = useNavigation();
@@ -53,6 +56,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
   if (torDeath) return <TorReveal key={gameId + '-' + torDeath.playerId} death={torDeath} />;
   if (hindu) return <HinduReturn key={gameId + '-' + hindu.hindu.number} death={hindu} />;
   if (contest) return <FiddlerContest key={gameId} />;
+  if (poisonId) return <VigormortisPoison key={poisonId} />;
   if (phase.kind === 'night') return <NightRunner gameId={gameId} night={phase.night} />;
   return <DayScreen day={phase.day} />;
 }

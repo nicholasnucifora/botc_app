@@ -60,7 +60,7 @@ export function tellStep(
         }
       : null;
   }
-  if (step.id.startsWith('choose-twin-')) return null;
+  if (step.id.startsWith('choose-twin-') || step.id.startsWith('choose-barber')) return null;
   if (
     step.characterId === 'eviltwin' &&
     step.kind === 'character' &&

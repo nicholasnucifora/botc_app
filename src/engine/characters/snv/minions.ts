@@ -2,7 +2,7 @@ import { chooseTwin } from './twins';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
-import type { GameState } from '../../model/state';
+import type { GameState, PlayerState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { applyEvent } from '../../reducer';
 import { isDemon } from '../../resolution/death';
@@ -13,13 +13,14 @@ import {
   alignmentOf,
   characterSummary,
   firstNightWith,
-  isStepOf,
+  stepIdOf,
+  TWICE,
   seatedPlayers,
 } from '../../selectors/players';
 import { hasAbility, remindersOn, witchCurse } from '../../selectors/status';
 import type { SetupIssue } from '../../setup/issues';
 import type { CharacterModule } from '../types';
-import { continues, note, role, strong, who } from '../../day/note';
+import { continues, note, strong, who } from '../../day/note';
 import { whatHappens } from '../../day/outcome';
 
 /**
@@ -62,14 +63,26 @@ function goodCharacters(state: GameState): string[] {
   });
 }
 
-/** What the Cerenovus chose last night: who must be mad, and about which character. */
-export function madness(state: GameState, day: number) {
-  const step = state.completedSteps.find(
-    (s) => s.night === day && isStepOf(s.stepId, 'cerenovus') && s.result.kind === 'picked',
-  );
-  if (!step || step.result.kind !== 'picked' || !step.result.characterId) return null;
-  const playerId = step.result.playerIds[0];
-  return playerId ? { playerId, characterId: step.result.characterId } : null;
+/** A Barista can give the same Cerenovus two separate assignments. */
+function assignments(state: GameState, day: number, source: PlayerState) {
+  const id = stepIdOf(source, 'cerenovus');
+  return state.completedSteps.flatMap((s) => {
+    if (
+      s.night !== day ||
+      (s.stepId !== id && s.stepId !== id + TWICE) ||
+      s.result.kind !== 'picked' ||
+      !s.result.characterId
+    )
+      return [];
+    const playerId = s.result.playerIds[0];
+    if (
+      !playerId ||
+      !state.seating.includes(playerId) ||
+      !remindersOn(state, playerId).some((r) => r.label === 'Mad' && r.sourcePlayerId === source.id)
+    )
+      return [];
+    return [{ playerId, characterId: s.result.characterId }];
+  });
 }
 
 /**
@@ -100,19 +113,17 @@ export const cerenovus: CharacterModule = {
   },
   dayNotices(ctx) {
     if (ctx.state.phase.kind !== 'day') return [];
-    const mad = madness(ctx.state, ctx.state.phase.day);
-    if (!mad || !remindersOn(ctx.state, mad.playerId).some((r) => r.label === 'Mad')) return [];
-    const madPlayer = ctx.state.players[mad.playerId];
-    const madDemon = madPlayer && isDemon(madPlayer) && !ctx.executionToday ? madPlayer : null;
-    return [
-      {
-        tone: 'info',
-        parts: note`${who(mad.playerId)} must be mad they're the ${role(mad.characterId)} today. If they break it, you may execute them (your call; it counts as today's execution).${madDemon ? note` If you do, ${whatHappens(ctx.state, madDemon, 'execution')}.` : []}`,
+    return assignments(ctx.state, ctx.state.phase.day, ctx.player).map((mad) => {
+      const madPlayer = ctx.state.players[mad.playerId];
+      const madDemon = madPlayer && isDemon(madPlayer) && !ctx.executionToday ? madPlayer : null;
+      return {
+        tone: 'info' as const,
+        parts: note`${who(mad.playerId)} must convince the group they’re the ${strong(getCharacter(mad.characterId).name)} today. If they break madness, you may use today’s execution on them.${madDemon ? note` If you do, ${whatHappens(ctx.state, madDemon, 'execution')}.` : []}`,
         ...(!ctx.executionToday && {
           act: { label: 'Execute', kind: 'execute' as const, playerId: mad.playerId },
         }),
-      },
-    ];
+      };
+    });
   },
 };
 
@@ -324,7 +335,7 @@ export const eviltwin: CharacterModule = {
     return [
       {
         tone: 'warning',
-        parts: note`${good ? note`If ${who(good)} (the good Twin) is executed, ${whatHappens(ctx.state, good, 'execution')}.` : []}${twin.alive ? note` While ${who(ctx.player)} and ${who(twin)} both live, ${strong("good can't win")}.` : []}`,
+        parts: note`${good ? note`If ${who(good)} (the good Twin) is executed, ${whatHappens(ctx.state, good, 'execution')}.` : []}${twin.alive && ctx.player.alive ? note` While ${who(ctx.player)} and ${who(twin)} both live, ${strong("good can't win")}.` : []}`,
       },
     ];
   },

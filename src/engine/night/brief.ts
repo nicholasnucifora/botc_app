@@ -6,13 +6,7 @@ import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { dawnChanges } from '../selectors/life';
 import { alignmentOf, characterOf, playerLabel, seatedPlayers } from '../selectors/players';
-import {
-  abilityOf,
-  abilityStatus,
-  abilityUsed,
-  abilityWorks,
-  vortoxWorks,
-} from '../selectors/status';
+import { abilityStatus, abilityUsed, abilityWorks, vortoxAffects } from '../selectors/status';
 import { noteText, playerMark, playersIn, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
 import { evilTeam, regained, stepBehaviour, workingLunatics, type NightStep } from './plan';
@@ -53,17 +47,8 @@ export function informationStatus(state: GameState, actor: PlayerState) {
       abilityWorks(state, actor.id) &&
       !(actor.gainedAbility && abilityUsed(state, actor.id, 'philosopher')),
     trueInfo: status.soberAndHealthy,
-    falseInfo: !status.soberAndHealthy && isTownsfolk(state, actor) && vortoxWorks(state),
+    falseInfo: vortoxAffects(state, actor),
   };
-}
-
-/**
- * Has a Townsfolk's ability: their own, or one they gained (an Apprentice's). The Drunk only
- * thinks so: the Vortox doesn't bind their info.
- */
-function isTownsfolk(state: GameState, player: PlayerState): boolean {
-  const ability = abilityOf(state, player);
-  return !!ability && findCharacter(ability)?.team === 'townsfolk';
 }
 
 /**
@@ -108,7 +93,7 @@ export function statusNotices(state: GameState, player: PlayerState, info = true
       text: `${playerMark(player.id)} is POISONED (by ${by ? `${playerMark(by)}, the ` : 'the '}${source}). Their ability doesn't work: any info is your call.`,
     });
   }
-  if (info && isTownsfolk(state, player) && vortoxWorks(state)) {
+  if (info && vortoxAffects(state, player)) {
     notices.push({
       tone: 'warning',
       text: 'The Vortox is in play: any info they get must be false (even if drunk or poisoned).',
@@ -263,11 +248,13 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
           text: `Wake ${label(actor.id)}: show "This character selected you" and the ${source} token${shown ? `, then the ${shown} token` : ''}.`,
         },
       ];
-      const chooser = seatedPlayers(state).find((p) => p.characterId === step.characterId);
+      const chooser = step.chosenBy
+        ? state.players[step.chosenBy]
+        : seatedPlayers(state).find((p) => p.characterId === step.characterId);
       if (chooser && !abilityWorks(state, chooser.id)) {
         notices.push({
           tone: 'warning',
-          text: `The ${source} (${label(chooser.id)}) is drunk or poisoned, so this has no effect. Telling them anyway is your call (or skip this step).`,
+          text: `${label(chooser.id)} used the ${source} ability while drunk or poisoned. It has no effect. You can still tell the chosen player or skip this step.`,
         });
       }
       return notices;
@@ -334,7 +321,14 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
     case 'character': {
       const actor = state.players[step.actorIds[0]!]!;
       // Notes name players by mark: the app draws their photo (and the odd role icon).
-      if (step.asleep) return [];
+      if (step.asleep || step.id.startsWith('choose-barber')) return [];
+      if (step.characterId === 'barber')
+        return [
+          {
+            tone: 'info',
+            text: `Wake ${label(actor.id)} alone. The Barber’s swap is optional and preserves both players’ teams.`,
+          },
+        ];
       const ctx = {
         ...nightContext(state, night, actor, newId),
         label: playerMark,

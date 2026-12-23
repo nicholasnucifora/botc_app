@@ -103,12 +103,16 @@ export interface Reminder {
   /** The player whose ability placed it. Its effect ends if they lose that ability. */
   sourcePlayerId: PlayerId | null;
   expires: ReminderExpiry;
+  /** Each Vigormortis poison belongs to one dead Minion. */
+  linkedMinionId?: PlayerId;
   /** Also comes off at the dusk that starts this night. */
   untilNight?: number;
 }
 
 /** A night step the Storyteller has finished. */
 export interface CompletedStep {
+  /** Evidence for the Mathematician at the time of the step, before later changes. */
+  interference?: { playerId: PlayerId; cause: 'vortox' | 'soldier' | 'snakecharmer' };
   /** Who woke for their own ability. Null means nobody, omitted in older games. */
   wokePlayerId?: PlayerId | null;
   night: number;
@@ -144,6 +148,9 @@ export interface Death {
   cause: DeathCause;
   /** When it happened (the night or day). */
   phase: Phase;
+  killerId?: PlayerId;
+  /** Barber was working at the instant of death. Later swaps and sobriety cannot change this. */
+  barber?: true;
   /** Actual identity when they died, before any later changes or resurrection. */
   tor?: { characterId: CharacterId; alignment: Alignment; told?: true };
   /** A real death under Hindu. Keep the original character for death and execution information. */

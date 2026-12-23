@@ -11,12 +11,16 @@ const dead = (ctx: NightContext) => seatedPlayers(ctx.state).filter((p) => !p.al
  * "Each night*, you learn how many dead players are evil." Current alignment counts (evil
  * Travellers, players turned evil), not the token's colour.
  */
+// When there are no dead players, zero is true. Vortox, Fibbin and a lying
+// Storyteller still need a selectable wrong number.
+const maxDead = (ctx: NightContext) =>
+  Math.max(dead(ctx).length, ctx.falseInfo || ctx.fibbin || ctx.knavesLie || !ctx.sober ? 1 : 0);
 export const oracle: CharacterModule = {
   id: 'oracle',
   night: {
     kind: 'number',
     prompt: 'How many dead players are evil',
-    max: (ctx) => dead(ctx).length,
+    max: maxDead,
     highlights: (ctx) =>
       dead(ctx).flatMap((p): Highlight[] => {
         const could = possibleAlignments(ctx.state, p);
@@ -29,7 +33,7 @@ export const oracle: CharacterModule = {
       const players = dead(ctx);
       const scenarios = alignmentScenarios(ctx.state, players, ctx.label);
       const answer = countAnswer(scenarios, (evil) => players.filter((p) => evil.has(p.id)).length);
-      return inform(ctx, answer, numberSuggestions(players.length));
+      return inform(ctx, answer, numberSuggestions(maxDead(ctx)));
     },
   },
 };

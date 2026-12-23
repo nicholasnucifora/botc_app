@@ -1,7 +1,8 @@
 import { chooseTwin } from './twins';
 import type { GameEvent } from '../../model/events';
 import { isDemon } from '../../resolution/death';
-import { characterSummary } from '../../selectors/players';
+import type { NightBehaviour } from '../../night/behaviour';
+import { characterSummary, seatedPlayers } from '../../selectors/players';
 import type { CharacterModule } from '../types';
 import { note, who } from '../../day/note';
 
@@ -44,6 +45,24 @@ export const klutz: CharacterModule = {
  * characters." The Demon wakes at the Barber's slot (see night/plan.ts). Alignments stay; both
  * are told their new character.
  */
+export const chooseBarberDemon: NightBehaviour = {
+  kind: 'decide',
+  decisions: (ctx) => [
+    {
+      id: 'demon',
+      pick: 'player',
+      question: 'The Barber died. Which living Demon may offer a swap?',
+      options: seatedPlayers(ctx.state)
+        .filter((p) => p.alive && isDemon(p))
+        .map((p) => ({ value: p.id, label: ctx.label(p.id) })),
+    },
+  ],
+  resolve: (ctx, a) => ({
+    events: [],
+    summary: a.demon ? `Wake only ${ctx.label(a.demon)} for this swap.` : '',
+  }),
+};
+
 export const barber: CharacterModule = {
   id: 'barber',
   wakes: () => false,
@@ -54,7 +73,8 @@ export const barber: CharacterModule = {
     allowSelf: true,
     optional: true,
     canChoose: (ctx, id) => id === ctx.actor.id || !isDemon(ctx.state.players[id]!),
-    chooseHint: "You can't choose another Demon.",
+    checkPrivately:
+      'Another Demon was chosen. Ask for a different pair without saying which player ruled it out.',
     decisions(ctx, choices) {
       const [a, b] = choices.map((id) => ctx.state.players[id]);
       if (!a || !b) return [];

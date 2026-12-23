@@ -1,22 +1,8 @@
 import { knavesPair } from '../storyteller/knaves';
-import { abilityStatus, abilityUsed, vortoxWorks } from '../../selectors/status';
-import { characterOf } from '../../selectors/players';
-import type { DayContext } from '../../day/notices';
+import { abilityUsed, vortoxAffects } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 import { note } from '../../day/note';
 import { canUseFibbin } from '../storyteller/fibbin';
-
-/**
- * What they're told must be false: the Vortox, "Even if they are drunk or poisoned, it must be
- * false." A Barista-sober player still gets the truth.
- */
-function toldFalse({ state, player }: DayContext): boolean {
-  return (
-    !abilityStatus(state, player.id).soberAndHealthy &&
-    characterOf(player)?.team === 'townsfolk' &&
-    vortoxWorks(state)
-  );
-}
 
 /**
  * "Each day, you may visit the Storyteller to learn 2 things in private: 1 is true & 1 is
@@ -28,7 +14,7 @@ export const savant: CharacterModule = {
   dayNotices: (ctx) => {
     const told = knavesPair(ctx.state)
       ? 'a pair of statements. Ask which Storyteller they choose'
-      : toldFalse(ctx)
+      : vortoxAffects(ctx.state, ctx.player)
         ? '2 false statements (the Vortox is in play)'
         : ctx.sober
           ? '2 statements, 1 true and 1 false'
@@ -52,7 +38,7 @@ export const artist: CharacterModule = {
       ? 'Ask which Storyteller they choose before answering.'
       : canUseFibbin(ctx.state, ctx.player)
         ? 'You may spend the Fibbin to give an incorrect answer. Otherwise, answer truthfully.'
-        : toldFalse(ctx)
+        : vortoxAffects(ctx.state, ctx.player)
           ? 'The Vortox is in play, so your answer must be false.'
           : ctx.sober
             ? 'Answer truthfully: yes, no, or "I don’t know" if it can’t be answered.'

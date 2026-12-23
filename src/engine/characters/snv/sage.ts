@@ -3,7 +3,7 @@ import type { GameState, PlayerState } from '../../model/state';
 import { inform } from '../../night/answers';
 import { demonsInPlay } from '../../night/plan';
 import { deathsDuring } from '../../selectors/life';
-import { seatedPlayers } from '../../selectors/players';
+import { seatedPlayers, stepActor, stepCharacterId } from '../../selectors/players';
 import { registersAsTeam } from '../../selectors/registration';
 import type { CharacterModule } from '../types';
 
@@ -16,17 +16,20 @@ function killedByDemon(state: GameState, player: PlayerState, night: number): bo
 
 /** The Demon whose attack killed them: the one that chose them tonight, else the Demon. */
 function killer(state: GameState, sageId: string, night: number): PlayerState | undefined {
+  const death = deathsDuring(state, { kind: 'night', night }).find(
+    (d) => d.playerId === sageId && d.cause === 'demon',
+  );
+  if (death?.killerId) return state.players[death.killerId];
+  // Older games only have the choices. A single Demon is unambiguous.
   const step = state.completedSteps.find(
     (s) =>
       s.night === night &&
-      findCharacter(s.stepId)?.team === 'demon' &&
+      findCharacter(stepCharacterId(s.stepId))?.team === 'demon' &&
       s.result.kind === 'choice' &&
       s.result.playerIds.includes(sageId),
   );
-  return (
-    (step && seatedPlayers(state).find((p) => p.characterId === step.stepId)) ??
-    demonsInPlay(state)[0]
-  );
+  const demons = demonsInPlay(state);
+  return (step && stepActor(state, step.stepId)) ?? (demons.length === 1 ? demons[0] : undefined);
 }
 
 /** "If the Demon kills you, you learn that it is 1 of 2 players." */

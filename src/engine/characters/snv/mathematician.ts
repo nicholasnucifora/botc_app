@@ -2,10 +2,9 @@ import { findCharacter } from '../../../data/characters';
 import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
 import type { NightContext } from '../../night/behaviour';
-import { playerLabel, seatedPlayers, stepCharacterId } from '../../selectors/players';
-import { stepActor } from '../bmr/woke';
+import { playerLabel, stepActor, stepCharacterId } from '../../selectors/players';
 import { fibbinUse } from '../../selectors/storyteller';
-import { abilityOf, abilityWorks, impairment, vortoxWorks } from '../../selectors/status';
+import { impairment } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
 /** A player whose ability may have worked abnormally since dawn, and why. */
@@ -27,7 +26,6 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
       found.push({ playerId, why });
     }
   };
-  const vortox = vortoxWorks(state);
   const used = fibbinUse(state);
   if (
     used &&
@@ -36,6 +34,12 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
   ) {
     add(used.playerId, 'The Fibbin changed their information');
   }
+  for (const visit of state.savantVisits) {
+    if (visit.day !== night - 1) continue;
+    const [a, b] = visit.statements;
+    if (a && b && a.truth !== null && a.truth === b.truth)
+      add(visit.savantId, `Savant: both statements were ${a.truth ? 'true' : 'false'}`);
+  }
   for (const [index, step] of state.completedSteps.entries()) {
     if (step.night !== night || step.result.kind === 'done' || step.result.kind === 'declined') {
       continue;
@@ -43,7 +47,17 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
     const characterId = stepCharacterId(step.stepId);
     const actor = stepActor(state, step.stepId);
     const def = findCharacter(characterId);
-    if (!actor || !def) continue;
+    if (step.interference) {
+      const { playerId, cause } = step.interference;
+      const reason = {
+        vortox: 'the Vortox required a false clue',
+        snakecharmer: 'chose a Demon while impaired and did not swap',
+        soldier: 'the Soldier survived the attack',
+      };
+      add(playerId, `${def?.name ?? 'Ability'}: ${reason[cause]}`);
+      continue;
+    }
+    if (!actor || !def || characterId === 'snakecharmer') continue;
     // Their character changed tonight: they may not be who woke for this step.
     const changed = state.characterChanges.some(
       (c) => c.playerId === actor.id && c.afterStep >= index,
@@ -69,21 +83,6 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
       );
     } else if (why) {
       add(actor.id, `${def.name}: ${why}, so their ability didn't work tonight (if it went wrong)`);
-    } else if (vortox && def.team === 'townsfolk' && actor.characterId !== 'drunk') {
-      add(actor.id, `${def.name}: the Vortox made their info false`);
-    }
-  }
-  // Abilities that stopped something happening tonight (a Demon kill that failed).
-  for (const p of seatedPlayers(state)) {
-    if (abilityOf(state, p) === 'soldier' && p.alive && abilityWorks(state, p.id)) {
-      const attacked = state.completedSteps.some(
-        (s) =>
-          s.night === night &&
-          findCharacter(stepCharacterId(s.stepId))?.team === 'demon' &&
-          s.result.kind === 'choice' &&
-          s.result.playerIds.includes(p.id),
-      );
-      if (attacked) add(p.id, 'Soldier: survived the Demon');
     }
   }
   return found;
@@ -105,7 +104,7 @@ export const mathematician: CharacterModule = {
       return [
         {
           tone: 'info',
-          text: 'Count players (not the Mathematician) whose ability worked abnormally since dawn because of another character: drunk or poisoned players whose ability actually went wrong, false info from the Vortox, protected players… Your call.',
+          text: 'Count players (not the Mathematician) whose ability worked abnormally since dawn because of another character: drunk or poisoned players whose ability actually went wrong, false info from the Vortox, attacks stopped by protection… Your call.',
         },
         ...cases.map((c) => ({
           tone: 'info' as const,

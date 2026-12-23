@@ -249,6 +249,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     sourceCharacterId: id,
     sourcePlayerId: id.nullable(),
     expires: z.enum(['dusk', 'dawn', 'never']),
+    linkedMinionId: id.optional(),
     /** Also comes off at the dusk that starts this night (the Courtier's 3 nights and days). */
     untilNight: z.number().int().min(1).optional(),
   }),
@@ -288,6 +289,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('PlayerDied'),
     playerId: id,
+    /** The Sage needs the actual attacker even after a Barber swap. */
+    killerId: id.optional(),
     /** "left": they had to leave the game early. */
     cause: z.enum([
       'demon',

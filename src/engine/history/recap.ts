@@ -447,6 +447,19 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       { note: flawOf(before, playerId, 'info') },
     );
   }
+  for (const { linkedMinionId, playerId } of take(
+    'ReminderAdded',
+    (e) => !!e.linkedMinionId && e.sourceCharacterId === 'vigormortis',
+  )) {
+    if (linkedMinionId)
+      add(
+        'Vigormortis',
+        { characterId: 'vigormortis' },
+        null,
+        ({ who }) =>
+          note`${who(playerId)} became ${strong('poisoned')} as a new Townsfolk neighbour of ${who(linkedMinionId)}.`,
+      );
+  }
   for (const { playerId } of take('PlayerRevived')) {
     add(
       'Correction',

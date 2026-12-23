@@ -4,7 +4,7 @@ import type { GameResult, GameState, PlayerState } from '../model/state';
 import type { Alignment, PlayerId } from '../model/types';
 import { aliveCount, executionOn, livingCounts } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityOf, abilityWorks, vortoxWorks } from '../selectors/status';
+import { abilityOf, abilityWorks, hasAbility, vortoxWorks } from '../selectors/status';
 import { isDemon } from './death';
 
 /**
@@ -151,7 +151,8 @@ function twinExecuted(before: GameState, executedId: PlayerId): GameResult | nul
   if (!pair || !executed?.alive) return null;
   if (executedId !== pair.evilTwin.id && executedId !== pair.twin.id) return null;
   if (alignmentOf(executed) !== 'good') return null;
-  if (!pair.evilTwin.alive || !abilityWorks(before, pair.evilTwin.id)) return null;
+  // A Vigormortis Minion can keep the execution trigger even after death.
+  if (!hasAbility(before, pair.evilTwin.id) || !abilityWorks(before, pair.evilTwin.id)) return null;
   return {
     winner: 'evil',
     reason: `${playerLabel(before, executedId)}, the good Twin, was executed.`,

@@ -37,7 +37,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     ],
     edge: [
       'Not their own. A drunk or poisoned player only counts if their ability actually went wrong.',
-      'The app lists likely cases and suggests a number; you decide.',
+      'Count each affected player once. A poisoned Snake Charmer who picked an ordinary Townsfolk still had a normal result. A Demon stopped by a Soldier counts as the affected player.',
+      'Review the suggestions and include anything you handled at the table. You decide the number.',
     ],
   },
   flowergirl: {
@@ -59,7 +60,10 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
   oracle: {
     tip: 'Each night after the first: how many dead players are evil. Gets stronger as the game goes on.',
     run: ['Each night after the first: show how many dead players are evil.'],
-    edge: ['Count who’s evil now: a good player turned evil counts, and so do evil Travellers.'],
+    edge: [
+      'Count who’s evil now. Include dead evil Travellers and players who turned evil.',
+      'With everyone alive the truth is zero. Under a working Vortox, give a different number even if it sounds impossible.',
+    ],
   },
   savant: {
     tip: 'May visit you each day: you tell them 2 things, 1 true and 1 false. Takes some thought; the Day screen’s Savant tool suggests some.',
@@ -118,7 +122,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'If the Demon kills them, wake them that night and point to 2 players: one is the Demon.',
     ],
     edge: [
-      'Only a Demon’s attack counts: not an execution, or a death the Pit-Hag caused.',
+      'Only a Demon’s attack counts. If two Demons are alive, include the actual attacker in the true pair, even if the Barber later moved their token. A Pit-Hag death gives no clue.',
       'On a mixed sheet, you may count a healthy, sober Recluse as the Demon for this clue.',
       'With the Vortox, give a false pair. Leave the actual Demon out and make sure neither player registers as the Demon for this clue.',
     ],
@@ -143,7 +147,11 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     run: [
       'If they died today or tonight, that night the Demon may choose 2 players (not another Demon) to swap characters. Wake each to tell them.',
     ],
-    edge: ['Alignments stay the same.', 'The Demon can include themself, and dead players.'],
+    edge: [
+      'Check the Barber at the moment of death. Sobering up at dusk cannot restore a missed swap.',
+      'If several Demons live, privately choose just one to wake. The chooser may include themself and dead players. If they pick another Demon, ask for a new pair privately.',
+      'Both players keep their teams and start fresh as their new characters.',
+    ],
   },
   klutz: {
     tip: 'When they learn they died, they must pick a living player in public: if that player is evil, good loses.',
@@ -163,7 +171,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     edge: [
       'While both live, good can’t win at all, not even by the Mayor or the Klutz.',
       'If a good player becomes the Evil Twin, choose an evil partner. If a team change puts both Twins on the same side, choose a new partner. Introduce the new pair privately.',
-      'If the good twin is executed, evil wins.',
+      'Executing the good twin gives evil the win while this ability works. A dead Evil Twin can retain that threat through the Vigormortis. Both twins must live to keep good from winning.',
       'Drunk or poisoned: neither rule applies.',
     ],
   },
@@ -185,6 +193,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     edge: [
       'Dead players can be chosen.',
       'You judge whether they tried. Executing them for it counts as the day’s execution.',
+      'If a Barista grants two turns, tell each target separately. Both assignments appear privately during the day.',
     ],
   },
   pithag: {
@@ -205,7 +214,9 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Setup: 1 more Outsider (the app counts it).',
       'Each night after the first: they choose a player, who dies. The first time that’s an Outsider, the Outsider becomes an evil Fang Gu instead and the old one dies. Wake the new one to tell them.',
     ],
-    edge: ['It only jumps once a game.'],
+    edge: [
+      'It only jumps once a game. A protected Outsider who survives the attack leaves that jump available.',
+    ],
   },
   vigormortis: {
     tip: 'Kills each night after the first. Minions it kills keep their ability and poison a Townsfolk neighbour. Removes 1 Outsider.',
@@ -214,7 +225,9 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Each night after the first: they choose a player, who dies. A Minion it kills keeps their ability, and one of that Minion’s Townsfolk neighbours is poisoned (your call which side).',
     ],
     edge: [
-      'When the Vigormortis dies, the poison ends and the dead Minions lose their abilities. On a mixed sheet, a Mastermind who kept their ability keeps it even then.',
+      'Each killed Minion has a separate poisoned neighbour. Skip Outsiders, Minions and Travellers in each direction. Dead Townsfolk still count.',
+      'If seats or roles change and the chosen neighbour is now out of range, choose a replacement privately. A dead Minion turned into a Townsfolk or Outsider loses their extra ability and ends their poison.',
+      'When the Vigormortis dies, the poison ends and the dead Minions lose their abilities. A Bone Collector visit cannot revive the old poison. On a mixed sheet, a Mastermind who kept their ability keeps it even then.',
     ],
   },
   nodashii: {
@@ -234,7 +247,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'While it lives, every Townsfolk’s info must be false (the app won’t offer the truth), and each dusk, if nobody was executed today, evil wins.',
     ],
     edge: [
-      'Even drunk or poisoned Townsfolk get false info.',
+      'Even drunk or poisoned Townsfolk get false info. The app also applies this to an Apprentice using a Townsfolk ability, including a daytime visit. A Barista’s sober and healthy effect takes priority.',
       'It doesn’t change being told a new character.',
       'An exile isn’t an execution.',
     ],

@@ -10,6 +10,7 @@ import { applyEvent } from '../reducer';
 import { angelCases } from '../selectors/angel';
 import { alivePlayers, samePhase } from '../selectors/life';
 import {
+  nearestTownsfolk,
   actsAs,
   characterOf,
   characterSummary,
@@ -20,7 +21,7 @@ import {
 import { abilityOf, abilityWorks, impairment } from '../selectors/status';
 import { hinduNumber } from '../characters/storyteller/hindu';
 import { deathAftermath, scarletWomanHeir } from './death';
-import { killPlayer, monkProtected, soberSoldier } from './kill';
+import { killPlayer, monkProtected, soberSoldier, savedBy } from './kill';
 import { allAnswered, YES_NO, type Answers, type Decision, type Line } from './decisions';
 
 /** What the Demon's kill does: questions for the Storyteller, then lines and events. */
@@ -54,6 +55,26 @@ export function fangGuJumped(state: GameState): boolean {
  * making a Demon (★ whether this kill happens at all).
  */
 export function resolveDemonKill(
+  state: GameState,
+  demonId: PlayerId,
+  targetId: PlayerId,
+  answers: Answers,
+  newId: () => string,
+): KillResolution {
+  const result = resolveAttack(state, demonId, targetId, answers, newId);
+  // Store the attacker only on a real Sage death, including redirected attacks.
+  for (const e of result.events) {
+    if (
+      e.type === 'PlayerDied' &&
+      e.cause === 'demon' &&
+      actsAs(state.players[e.playerId]!) === 'sage'
+    )
+      e.killerId = demonId;
+  }
+  return result;
+}
+
+function resolveAttack(
   state: GameState,
   demonId: PlayerId,
   targetId: PlayerId,
@@ -243,7 +264,8 @@ function ordinaryAttack(
   if (
     demon.characterId === 'fanggu' &&
     characterOf(target)?.team === 'outsider' &&
-    !fangGuJumped(state)
+    !fangGuJumped(state) &&
+    !savedBy(state, target.id, 'demon')
   ) {
     if (hinduNumber(state) && !ivoryBlocks(state, target)) {
       // A jump would kill the old Demon. The Hindu rule for that death takes priority.
@@ -287,6 +309,7 @@ function ordinaryAttack(
   if (
     demon.characterId === 'vigormortis' &&
     characterOf(target)?.team === 'minion' &&
+    result.events.some((e) => e.type === 'PlayerDied' && e.playerId === target.id) &&
     !hinduNumber(state)
   ) {
     const kept = vigormortisMinion(state, demon, target, answers, newId);
@@ -401,24 +424,6 @@ function fangGuJump(
   };
 }
 
-/** The nearest Townsfolk each way round the circle from a player (alive or dead). */
-export function nearestTownsfolk(state: GameState, playerId: PlayerId): PlayerId[] {
-  const seating = state.seating;
-  const n = seating.length;
-  const i = seating.indexOf(playerId);
-  const found: PlayerId[] = [];
-  for (const step of [1, -1]) {
-    for (let k = 1; k < n; k++) {
-      const other = seating[(((i + step * k) % n) + n) % n]!;
-      const team = characterOf(state.players[other]!)?.team;
-      if (team !== 'townsfolk') continue;
-      if (!found.includes(other)) found.push(other);
-      break;
-    }
-  }
-  return found;
-}
-
 /** The Vigormortis killed a Minion: they keep their ability, and ★ a Townsfolk neighbour is poisoned. */
 function vigormortisMinion(
   state: GameState,
@@ -473,6 +478,7 @@ function vigormortisMinion(
         type: 'ReminderAdded',
         reminderId: newId(),
         playerId: poisoned,
+        linkedMinionId: minion.id,
         label: 'Poisoned',
         sourceCharacterId: 'vigormortis',
         sourcePlayerId: demon.id,

@@ -32,7 +32,8 @@ import { canProtect } from './selectors/angel';
 import { canRecordSilence, consequenceDueRound } from './selectors/consequences';
 import { executionOn } from './selectors/life';
 import { alignmentOf, appearsAlive, characterOf, isTraveller, stepIdOf } from './selectors/players';
-import { reminderActive } from './selectors/status';
+import { interferenceAtStep } from './selectors/interference';
+import { abilityOf, abilityWorks, reminderActive } from './selectors/status';
 import { immediateTorDeath } from './characters/storyteller/tor';
 import { hiddenIdentities, fibbinUse } from './selectors/storyteller';
 
@@ -551,7 +552,9 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       }
       const { wokePlayerId } = event;
       if (wokePlayerId != null) requirePlayer(state, event, wokePlayerId);
+      const interference = interferenceAtStep(state, event);
       const step = {
+        ...(interference && { interference }),
         night: event.night,
         stepId: event.stepId,
         result: event.result,
@@ -574,7 +577,20 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       // The Fibbin's spent token belongs to the game, even on a second device.
       if (event.sourceCharacterId === 'fibbin' && fibbinUse(state)) return state;
       const { reminderId, playerId, label, sourceCharacterId, sourcePlayerId, expires } = event;
+      if (event.linkedMinionId) requirePlayer(state, event, event.linkedMinionId);
+      // Older Vigormortis attacks recorded the Minion immediately before the poison.
+      const previous = state.reminders.at(-1);
+      const minion =
+        sourceCharacterId === 'vigormortis' && label === 'Poisoned'
+          ? (event.linkedMinionId ??
+            (previous?.label === 'Has Ability' &&
+            previous.sourceCharacterId === sourceCharacterId &&
+            previous.sourcePlayerId === sourcePlayerId
+              ? previous.playerId
+              : undefined))
+          : undefined;
       const reminder = {
+        ...(minion && { linkedMinionId: minion }),
         id: reminderId,
         phase: state.phase,
         playerId,
@@ -640,7 +656,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       if (!requirePlayer(state, event, event.playerId).alive) {
         throw new InvalidEventError(event, 'player is already dead');
       }
-      return kill(state, event.playerId, event.cause);
+      if (event.killerId) requirePlayer(state, event, event.killerId);
+      return kill(state, event.playerId, event.cause, event.killerId);
     }
     case 'PlayerSeemedToDie': {
       const player = requirePlayer(state, event, event.playerId);
@@ -753,7 +770,16 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         },
         ...resetDeadVote(state, player.id),
         // An old life cannot resume an effect, even if the player has the same token.
-        reminders: state.reminders.filter((r) => r.sourcePlayerId !== player.id),
+        reminders: state.reminders.filter(
+          (r) =>
+            r.sourcePlayerId !== player.id &&
+            r.linkedMinionId !== player.id &&
+            !(
+              r.playerId === player.id &&
+              r.sourceCharacterId === 'vigormortis' &&
+              r.label === 'Has Ability'
+            ),
+        ),
         resurrections: [
           ...state.resurrections,
           { playerId: player.id, cause: event.cause, phase: state.phase },
@@ -911,10 +937,15 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           )
             return false;
           if (
-            player.characterId === 'mastermind' &&
+            (player.characterId === 'mastermind' || team !== 'minion') &&
             r.playerId === player.id &&
             r.label === 'Has Ability' &&
             r.sourceCharacterId === 'vigormortis'
+          )
+            return false;
+          if (
+            r.linkedMinionId === player.id &&
+            (team !== 'minion' || player.characterId === 'mastermind')
           )
             return false;
           return r.sourcePlayerId !== player.id;
@@ -1352,7 +1383,12 @@ function spendToken(state: GameState, id: PlayerId, nominationId: string | null)
     t === first ? { ...t, beggarId: nominationId ? id : null, spentOn: nominationId } : t,
   );
 }
-function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameState {
+function kill(
+  state: GameState,
+  playerId: PlayerId,
+  cause: DeathCause,
+  killerId?: PlayerId,
+): GameState {
   const player = state.players[playerId]!;
   const number = cause === 'left' ? null : hinduNumber(state);
   const side = cause !== 'left' && hiddenIdentities(state) && alignmentOf(player);
@@ -1360,15 +1396,16 @@ function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameStat
   // Keep other effects, including the neighbour's poison, tied to the Demon.
   const reminders =
     player.characterId === 'vigormortis'
-      ? state.reminders.map((r) =>
-          r.sourcePlayerId === playerId &&
-          r.sourceCharacterId === 'vigormortis' &&
-          r.label === 'Has Ability' &&
-          state.players[r.playerId]?.characterId === 'mastermind' &&
-          reminderActive(state, r)
-            ? { ...r, sourcePlayerId: null }
-            : r,
-        )
+      ? state.reminders.flatMap((r) => {
+          if (r.sourcePlayerId !== playerId || r.sourceCharacterId !== 'vigormortis') return [r];
+          // End this life’s links permanently, including before a Bone Collector visit.
+          // The Mastermind jinx preserves the Minion’s ability only.
+          if (r.label === 'Poisoned') return [];
+          if (r.label !== 'Has Ability') return [r];
+          return state.players[r.playerId]?.characterId === 'mastermind' && reminderActive(state, r)
+            ? [{ ...r, sourcePlayerId: null }]
+            : [];
+        })
       : state.reminders;
   return {
     ...state,
@@ -1384,6 +1421,11 @@ function kill(state: GameState, playerId: PlayerId, cause: DeathCause): GameStat
         playerId,
         cause,
         phase: state.phase,
+        ...(killerId && { killerId }),
+        ...(cause !== 'left' &&
+          !number &&
+          abilityOf(state, player) === 'barber' &&
+          abilityWorks(state, player.id) && { barber: true as const }),
         ...(side &&
           player.characterId && { tor: { characterId: player.characterId, alignment: side } }),
         ...(number && { hindu: { number, before: player } }),

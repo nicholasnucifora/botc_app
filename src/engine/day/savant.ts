@@ -1,15 +1,14 @@
 import { getCharacter } from '../../data/characters';
 import { gameScript } from '../setup/bootlegger';
-import { stepActor } from '../characters/bmr/woke';
 import type { StepResult } from '../model/events';
 import type { CompletedStep, GameState, PlayerState } from '../model/state';
 import { startingAlignment, type CharacterId, type PlayerId } from '../model/types';
-import { alignmentOf, characterOf, isStepOf, seatedPlayers } from '../selectors/players';
+import { alignmentOf, characterOf, isStepOf, seatedPlayers, stepActor } from '../selectors/players';
 import {
   abilityStatus,
   hasAbility,
   impairment,
-  vortoxWorks,
+  vortoxAffects,
   witchCurse,
 } from '../selectors/status';
 import { nominationsOn } from './nominations';
@@ -58,7 +57,7 @@ export type SavantRule =
 export function savantRule(state: GameState, savantId: PlayerId): SavantRule {
   const player = state.players[savantId];
   if (!player || abilityStatus(state, savantId).soberAndHealthy) return 'one-of-each';
-  if (characterOf(player)?.team === 'townsfolk' && vortoxWorks(state)) return 'both-false';
+  if (vortoxAffects(state, player)) return 'both-false';
   return impairment(state, savantId) === null ? 'one-of-each' : 'any';
 }
 

@@ -162,6 +162,8 @@ export type NightBehaviour = {
       allowSelf: boolean;
       /** Who they may choose (default: anyone). The rest are greyed out on their circle. */
       canChoose?(ctx: NightContext, playerId: PlayerId): boolean;
+      /** For a hidden restriction, check only after handback and show this note in private. */
+      checkPrivately?: string;
       /** Why some players are greyed out, shown to the player, e.g. "Only living players." */
       chooseHint?: string;
       /** They may choose not to use their ability tonight (Seamstress, Philosopher, the Po). */

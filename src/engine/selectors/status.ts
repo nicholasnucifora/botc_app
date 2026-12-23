@@ -1,4 +1,5 @@
 import { findCharacter } from '../../data/characters';
+import { nearestTownsfolk } from './players';
 import type { GameState, PlayerState, Reminder } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { aliveCount } from './life';
@@ -27,6 +28,17 @@ export interface AbilityStatus {
    * nothing else applies, and their info is true.
    */
   soberAndHealthy: boolean;
+}
+
+/** Check the information-giving ability, including one the Apprentice has gained. */
+export function vortoxAffects(state: GameState, player: PlayerState): boolean {
+  const ability = abilityOf(state, player);
+  return (
+    !!ability &&
+    findCharacter(ability)?.team === 'townsfolk' &&
+    !abilityStatus(state, player.id).soberAndHealthy &&
+    vortoxWorks(state)
+  );
 }
 
 interface Computed {
@@ -136,6 +148,8 @@ function newPhilosopherHolders(
 
 /** Whether a stored reminder is in effect, given who is currently sober and healthy. */
 function effectOn(state: GameState, r: Reminder, works: ReadonlyMap<PlayerId, boolean>): boolean {
+  if (r.linkedMinionId && !nearestTownsfolk(state, r.linkedMinionId).includes(r.playerId))
+    return false;
   if (!r.sourcePlayerId) return true;
   const source = state.players[r.sourcePlayerId];
   if (!source) return false;
@@ -184,35 +198,20 @@ function keepsAbility(
  * everyone else. Worked out live, so it moves as soon as neighbours change.
  */
 function noDashiiPoison(state: GameState, works: ReadonlyMap<PlayerId, boolean>): Reminder[] {
-  const seating = state.seating;
-  const n = seating.length;
-  const isTownsfolk = (id: PlayerId) => {
-    const characterId = state.players[id]?.characterId;
-    return !!characterId && findCharacter(characterId)?.team === 'townsfolk';
-  };
   const poison: Reminder[] = [];
-  for (const id of seating) {
+  for (const id of state.seating) {
     const player = state.players[id]!;
     if (player.characterId !== 'nodashii' || !player.alive || works.get(id) !== true) continue;
-    const i = seating.indexOf(id);
-    for (const step of [1, -1]) {
-      for (let k = 1; k < n; k++) {
-        const other = seating[(i + step * k + n * k) % n]!;
-        if (other === id) break;
-        if (!isTownsfolk(other)) continue;
-        if (!poison.some((r) => r.playerId === other && r.sourcePlayerId === id)) {
-          poison.push({
-            id: `nodashii-${id}-${other}`,
-            phase: { kind: 'setup' },
-            playerId: other,
-            label: 'Poisoned',
-            sourceCharacterId: 'nodashii',
-            sourcePlayerId: id,
-            expires: 'never',
-          });
-        }
-        break;
-      }
+    for (const other of nearestTownsfolk(state, id)) {
+      poison.push({
+        id: `nodashii-${id}-${other}`,
+        phase: { kind: 'setup' },
+        playerId: other,
+        label: 'Poisoned',
+        sourceCharacterId: 'nodashii',
+        sourcePlayerId: id,
+        expires: 'never',
+      });
     }
   }
   return poison;

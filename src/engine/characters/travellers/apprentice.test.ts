@@ -342,7 +342,7 @@ describe('the Apprentice', () => {
     expect(nightContext(state, 1, state.players.ann!, newId).falseInfo).toBe(true);
   });
 
-  it('with the Snake Charmer’s ability: the Demon they choose becomes the Apprentice, with it', () => {
+  it('when an experimental Snake Charmer swap is allowed the Demon gains the Apprentice’s ability', () => {
     let state = give(
       game(
         [
@@ -361,7 +361,7 @@ describe('the Apprentice', () => {
     const behaviour = stepBehaviour(step, 1);
     if (behaviour?.kind !== 'choose') throw new Error('snake charmer');
     const ctx = nightContext(state, 1, state.players.ann!, newId);
-    const outcome = resolveChoice(ctx, behaviour, ['ben'], {}, null);
+    const outcome = resolveChoice(ctx, behaviour, ['ben'], { travellerChange: 'allow' }, null);
     state = apply(state, ...outcome.events);
     expect(state.players.ann!.characterId).toBe('nodashii');
     expect(state.players.ben).toMatchObject({

@@ -12,6 +12,7 @@ import { alivePlayers, aliveCount } from '../../selectors/life';
 import {
   alignmentOf,
   characterSummary,
+  isTraveller,
   firstNightWith,
   stepIdOf,
   TWICE,
@@ -46,7 +47,9 @@ export const witch: CharacterModule = {
   },
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
-    const cursed = alivePlayers(ctx.state).filter((p) => witchCurse(ctx.state, p.id));
+    const cursed = alivePlayers(ctx.state).filter((p) =>
+      witchCurse(ctx.state, p.id, ctx.player.id),
+    );
     return cursed.map((p) => ({
       tone: 'warning' as const,
       parts: note`${who(p)} is cursed by ${who(ctx.player)}: if they nominate today, ${strong('they die')}${isDemon(p) ? note`, and ${whatHappens(ctx.state, p, 'witch')}` : []}.`,
@@ -138,6 +141,7 @@ export const pithag: CharacterModule = {
   night: {
     kind: 'choose',
     prompt: 'Choose a player, then a character for them to become.',
+    crossesTravellerBoundary: (ctx, [id]) => !!id && isTraveller(ctx.state.players[id]!),
     count: 1,
     allowSelf: true,
     character: {

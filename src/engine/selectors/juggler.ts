@@ -13,6 +13,8 @@ export function canJuggleToday(state: GameState, player: PlayerState, day: numbe
   if (player.gainedAbility === 'juggler') {
     return player.gainedNight === null || player.gainedNight === day;
   }
+  // A resurrection starts a new life with this token.
+  if (player.newRole) return player.newRole.night === day;
   const became = state.characterChanges.findLast(
     (c) => c.playerId === player.id && c.to === 'juggler',
   );

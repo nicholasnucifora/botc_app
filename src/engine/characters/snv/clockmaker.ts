@@ -13,14 +13,25 @@ function steps(seating: readonly string[], a: string, b: string): number {
 /** The Demon and its nearest Minion (evil Travellers aren't Minions). */
 function nearest(ctx: NightContext) {
   const { state } = ctx;
-  const demon = demonsInPlay(state)[0];
+  const demons = demonsInPlay(state);
+  const living = demons.filter((d) => d.alive);
   const minions = seatedPlayers(state).filter((p) => characterOf(p)?.team === 'minion');
-  if (!demon || minions.length === 0) return null;
-  const distance = Math.min(...minions.map((m) => steps(state.seating, demon.id, m.id)));
+  if (!minions.length) return null;
+  // Prioritise living Demons. One closest pair is enough to illustrate a tied distance.
+  const pairs = (living.length ? living : demons).flatMap((demon) =>
+    minions.map((minion) => ({
+      demon,
+      minion,
+      distance: steps(state.seating, demon.id, minion.id),
+    })),
+  );
+  const closest = pairs.sort((a, b) => a.distance - b.distance)[0];
+  if (!closest) return null;
+  const { demon, distance } = closest;
   return {
     demon,
-    minions: minions.filter((m) => steps(state.seating, demon.id, m.id) === distance),
     distance,
+    minions: pairs.filter((p) => p.demon === demon && p.distance === distance).map((p) => p.minion),
   };
 }
 

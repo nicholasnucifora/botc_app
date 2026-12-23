@@ -30,8 +30,16 @@ import { startingAlignment, type CharacterId, type PlayerId } from './model/type
 import { canJuggleToday } from './selectors/juggler';
 import { canProtect } from './selectors/angel';
 import { canRecordSilence, consequenceDueRound } from './selectors/consequences';
-import { executionOn } from './selectors/life';
-import { alignmentOf, appearsAlive, characterOf, isTraveller, stepIdOf } from './selectors/players';
+import { aliveCount, executionOn } from './selectors/life';
+import {
+  actsAs,
+  alignmentOf,
+  appearsAlive,
+  characterOf,
+  isTraveller,
+  stepIdOf,
+} from './selectors/players';
+import { nightAction } from './selectors/nightAction';
 import { interferenceAtStep } from './selectors/interference';
 import { abilityOf, abilityWorks, reminderActive } from './selectors/status';
 import { immediateTorDeath } from './characters/storyteller/tor';
@@ -55,7 +63,15 @@ export function replay(events: readonly GameEvent[]): GameState {
 
 /** Applies one event. Pure: returns a new state and never mutates the old one. */
 export function applyEvent(state: GameState | null, event: GameEvent): GameState {
-  return followRedHerring(applyOne(state, event));
+  const next = followRedHerring(applyOne(state, event));
+  if (
+    state?.phase.kind === 'night' &&
+    !state.beforeStepPlayers &&
+    (event.type === 'CharacterChanged' || event.type === 'AlignmentChanged')
+  ) {
+    return { ...next, beforeStepPlayers: state.players };
+  }
+  return next;
 }
 
 /**
@@ -147,6 +163,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       pardons: [],
       jugglerGuesses: [],
       savantVisits: [],
+      savantUseCount: 0,
       moonchildChoices: [],
       mastermind: null,
       resurrections: [],
@@ -552,15 +569,21 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       }
       const { wokePlayerId } = event;
       if (wokePlayerId != null) requirePlayer(state, event, wokePlayerId);
+      const action = nightAction(state, event);
       const interference = interferenceAtStep(state, event);
       const step = {
+        ...(action && { action }),
         ...(interference && { interference }),
         night: event.night,
         stepId: event.stepId,
         result: event.result,
         ...(wokePlayerId !== undefined && { wokePlayerId }),
       };
-      return { ...state, completedSteps: [...state.completedSteps, step] };
+      return {
+        ...state,
+        beforeStepPlayers: undefined,
+        completedSteps: [...state.completedSteps, step],
+      };
     }
     case 'DawnReached':
       if (state.phase.kind !== 'night' || state.phase.night !== event.night) {
@@ -569,6 +592,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return {
         ...state,
         phase: { kind: 'day', day: event.night },
+        beforeStepPlayers: undefined,
         duchess: null,
         reminders: state.reminders.filter((r) => r.expires !== 'dawn'),
       };
@@ -600,7 +624,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         expires,
         ...(event.untilNight !== undefined && { untilNight: event.untilNight }),
       };
-      return { ...state, reminders: [...state.reminders, reminder] };
+      const spent =
+        label === 'No Ability' &&
+        (sourceCharacterId === 'artist' || sourceCharacterId === 'seamstress');
+      return {
+        ...state,
+        savantUseCount: state.savantUseCount + Number(spent),
+        reminders: [...state.reminders, reminder],
+      };
     }
     case 'ReminderRemoved':
       return { ...state, reminders: state.reminders.filter((r) => r.id !== event.reminderId) };
@@ -913,12 +944,20 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
                     night: state.phase.night,
                     source: event.cause,
                     copy:
-                      event.cause !== 'barber' &&
-                      state.seating.some(
-                        (id) =>
-                          id !== player.id &&
-                          (state.players[id]?.characterId === event.characterId ||
-                            state.players[id]?.believedCharacterId === event.characterId),
+                      // A swap briefly has both old tokens. Count copies before either moves.
+                      (
+                        event.cause === 'barber'
+                          ? Object.values(state.beforeStepPlayers ?? state.players).filter(
+                              (p) =>
+                                p.characterId === event.characterId ||
+                                p.believedCharacterId === event.characterId,
+                            ).length > 1
+                          : state.seating.some(
+                              (id) =>
+                                id !== player.id &&
+                                (state.players[id]?.characterId === event.characterId ||
+                                  state.players[id]?.believedCharacterId === event.characterId),
+                            )
                       )
                         ? state.characterChanges.length + 1
                         : null,
@@ -984,6 +1023,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         nominatorId: event.nominatorId,
         nomineeId: event.nomineeId,
         nomineeAlignment: alignmentOf(state.players[event.nomineeId]!),
+        nominatorCharacter: state.players[event.nominatorId]!.characterId,
+        nominatedOutsider: characterOf(state.players[event.nomineeId]!)?.team === 'outsider',
+        evilVoterIds: [],
+        outsiderVoterIds: [],
         voterIds: [],
         votesNeeded: votesToPutOnBlock(state),
         byMinion,
@@ -1045,6 +1088,18 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const voter = state.players[event.voterId]!;
       const without = (ids: readonly PlayerId[]) => ids.filter((id) => id !== voter.id);
       const isDemon = characterOf(voter)?.team === 'demon';
+      const update = (ids: PlayerId[], applies: boolean) => [
+        ...without(ids),
+        ...(event.voted && applies ? [voter.id] : []),
+      ];
+      const history = {
+        evilVoterIds: update(nomination.evilVoterIds, alignmentOf(voter) === 'evil'),
+        outsiderVoterIds: update(
+          nomination.outsiderVoterIds,
+          characterOf(voter)?.team === 'outsider',
+        ),
+        demonVoterIds: update(nomination.demonVoterIds, isDemon),
+      };
       const next: Nomination = event.voted
         ? {
             ...nomination,
@@ -1052,7 +1107,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             // As of the vote: a cursed nominator has died since nominating, say.
             votesNeeded: votesToPutOnBlock(state),
             voterIds: [...without(nomination.voterIds), voter.id],
-            demonVoterIds: [...without(nomination.demonVoterIds), ...(isDemon ? [voter.id] : [])],
+            ...history,
             // With the Voudon, the dead vote without using up their ghost vote.
             ghostVoterIds: [
               ...without(nomination.ghostVoterIds),
@@ -1062,7 +1117,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         : {
             ...nomination,
             voterIds: without(nomination.voterIds),
-            demonVoterIds: without(nomination.demonVoterIds),
+            ...history,
             ghostVoterIds: without(nomination.ghostVoterIds),
           };
       const after = {
@@ -1100,13 +1155,38 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...(removed.demonVoterIds.length > 0 && { demonVoted: demonVotedOn(after, removed.day) }),
       });
     }
-    case 'PhilosopherChose':
-      return updatePlayer(state, event, (p) => ({
+    case 'PhilosopherChose': {
+      const player = requirePlayer(state, event, event.playerId);
+      const replaced = player.gainedBy === 'philosopher';
+      // Clear only the old loan's effects and spent uses. A new selection can
+      // legitimately be the same once-per-game ability again.
+      const fresh = replaced
+        ? {
+            ...state,
+            reminders: state.reminders.filter((r) => {
+              if (
+                r.sourcePlayerId === player.id &&
+                (r.sourceCharacterId === 'philosopher' ||
+                  r.sourceCharacterId === player.gainedAbility)
+              )
+                return false;
+              return !(
+                r.playerId === player.id &&
+                r.label === 'No Ability' &&
+                (r.sourceCharacterId === 'philosopher' ||
+                  r.sourceCharacterId === player.gainedAbility)
+              );
+            }),
+          }
+        : state;
+      return updatePlayer({ ...fresh, savantUseCount: state.savantUseCount + 1 }, event, (p) => ({
         ...p,
         gainedAbility: event.characterId,
         gainedBy: 'philosopher',
         gainedNight: state.phase.kind === 'night' ? state.phase.night : null,
+        replacedAbility: replaced,
       }));
+    }
     case 'JugglerGuessed': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
       requirePlayer(state, event, event.jugglerId);
@@ -1120,6 +1200,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         guesses: event.guesses.map((g) => ({ ...g })),
         correct,
         real: canJuggleToday(state, state.players[event.jugglerId]!, day),
+        ...(!state.players[event.jugglerId]!.alive &&
+          abilityOf(state, state.players[event.jugglerId]!) === 'juggler' && { whileDead: true }),
       };
       return {
         ...state,
@@ -1394,7 +1476,7 @@ function kill(
   const side = cause !== 'left' && hiddenIdentities(state) && alignmentOf(player);
   // The Djinn lets only the Mastermind's active ability outlast the Vigormortis.
   // Keep other effects, including the neighbour's poison, tied to the Demon.
-  const reminders =
+  let reminders =
     player.characterId === 'vigormortis'
       ? state.reminders.flatMap((r) => {
           if (r.sourcePlayerId !== playerId || r.sourceCharacterId !== 'vigormortis') return [r];
@@ -1407,6 +1489,13 @@ function kill(
             : [];
         })
       : state.reminders;
+  // At three the curse ends. A resurrection or late arrival cannot restore that choice.
+  if (
+    player.alive &&
+    reminders.some((r) => r.label === 'Cursed') &&
+    aliveCount(state, { travellers: true }) === 4
+  )
+    reminders = reminders.filter((r) => r.sourceCharacterId !== 'witch' || r.label !== 'Cursed');
   return {
     ...state,
     reminders,
@@ -1422,6 +1511,7 @@ function kill(
         cause,
         phase: state.phase,
         ...(killerId && { killerId }),
+        ...(cause === 'demon' && actsAs(player) === 'sage' && { sage: true as const }),
         ...(cause !== 'left' &&
           !number &&
           abilityOf(state, player) === 'barber' &&

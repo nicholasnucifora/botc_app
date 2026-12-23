@@ -1,5 +1,7 @@
 # Sects & Violets playtest report
 
+**Second pass** · [Order-sensitive cases, fixes, evidence and table rulings](SECTS_AND_VIOLETS_SEQUENCES.md). The figures below describe the first pass.
+
 ## What was checked
 
 The 50 scenarios in [the interaction tests](../src/engine/characters/snv/interactions.test.ts) complement the [original character tests](../src/engine/characters/snv/snv.test.ts), individual Traveller, Fabled and Loric tests, and the [cross-script checks](../src/engine/testing/scriptAudit.test.ts). “Changed” means the flow or advice for that character changed. “Checked” includes scenarios that already worked.

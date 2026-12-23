@@ -886,7 +886,7 @@ export function proposeDayAction(
         { type: 'KlutzChose', klutzId: klutz.id, chosenId: chosen.id },
         noAbility(newId(), klutz.id, 'klutz'),
       ];
-      if (!abilityWorks(state, klutz.id)) {
+      if (impairment(state, klutz.id)) {
         return finish(state, [], events, [
           {
             tone: 'warning',

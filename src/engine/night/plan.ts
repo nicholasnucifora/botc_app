@@ -21,7 +21,14 @@ import {
   stepActor,
   TWICE,
 } from '../selectors/players';
-import { abilityOf, abilityWorks, actsTwice, hasAbility, remindersOn } from '../selectors/status';
+import {
+  abilityOf,
+  abilityWorks,
+  actsTwice,
+  hasAbility,
+  isActsTwice,
+  remindersOn,
+} from '../selectors/status';
 import { hiddenIdentities, startingEvilInfo } from '../selectors/storyteller';
 import { duchessChoices, duchessDeliveries } from '../characters/storyteller/duchess';
 import { toymakerPass, withToymaker, type ToymakerTurn } from '../characters/storyteller/toymaker';
@@ -209,6 +216,37 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   for (const player of players) {
     const wakesAs = actsAs(player);
     if (!wakesAs) continue;
+    // A Philosopher with a borrowed ability can be offered a fresh choice.
+    // Give that choice before planning the borrowed turn, even for a passive ability.
+    if (player.gainedBy === 'philosopher' && hasAbility(state, player.id)) {
+      const bonus = remindersOn(state, player.id).some(isActsTwice);
+      const restored = !player.alive && regained(state, player.id);
+      const fresh = player.gainedNight === night;
+      const id = stepIdOf(
+        player.characterId === 'apprentice' ? { ...player, gainedAbility: 'philosopher' } : player,
+        'philosopher',
+      );
+      if (
+        (!fresh && (bonus || restored)) ||
+        (fresh && bonus && !player.replacedAbility && doneOrder.has(id))
+      ) {
+        const pick = fresh ? id + TWICE : id;
+        if (!doneOrder.has(pick)) {
+          add(
+            {
+              id: pick,
+              kind: 'character',
+              characterId: 'philosopher',
+              actorIds: [player.id],
+              twice: fresh,
+              ...(player.characterId === 'apprentice' && { holder: 'apprentice' }),
+            },
+            'philosopher',
+          );
+          continue;
+        }
+      }
+    }
     const module = characterModule(wakesAs);
     const ctx = { state, night, player };
     // A gained ability wakes them just as it would its own character: at its place in the night
@@ -288,7 +326,9 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       const revived = source === 'shabaloth' || source === 'professor';
       const startInfo =
         firstOrder.includes(wakesAs) && (!order.includes(wakesAs) || !!module.firstNight);
-      if (revived && !startInfo && order.indexOf(wakesAs) < order.indexOf(source)) continue;
+      // A new death can still trigger a wake (e.g. Sage) after that slot.
+      if (revived && player.alive && !startInfo && order.indexOf(wakesAs) < order.indexOf(source))
+        continue;
       if (startInfo) step = { ...step, first: true };
       // Before the next turn, regardless of where the revived player sits.
       if (revived && startInfo) immediate.add(step.id);

@@ -235,12 +235,22 @@ export function abilityStatus(state: GameState, playerId: PlayerId): AbilityStat
   };
 }
 
+/** A poisoned or drunk choice cannot take effect after the player sobers up. */
+export function failedGain(state: GameState, playerId: PlayerId): boolean {
+  return (
+    state.players[playerId]?.gainedBy === 'philosopher' &&
+    abilityUsed(state, playerId, 'philosopher')
+  );
+}
+
 /**
  * Why a player's ability isn't working, phrased for Storyteller notes ("they're the Drunk",
  * "they're drunk", "they're poisoned"), or null if it works.
  */
 export function impairment(state: GameState, playerId: PlayerId): string | null {
   const status = abilityStatus(state, playerId);
+  if (failedGain(state, playerId))
+    return "they're acting without the ability they chose while drunk or poisoned";
   if (status.isTheDrunk && !status.soberAndHealthy) return "they're the Drunk";
   if (status.drunk) return "they're drunk";
   return status.poisonedBy ? "they're poisoned" : null;
@@ -311,10 +321,20 @@ export function usesLeft(state: GameState, playerId: PlayerId, characterId: Char
     (r) => r.sourceCharacterId === 'bonecollector' && r.label === 'Has Ability',
   );
   if (regained) uses = uses.filter((r) => at(r) > at(regained));
-  const twice = on.find(isActsTwice);
+  const twice = on.find((r) => isActsTwice(r) && !bonusSpentOnChoice(state, playerId, r));
   if (!twice) return uses.length > 0 ? 0 : 1;
   const before = uses.filter((r) => at(r) < at(twice)).length;
   return Math.max(0, (before > 0 ? 1 : 2) - (uses.length - before));
+}
+
+/** A second Philosopher pick uses the bonus. It does not double the new ability too. */
+function bonusSpentOnChoice(state: GameState, id: string, bonus: Reminder) {
+  const p = state.players[id];
+  return (
+    p?.gainedBy === 'philosopher' &&
+    bonus.phase.kind === 'night' &&
+    p.gainedNight === bonus.phase.night
+  );
 }
 
 /** The Barista made their ability work twice, until dusk. */
@@ -324,7 +344,9 @@ export function isActsTwice(r: Reminder): boolean {
 
 /** Their ability works twice right now (the Barista's, with the Barista's ability working). */
 export function actsTwice(state: GameState, playerId: PlayerId): boolean {
-  return remindersOn(state, playerId).some(isActsTwice);
+  return remindersOn(state, playerId).some(
+    (r) => isActsTwice(r) && !bonusSpentOnChoice(state, playerId, r),
+  );
 }
 
 /** The Vortox is alive with its ability working: Townsfolk info is false. */
@@ -338,11 +360,14 @@ export function vortoxWorks(state: GameState): boolean {
  * The Witch's curse on a player works: placed by a Witch whose ability works, and more than 3
  * players alive ("If just 3 players live, you lose this ability").
  */
-export function witchCurse(state: GameState, playerId: PlayerId): boolean {
+export function witchCurse(state: GameState, playerId: PlayerId, casterId?: PlayerId): boolean {
   return (
     aliveCount(state, { travellers: true }) > 3 &&
     remindersOn(state, playerId).some(
-      (r) => r.label === 'Cursed' && r.sourceCharacterId === 'witch',
+      (r) =>
+        r.label === 'Cursed' &&
+        r.sourceCharacterId === 'witch' &&
+        (!casterId || !r.sourcePlayerId || r.sourcePlayerId === casterId),
     )
   );
 }

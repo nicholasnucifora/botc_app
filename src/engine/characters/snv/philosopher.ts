@@ -2,7 +2,7 @@ import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
 import { seatedPlayers } from '../../selectors/players';
-import { abilityUsed, hasAbility } from '../../selectors/status';
+import { abilityUsed, hasAbility, abilityWorks } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
 /**
@@ -24,7 +24,10 @@ export const philosopher: CharacterModule = {
     allowSelf: false,
     optional: true,
     character: {
-      prompt: 'Choose a good character.',
+      prompt: (ctx) =>
+        ctx.actor.gainedBy === 'philosopher'
+          ? 'Choose again, or tap Not tonight to keep your ability.'
+          : 'Choose a good character.',
       choices: (ctx) =>
         gameScript(ctx.state).characterIds.filter((id) => {
           const team = getCharacter(id).team;
@@ -37,7 +40,8 @@ export const philosopher: CharacterModule = {
       const events: GameEvent[] = [
         { type: 'PhilosopherChose', playerId: ctx.actor.id, characterId },
       ];
-      if (!ctx.sober) {
+      // A failed earlier choice does not prevent a sober player making a fresh one.
+      if (!abilityWorks(ctx.state, ctx.actor.id)) {
         events.push({
           type: 'ReminderAdded',
           reminderId: ctx.newId(),

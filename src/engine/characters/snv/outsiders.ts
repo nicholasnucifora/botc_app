@@ -2,7 +2,7 @@ import { chooseTwin } from './twins';
 import type { GameEvent } from '../../model/events';
 import { isDemon } from '../../resolution/death';
 import type { NightBehaviour } from '../../night/behaviour';
-import { characterSummary, seatedPlayers } from '../../selectors/players';
+import { characterSummary, isTraveller, seatedPlayers } from '../../selectors/players';
 import type { CharacterModule } from '../types';
 import { note, who } from '../../day/note';
 
@@ -73,6 +73,8 @@ export const barber: CharacterModule = {
     allowSelf: true,
     optional: true,
     canChoose: (ctx, id) => id === ctx.actor.id || !isDemon(ctx.state.players[id]!),
+    crossesTravellerBoundary: (ctx, [a, b]) =>
+      !!a && !!b && isTraveller(ctx.state.players[a]!) !== isTraveller(ctx.state.players[b]!),
     checkPrivately:
       'Another Demon was chosen. Ask for a different pair without saying which player ruled it out.',
     decisions(ctx, choices) {

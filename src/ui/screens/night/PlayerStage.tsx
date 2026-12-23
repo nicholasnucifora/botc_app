@@ -349,7 +349,13 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
     return (
       <PlayerMode
         title={title}
-        message={tor ? 'Choose a character' : behaviour.character.prompt}
+        message={
+          tor
+            ? 'Choose a character'
+            : typeof behaviour.character.prompt === 'function'
+              ? behaviour.character.prompt(ctx)
+              : behaviour.character.prompt
+        }
         footer={
           needsPlayers ? (
             <button style={{ minHeight: 48 }} onClick={() => setStage('players')}>

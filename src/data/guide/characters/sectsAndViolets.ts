@@ -7,7 +7,11 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     run: [
       'First night: show how many steps it is from the Demon to its nearest Minion, the shorter way round (sitting next to each other is 1).',
     ],
-    edge: ['Evil Travellers aren’t Minions.', 'With the Vortox: a wrong number.'],
+    edge: [
+      'Evil Travellers add a seat to the distance but never count as Minions.',
+      'With multiple living Demons, the app suggests the shortest distance from any of them to a Minion. If all Demons are dead, it compares the dead ones.',
+      'With the Vortox, give a wrong number.',
+    ],
   },
   dreamer: {
     tip: 'Each night: picks a player and is shown 2 characters, 1 good and 1 evil, one of them theirs. Strong, so a target.',
@@ -27,6 +31,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     ],
     edge: [
       'Choosing anyone else, or themself, does nothing.',
+      'Use the actual teams, even with a good Demon or an evil Snake Charmer. If an Apprentice finds the Demon, decide privately whether your group allows an experimental swap. A request to choose again would give the Demon away.',
       'The poison on the old Demon lasts all game, so they can’t simply swap back.',
     ],
   },
@@ -74,6 +79,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Drunk or poisoned: both can be true, or both false.',
       'With the Vortox: both false.',
       'Make it useful, like a Townsfolk’s info would be, but don’t name the Demon outright.',
+      'For yesterday’s votes or last night’s choices, use the teams and characters at the time. Someone who turned evil afterward may have voted while good.',
     ],
   },
   seamstress: {
@@ -96,6 +102,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'If the Philosopher dies or becomes drunk or poisoned, the drunk player is sober again.',
       'If the Pit-Hag later makes that character, the new holder is drunk too. After a Barber swap the drunkenness follows the token.',
       'They still register as the Philosopher.',
+      'The Bone Collector or Barista can give them another choice. They may take the same ability afresh, replace it or pass. The app keeps one borrowed ability at a time. A fresh choice ends the previous drunkenness.',
+      'A choice made while drunk or poisoned never took effect. Keep waking them as if it did, even after they sober up.',
     ],
   },
   artist: {
@@ -113,7 +121,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     edge: [
       'Right as of when they guessed.',
       'If their first day passes without guessing, they can’t later.',
-      'Dead before that night: they learn nothing. Guessed while drunk but sober at night: true info.',
+      'Use their health when giving the answer. A dead Juggler may guess in public. If the Bone Collector restores them that night, give the result privately.',
+      'A resurrection gives them a fresh first day. Set aside guesses from an earlier life.',
     ],
   },
   sage: {
@@ -122,6 +131,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'If the Demon kills them, wake them that night and point to 2 players: one is the Demon.',
     ],
     edge: [
+      'Moving a Sage token onto someone who already died cannot give them a clue.',
       'Only a Demon’s attack counts. If two Demons are alive, include the actual attacker in the true pair, even if the Barber later moved their token. A Pit-Hag death gives no clue.',
       'On a mixed sheet, you may count a healthy, sober Recluse as the Demon for this clue.',
       'With the Vortox, give a false pair. Leave the actual Demon out and make sure neither player registers as the Demon for this clue.',
@@ -148,6 +158,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'If they died today or tonight, that night the Demon may choose 2 players (not another Demon) to swap characters. Wake each to tell them.',
     ],
     edge: [
+      'Normally swap two Travellers or two regular characters. For a mixed pair, ask for a new choice unless everyone agreed to experiment. Announce any new Traveller identities without revealing teams.',
       'Check the Barber at the moment of death. Sobering up at dusk cannot restore a missed swap.',
       'If several Demons live, privately choose just one to wake. The chooser may include themself and dead players. If they pick another Demon, ask for a new pair privately.',
       'Both players keep their teams and start fresh as their new characters.',
@@ -181,7 +192,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Each night: they choose a player. If that player nominates tomorrow, they die at once (record it from the note), and nominations carry on.',
     ],
     edge: [
-      'Stops working once only 3 players are alive.',
+      'At three living players, remove the curse immediately. A fourth player returning later cannot bring that curse back. With two Witches, check each caster separately.',
       'Calling for an exile isn’t nominating.',
     ],
   },
@@ -202,6 +213,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Each night after the first: they choose a player and a character. If that character isn’t in play, the player becomes it, keeping their alignment. Wake them to tell them.',
     ],
     edge: [
+      'If they choose a Traveller, normally ask them to choose again before checking whether the token is in play. Only allow an experimental change if everyone agreed and the Traveller can stay.',
       'Give a new character their starting information tonight. A new Clockmaker gets a number.',
       'If they make a Demon, choose deaths one at a time. If a Sweetheart dies, choose who becomes drunk before the next death.',
       'There can be 2 Demons: good only wins when every Demon is dead.',

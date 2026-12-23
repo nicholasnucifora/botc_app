@@ -1,13 +1,19 @@
 import { revolutionaryChange } from '../storyteller/revolutionary';
 import type { NightContext } from '../../night/behaviour';
-import type { Answers } from '../../resolution/decisions';
+import type { Answers, Decision } from '../../resolution/decisions';
 import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../model/events';
 import { noEffect } from '../../night/effects';
 import { demonsInPlay } from '../../night/plan';
 import { isDemon } from '../../resolution/death';
-import { alignmentOf } from '../../selectors/players';
+import { alignmentOf, isTraveller } from '../../selectors/players';
 import type { CharacterModule } from '../types';
+
+// Unlike a Pit-Hag or Barber choice, a re-pick would identify the Demon.
+function apprenticeHit(ctx: NightContext, id: string) {
+  const target = ctx.state.players[id];
+  return ctx.sober && isTraveller(ctx.actor) && !!target && target.alive && isDemon(target);
+}
 
 function changingPair(ctx: NightContext, id: string, answers: Answers) {
   const target = ctx.state.players[id],
@@ -33,6 +39,13 @@ export const snakecharmer: CharacterModule = {
     canChoose: (ctx, id) => ctx.state.players[id]!.alive,
     chooseHint: 'Only living players.',
     notices(ctx) {
+      if (isTraveller(ctx.actor))
+        return [
+          {
+            tone: 'info',
+            text: 'If the Apprentice chooses a Demon, decide privately whether to allow an experimental swap. Asking for another choice would reveal the Demon.',
+          },
+        ];
       const demons = demonsInPlay(ctx.state).filter((p) => p.alive);
       return demons.map((d) => ({
         tone: 'info' as const,
@@ -44,10 +57,26 @@ export const snakecharmer: CharacterModule = {
         .filter((p) => p.alive)
         .map((p) => ({ playerId: p.id, tone: 'demon' as const, label: 'Demon' })),
     decisions(ctx, [id], answers) {
+      if (apprenticeHit(ctx, id!)) {
+        const question: Decision = {
+          id: 'travellerChange',
+          reselect: 'revealsRole',
+          question:
+            'The Apprentice chose a Demon. Normally Travellers stay Travellers. Do not ask them to choose again, as that gives the Demon away.',
+          options: [
+            { value: 'stay', label: 'Keep both characters' },
+            { value: 'allow', label: 'Allow the experimental swap' },
+          ],
+        };
+        const pair = answers.travellerChange === 'allow' ? changingPair(ctx, id!, answers) : null;
+        return pair ? [question, pair.decision] : [question];
+      }
       const pair = changingPair(ctx, id!, answers);
       return pair ? [pair.decision] : [];
     },
     resolve(ctx, [targetId], answers) {
+      if (apprenticeHit(ctx, targetId!) && answers.travellerChange !== 'allow')
+        return { summary: 'Keep both characters. Put the Apprentice back to sleep.', events: [] };
       const pair = changingPair(ctx, targetId!, answers);
       if (pair && !pair.change) return { summary: pair.text, events: pair.events };
       const target = ctx.state.players[targetId!]!;
@@ -64,8 +93,8 @@ export const snakecharmer: CharacterModule = {
       // with the ability.
       const gainedBy = actor.gainedAbility ? (actor.gainedBy ?? actor.characterId!) : null;
       const becomes = gainedBy
-        ? `the good ${getCharacter(actor.characterId!).name} with the Snake Charmer's ability`
-        : 'the good Snake Charmer';
+        ? `the ${alignmentOf(actor) ?? 'good'} ${getCharacter(actor.characterId!).name} with the Snake Charmer's ability`
+        : `the ${alignmentOf(actor) ?? 'good'} Snake Charmer`;
       const events: GameEvent[] = [
         ...(pair?.events ?? []),
         {
@@ -106,7 +135,7 @@ export const snakecharmer: CharacterModule = {
       return {
         summary: pair
           ? `${pair.text} ${actor.name} becomes the ${demonName}. ${target.name} takes the Snake Charmer’s role and is poisoned. Tell both players.`
-          : `${ctx.label(target.id)} is the ${demonName}! They swap: ${actor.name} becomes the evil ${demonName}, and ${target.name} becomes ${becomes}, poisoned for the rest of the game. Both are told next.`,
+          : `${ctx.label(target.id)} is the ${demonName}! They swap: ${actor.name} becomes the ${alignmentOf(target) ?? 'evil'} ${demonName}, and ${target.name} becomes ${becomes}, poisoned for the rest of the game. Both are told next.`,
         events,
       };
     },

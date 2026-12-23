@@ -9,15 +9,16 @@ import type { CharacterModule } from '../types';
 
 /** Killed by a Demon's attack tonight (not executed, not a Pit-Hag's arbitrary death). */
 function killedByDemon(state: GameState, player: PlayerState, night: number): boolean {
-  return deathsDuring(state, { kind: 'night', night }).some(
-    (d) => d.playerId === player.id && d.cause === 'demon',
+  return (
+    deathsDuring(state, { kind: 'night', night }).findLast((d) => d.playerId === player.id)
+      ?.sage === true
   );
 }
 
 /** The Demon whose attack killed them: the one that chose them tonight, else the Demon. */
 function killer(state: GameState, sageId: string, night: number): PlayerState | undefined {
-  const death = deathsDuring(state, { kind: 'night', night }).find(
-    (d) => d.playerId === sageId && d.cause === 'demon',
+  const death = deathsDuring(state, { kind: 'night', night }).findLast(
+    (d) => d.playerId === sageId && d.sage,
   );
   if (death?.killerId) return state.players[death.killerId];
   // Older games only have the choices. A single Demon is unambiguous.

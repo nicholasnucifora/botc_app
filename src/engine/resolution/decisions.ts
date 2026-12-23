@@ -19,6 +19,8 @@ export interface Decision {
    * can still answer it for them, if they nodded or shook their head.
    */
   ask?: PlayerQuestion;
+  /** A ruling that needs the choice made again, or would give away a hidden role by doing so. */
+  reselect?: 'usual' | 'revealsRole';
 }
 
 /** A question put to a player on the phone: a character's token, and what it asks. */

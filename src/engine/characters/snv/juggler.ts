@@ -2,7 +2,8 @@ import { getCharacter } from '../../../data/characters';
 import type { GameState, JugglerGuesses } from '../../model/state';
 import type { PlayerId } from '../../model/types';
 import { inform, numberSuggestions } from '../../night/answers';
-import { hasAbility } from '../../selectors/status';
+import { firstNightWith } from '../../selectors/players';
+import { hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
 /** The Juggler's real guesses from the day before this night, if they made any. */
@@ -11,9 +12,22 @@ export function jugglerGuessesFor(
   jugglerId: PlayerId,
   day: number,
 ): JugglerGuesses | undefined {
-  return state.jugglerGuesses.find(
-    (g) => g.jugglerId === jugglerId && g.day === day && g.real && g.guesses.length > 0,
-  );
+  const player = state.players[jugglerId];
+  if (!player || firstNightWith(player) > day) return;
+  return state.jugglerGuesses.find((g) => {
+    if (g.jugglerId !== jugglerId || g.day !== day || !g.guesses.length) return false;
+    if (g.real) return true;
+    return (
+      g.whileDead &&
+      remindersOn(state, jugglerId).some(
+        (r) =>
+          r.label === 'Has Ability' &&
+          r.sourceCharacterId === 'bonecollector' &&
+          r.phase.kind === 'night' &&
+          r.phase.night === day + 1,
+      )
+    );
+  });
 }
 
 /**

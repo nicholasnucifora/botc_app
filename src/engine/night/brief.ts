@@ -6,7 +6,7 @@ import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { dawnChanges } from '../selectors/life';
 import { alignmentOf, characterOf, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityStatus, abilityUsed, abilityWorks, vortoxAffects } from '../selectors/status';
+import { abilityStatus, failedGain, abilityWorks, vortoxAffects } from '../selectors/status';
 import { noteText, playerMark, playersIn, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
 import { evilTeam, regained, stepBehaviour, workingLunatics, type NightStep } from './plan';
@@ -43,9 +43,7 @@ export function informationStatus(state: GameState, actor: PlayerState) {
   const status = abilityStatus(state, actor.id);
   return {
     // A Philosopher who chose while drunk or poisoned only thinks they gained an ability.
-    sober:
-      abilityWorks(state, actor.id) &&
-      !(actor.gainedAbility && abilityUsed(state, actor.id, 'philosopher')),
+    sober: abilityWorks(state, actor.id) && !failedGain(state, actor.id),
     trueInfo: status.soberAndHealthy,
     falseInfo: vortoxAffects(state, actor),
   };
@@ -55,9 +53,25 @@ export function informationStatus(state: GameState, actor: PlayerState) {
  * Drunk/poisoned warnings for a player, shown before they're woken (and the Vortox, if they're
  * about to get info).
  */
-export function statusNotices(state: GameState, player: PlayerState, info = true): Notice[] {
+export function statusNotices(
+  state: GameState,
+  player: PlayerState,
+  info = true,
+  choosingAgain = false,
+): Notice[] {
   const status = abilityStatus(state, player.id);
   const notices: Notice[] = [];
+  if (!choosingAgain && failedGain(state, player.id)) {
+    notices.push({
+      tone: 'warning',
+      text: `${playerMark(player.id)} chose while drunk or poisoned and did not gain this ability. Keep up the appearance of a normal turn.`,
+    });
+    if (status.soberAndHealthy)
+      return [
+        ...notices,
+        { tone: 'info', text: 'The Barista requires true information for this turn.' },
+      ];
+  }
   if (status.soberAndHealthy) {
     return [
       {
@@ -344,12 +358,18 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         actor.characterId === 'lunatic' ||
         (behaviour?.kind === 'decide' && behaviour.sequential && ctx.sober)
           ? []
-          : statusNotices(state, actor, info);
+          : statusNotices(state, actor, info, step.characterId === 'philosopher');
       const again: Notice[] = [];
       if (!actor.alive && regained(state, actor.id)) {
         again.push({
           tone: 'warning',
           text: `${label(actor.id)} is dead, but the Bone Collector gave them their ability back until dusk${step.first ? ': they learn what they started knowing, again' : ''}.`,
+        });
+      }
+      if (step.characterId === 'philosopher' && actor.gainedBy === 'philosopher') {
+        again.push({
+          tone: 'info',
+          text: 'They may keep their ability, choose it afresh or replace it. A fresh choice ends the old effect, including any drunkenness it caused.',
         });
       }
       if (step.twice) {

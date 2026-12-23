@@ -593,9 +593,11 @@ function publicly(
             lines: [
               record.real
                 ? note`${me} guessed ${info(`${record.correct} of ${lines.length}`)} right:`
-                : before.players[e.jugglerId]?.characterId === 'juggler'
-                  ? note`${me} guessed, but only their ${strong('1st day')} counts:`
-                  : note`${me} ${strong('pretended')} to be the Juggler:`,
+                : record.whileDead
+                  ? note`${me} guessed while dead. A Bone Collector visit tonight can restore the clue.`
+                  : before.players[e.jugglerId]?.characterId === 'juggler'
+                    ? note`${me} guessed, but only their ${strong('1st day')} counts:`
+                    : note`${me} ${strong('pretended')} to be the Juggler:`,
               ...lines,
             ],
           }

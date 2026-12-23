@@ -80,6 +80,18 @@ export function choiceDecisions(
   answers: Answers,
   picked: CharacterId | null,
 ): Decision[] {
+  // Ask before checking the role or health so a re-pick cannot confirm a secret.
+  if (behaviour.crossesTravellerBoundary?.(ctx, choices) && answers.travellerChange !== 'allow') {
+    return [
+      {
+        id: 'travellerChange',
+        reselect: 'usual',
+        question:
+          'Travellers normally stay Travellers. Only allow this choice if your group agreed to experiment and everyone involved can stay.',
+        options: [{ value: 'allow', label: 'Allow this experimental choice' }],
+      },
+    ];
+  }
   const targets = goonTargets(ctx, choices, picked);
   const pair = goonPair(ctx, targets, answers);
   if (pair && !pair.decision.options.some((o) => o.value === answers.revolutionary))
@@ -99,6 +111,8 @@ export function resolveChoice(
   answers: Answers,
   picked: CharacterId | null,
 ): ChoiceOutcome {
+  if (behaviour.crossesTravellerBoundary?.(ctx, choices) && answers.travellerChange !== 'allow')
+    return { summary: 'Ask for a new choice.', events: [] };
   const targets = goonTargets(ctx, choices, picked);
   const pair = goonPair(ctx, targets, answers);
   if (pair && !pair.change) {

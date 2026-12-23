@@ -164,6 +164,8 @@ export type NightBehaviour = {
       canChoose?(ctx: NightContext, playerId: PlayerId): boolean;
       /** For a hidden restriction, check only after handback and show this note in private. */
       checkPrivately?: string;
+      /** Mixed Traveller / ordinary choices require a re-pick unless the host opts in. */
+      crossesTravellerBoundary?(ctx: NightContext, choices: readonly PlayerId[]): boolean;
       /** Why some players are greyed out, shown to the player, e.g. "Only living players." */
       chooseHint?: string;
       /** They may choose not to use their ability tonight (Seamstress, Philosopher, the Po). */
@@ -173,7 +175,10 @@ export type NightBehaviour = {
       /** Several attacks one after another: choosing the Goon only stops those from it on. */
       sequential?: boolean;
       /** They also choose a character (Cerenovus, Pit-Hag), or only one (Philosopher). */
-      character?: { prompt: string; choices(ctx: NightContext): CharacterId[] };
+      character?: {
+        prompt: string | ((ctx: NightContext) => string);
+        choices(ctx: NightContext): CharacterId[];
+      };
       /** They learn something from their choice (the Vortox makes it false). */
       givesInfo?: boolean;
       /** What a yes or no answer means to the player. Default: the Fortune Teller's. */

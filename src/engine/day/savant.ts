@@ -1,9 +1,8 @@
 import { getCharacter } from '../../data/characters';
 import { gameScript } from '../setup/bootlegger';
-import type { StepResult } from '../model/events';
-import type { CompletedStep, GameState, PlayerState } from '../model/state';
+import type { CompletedStep, GameState, PlayerState, Nomination } from '../model/state';
 import { startingAlignment, type CharacterId, type PlayerId } from '../model/types';
-import { alignmentOf, characterOf, isStepOf, seatedPlayers, stepActor } from '../selectors/players';
+import { alignmentOf, characterOf, isStepOf, seatedPlayers } from '../selectors/players';
 import {
   abilityStatus,
   hasAbility,
@@ -275,24 +274,13 @@ const startedAs = (t: Table, p: PlayerState) =>
 const lastNight = (t: Table): CompletedStep[] =>
   t.state.completedSteps.filter((s) => s.night === t.day);
 
-const stepFor = (t: Table, id: CharacterId) => lastNight(t).find((s) => s.stepId === id);
-
-/** Only players chosen by a player, excluding the Storyteller's decisions. */
-function chosenAt(step: CompletedStep): PlayerId[] {
-  if (isStepOf(step.stepId, 'barista') || isStepOf(step.stepId, 'cacklejack')) return [];
-  const { result }: { result: StepResult } = step;
-  return result.kind === 'choice' ||
-    result.kind === 'yesno' ||
-    result.kind === 'pair' ||
-    result.kind === 'picked'
-    ? result.playerIds
-    : [];
-}
-
-/** Who a step woke, going by who has that ability. A step id can be "dreamer-philosopher". */
-function actorAt(t: Table, step: CompletedStep): PlayerState | undefined {
-  return stepActor(t.state, step.stepId);
-}
+/** Both visits count. The actor and targets are as they were when the player chose. */
+const choicesOf = (t: Table, role: CharacterId) =>
+  lastNight(t).flatMap((s) =>
+    isStepOf(s.stepId, role) && s.action?.actor.characterId === role ? s.action.targets : [],
+  );
+const actions = (t: Table) =>
+  lastNight(t).flatMap((s) => (s.action?.targets.length ? [s.action] : []));
 
 /** Yesterday's nominations, when the Storyteller recorded them. */
 const yesterday = (t: Table) => nominationsOn(t.state, t.day - 1);
@@ -343,24 +331,24 @@ function minionChose(id: CharacterId): Template {
     strength: 'gentle',
     make(t) {
       if (!t.script.includes(id) || !notMine(t, id)) return [];
-      const step = stepFor(t, id);
-      const chosen = step && chosenAt(step)[0];
-      const target = chosen ? player(t, chosen) : undefined;
+      const targets = choicesOf(t, id);
       const name = characterName(id);
       return [
-        said(`The ${name} chose a good player last night.`, !!target && !isEvil(target)),
-        said(`The ${name} chose an evil player last night.`, !!target && isEvil(target)),
+        said(
+          `The ${name} chose a good player last night.`,
+          targets.some((p) => !p.evil),
+        ),
+        said(
+          `The ${name} chose an evil player last night.`,
+          targets.some((p) => p.evil),
+        ),
       ];
     },
   };
 }
 
 /** "An evil player was nominated yesterday", and its opposite. */
-function nominatedYesterday(
-  key: string,
-  what: string,
-  test: (p: PlayerState) => boolean,
-): Template {
+function nominatedYesterday(key: string, what: string, test: (p: Nomination) => boolean): Template {
   return {
     key,
     topic: 'votes',
@@ -369,7 +357,7 @@ function nominatedYesterday(
     make(t) {
       const noms = yesterday(t);
       if (noms.length === 0) return [];
-      const yes = noms.some((n) => test(player(t, n.nomineeId)));
+      const yes = noms.some(test);
       return eitherWay(
         `${what} was nominated yesterday.`,
         `No ${what.replace(/^(An|A) /, '')} was nominated yesterday.`,
@@ -1078,16 +1066,17 @@ const TEMPLATES: readonly Template[] = [
       );
       if (swapped) return [];
       const kinds = { townsfolk: 'a Townsfolk', outsider: 'an Outsider', minion: 'a Minion' };
-      const step = stepFor(t, 'snakecharmer');
-      const chosen = step && chosenAt(step)[0];
-      const team = chosen ? teamOf(player(t, chosen)) : undefined;
+      const teams = choicesOf(t, 'snakecharmer').map((p) =>
+        p.characterId ? getCharacter(p.characterId).team : null,
+      );
       const line = (kind: string) => `The Snake Charmer chose ${kind} last night.`;
       const out: Draft[] = [];
-      const isKnown = team === 'townsfolk' || team === 'outsider' || team === 'minion';
-      if (isKnown) out.push(said(line(kinds[team]), true));
+      for (const [team, kind] of Object.entries(kinds)) {
+        if (teams.some((t) => t === team)) out.push(said(line(kind), true));
+      }
       const wrong = pickOne(
         t,
-        Object.entries(kinds).filter(([k]) => k !== team),
+        Object.entries(kinds).filter(([k]) => !teams.some((t) => t === k)),
       );
       if (wrong) out.push(said(line(wrong[1]), false));
       return out;
@@ -1101,10 +1090,9 @@ const TEMPLATES: readonly Template[] = [
     strength: 'gentle',
     make(t) {
       if (!onScript(t, ['witch', 'cerenovus']).length) return [];
-      const did = lastNight(t).some((s) => {
-        const actor = actorAt(t, s);
-        return !!actor && isEvil(actor) && chosenAt(s).includes(actor.id);
-      });
+      const did = actions(t).some(
+        ({ actor, targets }) => actor.evil && targets.some((p) => p.id === actor.id),
+      );
       return eitherWay(
         'An evil player chose themself last night.',
         'No evil player chose themself last night.',
@@ -1119,7 +1107,9 @@ const TEMPLATES: readonly Template[] = [
     make(t) {
       const pair = neighbours(t, t.me);
       const chosen = pair.filter((n) =>
-        lastNight(t).some((s) => chosenAt(s).includes(n.id) && actorAt(t, s)?.id !== n.id),
+        actions(t).some(
+          ({ actor, targets }) => actor.id !== n.id && targets.some((p) => p.id === n.id),
+        ),
       ).length;
       return numbered(
         t,
@@ -1141,20 +1131,14 @@ const TEMPLATES: readonly Template[] = [
     topic: 'night',
     strength: 'gentle',
     make(t) {
-      const used = t.everyone.filter(
-        (p) =>
-          (p.characterId === 'philosopher' && p.gainedAbility !== null) ||
-          t.state.reminders.some(
-            (r) =>
-              r.playerId === p.id &&
-              r.label === 'No Ability' &&
-              ['seamstress', 'artist'].includes(r.sourceCharacterId),
-          ),
-      ).length;
-      return numbered(t, used, 0, used + 1, (k) =>
-        k === 0
-          ? 'No once-per-game abilities have been used.'
-          : `Exactly ${k} once-per-game ${plural(k, 'ability has', 'abilities have')} been used.`,
+      const used = t.state.savantUseCount;
+      return numbered(
+        t,
+        used,
+        0,
+        used + 1,
+        (k) =>
+          `The Artist, Philosopher and Seamstress abilities have been used ${k} ${plural(k, 'time', 'times')} in total.`,
       );
     },
   },
@@ -1163,7 +1147,9 @@ const TEMPLATES: readonly Template[] = [
     topic: 'night',
     strength: 'gentle',
     make(t) {
-      const n = lastNight(t).filter((s) => s.result.kind === 'number').length;
+      const shown = lastNight(t).filter((s) => s.result.kind === 'number');
+      if (shown.some((s) => !s.action)) return [];
+      const n = new Set(shown.map((s) => s.action!.actor.id)).size;
       return numbered(t, n, 0, n + 1, (k) =>
         k === 0
           ? 'Nobody was shown a number last night.'
@@ -1187,13 +1173,14 @@ const TEMPLATES: readonly Template[] = [
     topic: 'night',
     strength: 'medium',
     make(t) {
-      const choosers = lastNight(t).flatMap((s) => {
-        const actor = actorAt(t, s);
-        return actor && isTownsfolk(actor) && chosenAt(s).length > 0 ? [s] : [];
-      });
-      if (choosers.length === 0) return [];
-      const n = choosers.filter((s) => chosenAt(s).some((id) => isEvil(player(t, id)))).length;
-      return numbered(t, n, 0, choosers.length + 1, (k) =>
+      const choosers = actions(t).filter(
+        ({ actor }) => actor.characterId && getCharacter(actor.characterId).team === 'townsfolk',
+      );
+      if (!choosers.length) return [];
+      const n = new Set(
+        choosers.filter(({ targets }) => targets.some((p) => p.evil)).map(({ actor }) => actor.id),
+      ).size;
+      return numbered(t, n, 0, new Set(choosers.map((s) => s.actor.id)).size + 1, (k) =>
         k === 0
           ? 'No Townsfolk chose an evil player last night.'
           : `Exactly ${k} Townsfolk chose an evil player last night.`,
@@ -1223,8 +1210,8 @@ const TEMPLATES: readonly Template[] = [
   },
 
   // --- Yesterday's votes ---
-  nominatedYesterday('evil-nominated', 'An evil player', isEvil),
-  nominatedYesterday('outsider-nominated', 'An Outsider', (p) => teamOf(p) === 'outsider'),
+  nominatedYesterday('evil-nominated', 'An evil player', (n) => n.nomineeAlignment === 'evil'),
+  nominatedYesterday('outsider-nominated', 'An Outsider', (n) => n.nominatedOutsider),
   {
     key: 'character-nominated',
     topic: 'votes',
@@ -1233,14 +1220,23 @@ const TEMPLATES: readonly Template[] = [
     make(t) {
       const noms = yesterday(t);
       if (noms.length === 0) return [];
-      const did = (id: CharacterId) =>
-        noms.some((n) => player(t, n.nominatorId).characterId === id);
+      const did = (id: CharacterId) => noms.some((n) => n.nominatorCharacter === id);
       const roles = shuffle(t, scriptRoles(t, ['townsfolk', 'outsider']));
       const line = (id: CharacterId) => `The ${characterName(id)} nominated yesterday.`;
       const yes = roles.find(did);
       const no = roles.find((id) => !did(id));
       return [
-        ...(yes ? [said(line(yes), true, [holderOf(t, yes)!])] : []),
+        ...(yes
+          ? [
+              said(
+                line(yes),
+                true,
+                noms
+                  .filter((n) => n.nominatorCharacter === yes)
+                  .map((n) => player(t, n.nominatorId)),
+              ),
+            ]
+          : []),
         ...(no ? [said(line(no), false)] : []),
       ];
     },
@@ -1252,9 +1248,7 @@ const TEMPLATES: readonly Template[] = [
     from: 2,
     make(t) {
       if (!votesKnown(t)) return [];
-      const voted = yesterday(t)
-        .flatMap((n) => n.voterIds)
-        .some((id) => teamOf(player(t, id)) === 'outsider');
+      const voted = yesterday(t).some((n) => n.outsiderVoterIds.length > 0);
       return eitherWay('An Outsider voted yesterday.', 'No Outsiders voted yesterday.', voted);
     },
   },
@@ -1265,9 +1259,8 @@ const TEMPLATES: readonly Template[] = [
     from: 2,
     make(t) {
       if (!votesKnown(t)) return [];
-      const voters = new Set(yesterday(t).flatMap((n) => n.voterIds));
-      const n = [...voters].filter((id) => isEvil(player(t, id))).length;
-      return numbered(t, n, 0, t.everyone.filter(isEvil).length, (k) =>
+      const n = new Set(yesterday(t).flatMap((n) => n.evilVoterIds)).size;
+      return numbered(t, n, 0, Math.max(n, t.everyone.filter(isEvil).length), (k) =>
         k === 0
           ? 'No evil players voted yesterday.'
           : `Exactly ${k} evil ${plural(k, 'player', 'players')} voted yesterday.`,

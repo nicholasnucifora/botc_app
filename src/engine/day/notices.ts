@@ -4,7 +4,7 @@ import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { aliveCount, executionOn } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
-import { abilityStatus, hasAbility, impairment } from '../selectors/status';
+import { abilityStatus, failedGain, hasAbility, impairment } from '../selectors/status';
 import type { DayAction } from './actions';
 import { role, who, type NotePart } from './note';
 
@@ -108,9 +108,11 @@ export function dayNotices(state: GameState): DayNotice[] {
       impaired:
         why === null
           ? null
-          : theDrunk
-            ? [who(player), " thinks they're the ", role(characterId)]
-            : [...subject, why === "they're drunk" ? ' is drunk' : ' is poisoned'],
+          : failedGain(state, player.id)
+            ? [who(player), ' did not gain this ability']
+            : theDrunk
+              ? [who(player), " thinks they're the ", role(characterId)]
+              : [...subject, why === "they're drunk" ? ' is drunk' : ' is poisoned'],
       aliveNonTravellers,
       executionToday,
     };

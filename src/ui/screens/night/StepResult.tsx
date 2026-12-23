@@ -161,6 +161,23 @@ export function StepResultView({ env }: { env: StepEnv }) {
   // Choice steps: what they chose, any questions for the Storyteller, and what it means.
   const answers = runner.decisions;
   const decisions = choiceQuestions(env);
+  const retry = decisions.find((d) => d.reselect === 'usual');
+  if (retry)
+    return (
+      <>
+        <p className="notice warning">{retry.question}</p>
+        {chooseAgain}
+        {retry.options.map((option) => (
+          <button
+            key={option.value}
+            onClick={() => env.set({ decisions: { ...answers, [retry.id]: option.value } })}
+          >
+            {option.label}
+          </button>
+        ))}
+        {backToBrief}
+      </>
+    );
   const answered = allAnswered(decisions, answers);
   const preview = previewChoice(env)!;
   const { yesNo, character, pair, number } = preview;
@@ -284,7 +301,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
             ? 'Answer given: next step'
             : 'Confirm: next step'}
       </button>
-      {chooseAgain}
+      {!decisions.some((d) => d.reselect === 'revealsRole') && chooseAgain}
       {backToBrief}
     </>
   );

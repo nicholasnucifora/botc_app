@@ -43,6 +43,8 @@ export interface PlayerState {
   gainedBy: CharacterId | null;
   /** The night they gained it, their first night with it. Null if it wasn't at night. */
   gainedNight: number | null;
+  /** A second Philosopher pick already replaced a previous choice. */
+  replacedAbility?: boolean;
   /** A fresh ability after a swap, character change or resurrection. */
   newRole?:
     { night: number; copy: number | null; source: CharacterId; returnNumber?: number } | undefined;
@@ -109,8 +111,16 @@ export interface Reminder {
   untilNight?: number;
 }
 
+/** The relevant facts at the time of a choice. Later token swaps cannot rewrite a clue. */
+export interface NightParticipant {
+  id: PlayerId;
+  characterId: CharacterId | null;
+  evil: boolean;
+}
+
 /** A night step the Storyteller has finished. */
 export interface CompletedStep {
+  action?: { actor: NightParticipant; targets: NightParticipant[] };
   /** Evidence for the Mathematician at the time of the step, before later changes. */
   interference?: { playerId: PlayerId; cause: 'vortox' | 'soldier' | 'snakecharmer' };
   /** Who woke for their own ability. Null means nobody, omitted in older games. */
@@ -144,6 +154,8 @@ export interface LibrarianCase {
 }
 
 export interface Death {
+  /** A Demon killed this player while they were waking as the Sage. */
+  sage?: true;
   playerId: PlayerId;
   cause: DeathCause;
   /** When it happened (the night or day). */
@@ -204,10 +216,12 @@ export interface JugglerGuesses {
   /** How many were right when they were made. */
   correct: number;
   /**
-   * They really are the Juggler, on their first day as one. False is a fake-out (someone bluffing
+   * They are the Juggler, on their first day as one. False is a fake-out (someone bluffing
    * it, or a Juggler whose first day has passed): nothing comes of it.
    */
   real: boolean;
+  /** Guessed while dead as the Juggler. Requires a Bone Collector visit that night. */
+  whileDead?: boolean;
 }
 
 /** A nomination made today, recorded as it happened. */
@@ -220,6 +234,10 @@ export interface Nomination {
   nomineeId: PlayerId;
   /** Their side when nominated, for the Bishop's daily reminder. */
   nomineeAlignment: Alignment | null;
+  nominatorCharacter: CharacterId | null;
+  nominatedOutsider: boolean;
+  evilVoterIds: PlayerId[];
+  outsiderVoterIds: PlayerId[];
   /** Everyone whose hand went up (as many as the Storyteller tapped). */
   voterIds: PlayerId[];
   /** Votes needed to put someone on the block, as of the latest vote. */
@@ -337,6 +355,8 @@ export interface GameState {
   startingInfo: Record<string, StartingInfo>;
   reminders: Reminder[];
   completedSteps: CompletedStep[];
+  /** Token and team immediately before effects in an unfinished night action. Replay only. */
+  beforeStepPlayers?: GameState['players'];
   /** Every death so far, oldest first. */
   deaths: Death[];
   /** Optional Hindu rule, announced at setup. */
@@ -389,6 +409,8 @@ export interface GameState {
   pardons: { day: number; nomineeId: PlayerId; afterExecution: boolean }[];
   jugglerGuesses: JugglerGuesses[];
   savantVisits: SavantVisit[];
+  /** Artist, Philosopher and Seamstress activations, even after a token moves. */
+  savantUseCount: number;
   /** What each dead Moonchild chose (they die tonight if good). */
   moonchildChoices: Array<{
     day: number;

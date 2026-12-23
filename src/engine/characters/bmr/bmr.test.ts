@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { BAD_MOON_RISING } from '../../../data/scripts';
-import { proposeDayAction, type DayAction } from '../../day/actions';
+import { dayActors, proposeDayAction, type DayAction } from '../../day/actions';
 import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import type { NightBehaviour } from '../../night/behaviour';
 import { chooseCount } from '../../night/behaviour';
 import { nightContext } from '../../night/brief';
-import { changedTonight, changedTonightNote, resolveChoice } from '../../night/choice';
-import { buildNightPlan, wokeForAbility } from '../../night/plan';
+import {
+  changedTonight,
+  changedTonightNote,
+  choiceDecisions,
+  resolveChoice,
+} from '../../night/choice';
+import { buildNightPlan, stepBehaviour, wokeForAbility } from '../../night/plan';
 import type { Answers } from '../../resolution/decisions';
 import { executePlayer, killPlayer } from '../../resolution/kill';
 import { detectWin, duskWin } from '../../resolution/wins';
@@ -66,7 +71,7 @@ function chooses(
   const b = behaviour(characterId, 'choose', nightOf(state));
   const ctx = ctxFor(state, actorId);
   return {
-    decisions: b.decisions?.(ctx, choices, answers, picked) ?? [],
+    decisions: choiceDecisions(ctx, b, choices, answers, picked),
     outcome: resolveChoice(ctx, b, choices, answers, picked),
   };
 }
@@ -109,9 +114,478 @@ describe('setup', () => {
     ]);
   });
 
+  it('the Moonchild asks how the Recluse registers when picked and keeps older unstated choices playable', () => {
+    const day = atDay(1, { 1: 'moonchild', 6: 'recluse' }, [{ type: 'Executed', playerId: 'ann' }]);
+    const choose = { kind: 'moonchild' as const, moonchildId: 'ann', chosenId: 'fin' };
+    expect(act(day, choose).decisions.map((d) => d.id)).toEqual(['register']);
+    const b = behaviour('moonchild', 'decide');
+    for (const register of ['yes', 'no']) {
+      const selected = act(day, choose, { register });
+      const night = apply(day, ...selected.events, { type: 'NightStarted', night: 2 });
+      const ctx = ctxFor(night, 'ann');
+      expect(b.decisions(ctx, {})).toEqual([]);
+      expect(apply(night, ...b.resolve(ctx, {}).events).players.fin!.alive).toBe(register === 'no');
+    }
+    const older = apply(
+      day,
+      { type: 'MoonchildChose', moonchildId: 'ann', chosenId: 'fin' },
+      { type: 'NightStarted', night: 2 },
+    );
+    expect(b.decisions(ctxFor(older, 'ann'), {})[0]?.id).toBe('register');
+  });
+
   it('the Lunatic thinks they are the Demon in play', () => {
     const state = game({ 6: 'lunatic', 5: 'po' });
     expect(state.players.fin!.believedCharacterId).toBe('po');
+  });
+});
+
+describe('Lunatic information is private to the Demon', () => {
+  it('in a small game a Zombuul still meets the Lunatic, without a Minion or any bluffs', () => {
+    const state = buildGame(
+      seats({ 6: 'lunatic' }).slice(0, 6),
+      until({ kind: 'night', night: 1 }),
+      'bad-moon-rising',
+    );
+    const steps = buildNightPlan(state, BAD_MOON_RISING, 1);
+    expect(steps.some((s) => s.kind === 'minioninfo' || s.kind === 'demoninfo')).toBe(false);
+    expect(steps.filter((s) => s.kind === 'told' && s.characterId === 'lunatic')).toMatchObject([
+      { actorIds: ['eve'], message: 'Fin is the Lunatic.' },
+    ]);
+  });
+  it('an impaired Lunatic can still choose, but the Demon is not told that choice', () => {
+    const state = atNight(2, { 6: 'lunatic', 5: 'po' }, [poison('fin')]);
+    expect(planIds(state)).toContain('lunatic');
+    const after = complete(state, 'lunatic', [], { kind: 'choice', playerIds: ['ben'] });
+    expect(
+      buildNightPlan(after, BAD_MOON_RISING, 2).some(
+        (s) => s.kind === 'told' && s.characterId === 'lunatic',
+      ),
+    ).toBe(false);
+  });
+});
+
+describe('Bad Moon Rising through dusk and dawn', () => {
+  it('the Godfather sees Outsider characters only, then gets just one kill even for two daytime deaths', () => {
+    const roles = { 1: 'tinker', 6: 'moonchild' };
+    const n1 = atNight(1, roles);
+    const card = behaviour('godfather', 'show', 1).card(ctxFor(n1, 'dan'));
+    expect(card.characters).toEqual(['tinker', 'moonchild']);
+    expect(card.people).toEqual([]);
+    const death: GameEvent = { type: 'PlayerDied', playerId: 'ann', cause: 'other' };
+    const night = apply(
+      n1,
+      death,
+      { type: 'DawnReached', night: 1 },
+      { type: 'NightStarted', night: 2 },
+    );
+    expect(planIds(night)).not.toContain('godfather');
+    const day = atDay(1, roles, [death, { type: 'Executed', playerId: 'fin' }]);
+    const n2 = apply(day, { type: 'NightStarted', night: 2 });
+    expect(planIds(n2).filter((id) => id === 'godfather')).toEqual(['godfather']);
+    expect(chooseCount(behaviour('godfather', 'choose'), ctxFor(n2, 'dan'))).toBe(1);
+    expect(chooses(n2, 'godfather', 'dan', ['cat']).outcome.events).toContainEqual(
+      expect.objectContaining({ type: 'PlayerDied', playerId: 'cat' }),
+    );
+  });
+
+  it('the Advocate can save a Minion without setting off the Minstrel. Neither Advocate nor Exorcist can repeat', () => {
+    const state = atNight(2, { 1: 'exorcist', 3: 'minstrel', 8: 'devilsadvocate' });
+    const n = complete(
+      complete(
+        state,
+        'devilsadvocate',
+        chooses(state, 'devilsadvocate', 'hal', ['dan']).outcome.events,
+        { kind: 'choice', playerIds: ['dan'] },
+      ),
+      'exorcist',
+      [],
+      { kind: 'choice', playerIds: ['dan'] },
+    );
+    const day = apply(n, { type: 'DawnReached', night: 2 });
+    const after = apply(day, ...act(day, { kind: 'execute', playerId: 'dan' }).events);
+    expect(after.players.dan!.alive).toBe(true);
+    expect(abilityWorks(after, 'eve')).toBe(true);
+    const next = apply(after, { type: 'NightStarted', night: 3 });
+    for (const [id, actor] of [
+      ['devilsadvocate', 'hal'],
+      ['exorcist', 'ann'],
+    ] as const) {
+      const can = behaviour(id, 'choose').canChoose!;
+      expect(can(ctxFor(next, actor), 'dan')).toBe(false);
+      expect(can(ctxFor(next, actor), 'eve')).toBe(true);
+    }
+    const d3 = apply(next, { type: 'DawnReached', night: 3 });
+    expect(
+      apply(d3, ...act(d3, { kind: 'execute', playerId: 'dan' }).events).players.dan!.alive,
+    ).toBe(false);
+  });
+
+  it('the Mastermind wins when a good Fool is executed on the extra day and survives', () => {
+    const d = atDay(1, { 8: 'mastermind', 5: 'po' });
+    const extra = apply(
+      d,
+      ...act(d, { kind: 'execute', playerId: 'eve' }).events,
+      { type: 'NightStarted', night: 2 },
+      { type: 'DawnReached', night: 2 },
+    );
+    const executed = act(extra, { kind: 'execute', playerId: 'jo' });
+    expect(apply(extra, ...executed.events).players.jo!.alive).toBe(true);
+    expect(executed.win?.winner).toBe('evil');
+  });
+
+  it('the Tinker can die by choice, but poisoning and Innkeeper protection both prevent it', () => {
+    const n = atNight(2, { 3: 'tinker' });
+    const die = (s: GameState) =>
+      behaviour('tinker', 'decide').resolve(ctxFor(s, 'cat'), { dies: 'yes' }).events;
+    expect(apply(n, ...die(n)).players.cat!.alive).toBe(false);
+    expect(die(apply(n, poison('cat')))).toEqual([]);
+    const safe = apply(
+      n,
+      ...chooses(n, 'innkeeper', 'ivy', ['cat', 'ann'], { drunk: 'ann' }).outcome.events,
+    );
+    expect(die(safe)).toEqual([]);
+    const day = apply(safe, { type: 'DawnReached', night: 2 });
+    expect(
+      apply(day, ...act(day, { kind: 'death', playerId: 'cat' }).events).players.cat!.alive,
+    ).toBe(false);
+  });
+
+  it('a Gossip drunk by day can cause a death after sobering up, but a dead or poisoned Gossip cannot', () => {
+    const d = atDay(1, { 1: 'gossip' }, [
+      { ...poison('ann'), expires: 'dusk' },
+      { type: 'DayFlagSet', flag: 'gossipTrue', value: true },
+    ]);
+    expect(abilityWorks(d, 'ann')).toBe(false);
+    const n = apply(d, { type: 'NightStarted', night: 2 });
+    const resolve = (s: GameState) =>
+      behaviour('gossip', 'decide').resolve(ctxFor(s, 'ann'), { victim: 'cat' }).events;
+    expect(apply(n, ...resolve(n)).players.cat!.alive).toBe(false);
+    expect(resolve(apply(n, poison('ann')))).toEqual([]);
+    expect(
+      planIds(apply(n, { type: 'PlayerDied', playerId: 'ann', cause: 'demon' })),
+    ).not.toContain('gossip');
+  });
+
+  it('the Gambler survives a correct guess, and protection can save a wrong one', () => {
+    const n = atNight(2, { 3: 'gambler' });
+    const guess = (s: GameState, role: string) =>
+      apply(s, ...chooses(s, 'gambler', 'cat', ['dan'], {}, role).outcome.events).players.cat!
+        .alive;
+    expect(guess(n, 'godfather')).toBe(true);
+    expect(guess(n, 'assassin')).toBe(false);
+    const safe = apply(
+      n,
+      ...chooses(n, 'innkeeper', 'ivy', ['cat', 'ann'], { drunk: 'ann' }).outcome.events,
+    );
+    expect(guess(safe, 'assassin')).toBe(true);
+  });
+
+  it('delayed Pukka death kills the Grandmother too unless the new poison catches her first', () => {
+    const n = atNight(1, { 5: 'pukka' }, [
+      {
+        type: 'NightStepCompleted',
+        night: 1,
+        stepId: 'grandmother',
+        result: { kind: 'players', playerIds: ['cat'] },
+      },
+    ]);
+    const next = apply(
+      n,
+      ...chooses(n, 'pukka', 'eve', ['cat']).outcome.events,
+      { type: 'DawnReached', night: 1 },
+      { type: 'NightStarted', night: 2 },
+    );
+    for (const target of ['ann', 'ben']) {
+      const after = apply(next, ...chooses(next, 'pukka', 'eve', [target]).outcome.events);
+      expect(after.players.cat!.alive).toBe(false);
+      expect(after.players.ann!.alive).toBe(target === 'ann');
+    }
+  });
+
+  it('a revived Grandmother gets the new starting clue before the Shabaloth attacks, even when seated after it', () => {
+    const n = atNight(2, { 1: 'tinker', 5: 'shabaloth', 9: 'grandmother' });
+    const n3 = apply(
+      complete(n, 'shabaloth', chooses(n, 'shabaloth', 'eve', ['ivy', 'ann']).outcome.events, {
+        kind: 'choice',
+        playerIds: ['ivy', 'ann'],
+      }),
+      { type: 'DawnReached', night: 2 },
+      { type: 'NightStarted', night: 3 },
+    );
+    const before = buildNightPlan(n3, BAD_MOON_RISING, 3).find((s) =>
+      s.id.startsWith('before-turn-'),
+    )!;
+    const b = stepBehaviour(before, 3)!;
+    if (b.kind !== 'decide') throw Error('Missing decision');
+    const next = complete(
+      n3,
+      before.id,
+      b.resolve(ctxFor(n3, 'eve'), { regurgitate: 'ivy' }).events,
+      { kind: 'done' },
+    );
+    const ids = planIds(next);
+    expect(ids.filter((id) => [before.id, 'grandmother', 'shabaloth'].includes(id))).toEqual([
+      before.id,
+      'grandmother',
+      'shabaloth',
+    ]);
+  });
+});
+
+describe('BMR overlap between characters', () => {
+  it('Assassin choosing the Goon first still kills and turns the Goon, unless already impaired', () => {
+    for (const impaired of [false, true]) {
+      const n = atNight(2, {}, impaired ? [poison('hal')] : []);
+      const after = apply(n, ...chooses(n, 'assassin', 'hal', ['fin']).outcome.events);
+      expect(alignmentOf(after.players.fin!)).toBe('evil');
+      expect(after.players.fin!.alive).toBe(impaired);
+      expect(planIds(after)).not.toContain('assassin');
+    }
+  });
+
+  it('Courtier naming Goon triggers the Goon if first, and otherwise makes them drunk for three nights', () => {
+    const n = atNight(2, { 1: 'courtier' }, [
+      { type: 'AlignmentChanged', playerId: 'fin', alignment: 'evil', cause: 'goon' },
+    ]);
+    const first = apply(n, ...chooses(n, 'courtier', 'ann', [], {}, 'goon').outcome.events);
+    expect(alignmentOf(first.players.fin!)).toBe('good');
+    expect(abilityWorks(first, 'ann')).toBe(false);
+    expect(abilityWorks(first, 'fin')).toBe(true);
+    const already = apply(n, ...chooses(n, 'sailor', 'ben', ['fin']).outcome.events);
+    const second = apply(
+      already,
+      ...chooses(already, 'courtier', 'ann', [], {}, 'goon').outcome.events,
+    );
+    expect(abilityWorks(second, 'ann')).toBe(true);
+    expect(abilityWorks(second, 'fin')).toBe(false);
+  });
+
+  it('the Moonchild checks the Goon’s team by day and the Moonchild’s sobriety by night', () => {
+    for (const good of [true, false]) {
+      const day = atDay(1, { 1: 'moonchild' }, [
+        { type: 'Executed', playerId: 'ann' },
+        {
+          type: 'AlignmentChanged',
+          playerId: 'fin',
+          alignment: good ? 'good' : 'evil',
+          cause: 'goon',
+        },
+      ]);
+      const night = apply(
+        day,
+        ...act(day, { kind: 'moonchild', moonchildId: 'ann', chosenId: 'fin' }).events,
+        { type: 'NightStarted', night: 2 },
+        {
+          type: 'AlignmentChanged',
+          playerId: 'fin',
+          alignment: good ? 'evil' : 'good',
+          cause: 'goon',
+        },
+      );
+      const resolve = (s: GameState) =>
+        apply(s, ...behaviour('moonchild', 'decide').resolve(ctxFor(s, 'ann'), {}).events);
+      expect(resolve(night).players.fin!.alive).toBe(!good);
+      expect(resolve(apply(night, poison('ann'))).players.fin!.alive).toBe(true);
+    }
+  });
+
+  it('the Moonchild can choose once per death and only on the day they learn of it', () => {
+    const day = atDay(1, { 6: 'moonchild' }, [{ type: 'Executed', playerId: 'fin' }]);
+    const action = { kind: 'moonchild' as const, moonchildId: 'fin', chosenId: 'cat' };
+    const picked = apply(day, ...act(day, action).events);
+    expect(dayActors(picked).moonchild).toBeNull();
+    expect(act(picked, action).blocked).toBeTruthy();
+    const tomorrow = apply(
+      day,
+      { type: 'NightStarted', night: 2 },
+      { type: 'DawnReached', night: 2 },
+    );
+    expect(dayActors(tomorrow).moonchild).toBeNull();
+    const again = apply(
+      picked,
+      { type: 'NightStarted', night: 2 },
+      { type: 'PlayerResurrected', playerId: 'fin', cause: 'shabaloth' },
+      { type: 'PlayerDied', playerId: 'fin', cause: 'demon' },
+      { type: 'DawnReached', night: 2 },
+    );
+    expect(dayActors(again).moonchild?.id).toBe('fin');
+    expect(act(again, action).events).toHaveLength(1);
+  });
+
+  it('a self-drunk Innkeeper leaves both players unprotected, then sobers up at dusk', () => {
+    const night = atNight(2);
+    const s = apply(
+      night,
+      ...chooses(night, 'innkeeper', 'ivy', ['ivy', 'cat'], { drunk: 'ivy' }).outcome.events,
+    );
+    expect(abilityWorks(s, 'ivy')).toBe(false);
+    for (const id of ['ivy', 'cat']) expect(killPlayer(s, id, 'demon', {}, newId).died).toBe(true);
+    const day = apply(s, { type: 'DawnReached', night: 2 });
+    expect(abilityWorks(day, 'ivy')).toBe(false);
+    expect(abilityWorks(apply(day, { type: 'NightStarted', night: 3 }), 'ivy')).toBe(true);
+  });
+
+  it('the Pacifist may save the Fool without spending the Fool’s own protection', () => {
+    const day = atDay(1, { 1: 'pacifist' });
+    const saved = act(day, { kind: 'execute', playerId: 'jo' }, { pacifist: 'no' });
+    expect(saved.decisions.map((d) => d.id)).toContain('pacifist');
+    const after = apply(day, ...saved.events);
+    expect(executionOn(after, 1)?.playerId).toBe('jo');
+    expect(killPlayer(after, 'jo', 'demon', {}, newId).died).toBe(false);
+    const declined = act(day, { kind: 'execute', playerId: 'jo' }, { pacifist: 'yes' });
+    expect(killPlayer(apply(day, ...declined.events), 'jo', 'demon', {}, newId).died).toBe(true);
+  });
+});
+
+describe('BMR timing across turns', () => {
+  const nextNight = (s: GameState, n: number) =>
+    apply(s, { type: 'DawnReached', night: n - 1 }, { type: 'NightStarted', night: n });
+  it('Pukka poisons the Tea Lady before the previous target would die', () => {
+    const n1 = atNight(1, { 5: 'pukka', 6: 'gossip', 8: 'courtier' });
+    const n2 = nextNight(apply(n1, ...chooses(n1, 'pukka', 'eve', ['fin']).outcome.events), 2);
+    expect(killPlayer(n2, 'fin', 'other', {}, newId).died).toBe(false);
+    const after = apply(n2, ...chooses(n2, 'pukka', 'eve', ['gus']).outcome.events);
+    expect(after.players.fin!.alive).toBe(false);
+    expect(abilityWorks(after, 'gus')).toBe(false);
+    expect(abilityWorks(after, 'fin')).toBe(true);
+  });
+
+  it('Pukka poison resumes after a drunk night and then clears through Innkeeper protection', () => {
+    const n1 = atNight(1, { 5: 'pukka' });
+    const n2 = apply(
+      nextNight(apply(n1, ...chooses(n1, 'pukka', 'eve', ['cat']).outcome.events), 2),
+      { ...poison('eve'), sourceCharacterId: 'poisoner', expires: 'dusk' },
+    );
+    expect(abilityWorks(n2, 'cat')).toBe(true);
+    const n3 = nextNight(apply(n2, ...chooses(n2, 'pukka', 'eve', ['ann']).outcome.events), 3);
+    expect(abilityWorks(n3, 'cat')).toBe(false);
+    expect(abilityWorks(n3, 'ann')).toBe(true);
+    const safe = apply(
+      n3,
+      ...chooses(n3, 'innkeeper', 'ivy', ['cat', 'ben'], { drunk: 'ben' }).outcome.events,
+    );
+    const end = apply(safe, ...chooses(safe, 'pukka', 'eve', ['hal']).outcome.events);
+    expect(end.players.cat!.alive).toBe(true);
+    expect(abilityWorks(end, 'cat')).toBe(true);
+  });
+
+  it('Lunatic as Pukka gets a separate first-night poison choice before the real Pukka even in a small game', () => {
+    for (const size of [6, 10]) {
+      const s = buildGame(
+        seats({ 5: 'pukka', 6: 'lunatic' }).slice(0, size),
+        until({ kind: 'night', night: 1 }),
+        'bad-moon-rising',
+      );
+      const plan = buildNightPlan(s, BAD_MOON_RISING, 1);
+      const pick = plan.find(
+        (step) => step.actorIds[0] === 'fin' && stepBehaviour(step, 1)?.kind === 'choose',
+      );
+      expect(pick).toBeDefined();
+      expect(planIds(s).indexOf(pick!.id)).toBeLessThan(planIds(s).indexOf('pukka'));
+      expect(planIds(s).includes('lunatic')).toBe(size >= 7);
+      const after = complete(s, pick!.id, [], { kind: 'choice', playerIds: ['ben'] });
+      const told = buildNightPlan(after, BAD_MOON_RISING, 1).find(
+        (step) => step.kind === 'told' && step.message?.includes('Ben'),
+      );
+      expect(told?.actorIds).toEqual(['eve']);
+      expect(planIds(after).indexOf(told!.id)).toBeLessThan(planIds(after).indexOf('pukka'));
+      expect(abilityWorks(after, 'ben')).toBe(true);
+    }
+  });
+
+  it('a drunk Po can charge, keeps the charge while exorcised, then resolves attacks up to the Goon', () => {
+    const n2 = atNight(2, { 3: 'exorcist', 5: 'po' }, [{ ...poison('eve'), expires: 'dusk' }]);
+    const n3 = complete(
+      nextNight(complete(n2, 'po', [], { kind: 'declined' }), 3),
+      'exorcist',
+      [],
+      { kind: 'choice', playerIds: ['eve'] },
+    );
+    expect(buildNightPlan(n3, BAD_MOON_RISING, 3).find((s) => s.id === 'po')?.asleep).toBe(true);
+    const n4 = nextNight(complete(n3, 'po', [], { kind: 'done' }), 4);
+    expect(chooseCount(behaviour('po', 'choose'), ctxFor(n4, 'eve'))).toBe(3);
+    const after = apply(n4, ...chooses(n4, 'po', 'eve', ['ann', 'fin', 'ivy']).outcome.events);
+    expect(['ann', 'fin', 'ivy'].map((id) => after.players[id]!.alive)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(alignmentOf(after.players.fin!)).toBe('evil');
+  });
+
+  it('a failed Po attack does not charge, nor does an executed corpse silence the Zombuul', () => {
+    const po = atNight(2, { 5: 'po' });
+    const after = nextNight(
+      complete(po, 'po', chooses(po, 'po', 'eve', ['ben']).outcome.events, {
+        kind: 'choice',
+        playerIds: ['ben'],
+      }),
+      3,
+    );
+    expect(chooseCount(behaviour('po', 'choose'), ctxFor(after, 'eve'))).toBe(1);
+    const day = apply(
+      atNight(1),
+      { type: 'PlayerDied', playerId: 'ben', cause: 'demon' },
+      { type: 'DawnReached', night: 1 },
+    );
+    const night = apply(day, ...act(day, { kind: 'execute', playerId: 'ben' }).events, {
+      type: 'NightStarted',
+      night: 2,
+    });
+    expect(planIds(night)).toContain('zombuul');
+  });
+
+  it('a Shabaloth regurgitation is decided before new attacks, even when the first new target is the Goon', () => {
+    const n2 = atNight(2, { 3: 'exorcist', 5: 'shabaloth' }, [
+      { type: 'PlayerDied', playerId: 'cat', cause: 'other' },
+    ]);
+    const n3 = nextNight(
+      complete(n2, 'shabaloth', chooses(n2, 'shabaloth', 'eve', ['ann', 'cat']).outcome.events, {
+        kind: 'choice',
+        playerIds: ['ann', 'cat'],
+      }),
+      3,
+    );
+    const plan = buildNightPlan(n3, BAD_MOON_RISING, 3);
+    const back = plan.find(
+      (step) => step.actorIds[0] === 'eve' && stepBehaviour(step, 3)?.kind === 'decide',
+    );
+    expect(back).toBeDefined();
+    expect(planIds(n3).indexOf(back!.id)).toBeLessThan(planIds(n3).indexOf('shabaloth'));
+    const decide = stepBehaviour(back!, 3)!;
+    if (decide.kind !== 'decide') throw new Error('missing regurgitation');
+    const ctx = ctxFor(n3, 'eve');
+    expect(decide.decisions(ctx, {})[0]?.options.map((o) => o.value)).toEqual([
+      'ann',
+      'cat',
+      'none',
+    ]);
+    const returned = complete(n3, back!.id, decide.resolve(ctx, { regurgitate: 'cat' }).events, {
+      kind: 'choice',
+      playerIds: ['cat'],
+    });
+    expect(returned.players.cat!.alive).toBe(true);
+    expect(planIds(returned)).not.toContain('exorcist');
+    const attack = chooses(returned, 'shabaloth', 'eve', ['fin', 'cat']);
+    expect(attack.decisions).toEqual([]);
+    expect(apply(returned, ...attack.outcome.events).players.cat!.alive).toBe(true);
+  });
+
+  it('a Professor revival does not replay turns that already passed, but grants a later Chambermaid her turn', () => {
+    const s = atNight(2, { 1: 'professor' }, [
+      { type: 'PlayerDied', playerId: 'ben', cause: 'other' },
+      { type: 'PlayerDied', playerId: 'cat', cause: 'other' },
+    ]);
+    for (const id of ['ben', 'cat']) {
+      const after = complete(s, 'professor', chooses(s, 'professor', 'ann', [id]).outcome.events, {
+        kind: 'choice',
+        playerIds: [id],
+      });
+      expect(after.players[id]!.alive).toBe(true);
+      expect(planIds(after).includes('sailor')).toBe(false);
+      expect(planIds(after).includes('chambermaid')).toBe(id === 'cat');
+    }
   });
 });
 

@@ -48,6 +48,18 @@ export function tellStep(
 ): Told | null {
   const { before } = scene;
   if (step.tor) return torReveal(scene, step.actorIds[0]!, step.tor);
+  if (step.characterId === 'shabaloth' && step.id.startsWith('before-turn-')) {
+    const [back] = scene.take('PlayerResurrected');
+    return back
+      ? {
+          title: 'Shabaloth',
+          icon: { characterId: 'shabaloth' },
+          lines: [
+            note`${scene.who(back.playerId)} ${positive('came back to life')} (regurgitated)`,
+          ],
+        }
+      : null;
+  }
   if (step.id.startsWith('choose-twin-')) return null;
   if (
     step.characterId === 'eviltwin' &&
@@ -192,7 +204,8 @@ function goonFlaw(s: StepScene, { kind }: StepResult): NotePart[] | undefined {
     'ReminderAdded',
     (e) => e.sourceCharacterId === 'goon' && e.label === 'Drunk' && e.playerId === s.actor.id,
   );
-  if (!drunk) return undefined;
+  if (!drunk || ((s.actor.gainedAbility ?? s.actor.characterId) === 'assassin' && s.sober))
+    return undefined;
   // Attacks before the Goon's still worked: the line says who died.
   const several = kind === 'choice' && s.chosen.length > 1;
   return note`${strong('Drunk')} until dusk (the ${named('goon')})${
@@ -295,6 +308,10 @@ const CHOICES: Partial<Record<CharacterId, (s: StepScene) => NotePart[][]>> = {
   },
   innkeeper: (s) => {
     const drunk = madeDrunk(s);
+    if (drunk === s.actor.id)
+      return [
+        note`${s.me} chose ${s.them} and became ${strong('drunk')}. Neither was protected by the Innkeeper.`,
+      ];
     return [
       note`${s.me} protected ${s.them}${
         drunk ? note`: ${s.who(drunk)} is ${strong('drunk')} until dusk` : []
@@ -340,7 +357,11 @@ const CHOICES: Partial<Record<CharacterId, (s: StepScene) => NotePart[][]>> = {
     if (!chosen) return [];
     const start = note`${s.me} had chosen ${s.who(chosen.id)}`;
     // Only a good player dies.
-    const good = possibleAlignments(s.before, chosen).includes('good');
+    const good = choice.good ?? possibleAlignments(s.before, chosen).includes('good');
+    if (!good && chosen.alive && s.sober && alignmentOf(chosen) !== 'evil')
+      return [
+        note`${start}, who counted as ${side('evil')} when chosen. ${positive('Nobody died')}`,
+      ];
     return chosen.alive && s.sober && !good
       ? [note`${start}, who's ${side('evil')}: ${positive('nobody died')}`]
       : fates(s, start, [chosen.id], 'other');

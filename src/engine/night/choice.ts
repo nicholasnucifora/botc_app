@@ -6,7 +6,7 @@ import type { CharacterId, PlayerId } from '../model/types';
 import type { Answers, Decision } from '../resolution/decisions';
 import { asAnnounced, samePhase } from '../selectors/life';
 import { alignmentOf, appearsAlive } from '../selectors/players';
-import { abilityWorks } from '../selectors/status';
+import { abilityOf, abilityWorks } from '../selectors/status';
 import type { ChoiceOutcome, NightBehaviour, NightContext } from './behaviour';
 
 type ChooseBehaviour = Extract<NightBehaviour, { kind: 'choose' }>;
@@ -28,9 +28,22 @@ export function goonTrigger(
   if (goon.id === actor.id || !goon.alive || !abilityWorks(state, goon.id)) return null;
   const tonight = state.phase;
   const alreadyTonight = state.reminders.some(
-    (r) => r.sourceCharacterId === 'goon' && r.label === 'Drunk' && samePhase(r.phase, tonight),
+    (r) =>
+      r.sourceCharacterId === 'goon' &&
+      r.sourcePlayerId === goon.id &&
+      r.label === 'Drunk' &&
+      samePhase(r.phase, tonight),
   );
   return alreadyTonight ? null : { goon, at };
+}
+
+/** The Goon's Courtier example also applies when choosing the icon.
+ * Keep the original character choice for resolution and the review. */
+function goonTargets(ctx: NightContext, choices: PlayerId[], picked: CharacterId | null) {
+  if (picked !== 'goon' || abilityOf(ctx.state, ctx.actor) !== 'courtier') return choices;
+  return ctx.state.seating.filter(
+    (id) => ctx.state.players[id]?.characterId === 'goon' && ctx.state.players[id]?.alive,
+  );
 }
 
 /**
@@ -43,7 +56,8 @@ function contextFor(
   choices: readonly PlayerId[],
 ): NightContext {
   const trigger = goonTrigger(ctx, choices);
-  if (!trigger || ctx.trueInfo) return ctx;
+  // The Assassin overcomes the Goon's own interference, never prior drunkenness.
+  if (!trigger || ctx.trueInfo || abilityOf(ctx.state, ctx.actor) === 'assassin') return ctx;
   if (behaviour.sequential && trigger.at > 0) return { ...ctx, goonAt: trigger.at };
   return { ...ctx, sober: false };
 }
@@ -66,10 +80,11 @@ export function choiceDecisions(
   answers: Answers,
   picked: CharacterId | null,
 ): Decision[] {
-  const pair = goonPair(ctx, choices, answers);
+  const targets = goonTargets(ctx, choices, picked);
+  const pair = goonPair(ctx, targets, answers);
   if (pair && !pair.decision.options.some((o) => o.value === answers.revolutionary))
     return [pair.decision];
-  const context = pair && !pair.change ? ctx : contextFor(ctx, behaviour, choices);
+  const context = pair && !pair.change ? ctx : contextFor(ctx, behaviour, targets);
   return [
     ...(pair ? [pair.decision] : []),
     ...(behaviour.decisions?.(context, choices, answers, picked) ?? []),
@@ -84,7 +99,8 @@ export function resolveChoice(
   answers: Answers,
   picked: CharacterId | null,
 ): ChoiceOutcome {
-  const pair = goonPair(ctx, choices, answers);
+  const targets = goonTargets(ctx, choices, picked);
+  const pair = goonPair(ctx, targets, answers);
   if (pair && !pair.change) {
     if (!pair.decision.options.some((o) => o.value === answers.revolutionary))
       return { summary: '', events: [] };
@@ -95,13 +111,13 @@ export function resolveChoice(
       summary: pair.text + ' ' + normal.summary,
     };
   }
-  const effective = contextFor(ctx, behaviour, choices);
+  const effective = contextFor(ctx, behaviour, targets);
   const check =
     ctx.revolutionary && behaviour.givesInfo && effective.sober
       ? { ...effective, state: registeredView(ctx.state, ctx.revolutionary) }
       : effective;
   const outcome = behaviour.resolve(check, choices, answers, picked);
-  const trigger = goonTrigger(ctx, choices);
+  const trigger = goonTrigger(ctx, targets);
   if (!trigger) return outcome;
   const { goon } = trigger;
   const became = ctx.state.characterChanges.findLast((c) => c.playerId === goon.id);
@@ -138,9 +154,12 @@ export function resolveChoice(
           : '';
   return {
     ...outcome,
-    summary: ctx.trueInfo
-      ? `${ctx.label(goon.id)} is the Goon, chosen first tonight. ${ctx.actor.name} stays sober.${turned} ${outcome.summary}`
-      : `${ctx.label(goon.id)} is the Goon, chosen first tonight: ${ctx.actor.name} is drunk until dusk, so their ability fails${behaviour.sequential && trigger.at > 0 ? ' from the Goon on' : ''}.${turned} ${outcome.summary}`,
+    summary:
+      abilityOf(ctx.state, ctx.actor) === 'assassin' && ctx.sober && !ctx.trueInfo
+        ? `${ctx.label(goon.id)} is the Goon. The Goon cannot stop this Assassin attack.${turned} ${outcome.summary}`
+        : ctx.trueInfo
+          ? `${ctx.label(goon.id)} is the Goon, chosen first tonight. ${ctx.actor.name} stays sober.${turned} ${outcome.summary}`
+          : `${ctx.label(goon.id)} is the Goon, chosen first tonight: ${ctx.actor.name} is drunk until dusk, so their ability fails${behaviour.sequential && trigger.at > 0 ? ' from the Goon on' : ''}.${turned} ${outcome.summary}`,
     events: [...events, ...outcome.events],
   };
 }

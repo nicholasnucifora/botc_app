@@ -41,6 +41,8 @@ export interface CharacterModule {
   validateSetup?(ctx: SetupContext): SetupIssue[];
   /** What happens when this character wakes at night. */
   night?: NightBehaviour;
+  /** A private decision before this turn, even if the player won't wake. */
+  beforeTurn?: { available(ctx: WakeContext): boolean; behaviour: NightBehaviour };
   /** What happens on the first night, if it's different (the Lunatic, the Godfather). */
   firstNight?: NightBehaviour;
   /**

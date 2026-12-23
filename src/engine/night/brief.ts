@@ -227,6 +227,13 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       }
       const source = getCharacter(step.characterId!).name;
       const shown = step.shownCharacterId ? getCharacter(step.shownCharacterId).name : null;
+      if (step.id === 'meet-lunatic')
+        return [
+          {
+            tone: 'info',
+            text: `Show ${label(actor.id)} who the Lunatic is. Keep the Minion and bluffs hidden in this small game.`,
+          },
+        ];
       if (step.characterId === 'lunatic') {
         return [
           {
@@ -326,7 +333,7 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         behaviour?.kind === 'choose'
           ? behaviour.givesInfo === true
           : behaviour !== undefined && !['grimoire', 'decide', 'gain'].includes(behaviour.kind);
-      // The Lunatic has no ability to be drunk or poisoned out of.
+      // The Lunatic still makes pretend choices. Their own notice covers what the Demon learns.
       const status =
         actor.characterId === 'lunatic' ||
         (behaviour?.kind === 'decide' && behaviour.sequential && ctx.sober)
@@ -463,7 +470,9 @@ export function evilInfoCard(state: GameState, step: NightStep): EvilInfoCard {
         bluffs: [],
       };
     case 'demoninfo': {
-      const lunatic = seatedPlayers(state).find((p) => p.characterId === 'lunatic');
+      const lunatic = seatedPlayers(state).find(
+        (p) => p.characterId === 'lunatic' && abilityWorks(state, p.id),
+      );
       return {
         minions: team.minions,
         bluffs: state.bluffs,

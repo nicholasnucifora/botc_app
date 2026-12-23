@@ -489,7 +489,7 @@ function survived(
   state: GameState,
   playerId: PlayerId,
   because: Scene['because'],
-  save?: 'ventriloquist',
+  save?: 'ventriloquist' | 'pacifist',
 ): NotePart[] {
   // The Pacifist's is the Storyteller's choice, so it only shows in how it turned out.
   const pacifist = seatedPlayers(state).some(

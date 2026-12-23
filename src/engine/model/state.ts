@@ -383,7 +383,12 @@ export interface GameState {
   jugglerGuesses: JugglerGuesses[];
   savantVisits: SavantVisit[];
   /** What each dead Moonchild chose (they die tonight if good). */
-  moonchildChoices: Array<{ day: number; moonchildId: PlayerId; chosenId: PlayerId }>;
+  moonchildChoices: Array<{
+    day: number;
+    moonchildId: PlayerId;
+    chosenId: PlayerId;
+    good?: boolean;
+  }>;
   /** The Mastermind's extra day: the Demon was executed on `day`, so `day + 1` decides. */
   mastermind: { day: number } | null;
   /** Players brought back to life (Professor, Shabaloth), to announce at dawn. */

@@ -114,6 +114,10 @@ export function wokeForAbility(
 
 /** What the step's character does tonight (on someone's first night with it, what it does then). */
 export function stepBehaviour(step: NightStep, night: number): NightBehaviour | undefined {
+  if (step.characterId && step.id.startsWith('before-turn-'))
+    return characterModule(step.characterId).beforeTurn?.behaviour;
+  if (step.characterId === 'lunatic' && step.id.endsWith('-attack'))
+    return nightBehaviour('lunatic', night, false);
   if (step.id.startsWith('choose-twin-')) return replaceTwin;
   const twin = step.otherTwin;
   if (twin) return { kind: 'show', card: () => ({ title: 'The other Twin', people: [twin] }) };
@@ -137,6 +141,9 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   const order = masterNightOrder(kind, script);
   const firstOrder = masterNightOrder('first', script);
   const players = seatedPlayers(state);
+  const done = state.completedSteps.filter((s) => s.night === night);
+  const doneOrder = new Map(done.map((s, i) => [s.stepId, i]));
+  const immediate = new Set<string>();
   const info = evilTeam(state);
   const tor = hiddenIdentities(state);
   /** Steps with the night-order slot each one goes in. */
@@ -153,6 +160,41 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
         add({ id: 'minioninfo', kind: 'minioninfo', actorIds: info.minions.map((p) => p.id) });
       }
       if (info.demon) add({ id: 'demoninfo', kind: 'demoninfo', actorIds: [info.demon.id] });
+    } else if (info.demon) {
+      // The Lunatic's own ability still introduces them without the usual evil setup.
+      const lunatic = players.find((p) => p.characterId === 'lunatic' && abilityWorks(state, p.id));
+      if (lunatic)
+        add(
+          {
+            id: 'meet-lunatic',
+            kind: 'told',
+            characterId: 'lunatic',
+            actorIds: [info.demon.id],
+            message: `${lunatic.name} is the Lunatic.`,
+          },
+          'demoninfo',
+        );
+    }
+  }
+
+  // A Lunatic who drew Pukka also makes a harmless first-night choice.
+  // Keep this separate from their made-up introductions, including in small games.
+  for (const player of players) {
+    if (
+      player.alive &&
+      player.characterId === 'lunatic' &&
+      player.believedCharacterId === 'pukka' &&
+      night === firstNightWith(player)
+    ) {
+      add(
+        {
+          id: stepIdOf(player, 'lunatic') + '-attack',
+          kind: 'character',
+          characterId: 'lunatic',
+          actorIds: [player.id],
+        },
+        'pukka',
+      );
     }
   }
 
@@ -236,10 +278,19 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       player.newRole?.night === night &&
       (firstOrder.includes(wakesAs) || order.includes(wakesAs))
     ) {
-      // Starting information follows the new token. Recurring roles keep their normal slot.
-      if (firstOrder.includes(wakesAs)) step = { ...step, first: true };
       const source = player.newRole.source;
-      slot = order.indexOf(wakesAs) > order.indexOf(source) ? wakesAs : source;
+      // A revival gives starting clues again, but cannot replay a recurring turn.
+      const revived = source === 'shabaloth' || source === 'professor';
+      const startInfo =
+        firstOrder.includes(wakesAs) && (!order.includes(wakesAs) || !!module.firstNight);
+      if (revived && !startInfo && order.indexOf(wakesAs) < order.indexOf(source)) continue;
+      if (startInfo) step = { ...step, first: true };
+      // Before the next turn, regardless of where the revived player sits.
+      if (revived && startInfo) immediate.add(step.id);
+      slot =
+        !immediate.has(step.id) && order.indexOf(wakesAs) > order.indexOf(source)
+          ? wakesAs
+          : source;
       if (!order.includes(slot)) slot = 'dusk';
     } else {
       // Their first night in play, with no slot on tonight's sheet (an Apprentice who joined
@@ -277,6 +328,17 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
         )
     )
       continue;
+    if (module.beforeTurn) {
+      const id = 'before-turn-' + step.id;
+      if (
+        doneOrder.has(id) ||
+        (!doneOrder.has(step.id) &&
+          abilityWorks(state, player.id) &&
+          module.beforeTurn.available(ctx))
+      ) {
+        add({ ...step, id }, slot);
+      }
+    }
     add(step, slot);
     // The Barista made their ability work twice: they wake again straight after. Only from the
     // Barista's slot on (anyone before has had their turn).
@@ -388,7 +450,6 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   // Steps already done tonight keep their place, even if they wouldn't be run now (the player
   // died, or gained an ability): so the count of steps holds still, and anyone told about one is
   // told straight after it.
-  const done = state.completedSteps.filter((s) => s.night === night);
   for (const { stepId } of done) {
     const slot = doneSlot(stepId, order);
     if (slot) {
@@ -405,8 +466,8 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       );
     }
   }
-  const doneOrder = new Map(done.map((s, i) => [s.stepId, i]));
-  const rank = (id: string) => doneOrder.get(id) ?? done.length;
+  const rank = (id: string) =>
+    doneOrder.get(id) ?? (immediate.has(id) ? done.length : done.length + 1);
 
   const exorcised = exorcisedDemon(state, night);
   const ordered = slotted
@@ -414,15 +475,18 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     .filter((s) => s.at >= 0)
     // Steps in the same slot: whichever was done first comes first.
     .sort((a, b) => a.at - b.at || rank(a.step.id) - rank(b.step.id))
-    .map((s) =>
-      exorcised &&
-      s.step.kind === 'character' &&
-      s.step.actorIds.includes(exorcised) &&
-      findCharacter(s.step.characterId!)?.team === 'demon'
-        ? { ...s.step, asleep: true }
-        : s.step,
-    )
-    .map((step) => withToymaker(state, step, night));
+    .map(({ step }) => {
+      // A private decision is independent of whether this Demon may attack.
+      if (step.id.startsWith('before-turn-')) return step;
+      if (
+        exorcised &&
+        step.kind === 'character' &&
+        step.actorIds.includes(exorcised) &&
+        findCharacter(step.characterId!)?.team === 'demon'
+      )
+        return { ...step, asleep: true };
+      return withToymaker(state, step, night);
+    });
   // Anything without a slot of its own goes straight after dusk.
   ordered.splice(1, 0, ...unslotted);
 
@@ -602,14 +666,14 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
   }
   // The real Demon learns who the Lunatic chose.
   for (const done of state.completedSteps) {
-    if (done.night !== night || !isStepOf(done.stepId, 'lunatic') || night === 1) continue;
+    const base = done.stepId.replace(/-attack$/, '');
+    if (done.night !== night || !isStepOf(base, 'lunatic')) continue;
     if (done.result.kind !== 'choice' && done.result.kind !== 'declined') continue;
     const lunatic = seatedPlayers(state).find(
-      (p) =>
-        p.characterId === 'lunatic' && stepIdOf(p, 'lunatic') === done.stepId.replace(TWICE, ''),
+      (p) => p.characterId === 'lunatic' && stepIdOf(p, 'lunatic') === base.replace(TWICE, ''),
     );
     const demons = seatedPlayers(state).filter((p) => p.alive && characterOf(p)?.team === 'demon');
-    if (!lunatic || night === firstNightWith(lunatic) || demons.length === 0) continue;
+    if (!lunatic || demons.length === 0 || !abilityWorks(state, lunatic.id)) continue;
     const chose = done.result.kind === 'choice' ? done.result.playerIds : [];
     const names = chose.map((id) => state.players[id]?.name ?? '?');
     steps.push({
@@ -727,6 +791,7 @@ export function stepTitle(step: NightStep): string {
       if (step.otherTwin) return 'Tor · Other Twin';
       if (step.storm) return 'Storm Catcher';
       if (step.duchess) return 'Duchess visit';
+      if (step.id === 'meet-lunatic') return 'Meet the Lunatic';
       return `Chosen by the ${getCharacter(step.characterId!).name}`;
   }
 }

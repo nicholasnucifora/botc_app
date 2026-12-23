@@ -787,6 +787,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const record = {
         day: state.phase.day,
         moonchildId: event.moonchildId,
+        ...(event.good !== undefined && { good: event.good }),
         chosenId: event.chosenId,
       };
       return { ...state, moonchildChoices: [...state.moonchildChoices, record] };

@@ -51,7 +51,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'Only tonight: by day they can die as normal.',
       'The Assassin kills through it.',
-      'Drunk or poisoned: nobody is protected.',
+      'If the Innkeeper chooses themself and you make them drunk, neither player is protected. That drunkenness lasts until dusk.',
     ],
   },
   gambler: {
@@ -96,6 +96,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Used up either way.',
       'At dawn, say who’s alive again, not why.',
       'A once-per-game ability they’d used comes back too.',
+      'Give a starting clue straight away. A revived Sailor waits until tomorrow night, but a Chambermaid can still act tonight.',
     ],
   },
   minstrel: {
@@ -121,14 +122,21 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   pacifist: {
     tip: 'Executed good players might not die (your call): a way to help good when they’re behind.',
     run: ['When a good player is executed, decide whether they die (the app asks).'],
-    edge: ['It still counts as the day’s execution. Say they survived, not why.'],
+    edge: [
+      'It still counts as the day’s execution. Say they survived, not why.',
+      'If you save the Fool, they keep their own protection for later.',
+    ],
   },
   fool: {
     tip: 'The first time they die, they don’t. A safe claim, and the Demon may waste a kill.',
     run: [
       'Nothing to wake for. The first time they would die, by any means, they don’t; then it’s used up.',
     ],
-    edge: ['Drunk or poisoned at the time: they die.', 'The Assassin kills them anyway.'],
+    edge: [
+      'Drunk or poisoned at the time: they die.',
+      'The Assassin kills them anyway.',
+      'If someone else saves them, they keep their own protection.',
+    ],
   },
   goon: {
     tip: 'The first player each night to choose them is drunk until dusk, and the Goon joins that player’s team. Can switch sides.',
@@ -137,6 +145,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Players chosen before the Goon in the same choice still count: a Shabaloth choosing the Gambler, then the Goon, still kills the Gambler.',
+      'The first choice can be a Courtier naming the Goon token. A sober, healthy Assassin still kills the Goon, who switches to the Assassin’s team.',
       'The Goon can switch sides more than once. If the Pit-Hag turned an evil player into the Goon, their own ability can’t turn them good.',
       'Being woken by you doesn’t count, only abilities. The app’s reading: a drunk or poisoned Goon does nothing.',
     ],
@@ -145,10 +154,11 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'Thinks they’re the Demon: you fake their kills (nothing happens), and the real Demon learns who they are and whom they picked.',
     run: [
       'When you make the bag, they get a Demon token (usually the real Demon’s).',
-      'First night: show them made-up Minions and 3 bluffs, as if they were the Demon. Each night after, they "attack" like their Demon and nothing happens; then the real Demon is shown who the Lunatic is and whom they chose.',
+      'Give them pretend Minions and three bluffs when the Demon gets starting information. Let them choose when their Demon would. A pretend Pukka starts on night one.',
+      'Show the real Demon whom they chose before the Demon acts. Skip this message if the Lunatic is drunk or poisoned.',
     ],
     edge: [
-      'The real Demon learns who the Lunatic is on night 1.',
+      'Even with five or six players, show the real Demon who the Lunatic is on night one. Leave out the Minions and bluffs unless Toymaker grants them.',
       'They’re an Outsider: executing them doesn’t win the game for good.',
     ],
   },
@@ -165,10 +175,10 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   moonchild: {
     tip: 'When they learn they died, they pick a living player in public: if that player is good, they die tonight.',
     run: [
-      'When they learn they died, they publicly choose a living player (record it with "Moonchild chooses"). That night, if that player is good, they die.',
+      'Give them a minute or two to choose a living player publicly when they learn they died. Record it with “Moonchild chooses”. If they come back to life and die again, they choose again.',
     ],
     edge: [
-      'Whether a Spy or a Recluse counts as good is your call.',
+      'Use the team at the moment of choice. A good Goon who turns evil tonight can still die. Decide any Spy or Recluse registration when recording the choice.',
       'Drunk or poisoned that night: nobody dies. Protection still applies.',
     ],
   },
@@ -178,7 +188,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'When you make the bag: add or remove 1 Outsider (your choice; with none to remove, add one).',
       'First night: show them which Outsiders are in play. Each night after, if an Outsider died today, they choose a player who dies.',
     ],
-    edge: ['Only Outsider deaths by day count, not at night.'],
+    edge: ['Only daytime Outsider deaths count. Even if two die, the Godfather picks one victim.'],
   },
   devilsadvocate: {
     tip: 'Each night picks a living player who won’t die if executed tomorrow. Can save the Demon from an execution.',
@@ -196,7 +206,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Once a game, at night (not the first): they may choose a player, who dies, whatever protects them.',
     ],
     edge: [
-      'Gets through the Fool, the Tea Lady, the Innkeeper, the Sailor: everything.',
+      'A healthy Assassin kills through protection. If they pick the Goon first tonight, the Goon turns evil and dies.',
       'The Zombuul’s first death still applies: it seems to die.',
       'The app’s reading: used up even if they’re drunk or poisoned (then nobody dies).',
     ],
@@ -229,7 +239,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night, the first too: they choose a player, who is poisoned. At their next step, the player poisoned before dies, then is healthy again.',
     ],
     edge: [
-      'The death is a Demon kill, so protection can stop it.',
+      'Apply the new poison first. If it hits the Tea Lady, she can no longer protect yesterday’s target. Other protection can still save them.',
       'A drunk Pukka poisons nobody, and while it’s drunk, its poisoned player is healthy and doesn’t die.',
       'If the Exorcist stops the Pukka waking, the poisoned player still dies.',
     ],
@@ -241,7 +251,8 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Before it wakes, you may bring back to life one dead player it chose the night before (the app asks).',
     ],
     edge: [
-      'It can choose dead players, wasting a kill.',
+      'A player chosen while already dead can still come back the following night.',
+      'Give a revived player any starting clue immediately. Only run a regular turn if it is still to come.',
       'Say who’s alive again at dawn, not why.',
     ],
   },

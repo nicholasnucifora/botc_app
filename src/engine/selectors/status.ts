@@ -151,6 +151,9 @@ function effectOn(state: GameState, r: Reminder, works: ReadonlyMap<PlayerId, bo
     source.gainedAbility === r.sourceCharacterId ||
     source.gainedBy === r.sourceCharacterId;
   if (!sameCharacter || !keepsAbility(state, source, works)) return false;
+  // Being the drunk one disables both Innkeeper protections, including their own.
+  if (r.sourceCharacterId === 'innkeeper' && r.label === 'Safe')
+    return works.get(source.id) === true;
   // A player's effect on themself doesn't switch itself off (a self-poisoning Poisoner).
   return r.playerId === source.id || works.get(source.id) === true;
 }

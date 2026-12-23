@@ -6,6 +6,8 @@ The spec the app is built and tested against for Bad Moon Rising (BMR). General 
 
 ---
 
+See the [character checklist and repeatable test plan](BAD_MOON_RISING_AUDIT.md) for the dedicated rules pass.
+
 ## 1. What BMR changes in the engine
 
 ### 1.1 Protection from death ⚠
@@ -25,6 +27,8 @@ Many characters stop a death. When anything would kill a player, the app checks,
 
 A protected execution **still counts as the day's execution** ("executed but remains alive"; announce it without saying why).
 
+An [Innkeeper](https://wiki.bloodontheclocktower.com/Innkeeper) made drunk by their own choice stays drunk until dusk and protects neither target. On execution, ask whether the [Pacifist](https://wiki.bloodontheclocktower.com/Pacifist) saves an eligible [Fool](https://wiki.bloodontheclocktower.com/Fool) before spending the Fool’s own protection. Keep the actual save in the private review.
+
 ### 1.2 The Zombuul's first death ⚠
 
 The first time the Zombuul dies (any cause, the Assassin too: it does die, it just lives on), they **stay alive but register as dead**: announced as dead, a shroud, they lose their vote after using it once, they can't nominate. They still attack. The second death is real. A drunk or poisoned Zombuul that dies, dies for real. The Zombuul only wakes if **nobody died today** (an execution of a dead player isn't a death; the Zombuul's own first "death" is).
@@ -34,6 +38,8 @@ The [Zombuul](https://wiki.bloodontheclocktower.com/Zombuul) still counts for th
 ### 1.3 Resurrection
 
 The Professor and the Shabaloth bring players back. They regain their ability, even a used "once per game" one. At dawn, announce who is alive again (not why). Apply [the fresh ability rule](https://wiki.bloodontheclocktower.com/Abilities) when someone returns. A revived Grandmother learns a grandchild again. Use the latest choice for future deaths. The Fibbin's game-wide use remains spent.
+
+[Professor](https://wiki.bloodontheclocktower.com/Professor) and [Shabaloth](https://wiki.bloodontheclocktower.com/Shabaloth) both give starting information immediately. A recurring turn happens only if its place on the night sheet is still ahead. The Shabaloth’s optional revival comes before the new attacks, even when an earlier target was dead when picked. Resolve it before handing over the phone. The Storyteller may choose nobody. A new attack on the Goon cannot undo the revival.
 
 ### 1.3a Choosing someone who died tonight ⚠
 
@@ -49,14 +55,17 @@ When the Exorcist (sober) chooses the Demon, the Demon is woken to learn who the
 
 With [Spirit of Ivory](RULES_TROUBLE_BREWING.md#fabled-and-loric-storyteller-characters) at its limit, a good Goon stays good. Only the change to evil is blocked.
 
-Each night, the **first** player to choose the Goon with their own ability (not the Storyteller) is drunk until dusk, and the Goon turns to that player's alignment straight away (changing back and forth while alive). That player's ability fails tonight and tomorrow; targets chosen **before** the Goon in the same action still count (a Shabaloth choosing the Gambler, then the Goon: the Gambler dies). A chooser who was already drunk or poisoned still triggers it. App choice: a drunk or poisoned Goon does nothing.
+Each night, the **first** player to choose the Goon with their own ability (not the Storyteller) is drunk until dusk, and the Goon turns to that player's alignment straight away (changing back and forth while alive). Their ability normally fails until dusk. Targets chosen **before** the Goon in the same action still count (a Shabaloth choosing the Gambler, then the Goon: the Gambler dies). A chooser who was already drunk or poisoned still triggers it. App choice: a drunk or poisoned Goon does nothing.
+
+Follow the [Goon examples](https://wiki.bloodontheclocktower.com/Goon#Examples) for the Courtier naming the Goon. This counts as a choice even though the Courtier points at a character token. If first, the Courtier becomes drunk and the Goon takes their alignment. A healthy [Assassin](https://wiki.bloodontheclocktower.com/Assassin) kills through the Goon's interference. The Goon still changes alignment. Prior drunkenness or poisoning stops that kill.
 
 ### 1.6 The Lunatic ⚠
 
 The Lunatic is an Outsider who thinks they're a Demon (like the Drunk, they're shown a Demon token).
 
 - Night 1 (with Minion and Demon info): shown "These are your Minions" (any players, as many as there are Minions) and 3 good bluffs, chosen by the Storyteller ★. The real Demon learns who the Lunatic is.
-- Each night\*: the Lunatic wakes before the Demon and "attacks" as their Demon would (1 player; 2 for a Shabaloth; 0 or 3 for a Po). **Nothing happens.** The real Demon is then woken and shown who the Lunatic chose.
+- The [Lunatic](https://wiki.bloodontheclocktower.com/Lunatic) makes pretend choices as their Demon would. A [Pukka](https://wiki.bloodontheclocktower.com/Pukka) starts on night one, separate from introductions. The real Demon sees the choice before acting. A drunk or poisoned Lunatic still chooses, but gives the real Demon no new information.
+- In a five or six player game without Toymaker, the Demon still learns who the Lunatic is. Leave out both sides’ normal team introductions and bluffs. This follows the Lunatic's own ability and the [small game setup](https://wiki.bloodontheclocktower.com/Teensyville).
 
 ### 1.7 Mastermind ⚠
 
@@ -102,13 +111,13 @@ The [Mastermind](https://wiki.bloodontheclocktower.com/Mastermind) overrides the
 ### Outsiders
 
 - **Tinker** ★: you may kill them at any time (the Day screen's "Someone died", or their night step). Protection applies.
-- **Moonchild** ⚠: when they learn they died, they publicly choose an alive player (Day screen). That night, if that player is good (and the Moonchild is sober at night), they die (protection applies).
+- **[Moonchild](https://wiki.bloodontheclocktower.com/Moonchild)** ⚠. Record one public choice of a visibly living player promptly on learning of each death. A new death after resurrection allows a fresh choice. Record the target’s registration when chosen, even if a Goon turns later. Check the Moonchild’s sobriety and health and the target’s protection at night. Historical choices without a recorded registration retain the old night check.
 - **Goon** ⚠: 1.5.
 - **Lunatic** ⚠: 1.6.
 
 ### Minions
 
-- **Godfather** (night 1): learns which Outsiders are in play (their tokens). Night\*: if an Outsider died **today** (any cause by day; night deaths don't count), chooses a player: they die.
+- **Godfather** (night 1): learns which Outsiders are in play (their tokens). Night\*: if an Outsider died **today** (any cause by day), chooses a player who dies. Two daytime deaths still grant [one kill](https://wiki.bloodontheclocktower.com/Godfather). Night deaths do not trigger it.
 - **Devil's Advocate** (each night): chooses a living player (not last night's): if executed tomorrow, they don't die (1.1).
 - **Assassin** ⚠ (once, night\*): may choose a player: they die, whatever protects them. Used up even if drunk or poisoned (app choice).
 - **Mastermind** ⚠: 1.7.
@@ -116,7 +125,7 @@ The [Mastermind](https://wiki.bloodontheclocktower.com/Mastermind) overrides the
 ### Demons
 
 - **Zombuul** ⚠: each night\*, if nobody died today, chooses a player: they die. First death: 1.2.
-- **Pukka** ⚠: each night, **including the first**, chooses a player: they're poisoned. At its next step, the previously poisoned player **dies** (as a Demon kill, so protection applies), then is healthy. A drunk Pukka poisons nobody; while the Pukka is drunk the poisoned player is healthy and doesn't die, but the poison resumes when it's sober.
+- **Pukka** ⚠: each night, **including the first**, chooses a player: they're poisoned. At its next step, apply the [new poison](https://wiki.bloodontheclocktower.com/Pukka) first. This can disable the Tea Lady or Grandmother. Then the previously poisoned player **dies** (as a Demon kill, so protection applies), then is healthy. A drunk Pukka poisons nobody; while the Pukka is drunk the poisoned player is healthy and doesn't die, but the poison resumes when it's sober.
 - **Shabaloth** ⚠: each night\*, chooses 2 players (dead ones allowed): they die. ★ At its next step (before it wakes), you may regurgitate one dead player it chose last night (1.3).
 - **Po** ⚠: each night\*, may choose a player (or no-one). If its last choice was no-one, it must choose 3 players tonight. A no-one choice while drunk still charges it; nights it didn't wake (Exorcist) don't count.
 - **[Toymaker](https://wiki.bloodontheclocktower.com/Toymaker)** interactions (app rulings using each character’s normal rules). The [Po](https://wiki.bloodontheclocktower.com/Po) choosing nobody counts as a pass and charges it. A forced sleep never charges it. A charged Po must choose three on its next normal turn. A night without a fresh attack still resolves the [Pukka](https://wiki.bloodontheclocktower.com/Pukka)’s previous poison and the [Shabaloth](https://wiki.bloodontheclocktower.com/Shabaloth)’s possible regurgitation. The Lunatic sees the same choice but cannot fulfil the real Demon’s obligation. A Zombuul without an attack turn owes the same pass as before.

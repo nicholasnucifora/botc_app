@@ -1,7 +1,12 @@
 import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
-import type { AsleepBehaviour, ChoiceOutcome, NightContext } from '../../night/behaviour';
+import type {
+  AsleepBehaviour,
+  ChoiceOutcome,
+  NightContext,
+  NightBehaviour,
+} from '../../night/behaviour';
 import { applyEvent } from '../../reducer';
 import { allAnswered, type Answers, type Decision } from '../../resolution/decisions';
 import { resolveDemonKills } from '../../resolution/demonKill';
@@ -81,7 +86,7 @@ function pukkaDeaths(ctx: NightContext, answers: Answers) {
     decisions: kills.decisions,
     lines: [
       {
-        text: `The player poisoned before (${victims.map((r) => ctx.label(r.playerId)).join(', ')}) dies now, then is healthy:`,
+        text: `The player poisoned before (${victims.map((r) => ctx.label(r.playerId)).join(', ')}) faces the attack now, then becomes healthy.`,
       },
       ...kills.lines,
     ],
@@ -103,6 +108,25 @@ const pukkaAsleep: AsleepBehaviour = {
   },
 };
 
+/** The new poison can remove protection from the previous target before the kill. */
+function pukkaTurn(ctx: NightContext, target: PlayerId, answers: Answers) {
+  const poison: GameEvent[] = ctx.sober
+    ? [
+        {
+          type: 'ReminderAdded',
+          reminderId: ctx.newId(),
+          playerId: target,
+          label: 'Poisoned',
+          sourceCharacterId: 'pukka',
+          sourcePlayerId: ctx.actor.id,
+          expires: 'never',
+        },
+      ]
+    : [];
+  const deaths = pukkaDeaths({ ...ctx, state: poison.reduce(applyEvent, ctx.state) }, answers);
+  return { ...deaths, events: [...poison, ...deaths.events] };
+}
+
 /**
  * "Each night, choose a player: they are poisoned. The previously poisoned player dies then
  * becomes healthy." Acts on the first night too.
@@ -118,7 +142,7 @@ export const pukka: CharacterModule = {
               {
                 tone: 'info',
                 text: ctx.sober
-                  ? `Poisoned by the Pukka before: ${victims.map((r) => ctx.label(r.playerId)).join(', ')}. They die after the Pukka chooses tonight.`
+                  ? `Poisoned by the Pukka before: ${victims.map((r) => ctx.label(r.playerId)).join(', ')}. Check for protection after the Pukka chooses tonight.`
                   : `Poisoned by the Pukka before: ${victims.map((r) => ctx.label(r.playerId)).join(', ')}. The Pukka is drunk or poisoned, so they don't die tonight.`,
               },
             ]
@@ -126,28 +150,15 @@ export const pukka: CharacterModule = {
       },
     }),
     prompt: 'Choose a player: they are poisoned.',
-    decisions: (ctx, _choices, answers) => pukkaDeaths(ctx, answers).decisions,
+    decisions: (ctx, [target], answers) => pukkaTurn(ctx, target!, answers).decisions,
     resolve(ctx, [target], answers) {
-      const deaths = pukkaDeaths(ctx, answers);
-      const poison: GameEvent[] = ctx.sober
-        ? [
-            {
-              type: 'ReminderAdded',
-              reminderId: ctx.newId(),
-              playerId: target!,
-              label: 'Poisoned',
-              sourceCharacterId: 'pukka',
-              sourcePlayerId: ctx.actor.id,
-              expires: 'never',
-            },
-          ]
-        : [];
+      const deaths = pukkaTurn(ctx, target!, answers);
       const first = ctx.sober
-        ? `${ctx.label(target!)} is poisoned. They die at the Pukka's next step.`
+        ? `${ctx.label(target!)} is poisoned. Check for their death at the Pukka's next step.`
         : `The Pukka is drunk or poisoned: ${ctx.label(target!)} isn't poisoned.`;
       return {
         summary: [first, say(deaths.lines)].filter(Boolean).join(' '),
-        events: [...poison, ...deaths.events],
+        events: deaths.events,
       };
     },
     asleep: pukkaAsleep,
@@ -156,20 +167,27 @@ export const pukka: CharacterModule = {
 };
 
 /** The dead players the Shabaloth chose last night, who might be regurgitated. */
-function regurgitable(ctx: NightContext): PlayerId[] {
-  const step = ctx.state.completedSteps.find(
+function regurgitable(state: GameState, actorId: PlayerId, night: number): PlayerId[] {
+  const actor = state.players[actorId];
+  if (!actor || !actor.alive) return [];
+  const step = state.completedSteps.find(
     (s) =>
-      s.night === ctx.night - 1 &&
-      s.stepId === stepIdOf(ctx.actor, 'shabaloth') &&
+      s.night === night - 1 &&
+      s.stepId === stepIdOf(actor, 'shabaloth') &&
       s.result.kind === 'choice',
   );
   if (step?.result.kind !== 'choice') return [];
-  return [...new Set(step.result.playerIds)].filter((id) => !ctx.state.players[id]?.alive);
+  return [...new Set(step.result.playerIds)].filter(
+    (id) => state.players[id]?.alive === false && state.seating.includes(id),
+  );
 }
 
 /** ★ Before the Shabaloth wakes, you may bring back one dead player it chose last night. */
 function regurgitation(ctx: NightContext, answers: Answers) {
-  const candidates = ctx.sober ? regurgitable(ctx) : [];
+  const done = ctx.state.completedSteps.some(
+    (s) => s.night === ctx.night && s.stepId === `before-turn-${stepIdOf(ctx.actor, 'shabaloth')}`,
+  );
+  const candidates = ctx.sober && !done ? regurgitable(ctx.state, ctx.actor.id, ctx.night) : [];
   if (candidates.length === 0) return { decisions: [], events: [] as GameEvent[], text: '' };
   const decision: Decision = {
     id: 'regurgitate',
@@ -194,6 +212,16 @@ function regurgitation(ctx: NightContext, answers: Answers) {
   };
 }
 
+/** Resolve before handing over the phone. Old games may still have a single combined step. */
+const beforeShabaloth: NightBehaviour = {
+  kind: 'decide',
+  decisions: (ctx, answers) => regurgitation(ctx, answers).decisions,
+  resolve(ctx, answers) {
+    const back = regurgitation(ctx, answers);
+    return { summary: back.text || 'Nobody comes back.', events: back.events };
+  },
+};
+
 /** The Shabaloth's attacks, after any regurgitation. */
 function shabalothTurn(ctx: NightContext, choices: readonly PlayerId[], answers: Answers) {
   const back = regurgitation(ctx, answers);
@@ -212,20 +240,12 @@ function shabalothTurn(ctx: NightContext, choices: readonly PlayerId[], answers:
  */
 export const shabaloth: CharacterModule = {
   id: 'shabaloth',
+  beforeTurn: {
+    available: ({ state, player, night }) => regurgitable(state, player.id, night).length > 0,
+    behaviour: beforeShabaloth,
+  },
   night: {
-    ...demonKill({
-      notices(ctx) {
-        const back = regurgitable(ctx);
-        return back.length > 0 && ctx.sober
-          ? [
-              {
-                tone: 'info',
-                text: `Before it wakes, you may regurgitate one of: ${back.map(ctx.label).join(', ')}.`,
-              },
-            ]
-          : [];
-      },
-    }),
+    ...demonKill({}),
     prompt: 'Choose 2 players to kill.',
     count: 2,
     sequential: true,

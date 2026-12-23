@@ -245,7 +245,10 @@ export const innkeeper: CharacterModule = {
       const events: GameEvent[] = choices.map((id) => reminderFromActor(ctx, id, 'Safe', 'dawn'));
       if (answers.drunk) events.push(reminderFromActor(ctx, answers.drunk, 'Drunk', 'dusk'));
       return {
-        summary: `${choices.map(ctx.label).join(' and ')} can't die tonight.${answers.drunk ? ` ${ctx.label(answers.drunk)} is drunk until dusk.` : ''}`,
+        summary:
+          answers.drunk === ctx.actor.id && !ctx.trueInfo
+            ? `${ctx.label(ctx.actor.id)} is drunk until dusk. Neither player is protected by the Innkeeper tonight.`
+            : `${choices.map(ctx.label).join(' and ')} can't die tonight.${answers.drunk ? ` ${ctx.label(answers.drunk)} is drunk until dusk.` : ''}`,
         events,
       };
     },

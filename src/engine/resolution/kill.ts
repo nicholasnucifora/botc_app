@@ -352,7 +352,8 @@ export function executePlayer(
     died: false,
   });
   const saved = protection(state, player, 'execution', newId);
-  if (saved) return survives(saved.by, saved.events);
+  // Only spend the Fool if no other ability prevents the death.
+  if (saved && saved.characterId !== 'fool') return survives(saved.by, saved.events);
 
   const pacifist = seatedPlayers(state).find(
     (p) => p.alive && abilityOf(state, p) === 'pacifist' && abilityWorks(state, p.id),
@@ -382,17 +383,29 @@ export function executePlayer(
   if (pacifist && alignmentOf(player) === 'good') {
     decisions.push({
       id: 'pacifist',
-      question: `${pacifist.name} ${isThe(pacifist, 'pacifist')} and ${player.name} is good: do they die?`,
-      options: [
-        { value: 'yes', label: `Yes: ${player.name} dies` },
-        { value: 'no', label: `No: ${player.name} survives` },
-      ],
+      question: saved
+        ? `Will the Pacifist protect ${label}? Otherwise the Fool will use their own protection.`
+        : `${pacifist.name} ${isThe(pacifist, 'pacifist')} and ${player.name} is good: do they die?`,
+      options: saved
+        ? [
+            { value: 'no', label: 'Save with the Pacifist' },
+            { value: 'yes', label: 'Use the Fool’s protection' },
+          ]
+        : [
+            { value: 'yes', label: `Yes: ${player.name} dies` },
+            { value: 'no', label: `No: ${player.name} survives` },
+          ],
     });
     if (!allAnswered(decisions, answers)) {
       return { decisions, lines: [], events: [], died: false };
     }
-    if (answers.pacifist === 'no') return survives('the Pacifist', [], decisions);
+    if (answers.pacifist === 'no')
+      return {
+        ...survives('the Pacifist', [], decisions),
+        events: [{ type: 'Executed', playerId, survived: true, savedBy: 'pacifist' }],
+      };
   }
+  if (saved) return survives(saved.by, saved.events, decisions);
 
   if (zombuulWillSurvive(state, player)) {
     return {

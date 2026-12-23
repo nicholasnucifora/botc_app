@@ -5,14 +5,13 @@ import {
   TROUBLE_BREWING,
   type Script,
 } from '../../data/scripts';
-import { nightBehaviour } from '../characters/registry';
 import { proposeDayAction, type DayAction } from '../day/actions';
 import { noteText, type Emphasis, type NotePart } from '../day/note';
 import type { GameEvent, LoggedEvent, StepResult } from '../model/events';
 import type { GameState, Phase } from '../model/state';
 import { nightContext } from '../night/brief';
 import { resolveChoice } from '../night/choice';
-import { buildNightPlan } from '../night/plan';
+import { buildNightPlan, stepBehaviour } from '../night/plan';
 import { applyEvent } from '../reducer';
 import type { Answers } from '../resolution/decisions';
 import { detectWin } from '../resolution/wins';
@@ -60,8 +59,9 @@ function table(script: Script, seats: readonly SeatSpec[], setup: GameEvent[] = 
     learns: (stepId: string, result: StepResult) => complete(stepId, result),
     /** They chose, and whatever that does happens. */
     chooses: (stepId: string, playerIds: string[], answers: Answers = {}, picked?: string) => {
-      const { characterId, actorIds } = stepOf(stepId);
-      const behaviour = nightBehaviour(characterId!, night());
+      const step = stepOf(stepId);
+      const { actorIds } = step;
+      const behaviour = stepBehaviour(step, night());
       if (behaviour?.kind !== 'choose') throw new Error(`${stepId} doesn't choose`);
       const ctx = nightContext(state, night(), state.players[actorIds[0]!]!, newId);
       const { events } = resolveChoice(ctx, behaviour, playerIds, answers, picked ?? null);
@@ -73,8 +73,9 @@ function table(script: Script, seats: readonly SeatSpec[], setup: GameEvent[] = 
     },
     /** The Storyteller decides (the Gossip, the Tinker, the Moonchild). */
     decides: (stepId: string, answers: Answers = {}) => {
-      const { characterId, actorIds } = stepOf(stepId);
-      const behaviour = nightBehaviour(characterId!, night());
+      const step = stepOf(stepId);
+      const { actorIds } = step;
+      const behaviour = stepBehaviour(step, night());
       if (behaviour?.kind !== 'decide') throw new Error(`${stepId} isn't decided`);
       const ctx = nightContext(state, night(), state.players[actorIds[0]!]!, newId);
       const playerIds = Object.values(answers).filter(
@@ -84,8 +85,9 @@ function table(script: Script, seats: readonly SeatSpec[], setup: GameEvent[] = 
     },
     /** The Exorcist chose them, so they don't wake: only what they did before catches up. */
     sleeps: (stepId: string, answers: Answers = {}) => {
-      const { characterId, actorIds, asleep } = stepOf(stepId);
-      const behaviour = nightBehaviour(characterId!, night());
+      const step = stepOf(stepId);
+      const { actorIds, asleep } = step;
+      const behaviour = stepBehaviour(step, night());
       if (!asleep || behaviour?.kind !== 'choose') throw new Error(`${stepId} isn't asleep`);
       const ctx = nightContext(state, night(), state.players[actorIds[0]!]!, newId);
       complete(stepId, { kind: 'done' }, behaviour.asleep?.resolve(ctx, answers).events ?? []);
@@ -365,7 +367,31 @@ describe('the review of Bad Moon Rising', () => {
     ]);
   });
 
-  it('the Shabaloth: who died of the two, and who came back', () => {
+  it('the revival appears before the new attack, once, as its own decision', () => {
+    const t = atNight(2, { Eve: 'shabaloth', Gus: 'pacifist' });
+    t.chooses('shabaloth', ['ben', 'hal']);
+    t.dawn(2);
+    t.night(3);
+    t.decides('before-turn-shabaloth', { regurgitate: 'hal' });
+    t.chooses('shabaloth', ['cat', 'dan']);
+    expect(t.told('Shabaloth')).toEqual([
+      'Eve attacked Ben and Hal: Hal died',
+      'Hal came back to life (regurgitated)',
+      'Eve attacked Cat and Dan: both died',
+    ]);
+  });
+
+  it('the Fool saved by the Pacifist and a self-drunk Innkeeper get the actual protection in review', () => {
+    const t = atNight(1, { Gus: 'pacifist' });
+    t.dawn(1);
+    t.does({ kind: 'execute', playerId: 'jo' }, { pacifist: 'no' });
+    expect(t.told('Execution')[0]).toContain('the Pacifist');
+    t.night(2);
+    t.chooses('innkeeper', ['ivy', 'ann'], { drunk: 'ivy' });
+    expect(t.told('Innkeeper')[0]).toContain('Neither was protected');
+  });
+
+  it('the Shabaloth in older games with a single combined step', () => {
     const t = atNight(2, { Eve: 'shabaloth', Gus: 'pacifist' });
     t.chooses('shabaloth', ['ben', 'hal']);
     t.dawn(2);
@@ -464,13 +490,11 @@ describe('the review of Bad Moon Rising', () => {
     ]);
   });
 
-  it('choosing the Goon: why it did nothing, and whose side the Goon is on now', () => {
+  it('the Goon turns evil and dies when the Assassin chooses them first', () => {
     const t = atNight(2);
     t.chooses('assassin', ['fin']);
     t.chooses('chambermaid', ['ann', 'ben']);
-    expect(t.told('Assassin')).toEqual([
-      'Hal chose Fin: nobody died / Fin turned evil [Drunk until dusk (the Goon): no effect]',
-    ]);
+    expect(t.told('Assassin')).toEqual(['Hal chose Fin, who died / Fin turned evil']);
   });
 
   it('the Assassin, the Godfather, the Gossip and the Tinker', () => {

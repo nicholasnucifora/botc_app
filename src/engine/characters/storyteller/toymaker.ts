@@ -67,7 +67,7 @@ export function withToymaker(state: GameState, step: NightStep, night: number): 
   const actor = state.players[step.actorIds[0] ?? ''];
   const id = step.characterId;
   if (!actor || !id) return step;
-  const pretend = id === 'lunatic' && night > 1 && !step.first;
+  const pretend = id === 'lunatic' && (night > 1 || step.id.endsWith('-attack')) && !step.first;
   if (!pretend && findCharacter(id)?.team !== 'demon') return step;
   const demon = pretend ? actor.believedCharacterId : id;
   const charged = demon === 'po' && poCharged(state, stepIdOf(actor, id), night);

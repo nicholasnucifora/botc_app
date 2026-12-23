@@ -84,7 +84,7 @@ export const moonchild: CharacterModule = {
         ? [
             {
               tone: 'info',
-              text: `The Moonchild chose ${ctx.label(choice.chosenId)} today. The Moonchild doesn't wake: if that player is good, they die now.`,
+              text: `The Moonchild chose ${ctx.label(choice.chosenId)} today. The Moonchild doesn't wake: if that player counted as good when chosen, they die now.`,
             },
           ]
         : [];
@@ -93,7 +93,10 @@ export const moonchild: CharacterModule = {
       const choice = moonchildChoice(ctx.state, ctx.actor.id, ctx.night - 1);
       if (!choice || !ctx.sober) return [];
       const chosen = ctx.state.players[choice.chosenId]!;
-      const could = possibleAlignments(ctx.state, chosen);
+      const could =
+        choice.good === undefined
+          ? possibleAlignments(ctx.state, chosen)
+          : [choice.good ? 'good' : 'evil'];
       const asked: Decision[] =
         could.length > 1
           ? [
@@ -117,12 +120,19 @@ export const moonchild: CharacterModule = {
         return { summary: 'The Moonchild is drunk or poisoned tonight: nobody dies.', events: [] };
       }
       const chosen = ctx.state.players[choice.chosenId]!;
-      const could = possibleAlignments(ctx.state, chosen);
+      const could =
+        choice.good === undefined
+          ? possibleAlignments(ctx.state, chosen)
+          : [choice.good ? 'good' : 'evil'];
       const good = could.length > 1 ? answers.register === 'yes' : could[0] === 'good';
-      if (!good) return { summary: `${ctx.label(chosen.id)} is evil: nobody dies.`, events: [] };
+      if (!good)
+        return {
+          summary: `${ctx.label(chosen.id)} counted as evil when chosen. Nobody dies.`,
+          events: [],
+        };
       const kill = killPlayer(ctx.state, chosen.id, 'other', answers, ctx.newId);
       return {
-        summary: `${ctx.label(chosen.id)} is good. ${kill.lines.map((l) => l.text).join(' ')}`,
+        summary: `${ctx.label(chosen.id)} counted as good when chosen. ${kill.lines.map((l) => l.text).join(' ')}`,
         events: kill.events,
       };
     },
@@ -232,11 +242,11 @@ export const lunatic: CharacterModule = {
     notices: (ctx) => [
       {
         tone: 'info',
-        text: `${ctx.actor.name} is the Lunatic (thinks they're the ${ctx.actor.believedCharacterId ? getCharacter(ctx.actor.believedCharacterId).name : 'Demon'}). Let them "attack": nothing happens. The real Demon is told who they chose, next.`,
+        text: `${ctx.actor.name} is the Lunatic (thinks they're the ${ctx.actor.believedCharacterId ? getCharacter(ctx.actor.believedCharacterId).name : 'Demon'}). Let them choose as that Demon. ${ctx.sober ? 'Show the real Demon their choice next.' : 'They are drunk or poisoned. Keep the choice from the real Demon.'}`,
       },
     ],
     resolve: (ctx, choices) => ({
-      summary: `The Lunatic chose ${choices.length > 0 ? choices.map(ctx.label).join(' and ') : 'no-one'}: nothing happens. Next, the real Demon is shown who.`,
+      summary: `The Lunatic chose ${choices.length > 0 ? choices.map(ctx.label).join(' and ') : 'no-one'}. ${ctx.sober ? 'Show the real Demon next.' : 'The real Demon learns nothing.'}`,
       events: [],
     }),
   },

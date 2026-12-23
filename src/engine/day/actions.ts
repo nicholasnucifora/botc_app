@@ -108,6 +108,23 @@ export interface DayActors {
   butcher: ReturnType<typeof butcherTurn>;
 }
 
+function canChooseAsMoonchild(state: GameState, p: PlayerState): boolean {
+  if (state.phase.kind !== 'day' || p.alive || actsAs(p) !== 'moonchild') return false;
+  const day = state.phase.day;
+  const death = state.deaths.findLast((d) => d.playerId === p.id && !d.seeming);
+  if (!death || death.cause === 'left') return false;
+  const announced =
+    death.phase.kind === 'day'
+      ? death.phase.day
+      : death.phase.kind === 'night'
+        ? death.phase.night
+        : null;
+  return (
+    announced === day &&
+    !state.moonchildChoices.some((c) => c.moonchildId === p.id && c.day === day)
+  );
+}
+
 export function dayActors(state: GameState): DayActors {
   const alive = seatedPlayers(state).filter((p) => p.alive);
   // The living, and the dead who have their ability (the Bone Collector gave it back).
@@ -131,13 +148,7 @@ export function dayActors(state: GameState): DayActors {
       seatedPlayers(state).find(
         (p) => !p.alive && actsAs(p) === 'klutz' && !abilityUsed(state, p.id, 'klutz'),
       ) ?? null,
-    moonchild:
-      seatedPlayers(state).find(
-        (p) =>
-          !p.alive &&
-          actsAs(p) === 'moonchild' &&
-          !state.moonchildChoices.some((c) => c.moonchildId === p.id),
-      ) ?? null,
+    moonchild: seatedPlayers(state).find((p) => canChooseAsMoonchild(state, p)) ?? null,
     matron: able.find((p) => matronLimit(state, p.id) > 0) ?? null,
     judge: availableJudge(state),
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,
@@ -894,16 +905,34 @@ export function proposeDayAction(
     }
 
     case 'moonchild': {
+      if (!canChooseAsMoonchild(state, player(action.moonchildId)))
+        return blocked('The Moonchild chooses once when they learn they died.');
       const chosen = player(action.chosenId);
       if (!appearsAlive(chosen)) return blocked('The Moonchild must choose an alive player.');
+      const sides = possibleAlignments(state, chosen);
+      const decisions: Decision[] =
+        sides.length > 1
+          ? [
+              {
+                id: 'register',
+                question: `Does ${label(chosen.id)} (${characterSummary(chosen)}) register as good for the Moonchild?`,
+                options: YES_NO,
+              },
+            ]
+          : [];
+      if (!allAnswered(decisions, answers)) return pending(decisions);
+      // Freeze the choice now. A Goon may switch sides before the Moonchild resolves.
+      const good = sides.length > 1 ? answers.register === 'yes' : sides[0] === 'good';
       return finish(
         state,
-        [],
-        [{ type: 'MoonchildChose', moonchildId: action.moonchildId, chosenId: chosen.id }],
+        decisions,
+        [{ type: 'MoonchildChose', moonchildId: action.moonchildId, chosenId: chosen.id, good }],
         [
           {
             tone: 'info',
-            text: `Tonight, if ${chosen.name} is good (they're ${alignmentOf(chosen)}), they die${abilityWorks(state, action.moonchildId) ? '' : " (the Moonchild is drunk or poisoned now: it depends on whether they're sober tonight)"}.`,
+            text: good
+              ? `${chosen.name} counted as good when chosen. They die tonight if the Moonchild is sober and healthy and nothing protects them.`
+              : `${chosen.name} counted as evil when chosen. The Moonchild won’t kill them.`,
           },
         ],
       );

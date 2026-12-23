@@ -273,7 +273,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
      * still the day's execution.
      */
     survived: z.boolean().optional(),
-    savedBy: z.literal('ventriloquist').optional(),
+    savedBy: z.enum(['ventriloquist', 'pacifist']).optional(),
   }),
   z.object({ type: z.literal('TravellerLeft'), playerId: id }),
   z.object({ type: z.literal('ExileFailed'), playerId: id }),
@@ -486,7 +486,12 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   /** The dead Klutz chose a player. */
   z.object({ type: z.literal('KlutzChose'), klutzId: id, chosenId: id }),
   /** The dead Moonchild chose a player: if good, they die tonight. */
-  z.object({ type: z.literal('MoonchildChose'), moonchildId: id, chosenId: id }),
+  z.object({
+    type: z.literal('MoonchildChose'),
+    moonchildId: id,
+    chosenId: id,
+    good: z.boolean().optional(),
+  }),
   /**
    * The Demon was executed while the Mastermind lives: the game goes on for one more day, and
    * whoever is executed then loses for their team.

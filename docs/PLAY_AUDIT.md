@@ -2,6 +2,8 @@
 
 All three scripts completed the game checks below. I would keep Trouble Brewing as the familiar baseline, try Sects & Violets next and give Bad Moon Rising the most time at the table. The biggest risks showed up when somebody changed character, came back to life or appeared to die.
 
+The [dedicated Bad Moon Rising pass](BAD_MOON_RISING_AUDIT.md) follows up on this overview with one row per character, the fixes, and a repeatable set of checks.
+
 ## What to try first
 
 | Script                                        | What to watch                                                                                                                                      | What changed in this pass                                                                                                                                                                                                                                                                |

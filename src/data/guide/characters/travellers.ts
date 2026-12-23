@@ -44,6 +44,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Drunk or poisoned: the vote counts as 1.',
+      'Count raised hands first. Tap Done to show the weighted total. Correcting a hand after the Bureaucrat leaves keeps its original value.',
       'Chosen by the Thief too: that vote counts as minus 3.',
     ],
   },
@@ -110,6 +111,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Even one vote can be enough. A tie means nobody is executed.',
+      'The app keeps the voting rules from the first hand you record. If the Voudon arrives or leaves during the count, finish this vote and switch rules for the next nomination.',
       'If the Voudon is exiled, whoever is on the block stays there. To replace them, a new nominee needs more votes and at least half the living players.',
     ],
   },

@@ -1,4 +1,4 @@
-import type { GameState } from '../model/state';
+import type { GameState, Nomination } from '../model/state';
 import { livingCounts } from '../selectors/life';
 import { workingVoudon, type Block } from './nominations';
 
@@ -7,9 +7,22 @@ import { workingVoudon, type Block } from './nominations';
  * players, rounded up. Travellers are living players too. After that, a later nominee needs more
  * votes to replace them; the same number is a tie, and nobody is executed.
  */
-export function votesToPutOnBlock(state: GameState): number {
-  // With the Voudon any positive total qualifies. Record this at the time of the vote.
+export function votesToPutOnBlock(state: GameState, round?: Nomination['round']): number {
+  if (round) return round.voudonId ? 1 : halfLiving(round.alive);
   return workingVoudon(state) ? 1 : halfLiving(livingCounts(state, 'vote').alive);
+}
+
+export function changedDuringVote(state: GameState, nomination: Nomination) {
+  const r = nomination.round;
+  if (!r) return null;
+  if (state.seating.some((id) => !r.voters.some((v) => v.id === id))) return 'arrival';
+  if (
+    r.voters.some((v) => !state.seating.includes(v.id)) ||
+    r.alive !== livingCounts(state, 'vote').alive ||
+    r.voudonId !== (workingVoudon(state)?.id ?? null)
+  )
+    return 'changed';
+  return null;
 }
 
 function halfLiving(alive: number): number {
@@ -17,9 +30,10 @@ function halfLiving(alive: number): number {
 }
 
 /** No target to announce under the Voudon. After exile even a tie needs half the living. */
-export function voteTargets(state: GameState, block: Block | null) {
-  if (workingVoudon(state)) return null;
-  const { alive, travellers } = livingCounts(state, 'vote');
+export function voteTargets(state: GameState, block: Block | null, nomination?: Nomination) {
+  const round = nomination?.round;
+  if (round ? round.voudonId : workingVoudon(state)) return null;
+  const { alive, travellers } = round ?? livingCounts(state, 'vote');
   const minimum = halfLiving(alive);
   return {
     alive,

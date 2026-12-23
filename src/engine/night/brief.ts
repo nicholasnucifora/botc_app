@@ -253,7 +253,7 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         return [
           {
             tone: 'info',
-            text: `Wake the Demon (${step.actorIds.map(label).join(', ')}): show the Lunatic token, point to the Lunatic, then to who they chose. The phone shows it too.`,
+            text: `Wake only ${label(actor.id)} for this Lunatic choice. Point to the Lunatic and their targets, or show the phone.`,
           },
         ];
       }

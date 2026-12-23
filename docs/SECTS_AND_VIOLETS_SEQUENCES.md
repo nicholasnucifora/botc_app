@@ -1,6 +1,6 @@
 # Sects & Violets · When the order changes the answer
 
-Second and third passes following the [character audit](SECTS_AND_VIOLETS_AUDIT.md). The [rules and sources](RULES_SECTS_AND_VIOLETS.md#sequence-rulings-from-the-second-pass) distinguish published rules from app interpretations. This report covers all 25 characters and groups similar sequences by the point where the result can change.
+Follow-up passes following the [character audit](SECTS_AND_VIOLETS_AUDIT.md). The [rules and sources](RULES_SECTS_AND_VIOLETS.md#sequence-rulings-from-the-second-pass) distinguish published rules from app interpretations. This report covers all 25 characters and groups similar sequences by the point where the result can change.
 
 ## Most useful things to try at the table
 
@@ -9,6 +9,24 @@ Second and third passes following the [character audit](SECTS_AND_VIOLETS_AUDIT.
 3. **Create two sources of poison.** Have a Vigormortis kill two Minions on consecutive nights. Pick the same eligible Townsfolk for both. Move the seats with a Matron, change one dead Minion into an Outsider, then kill the Demon. The Storyteller should only need to replace invalid choices. Each link ends separately.
 4. **Give a Philosopher a second chance.** Borrow Dreamer and check the actual Dreamer is drunk. On a later night use the Barista. Try passing, picking Dreamer afresh, and switching to Oracle in separate runs. Check who is drunk and how many times each player wakes.
 5. **Check what a player can see.** Try a Pit-Hag on a Traveller and a mixed Barber pair. Return the phone before the Storyteller rules. If an Apprentice with the Snake Charmer ability finds the Demon, resolve it privately. Asking for another pick in that case risks giving the Demon away.
+
+## Fourth pass · interrupted counts and repeated returns
+
+| Sequence                                                                                | What to expect                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A Traveller arrives before the first hand                                               | Seat them immediately. The new circle sets the minimum. A Witch death before the count matters too.                                                                                  |
+| A Traveller arrives or leaves after the first hand                                      | Finish with the original minimum and voting rules. The next nomination uses the new circle. Corrections preserve the old weights. This cutoff is an app decision.                    |
+| A Voudon joins or leaves during a vote                                                  | Keep dead votes free only on counts that started under Voudon. Keep earlier results on the block. Exiles remain separate.                                                            |
+| A Bureaucrat or Thief affects a hand, then the page reloads during a handoff            | Keep the player reveal private. On handback resume counting hands in the same tab. Show the weighted total on Done.                                                                  |
+| A Shabaloth returns a starting role, attacks them again, then a Professor restores them | Give a fresh choice each time, even if the previous life ended before the visit. Keep other copies independent. At dawn announce the net change.                                     |
+| A Pit-Hag creates a Clockmaker and the Barber moves the token later that night          | Tell the new holder their role, then give them a fresh number even though the earlier Clockmaker already had a turn.                                                                 |
+| A Pit-Hag makes a new Demon after the Lunatic picks                                     | Give the choice separately to each eligible Demon at the time. A later role change or cure cannot generate another copy.                                                             |
+| A Barista doubles a pretend Pukka with Toymaker                                         | Give one introduction. Offer the two pretend attacks or a night off. A pretend pass never clears the real debt. Check the Mathematician even on night one.                           |
+| Tor and Hindu affect the same seat repeatedly                                           | Give each old identity privately, replace it, then repeat for the next death. The fifth actual death stays dead. Leave the team and identity out of the dawn announcement under Tor. |
+
+[Changing tables](../src/engine/day/round.test.ts) and [mixed returns](../src/engine/characters/snv/returns.test.ts) reproduce specific cases. [Cross-script comparisons](../scripts/audit-crossovers.ts) add **8,844 voting cases** across the three base scripts, extending the other two with Flowergirl and Town Crier, and **2,128 return sequences** across 22 roles. The latter vary source, duplicate, public life at dusk and one to five returns. For starting clues they vary which earlier visits finished. These deliberately include artificial states to test recovery. They are separate from complete simulated games and the 36,455 comparisons below.
+
+On a 360-pixel touch browser, checked the weighted vote, late Voudon, reload during handoff, correcting a closed count, a fresh duplicate Washerwoman clue, and two separate Lunatic messages under Tor. The full-game checks again ran 3,016 Sects & Violets and 2,992 Bad Moon Rising games including 1,082 returns in Bad Moon Rising.
 
 ## Third pass · more than one effect at a time
 
@@ -113,9 +131,9 @@ These **36,455 starting cases** are bounded comparisons on specific tables. The 
 - **Repeated powers.** The official [Philosopher](https://wiki.bloodontheclocktower.com/Philosopher) permits the same or a different choice. The app keeps one active borrowed power. Choosing afresh ends the old effects. Passing with a previously gained power leaves its Barista bonus available. Stacking several permanent powers is outside this model.
 - **Unusual returns.** The [Witch](https://wiki.bloodontheclocktower.com/Witch) loses the curse at three. The later fresh choice is an app ruling. For Clockmaker, the official [single-Demon explanation](https://wiki.bloodontheclocktower.com/Clockmaker) is extended using the [community guide](https://cfailde.github.io/test-pwa/). A Storyteller can still change the suggested number.
 - **Experimental changes.** The [Traveller rules](https://wiki.bloodontheclocktower.com/Travellers) allow an agreed exception. The app asks about the individual choice. The host still needs to check that the group agreed, announce changed Traveller identities, and swap physical life tokens at the table. A secret Apprentice hit has no public retry.
-- **What to stress in person.** Watch the order of handbacks when a dead player is restored repeatedly in the same night or a late arrival changes who is eligible halfway through a vote. For the Sage timing call, check whether the reminder gives the host enough time to make the decision before returning the phone. No result here establishes every ordering of those cases.
+- **What to stress in person.** Check whether the host has enough time to read the Sage reminder and announce the vote cutoff before passing a physical phone. Browser tests cover interrupted handoffs in the same tab. They do not establish behaviour after Android discards the tab or when storage is disabled.
 - **Human decisions.** Check registration, custom Savant statements, disputed madness, effects applied away from the phone, and old saves missing details. No simulation can validate those from the event log alone. The checks used synthetic games and did not edit anyone’s game history.
 
 ## Repeat the checks
 
-Run `npm run check` for the scenario suites. Run `npx tsx scripts/audit-snv-sequences.ts` for the enumerated cases. Run `npx tsx scripts/audit-snv.ts` and `npx tsx scripts/audit-bmr.ts` for the two seeded simulation passes. The simulations read saved games back from memory and check replay, dawn, review and statistics. Re-run them after changing shared night order, death resolution, votes or role replacement.
+Run `npm run check` for the scenario suites. Run `npx tsx scripts/audit-snv-sequences.ts` and `npx tsx scripts/audit-crossovers.ts` for the enumerated cases. Run `npx tsx scripts/audit-snv.ts` and `npx tsx scripts/audit-bmr.ts` for the two seeded simulation passes. The simulations read saved games back from memory and check replay, dawn, review and statistics. Re-run them after changing shared night order, death resolution, votes or role replacement.

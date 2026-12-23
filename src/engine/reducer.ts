@@ -14,7 +14,7 @@ import {
   fiddlerResult,
 } from './characters/storyteller/fiddler';
 import { doomsayerTargets } from './day/doomsayer';
-import { deadVoteChange, ferrymanOffer, voteWeight, workingVoudon } from './day/nominations';
+import { canVote, deadVoteChange, ferrymanOffer, voteWeight, votingRound } from './day/nominations';
 import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
 import {
@@ -38,7 +38,10 @@ import {
   characterOf,
   isTraveller,
   stepIdOf,
+  stepActor,
 } from './selectors/players';
+import { startsWithVisit } from './characters/registry';
+import { masterNightOrder } from './night/nightOrder';
 import { nightAction } from './selectors/nightAction';
 import { interferenceAtStep } from './selectors/interference';
 import { abilityOf, abilityWorks, reminderActive } from './selectors/status';
@@ -579,7 +582,25 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       if (wokePlayerId != null) requirePlayer(state, event, wokePlayerId);
       const action = nightAction(state, event);
       const interference = interferenceAtStep(state, event);
+      const lunatic =
+        event.stepId.startsWith('lunatic') &&
+        (event.result.kind === 'choice' || event.result.kind === 'declined')
+          ? stepActor(state, event.stepId.replace(/-attack$/, ''))
+          : undefined;
+      const lunaticTurn =
+        lunatic?.characterId === 'lunatic'
+          ? {
+              playerId: lunatic.id,
+              demonIds: abilityWorks(state, lunatic.id)
+                ? state.seating.filter((id) => {
+                    const p = state.players[id]!;
+                    return p.alive && characterOf(p)?.team === 'demon';
+                  })
+                : [],
+            }
+          : undefined;
       const step = {
+        ...(lunaticTurn && { lunaticTurn }),
         ...(action && { action }),
         ...(interference && { interference }),
         night: event.night,
@@ -784,9 +805,11 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       // A second return can repeat a starting visit already completed on this night.
       // Keep the earlier clue in history and give the fresh visit its own step.
       const tonight = state.phase.kind === 'night' ? state.phase.night : null;
-      const previousStep = player.characterId && stepIdOf(player, player.characterId);
+      // Look for the unsuffixed visit, even if a later life ended before its own turn.
+      const previousId = player.characterId && stepIdOf(player, player.characterId);
+      const firstId = previousId?.replace(/@r\d+$/, '');
       const alreadyVisited = state.completedSteps.some(
-        (s) => s.night === tonight && s.stepId === previousStep,
+        (s) => s.night === tonight && (s.stepId === firstId || s.stepId === previousId),
       );
       return {
         ...state,
@@ -798,6 +821,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             registersDead: false,
             ...(state.phase.kind === 'night' &&
               event.cause !== 'hindu' && {
+                replacedAbility: false,
                 newRole: {
                   night: state.phase.night,
                   source: event.cause,
@@ -811,6 +835,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           },
         },
         ...resetDeadVote(state, player.id),
+        startingInfo: withoutPreparedClues(state, player.id),
         twinPairs: state.twinPairs.filter((t) => t.ownerId !== player.id),
         // An old life cannot resume an effect, even if the player has the same token.
         reminders: state.reminders.filter(
@@ -925,11 +950,26 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       };
       // Alignment stays what it was unless the ability says otherwise.
       const alignment = event.alignment ?? alignmentOf(player);
+      const tonight = state.phase.kind === 'night' ? state.phase.night : null;
+      // A Pit-Hag may have already created and briefed this character before a Barber swap.
+      // Give the new holder a separate starting clue without replaying recurring turns.
+      const priorVisit =
+        tonight !== null &&
+        state.completedSteps.some((s) => s.night === tonight && s.stepId === event.characterId);
+      const sheet = priorVisit ? gameScript(state) : undefined;
+      const needsFreshVisit =
+        priorVisit &&
+        startsWithVisit(
+          event.characterId,
+          masterNightOrder('first', sheet),
+          masterNightOrder('other', sheet),
+        );
       const team = findCharacter(event.characterId)?.team;
       const natural = team ? startingAlignment(team) : null;
       return {
         ...state,
         donatedTokens: discardTokens(state, player.id),
+        startingInfo: withoutPreparedClues(state, player.id),
         players: {
           ...state.players,
           [player.id]: {
@@ -949,6 +989,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             gainedBy: null,
             gainedNight: null,
             popeCopy: undefined,
+            replacedAbility: false,
             newRole:
               ['cacklejack', 'pithag', 'barber'].includes(event.cause) &&
               state.phase.kind === 'night'
@@ -957,20 +998,19 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
                     source: event.cause,
                     copy:
                       // A swap briefly has both old tokens. Count copies before either moves.
-                      (
-                        event.cause === 'barber'
-                          ? Object.values(state.beforeStepPlayers ?? state.players).filter(
-                              (p) =>
-                                p.characterId === event.characterId ||
-                                p.believedCharacterId === event.characterId,
-                            ).length > 1
-                          : state.seating.some(
-                              (id) =>
-                                id !== player.id &&
-                                (state.players[id]?.characterId === event.characterId ||
-                                  state.players[id]?.believedCharacterId === event.characterId),
-                            )
-                      )
+                      needsFreshVisit ||
+                      (event.cause === 'barber'
+                        ? Object.values(state.beforeStepPlayers ?? state.players).filter(
+                            (p) =>
+                              p.characterId === event.characterId ||
+                              p.believedCharacterId === event.characterId,
+                          ).length > 1
+                        : state.seating.some(
+                            (id) =>
+                              id !== player.id &&
+                              (state.players[id]?.characterId === event.characterId ||
+                                state.players[id]?.believedCharacterId === event.characterId),
+                          ))
                         ? state.characterChanges.length + 1
                         : null,
                   }
@@ -1111,31 +1151,44 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       requirePlayer(state, event, event.voterId);
       const voter = state.players[event.voterId]!;
       const without = (ids: readonly PlayerId[]) => ids.filter((id) => id !== voter.id);
-      const isDemon = characterOf(voter)?.team === 'demon';
+      if (event.fixedRound && event.voted && !canVote(state, nomination, voter.id))
+        throw new InvalidEventError(event, 'this player cannot vote on this nomination');
+      // Keep pre-change recordings faithful to their original per-hand calculation.
+      const round = event.fixedRound && nomination.round ? nomination.round : votingRound(state);
+      const atVote = round.voters.find((v) => v.id === voter.id);
+      const isDemon = atVote?.demon ?? characterOf(voter)?.team === 'demon';
+      const alive = atVote?.alive ?? appearsAlive(voter);
+      const previousWeight = event.fixedRound ? nomination.weights[voter.id] : undefined;
       const update = (ids: PlayerId[], applies: boolean) => [
         ...without(ids),
         ...(event.voted && applies ? [voter.id] : []),
       ];
       const history = {
-        evilVoterIds: update(nomination.evilVoterIds, alignmentOf(voter) === 'evil'),
+        evilVoterIds: update(
+          nomination.evilVoterIds,
+          atVote?.evil ?? alignmentOf(voter) === 'evil',
+        ),
         outsiderVoterIds: update(
           nomination.outsiderVoterIds,
-          characterOf(voter)?.team === 'outsider',
+          atVote?.outsider ?? characterOf(voter)?.team === 'outsider',
         ),
         demonVoterIds: update(nomination.demonVoterIds, isDemon),
       };
       const next: Nomination = event.voted
         ? {
             ...nomination,
-            weights: { ...nomination.weights, [voter.id]: voteWeight(state, voter.id) },
-            // As of the vote: a cursed nominator has died since nominating, say.
-            votesNeeded: votesToPutOnBlock(state),
+            round,
+            weights: {
+              ...nomination.weights,
+              [voter.id]: previousWeight ?? voteWeight(state, voter.id),
+            },
+            votesNeeded: votesToPutOnBlock(state, round),
             voterIds: [...without(nomination.voterIds), voter.id],
             ...history,
             // With the Voudon, the dead vote without using up their ghost vote.
             ghostVoterIds: [
               ...without(nomination.ghostVoterIds),
-              ...(appearsAlive(voter) || workingVoudon(state) ? [] : [voter.id]),
+              ...(alive || round.voudonId ? [] : [voter.id]),
             ],
           }
         : {
@@ -1150,8 +1203,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           ? state.donatedTokens.map((t) =>
               t.beggarId === voter.id && t.spentOn === next.id ? { ...t, spentOn: null } : t,
             )
-          : voter.characterId === 'beggar' &&
-              appearsAlive(voter) &&
+          : (atVote?.beggar ?? voter.characterId === 'beggar') &&
+              alive &&
               !nomination.voterIds.includes(voter.id)
             ? spendToken(state, voter.id, next.id)
             : state.donatedTokens,
@@ -1556,6 +1609,16 @@ function kill(
       },
     ],
   };
+}
+
+/** Only the returning holder's keyed choices expire. Keep other copies and the log intact. */
+function withoutPreparedClues(state: GameState, id: PlayerId) {
+  return Object.fromEntries(
+    Object.entries(state.startingInfo).filter(([key]) => {
+      const at = key.indexOf('@');
+      return at < 0 || key.slice(at + 1) !== id;
+    }),
+  );
 }
 
 /** A later death gives a fresh token. Keep previous tallies and gifts already received. */

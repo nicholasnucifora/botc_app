@@ -174,6 +174,15 @@ export function characterModule(id: CharacterId): CharacterModule {
   return MODULES.get(id) ?? { id };
 }
 
+/** A fresh token gets a starting visit, even on a later night. */
+export function startsWithVisit(
+  id: CharacterId,
+  first: readonly string[],
+  other: readonly string[],
+) {
+  return first.includes(id) && (!other.includes(id) || !!characterModule(id).firstNight);
+}
+
 /**
  * What a character does when they wake on this night. Some differ on the first night: the
  * game's, or (`first`) someone's first night with an ability they gained.

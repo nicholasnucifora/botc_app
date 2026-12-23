@@ -416,6 +416,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     nominationId: id,
     voterId: id,
     voted: z.boolean(),
+    /** Older logs used the current table for each hand. */
+    fixedRound: z.literal(true).optional(),
   }),
   /** A dead vote counted at the table, independently of recorded nominations. */
   z.object({ type: z.literal('DeadVoteSet'), playerId: id, spent: z.boolean() }),

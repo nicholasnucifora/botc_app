@@ -133,7 +133,23 @@ export function DayScreen({ day }: { day: number }) {
   /** A day ability's button was pressed: now pick who is using (or bluffing) it. */
   const [toolPick, setToolPick] = useState<DayTool | null>(null);
   /** Recording a nomination: it's all public, so hiding the grimoire doesn't interrupt it. */
-  const [nominating, setNominating] = useState<Nominating | null>(null);
+  // Resume an unfinished count after a reload, including during a Traveller handoff.
+  // Only the open row belongs to this tab. The game log supplies every hand and weight.
+  const voteKey = JSON.stringify(['botc.openVote', currentHostId(), state.id, day]);
+  const [nominating, setNominating] = useState<Nominating | null>(() => {
+    try {
+      const id = sessionStorage.getItem(voteKey);
+      if (
+        state.nominationsOpen &&
+        id &&
+        state.nominations.some((n) => n.day === day && n.id === id)
+      )
+        return { step: 'vote', nominationId: id };
+    } catch {
+      /* Session storage can be disabled. */
+    }
+    return null;
+  });
   /** The phone is with the Savant, showing them what they were told. */
   const [savantCard, setSavantCard] = useState<string[] | null>(null);
   const setLocked = useNavigation((s) => s.setLocked);
@@ -223,6 +239,15 @@ export function DayScreen({ day }: { day: number }) {
       : undefined;
   // Or take the day back from nominations altogether.
   const nominationStep = !open || (nominating?.step === 'vote' && !voting) ? null : nominating;
+  const openVoteId = open && voting?.day === day ? voting.id : null;
+  useEffect(() => {
+    try {
+      if (openVoteId) sessionStorage.setItem(voteKey, openVoteId);
+      else sessionStorage.removeItem(voteKey);
+    } catch {
+      /* Without storage the row can still be opened by hand. */
+    }
+  }, [voteKey, openVoteId]);
   // Done can close a vote with no hands raised. Keep the Gnome's live action with
   // that vote, never on an older vote reopened for editing or on the public timer.
   const activeVote = voting && voting.id === currentNomination(state)?.id;
@@ -261,6 +286,7 @@ export function DayScreen({ day }: { day: number }) {
     } else if (voting) {
       dispatch({
         type: 'VoteRecorded',
+        fixedRound: true,
         nominationId: voting.id,
         voterId: id,
         voted: !voting.voterIds.includes(id),
@@ -424,7 +450,7 @@ export function DayScreen({ day }: { day: number }) {
       />
       {open && (
         <>
-          {!execution && <VoteLine state={state} block={block} />}
+          {!execution && !voting && <VoteLine state={state} block={block} />}
           <SpeechTimerPanel gameId={state.id} dawnSeq={dawnSeq} />
         </>
       )}

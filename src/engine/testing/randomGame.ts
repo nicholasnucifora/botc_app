@@ -340,7 +340,7 @@ export function randomGame(
     for (const voterId of sample(everyone(), Math.floor(random() * 5))) {
       const nomination = state.nominations.find((n) => n.id === nominationId)!;
       if (!canVote(state, nomination, voterId)) continue;
-      record({ type: 'VoteRecorded', nominationId, voterId, voted: true });
+      record({ type: 'VoteRecorded', nominationId, voterId, voted: true, fixedRound: true });
     }
     // Sometimes it was a slip.
     if (chance(0.1)) record({ type: 'NominationRemoved', nominationId });

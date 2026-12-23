@@ -1,8 +1,14 @@
 import { gameScript } from '../setup/bootlegger';
 import type { GameState, Nomination, PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
-import { executionOn } from '../selectors/life';
-import { alignmentOf, appearsAlive, isTraveller, seatedPlayers } from '../selectors/players';
+import { executionOn, livingCounts } from '../selectors/life';
+import {
+  alignmentOf,
+  appearsAlive,
+  characterOf,
+  isTraveller,
+  seatedPlayers,
+} from '../selectors/players';
 import { hasAbility, abilityUsed, abilityWorks, remindersOn } from '../selectors/status';
 
 /**
@@ -235,6 +241,30 @@ export function ferrymanDay(state: GameState) {
   return { day, returned: false, ids, prompt: likely && state.ferryman?.day !== day };
 }
 
+/** A late arrival can join the circle without changing a count in progress. */
+export function votingRound(state: GameState): NonNullable<Nomination['round']> {
+  const { alive, travellers } = livingCounts(state, 'vote');
+  return {
+    alive,
+    travellers,
+    voudonId: workingVoudon(state)?.id ?? null,
+    weighted: votesWeighted(state),
+    voters: seatedPlayers(state)
+      .filter((p) => !hasLeft(state, p.id))
+      .map((p) => {
+        const team = characterOf(p)?.team;
+        return {
+          id: p.id,
+          alive: appearsAlive(p),
+          beggar: p.characterId === 'beggar',
+          demon: team === 'demon',
+          outsider: team === 'outsider',
+          evil: alignmentOf(p) === 'evil',
+        };
+      }),
+  };
+}
+
 /**
  * The living can always vote. A dead player can if they still have their ghost vote, or to take
  * back the one they just gave on this nomination. With the Voudon, only the Voudon and the dead
@@ -248,10 +278,16 @@ export function canVote(
   const player = state.players[playerId];
   if (!player || hasLeft(state, playerId)) return false;
   if (nomination?.voterIds.includes(playerId)) return true;
-  const voudon = workingVoudon(state);
-  if (voudon) return playerId === voudon.id || !appearsAlive(player);
-  if (appearsAlive(player))
-    return player.characterId !== 'beggar' || beggarTokens(state, playerId) > 0;
+  const round = nomination?.round;
+  const atStart = round?.voters.find((v) => v.id === playerId);
+  if (round && !atStart) return false;
+  const alive = atStart?.alive ?? appearsAlive(player);
+  const voudonId = round ? round.voudonId : workingVoudon(state)?.id;
+  if (voudonId) return playerId === voudonId || !alive;
+  if (alive)
+    return (
+      !(atStart?.beggar ?? player.characterId === 'beggar') || beggarTokens(state, playerId) > 0
+    );
   return !ghostVoteUsed(state, playerId);
 }
 
@@ -279,7 +315,12 @@ export function voteCount(state: GameState, nomination: Nomination): number {
  * Someone's vote might not count as 1 (a Bureaucrat or Thief is in play): to the table, count
  * hands while they go up, and the votes only once they're all in.
  */
-export function votesWeighted(state: GameState): boolean {
+export function votesWeighted(state: GameState, nomination?: Nomination): boolean {
+  if (
+    nomination?.round?.weighted ||
+    (nomination && Object.values(nomination.weights).some((w) => w !== 1))
+  )
+    return true;
   return seatedPlayers(state).some(
     (p) => p.alive && (p.characterId === 'bureaucrat' || p.characterId === 'thief'),
   );

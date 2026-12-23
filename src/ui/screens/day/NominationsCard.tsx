@@ -5,7 +5,7 @@ import {
   voteCount,
   votesWeighted,
 } from '../../../engine/day/nominations';
-import { voteTargets } from '../../../engine/day/votes';
+import { changedDuringVote, voteTargets } from '../../../engine/day/votes';
 import type { GameState, Nomination } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 
@@ -117,7 +117,7 @@ export function NominationList({
   const today = nominationsOn(state, day);
   if (today.length === 0) return null;
   const name = (id: PlayerId) => state.players[id]?.name ?? '?';
-  const block = theBlock(state, day);
+  const block = nominating?.step === 'vote' ? null : theBlock(state, day);
   return (
     <ul className="nomination-list">
       {today.map((n) => {
@@ -136,7 +136,11 @@ export function NominationList({
                 n.afterExecution === today.at(-1)?.afterExecution && (
                   <span className="nomination-block">On the block</span>
                 )}
-              <span className="muted">{plural(voteCount(state, n), 'vote')}</span>
+              <span className="muted">
+                {open && votesWeighted(state, n)
+                  ? plural(n.voterIds.length, 'hand')
+                  : plural(voteCount(state, n), 'vote')}
+              </span>
             </button>
           </li>
         );
@@ -180,7 +184,7 @@ export function NominationBanner({
   if (!nomination) return null;
   // Counting the Bureaucrat's or Thief's player differently as their hand goes up would show
   // who they chose: hands now, votes once it's done.
-  const hands = votesWeighted(state);
+  const hands = votesWeighted(state, nomination);
   return (
     <div className="pick-banner vote-banner">
       <div className="grow">
@@ -190,7 +194,10 @@ export function NominationBanner({
             ? plural(nomination.voterIds.length, 'hand')
             : plural(voteCount(state, nomination), 'vote')}
         </strong>
-        <span className="action-hint">{voteHint(state, day, nomination)}</span>
+        <span className="action-hint">
+          {voteHint(state, day, nomination)}
+          {changeHint(state, nomination)}
+        </span>
       </div>
       <div className="vote-banner-actions">
         <button className="primary" onClick={onDone}>
@@ -204,6 +211,14 @@ export function NominationBanner({
   );
 }
 
+function changeHint(state: GameState, nomination: Nomination) {
+  const change = changedDuringVote(state, nomination);
+  if (!change) return '';
+  return change === 'arrival'
+    ? ' New arrivals vote from the next nomination.'
+    : ' This count keeps the rules from the first hand.';
+}
+
 /** How many votes this nominee needs, given who's on the block so far. */
 function voteHint(state: GameState, day: number, nomination: Nomination): string {
   const name = (id: PlayerId) => state.players[id]?.name ?? '?';
@@ -212,10 +227,8 @@ function voteHint(state: GameState, day: number, nomination: Nomination): string
     nominations: state.nominations.filter((n) => n.id !== nomination.id),
   };
   const block = theBlock(others, day);
-  const weighted = votesWeighted(state)
-    ? ' The Bureaucrat’s and Thief’s players’ votes count as theirs do once you tap Done.'
-    : '';
-  const targets = voteTargets(state, block);
+  const weighted = votesWeighted(state, nomination) ? ' Tap Done for the weighted total.' : '';
+  const targets = voteTargets(state, block, nomination);
   if (!targets) return `${VOUDON_VOTERS} Tap each hand that goes up.${weighted}`;
   const need = !block
     ? `${targets.needed} to go on the block.`

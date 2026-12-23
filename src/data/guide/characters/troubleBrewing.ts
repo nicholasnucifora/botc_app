@@ -10,6 +10,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'The Drunk isn’t a Townsfolk: they can be the other player, but never the right one for the Townsfolk they think they are.',
       'A Spy might register as a Townsfolk (your call), so they can be the right player.',
+      'On a mixed script, choose a fresh clue each time she comes back to life. Check who has the character now. A second Washerwoman still has her own clue.',
       'The Poisoner acts before her on night 1. If she’s poisoned, any token and any 2 players will do.',
     ],
   },

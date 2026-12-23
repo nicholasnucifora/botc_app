@@ -207,6 +207,12 @@ Which statements, and why:
 
 ---
 
+### Cross-script timing
+
+- [Flowergirl](https://wiki.bloodontheclocktower.com/Flowergirl) and [Town Crier](https://wiki.bloodontheclocktower.com/Town_Crier) ⚠ Retain the nominator at nomination and voter roles and teams at the start of the count, including through corrections. Apply the [shared Traveller timing](RULES_TROUBLE_BREWING.md) even if a new arrival changes the next minimum or voting restrictions.
+- The [Mathematician](https://wiki.bloodontheclocktower.com/Mathematician) and [Lunatic](https://wiki.bloodontheclocktower.com/Lunatic) jinx applies to a pretend Pukka on night one too. Compare the actual choices even if protection changed who died. With several attacks the app suggests a Lunatic once if any target was outside the real Demons’ combined choices. ★ Adjudicate unusual interference. A changed role after the choice cannot move the hint to a different player.
+- A [Pit-Hag](https://wiki.bloodontheclocktower.com/Pit-Hag) or [Barber](https://wiki.bloodontheclocktower.com/Barber) can give a player a starting ability they previously had. Ask for fresh information as on [resurrection](RULES_BAD_MOON_RISING.md#13-resurrection). A first [Clockmaker](https://wiki.bloodontheclocktower.com/Clockmaker) clue earlier that same night does not satisfy a new holder’s starting visit. Keep previously delivered clues in history.
+
 ## 7. Sources
 
 - Savant statements: [How to Storytell Savant Better](https://www.reddit.com/r/BloodOnTheClocktower/comments/1tawvz6/how_to_storytell_savant_better/) by u/No_Song_4022 on Reddit; [Savant Best Practices](https://docs.google.com/document/d/1ZD-3KlEvUAm5i3ISwsDdSCkUF27a7HFD-U5y-bICgK0) by vaticidalprophet; [Savant Information](https://www.graypockets.com/Savant_Information) in the GrayPockets Almanac; the [Savant Generator](https://savant.thegrim.gg/) from TheGrim Discord; all found through [Bakery by the Clocktower](https://sites.google.com/view/bakerybytheclocktower/best-practices/savant-best-practices). The app's wording is its own.

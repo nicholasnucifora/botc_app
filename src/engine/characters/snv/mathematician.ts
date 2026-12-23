@@ -44,8 +44,10 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
     if (step.night !== night || step.result.kind === 'done' || step.result.kind === 'declined') {
       continue;
     }
-    const characterId = stepCharacterId(step.stepId);
-    const actor = stepActor(state, step.stepId);
+    const characterId = step.lunaticTurn ? 'lunatic' : stepCharacterId(step.stepId);
+    const actor = step.lunaticTurn
+      ? state.players[step.lunaticTurn.playerId]
+      : stepActor(state, step.stepId);
     const def = findCharacter(characterId);
     if (step.interference) {
       const { playerId, cause } = step.interference;
@@ -62,7 +64,7 @@ export function abnormalSinceDawn(state: GameState, night: number, mathId: Playe
     const changed = state.characterChanges.some(
       (c) => c.playerId === actor.id && c.afterStep >= index,
     );
-    if (changed) continue;
+    if (changed && !step.lunaticTurn) continue;
     const why = impairment(state, actor.id);
     if (characterId === 'lunatic' && step.result.kind === 'choice') {
       // Compare choices, even if a protection or redirection changed the outcome.

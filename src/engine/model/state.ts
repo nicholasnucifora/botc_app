@@ -120,6 +120,8 @@ export interface NightParticipant {
 
 /** A night step the Storyteller has finished. */
 export interface CompletedStep {
+  /** Who made a pretend attack and who was entitled to learn it at that instant. */
+  lunaticTurn?: { playerId: PlayerId; demonIds: PlayerId[] };
   action?: { actor: NightParticipant; targets: NightParticipant[] };
   /** Evidence for the Mathematician at the time of the step, before later changes. */
   interference?: { playerId: PlayerId; cause: 'vortox' | 'soldier' | 'snakecharmer' };
@@ -240,7 +242,22 @@ export interface Nomination {
   outsiderVoterIds: PlayerId[];
   /** Everyone whose hand went up (as many as the Storyteller tapped). */
   voterIds: PlayerId[];
-  /** Votes needed to put someone on the block, as of the latest vote. */
+  /** Rebuilt from the log. No hand yet means use the current circle. */
+  round?: {
+    alive: number;
+    travellers: number;
+    voudonId: PlayerId | null;
+    weighted: boolean;
+    voters: {
+      id: PlayerId;
+      alive: boolean;
+      beggar: boolean;
+      demon: boolean;
+      outsider: boolean;
+      evil: boolean;
+    }[];
+  };
+  /** Votes needed to put someone on the block when voting began. */
   votesNeeded: number;
   /** The nominator was a Minion at the time (the Town Crier learns this). */
   byMinion: boolean;

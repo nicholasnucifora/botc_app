@@ -3,7 +3,7 @@ import { chooseBarberDemon } from '../characters/snv/outsiders';
 import { replaceTwin, twinMeeting, twinSuffix } from '../characters/snv/twins';
 import { stormCard } from '../characters/storyteller/stormCatcher';
 import { findCharacter, getCharacter } from '../../data/characters';
-import { characterModule, nightBehaviour } from '../characters/registry';
+import { characterModule, nightBehaviour, startsWithVisit } from '../characters/registry';
 import type { Script } from '../../data/scripts';
 import type { TorDeath } from '../characters/storyteller/tor';
 import type { GameState, PlayerState } from '../model/state';
@@ -195,6 +195,16 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     }
   }
 
+  const passed = (id: string, pretend: boolean) =>
+    done.some(
+      (s) =>
+        s.stepId === id &&
+        (('toymaker' in s.result && s.result.toymaker) ||
+          (pretend &&
+            s.result.kind === 'declined' &&
+            state.storytellerCharacters.includes('toymaker'))),
+    );
+
   // A Lunatic who drew Pukka also makes a harmless first-night choice.
   // Keep this separate from their made-up introductions, including in small games.
   for (const player of players) {
@@ -204,15 +214,16 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       player.believedCharacterId === 'pukka' &&
       night === firstNightWith(player)
     ) {
-      add(
-        {
-          id: stepIdOf(player, 'lunatic') + '-attack',
-          kind: 'character',
-          characterId: 'lunatic',
-          actorIds: [player.id],
-        },
-        'pukka',
-      );
+      const base = stepIdOf(player, 'lunatic');
+      const attack: NightStep = {
+        id: base + '-attack',
+        kind: 'character',
+        characterId: 'lunatic',
+        actorIds: [player.id],
+      };
+      add(attack, 'pukka');
+      if (actsTwice(state, player.id) && !passed(attack.id, true))
+        add({ ...attack, id: base + TWICE + '-attack', twice: true }, 'pukka');
     }
   }
 
@@ -333,8 +344,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       const source = player.newRole.source;
       // A revival gives starting clues again, but cannot replay a recurring turn.
       const revived = source === 'shabaloth' || source === 'professor';
-      const startInfo =
-        firstOrder.includes(wakesAs) && (!order.includes(wakesAs) || !!module.firstNight);
+      const startInfo = startsWithVisit(wakesAs, firstOrder, order);
       // A new death can still trigger a wake (e.g. Sage) after that slot.
       if (revived && player.alive && !startInfo && order.indexOf(wakesAs) < order.indexOf(source))
         continue;
@@ -397,12 +407,10 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     // The Barista made their ability work twice: they wake again straight after. Only from the
     // Barista's slot on (anyone before has had their turn).
     // A Toymaker night off covers both attacks even if a Barista granted a second turn.
-    const passedTonight = state.completedSteps.some(
-      (s) =>
-        s.night === night && s.stepId === step.id && 'toymaker' in s.result && s.result.toymaker,
-    );
+    // Double the pretend attack, not the initial set of made-up Minions and bluffs.
     if (
-      !passedTonight &&
+      !(wakesAs === 'lunatic' && night === firstNightWith(player)) &&
+      !passed(step.id, wakesAs === 'lunatic') &&
       actsTwice(state, player.id) &&
       order.indexOf(slot) > order.indexOf('barista')
     ) {
@@ -755,28 +763,33 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
       },
     });
   }
-  // The real Demon learns who the Lunatic chose.
+  // One private handoff per recipient. A later swap cannot add new recipients.
   for (const done of state.completedSteps) {
-    const base = done.stepId.replace(/-attack$/, '');
-    if (done.night !== night || !isStepOf(base, 'lunatic')) continue;
-    if (done.result.kind !== 'choice' && done.result.kind !== 'declined') continue;
-    const lunatic = seatedPlayers(state).find(
-      (p) => p.characterId === 'lunatic' && stepIdOf(p, 'lunatic') === base.replace(TWICE, ''),
-    );
-    const demons = seatedPlayers(state).filter((p) => p.alive && characterOf(p)?.team === 'demon');
-    if (!lunatic || demons.length === 0 || !abilityWorks(state, lunatic.id)) continue;
+    const turn = done.lunaticTurn;
+    if (done.night !== night || !turn) continue;
+    const lunatic = state.players[turn.playerId];
+    if (!lunatic) continue;
     const chose = done.result.kind === 'choice' ? done.result.playerIds : [];
     const names = chose.map((id) => state.players[id]?.name ?? '?');
-    steps.push({
-      after: [done.stepId],
-      step: {
-        id: `${done.stepId}-told`,
-        kind: 'told',
-        characterId: 'lunatic',
-        actorIds: demons.map((p) => p.id),
-        message: `${lunatic.name} is the Lunatic. Tonight they chose ${names.length > 0 ? names.join(' and ') : 'no-one'}.`,
-      },
-    });
+    const sharedId = `${done.stepId}-told`;
+    const multiple = turn.demonIds.length > 1;
+    // Older games may have completed the old, shared step already.
+    if (multiple && state.completedSteps.some((s) => s.night === night && s.stepId === sharedId))
+      continue;
+    for (const id of turn.demonIds) {
+      const demon = state.players[id];
+      if (!demon?.alive || characterOf(demon)?.team !== 'demon') continue;
+      steps.push({
+        after: [done.stepId],
+        step: {
+          id: multiple ? sharedId + '-' + id : sharedId,
+          kind: 'told',
+          characterId: 'lunatic',
+          actorIds: [id],
+          message: `${lunatic.name} is the Lunatic. Tonight they chose ${names.length > 0 ? names.join(' and ') : 'no-one'}.`,
+        },
+      });
+    }
   }
   // The Apprentice learns the ability they gained. Only in games saved before they were shown it
   // at their own step.

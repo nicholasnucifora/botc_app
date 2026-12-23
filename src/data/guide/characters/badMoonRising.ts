@@ -98,6 +98,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Used up either way.',
       'At dawn, announce who came back without saying why. If someone died and returned in the same night, their token never flipped. Leave them out of the announcement.',
       'They regain a spent ability. A revived Courtier can choose again. Their old choice no longer makes anyone drunk.',
+      'If the Shabaloth already brought this player back tonight, give a fresh starting clue again. You can use the same answer if it still fits.',
       'Give a starting clue straight away. A revived Sailor waits until tomorrow night, but a Chambermaid can still act tonight.',
     ],
   },
@@ -161,7 +162,8 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'If a Pit-Hag creates a Lunatic, choose which Demon they think they are. A Barber swap carries the chosen Demon across. Show that token and evil even if they’re good. With Tor, keep the new role secret.',
-      'Tell each living Demon who the new Lunatic is privately while the ability works. Leave out the chosen token and team.',
+      'Tell each living Demon separately. Show the Lunatic’s choices only to the Demons who were there at the time. Keep the other Demons, the believed token and the Lunatic’s team private.',
+      'If the Barista doubles a pretend Pukka on night one, give one introduction and two pretend attacks. A Toymaker pass covers both and leaves the real Demon’s obligation unchanged.',
       'If the Pope allows two Lunatics, tell the real Demon about each working Lunatic. Keep that information from the Minions.',
       'Even with five or six players, show the real Demon who the Lunatic is on night one. Leave out the Minions and bluffs unless Toymaker grants them.',
       'They’re an Outsider: executing them doesn’t win the game for good.',

@@ -8,6 +8,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'First night: show how many steps it is from the Demon to its nearest Minion, the shorter way round (sitting next to each other is 1).',
     ],
     edge: [
+      'If the Pit-Hag creates a Clockmaker and a Barber moves that token later the same night, give each new Clockmaker a number when they get the role.',
       'Evil Travellers add a seat to the distance but never count as Minions.',
       'With multiple living Demons, the app suggests the shortest distance from any of them to a Minion. If all Demons are dead, it compares the dead ones.',
       'With the Vortox, give a wrong number.',

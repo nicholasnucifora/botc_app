@@ -169,10 +169,11 @@ for (let mask = 0; mask < 2 ** base.seating.length; mask++) {
   const n = apply(
     base,
     { type: 'NominationMade', nominationId: 'x', nominatorId: 'ben', nomineeId: 'fin' },
-    { type: 'VoteRecorded', nominationId: 'x', voterId: 'dan', voted: true },
-    { type: 'VoteRecorded', nominationId: 'x', voterId: 'dan', voted: false },
+    { type: 'VoteRecorded', fixedRound: true, nominationId: 'x', voterId: 'dan', voted: true },
+    { type: 'VoteRecorded', fixedRound: true, nominationId: 'x', voterId: 'dan', voted: false },
     ...voters.map((voterId): GameEvent => ({
       type: 'VoteRecorded',
+      fixedRound: true,
       nominationId: 'x',
       voterId,
       voted: true,

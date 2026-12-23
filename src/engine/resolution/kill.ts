@@ -1,3 +1,4 @@
+import { possibleAlignments, registersAsTeam } from '../selectors/registration';
 import { stormCaught } from '../characters/storyteller/stormCatcher';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
@@ -177,6 +178,41 @@ export function savedBy(state: GameState, playerId: PlayerId, cause: DeathWay): 
   return protection(state, player, cause, () => 'unused')?.characterId ?? null;
 }
 
+/** Each ability checks a Spy or Recluse independently, before death changes
+ * poison or removes the original character. */
+function optionalType(state: GameState, player: PlayerState, team: 'minion' | 'outsider') {
+  return (
+    registersAsTeam(player, team, state) === 'maybe' ||
+    (characterOf(player)?.team === team &&
+      registersAsTeam(player, team === 'minion' ? 'outsider' : 'minion', state) === 'maybe')
+  );
+}
+
+function godfatherCheck(
+  state: GameState,
+  player: PlayerState,
+  decisions: Decision[],
+  answers: Answers,
+) {
+  if (
+    state.phase.kind !== 'day' ||
+    !optionalType(state, player, 'outsider') ||
+    !seatedPlayers(state).some(
+      (p) => p.id !== player.id && hasAbility(state, p.id) && abilityOf(state, p) === 'godfather',
+    )
+  )
+    return {};
+  decisions.push({
+    id: 'godfather',
+    question: `Does ${playerLabel(state, player.id)} count as an Outsider for the Godfather when they die?`,
+    options: [
+      { value: 'yes', label: 'Yes, count this death' },
+      { value: 'no', label: 'No, ignore this death' },
+    ],
+  });
+  return { outsiderForGodfather: answers.godfather === 'yes' };
+}
+
 /**
  * A Traveller is exiled. Exile isn't an execution, but an ability that means they can't die
  * stops it: the Fool's, the Sailor's, the Tea Lady's (an Apprentice might have one). They're
@@ -186,7 +222,9 @@ export function exilePlayer(
   state: GameState,
   playerId: PlayerId,
   newId: () => string,
-): { lines: Line[]; events: GameEvent[] } {
+  answers: Answers,
+): { lines: Line[]; events: GameEvent[]; decisions: Decision[] } {
+  const decisions: Decision[] = [];
   const player = state.players[playerId]!;
   const who = `${playerLabel(state, playerId)}, the ${characterSummary(player)},`;
   const saved = protection(state, player, 'exile', newId);
@@ -198,13 +236,77 @@ export function exilePlayer(
           text: `${who} is exiled but doesn't die: ${saved.by}. Say they were exiled and survive (not why).`,
         },
       ],
+      decisions,
       events: [...saved.events, { type: 'Exiled', playerId, survived: true }],
     };
   }
   return {
     lines: [{ tone: 'info', text: `${who} is exiled and dies.` }],
-    events: [{ type: 'Exiled', playerId }],
+    decisions,
+    events: [{ type: 'Exiled', playerId, ...godfatherCheck(state, player, decisions, answers) }],
   };
+}
+
+/** Follow one night attack. Resolve the original ability against the final
+ * target. Two Mayors can pass it back, but neither decides twice. */
+export function mayorTarget(
+  state: GameState,
+  initial: PlayerState,
+  cause: KillCause,
+  answers: Answers,
+) {
+  const decisions: Decision[] = [];
+  let target = initial;
+  const asked = new Set<PlayerId>();
+  while (
+    state.phase.kind === 'night' &&
+    cause !== 'assassin' &&
+    target.alive &&
+    !asked.has(target.id) &&
+    abilityOf(state, target) === 'mayor' &&
+    abilityWorks(state, target.id) &&
+    !savedBy(state, target.id, cause)
+  ) {
+    asked.add(target.id);
+    const id = asked.size === 1 ? 'mayor' : 'mayor' + asked.size;
+    // Only group choices that need no further ruling or recorded effect.
+    const others = seatedPlayers(state).filter((p) => p.id !== target.id);
+    const safe = (p: PlayerState) =>
+      !p.alive || (cause === 'demon' && (monkProtected(state, p.id) || soberSoldier(state, p)));
+    decisions.push({
+      id,
+      pick: 'player',
+      question:
+        playerLabel(state, target.id) +
+        ' ' +
+        isThe(target, 'mayor') +
+        '. Let them die or pass the attack to someone else?',
+      options: [
+        { value: target.id, label: target.name + ' dies' },
+        ...others
+          .filter((p) => !safe(p))
+          .map((p) => ({
+            value: p.id,
+            label: 'Pass the attack to ' + p.name + ' (' + characterSummary(p) + ')',
+          })),
+        ...(others.some(safe)
+          ? [
+              {
+                value: 'nobody',
+                label:
+                  cause === 'demon'
+                    ? 'Nobody dies (choose a dead player or someone safe from the Demon)'
+                    : 'Nobody dies (choose a dead player)',
+              },
+            ]
+          : []),
+      ],
+    });
+    if (!allAnswered(decisions, answers)) return { decisions, target: null };
+    if (answers[id] === 'nobody') return { decisions, target: null };
+    target = state.players[answers[id]!]!;
+  }
+  return { decisions, target };
 }
 
 /**
@@ -213,6 +315,29 @@ export function exilePlayer(
  * before the death.
  */
 export function killPlayer(
+  state: GameState,
+  playerId: PlayerId,
+  cause: KillCause,
+  answers: Answers,
+  newId: () => string,
+): KillResolution {
+  // Demon attacks decide the target upstream, before a jump or a Minion kill.
+  if (cause === 'demon') return resolveDeath(state, playerId, cause, answers, newId);
+  const { target, decisions } = mayorTarget(state, state.players[playerId]!, cause, answers);
+  if (!target)
+    return {
+      decisions,
+      lines: allAnswered(decisions, answers)
+        ? [{ tone: 'ok', text: 'The Mayor passes the attack to a dead player.' }]
+        : [],
+      events: [],
+      died: false,
+    };
+  const result = resolveDeath(state, target.id, cause, answers, newId);
+  return { ...result, decisions: [...decisions, ...result.decisions] };
+}
+
+function resolveDeath(
   state: GameState,
   playerId: PlayerId,
   cause: KillCause,
@@ -278,16 +403,35 @@ export function killPlayer(
     };
   }
   const aftermath = deathAftermath(state, playerId, answers, newId);
-  const events: GameEvent[] = [{ type: 'PlayerDied', playerId, cause }, ...aftermath.events];
+  const godfather = godfatherCheck(state, player, conflict, answers);
+  if (!allAnswered(conflict, answers))
+    return { decisions: conflict, lines: [], events: [], died: false };
+  const events: GameEvent[] = [
+    { type: 'PlayerDied', playerId, cause, ...godfather },
+    ...aftermath.events,
+  ];
   const lines: Line[] = [
     { tone: 'warning', text: `${label}, the ${characterSummary(player)}, dies.` },
     ...aftermath.lines,
   ];
   const decisions = [...conflict, ...aftermath.decisions];
 
-  // The Grandmother: if the Demon kills her grandchild, she dies too.
-  const families = cause === 'demon' ? grandchildren(state) : [];
-  for (const { grandmother, grandchild } of families) {
+  const result = { decisions, lines, events, died: true };
+  if (cause === 'demon') followGrandchild(state, player, answers, newId, result);
+  return result;
+}
+
+/** A Demon attack also includes an Imp killing themself to pass the token. */
+export function followGrandchild(
+  state: GameState,
+  player: PlayerState,
+  answers: Answers,
+  newId: () => string,
+  result: Pick<KillResolution, 'events' | 'decisions' | 'lines'>,
+) {
+  const { events, decisions, lines } = result;
+  const playerId = player.id;
+  for (const { grandmother, grandchild } of grandchildren(state)) {
     if (grandchild !== playerId || !grandmother.alive || !abilityWorks(state, grandmother.id))
       continue;
     // A prior death may have changed the Tea Lady's neighbours or removed a protection.
@@ -303,7 +447,6 @@ export function killPlayer(
     events.push(...too.events);
     decisions.push(...too.decisions);
   }
-  return { decisions, lines, events, died: true };
 }
 
 /** Each Grandmother, including a Pope copy or Apprentice, has a separate
@@ -352,7 +495,8 @@ export function executePlayer(
   if (saved && saved.characterId !== 'fool') return survives(saved.by, saved.events);
 
   const pacifist = seatedPlayers(state).find(
-    (p) => p.alive && abilityOf(state, p) === 'pacifist' && abilityWorks(state, p.id),
+    (p) =>
+      hasAbility(state, p.id) && abilityOf(state, p) === 'pacifist' && abilityWorks(state, p.id),
   );
   const decisions: Decision[] = [];
   if (
@@ -376,12 +520,14 @@ export function executePlayer(
       };
     }
   }
-  if (pacifist && alignmentOf(player) === 'good') {
+  if (pacifist && possibleAlignments(state, player).includes('good')) {
     decisions.push({
       id: 'pacifist',
       question: saved
         ? `Will the Pacifist protect ${label}? Otherwise the Fool will use their own protection.`
-        : `${pacifist.name} ${isThe(pacifist, 'pacifist')} and ${player.name} is good: do they die?`,
+        : alignmentOf(player) !== 'good'
+          ? `${label} can register as good to the Pacifist. Do they die?`
+          : `${pacifist.name} ${isThe(pacifist, 'pacifist')} and ${player.name} is good: do they die?`,
       options: saved
         ? [
             { value: 'no', label: 'Save with the Pacifist' },
@@ -421,18 +567,32 @@ export function executePlayer(
   }
 
   const aftermath = deathAftermath(state, playerId, answers, newId);
-  const events: GameEvent[] = [{ type: 'Executed', playerId }, ...aftermath.events];
   const lines: Line[] = [...aftermath.lines];
 
   // The Minstrel: a Minion died by execution, so everyone else is drunk until dusk tomorrow.
   const minstrel = seatedPlayers(state).find(
     (p) =>
-      p.alive &&
+      hasAbility(state, p.id) &&
       p.id !== playerId &&
       abilityOf(state, p) === 'minstrel' &&
       abilityWorks(state, p.id),
   );
-  if (minstrel && characterOf(player)?.team === 'minion' && state.phase.kind === 'day') {
+  let countsAsMinion = characterOf(player)?.team === 'minion';
+  if (minstrel && state.phase.kind === 'day' && optionalType(state, player, 'minion')) {
+    decisions.push({
+      id: 'minstrel',
+      question: `Does ${label} count as a Minion for the Minstrel when they die?`,
+      options: [
+        { value: 'yes', label: 'Yes, trigger the Minstrel' },
+        { value: 'no', label: 'No, skip the Minstrel' },
+      ],
+    });
+    countsAsMinion = answers.minstrel === 'yes';
+  }
+  const godfather = godfatherCheck(state, player, decisions, answers);
+  if (!allAnswered(decisions, answers)) return { decisions, lines: [], events: [], died: false };
+  const events: GameEvent[] = [{ type: 'Executed', playerId, ...godfather }, ...aftermath.events];
+  if (minstrel && countsAsMinion && state.phase.kind === 'day') {
     events.push({
       type: 'ReminderAdded',
       reminderId: newId(),
@@ -445,7 +605,7 @@ export function executePlayer(
     });
     lines.push({
       tone: 'warning',
-      text: `A Minion died by execution and ${minstrel.name} ${isThe(minstrel, 'minstrel')}: everyone else (not Travellers) is drunk until dusk tomorrow.`,
+      text: `${label} counts as a Minion for this execution and ${minstrel.name} ${isThe(minstrel, 'minstrel')}: everyone else (not Travellers) is drunk until dusk tomorrow.`,
     });
   }
 

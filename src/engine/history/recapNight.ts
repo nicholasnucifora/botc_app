@@ -264,6 +264,12 @@ function mainLines(
         ...(i === 0 ? [] : [characterId === 'dreamer' ? ' or the ' : ', ']),
         named(id),
       ]);
+      if (characterId === 'godfather')
+        return [
+          shown.length
+            ? note`${me} was shown these Outsiders · ${shown}`
+            : note`${me} learned there were no Outsiders`,
+        ];
       // The Lunatic's first night: made-up Minions and bluffs, as if they were the Demon.
       return characterId === 'lunatic'
         ? [

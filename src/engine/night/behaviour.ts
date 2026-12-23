@@ -114,6 +114,14 @@ export interface ShowCard {
   people: Array<{ playerId: PlayerId; characterId?: CharacterId }>;
   /** Character tokens on their own (the Outsiders in play, for the Godfather). */
   characters?: CharacterId[];
+  /** Private token choices for this answer. Only the final card is handed over. */
+  selection?: {
+    ready: boolean;
+    truth: CharacterId[];
+    choices: { id: CharacterId; disabled: boolean }[];
+    hint: string;
+    allowNone: boolean;
+  };
   /** Shown when there's nothing else, e.g. "There are no Outsiders in play." */
   message?: string;
 }
@@ -261,7 +269,7 @@ export type NightBehaviour = {
       /** What giving them it does. */
       outcome(ctx: NightContext, characterId: CharacterId, answers: Answers): ChoiceOutcome;
     }
-  | { kind: 'show'; card(ctx: NightContext): ShowCard }
+  | { kind: 'show'; card(ctx: NightContext, picked?: CharacterId[]): ShowCard }
   | { kind: 'oneOfTwo'; rules: OneOfTwoRules }
   | {
       kind: 'character';

@@ -17,12 +17,18 @@ import {
   characterSummary,
   isThe,
   playerLabel,
-  seatedPlayers,
 } from '../selectors/players';
 import { abilityOf, abilityWorks, impairment } from '../selectors/status';
 import { hinduNumber } from '../characters/storyteller/hindu';
 import { deathAftermath, scarletWomanHeir } from './death';
-import { killPlayer, monkProtected, soberSoldier, savedBy } from './kill';
+import {
+  followGrandchild,
+  killPlayer,
+  mayorTarget,
+  monkProtected,
+  soberSoldier,
+  savedBy,
+} from './kill';
 import { allAnswered, YES_NO, type Answers, type Decision, type Line } from './decisions';
 
 /** What the Demon's kill does: questions for the Storyteller, then lines and events. */
@@ -189,7 +195,7 @@ function ordinaryAttack(
 ): KillResolution {
   const label = (id: PlayerId) => playerLabel(state, id);
   const demon = state.players[demonId]!;
-  const target = state.players[targetId]!;
+  let target = state.players[targetId]!;
   if (!target.alive) return nobody(`${label(target.id)} is already dead.`);
 
   if (stormCaught(state, target))
@@ -231,45 +237,19 @@ function ordinaryAttack(
       demon.characterId === 'imp' && !hinduNumber(state)
         ? starpass(state, demon, answers, newId)
         : dies(state, demon, answers, newId);
+    if (self.events.some((e) => e.type === 'CharacterChanged' && e.characterId === 'imp'))
+      followGrandchild(state, demon, answers, newId, self);
     return { ...self, decisions: [...asked, ...self.decisions] };
   }
   if (soberSoldier(state, target)) {
     return nobody(`${label(target.id)} ${isThe(target, 'soldier')}.`, asked);
   }
 
-  if (abilityOf(state, target) === 'mayor' && abilityWorks(state, target.id)) {
-    const others = seatedPlayers(state).filter((p) => p.id !== target.id);
-    const cantDie = (p: PlayerState) =>
-      !p.alive || stormCaught(state, p) || monkProtected(state, p.id) || soberSoldier(state, p);
-    const decision: Decision = {
-      id: 'mayor',
-      pick: 'player',
-      question: `${label(target.id)} ${isThe(target, 'mayor')}: you may have someone else die instead. Who dies?`,
-      options: [
-        { value: target.id, label: `${target.name} (the Mayor) dies` },
-        ...others
-          .filter((p) => !cantDie(p))
-          .map((p) => ({ value: p.id, label: `${p.name} dies instead (${characterSummary(p)})` })),
-        // Choosing a dead, Soldier or Monk-protected player means nobody dies.
-        ...(others.some(cantDie)
-          ? [
-              {
-                value: 'nobody',
-                label: 'Nobody dies (you pick a dead, Soldier or protected player)',
-              },
-            ]
-          : []),
-      ],
-    };
-    asked.push(decision);
-    if (!allAnswered(asked, answers)) return { decisions: asked, lines: [], events: [] };
-    if (answers.mayor === 'nobody') {
-      return nobody("The Mayor's death goes to someone who can't die.", asked);
-    }
-    const dying = state.players[answers.mayor!]!;
-    const result = dies(state, dying, answers, newId);
-    return { ...result, decisions: [...asked, ...result.decisions] };
-  }
+  const bounce = mayorTarget(state, target, 'demon', answers);
+  asked.push(...bounce.decisions);
+  if (!allAnswered(asked, answers)) return { decisions: asked, lines: [], events: [] };
+  if (!bounce.target) return nobody("The Mayor's death goes to someone who can't die.", asked);
+  target = bounce.target;
 
   if (
     demon.characterId === 'fanggu' &&
@@ -307,6 +287,7 @@ function ordinaryAttack(
       if (!pair.change) return { ...nobody(pair.text, asked), events: pair.events };
     }
     const result = fangGuJump(state, demon, target, answers, newId);
+    followGrandchild(state, demon, answers, newId, result);
     if (pair) {
       result.events.unshift(...pair.events);
       result.lines.unshift({ tone: 'info', text: pair.text });

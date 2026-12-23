@@ -71,6 +71,10 @@ export function completeShownStep(env: StepEnv): void {
       ...(ctx?.revolutionary?.characterId &&
         behaviour.showCharacters && { shownCharacterId: ctx.revolutionary.characterId }),
     });
+  } else if (behaviour?.kind === 'show' && ctx && step.characterId === 'godfather') {
+    const card = behaviour.card(ctx, Array.isArray(runner.answer) ? runner.answer : undefined);
+    if (card.selection && !card.selection.ready) env.set({ stage: 'brief' });
+    else env.complete({ kind: 'pair', playerIds: [], characterIds: card.characters ?? [] });
   } else if (behaviour?.kind === 'fakeDemonInfo') {
     const picked = ids(runner.answer);
     env.complete({

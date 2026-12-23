@@ -231,7 +231,7 @@ export function PlayerStage({ env }: { env: StepEnv }) {
       );
     }
     case 'show': {
-      const card = behaviour.card(ctx);
+      const card = behaviour.card(ctx, Array.isArray(runner.answer) ? runner.answer : undefined);
       return (
         <PlayerMode message={tor ? undefined : card.title} onStorytellerUnlock={toResult}>
           <PeopleView state={state} people={card.people} />

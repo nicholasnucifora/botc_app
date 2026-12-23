@@ -9,7 +9,8 @@ import { allAnswered, type Answers } from '../../resolution/decisions';
 import { grandchildren, killPlayer } from '../../resolution/kill';
 import { detectWin } from '../../resolution/wins';
 import { aliveCount, alivePlayers } from '../../selectors/life';
-import { isTraveller, stepIdOf } from '../../selectors/players';
+import { hinduNumber } from './hindu';
+import { characterOf, isTraveller, stepIdOf } from '../../selectors/players';
 import { abilityWorks } from '../../selectors/status';
 import { hasStorytellerCharacter, startingEvilInfo } from '../../selectors/storyteller';
 import { poCharged } from '../bmr/outsiders';
@@ -49,8 +50,20 @@ function couldEnd(state: GameState, actor: PlayerState, attacks: number): boolea
   const alive = aliveCount(state, { travellers: false });
   if (alive <= 2) return true;
   if (attacks === 0 || alive > 2 + attacks + grandchildren(state).length) return false;
-  for (const target of alivePlayers(state)) {
-    if (target.id === actor.id || isTraveller(target) || goonTrigger({ state, actor }, [target.id]))
+  const living = alivePlayers(state);
+  // A successful starpass costs a life even when the other two players
+  // are protected. A dead or protected Imp cannot pass the token.
+  const canPass =
+    actor.alive &&
+    actor.characterId === 'imp' &&
+    !hinduNumber(state) &&
+    living.some((p) => characterOf(p)?.team === 'minion');
+  for (const target of living) {
+    if (
+      (target.id === actor.id && !canPass) ||
+      isTraveller(target) ||
+      goonTrigger({ state, actor }, [target.id])
+    )
       continue;
     const hit = killPlayer(state, target.id, 'demon', {}, () => 'preview');
     if (!hit.died) continue;

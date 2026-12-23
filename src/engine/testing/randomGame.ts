@@ -353,14 +353,16 @@ export function randomGame(
       [
         0.7,
         () => {
-          const { slayer } = dayActors(state);
+          const { slayers } = dayActors(state);
+          const slayer = slayers.length > 1 ? pick(slayers) : slayers[0];
           if (slayer) doing({ kind: 'slayer', slayerId: slayer.id, targetId: pick(everyone()) });
         },
       ],
       [
         0.7,
         () => {
-          const { virgin } = dayActors(state);
+          const { virgins } = dayActors(state);
+          const virgin = virgins.length > 1 ? pick(virgins) : virgins[0];
           if (virgin) doing({ kind: 'virgin', virginId: virgin.id, nominatorId: pick(alive()).id });
         },
       ],

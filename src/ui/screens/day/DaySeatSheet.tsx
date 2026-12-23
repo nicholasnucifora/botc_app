@@ -109,22 +109,16 @@ export function DaySeatSheet({
       ? [{ label: 'Executed', start: { kind: 'execute' } as ActionStart }]
       : []),
     { label: 'Exiled', start: { kind: 'exile' } },
-    ...(actors.slayer && actors.slayer.id !== player.id
-      ? [
-          {
-            label: `Chosen by the Slayer (${actors.slayer.name})`,
-            start: { kind: 'slayer', actorId: actors.slayer.id } as ActionStart,
-          },
-        ]
-      : []),
-    ...(open && actors.virgin && !fixedNominator(state, actors.virgin.id)
-      ? [
-          {
-            label: `Nominated the Virgin (${actors.virgin.name})`,
-            start: { kind: 'virgin', actorId: actors.virgin.id } as ActionStart,
-          },
-        ]
-      : []),
+    ...actors.slayers.map((actor) => ({
+      label: `Chosen by the Slayer (${playerLabel(state, actor.id)})`,
+      start: { kind: 'slayer', actorId: actor.id } as const,
+    })),
+    ...actors.virgins
+      .filter((actor) => open && !fixedNominator(state, actor.id))
+      .map((actor) => ({
+        label: `Nominated the Virgin (${playerLabel(state, actor.id)})`,
+        start: { kind: 'virgin', actorId: actor.id } as const,
+      })),
     ...(open && actors.gunslinger
       ? [
           {
@@ -294,12 +288,12 @@ export function DaySeatSheet({
         )}
         {actions.map((a) => (
           <button
-            key={a.label}
+            key={'actorId' in a.start ? a.start.kind + '-' + a.start.actorId : a.label}
             className="list-button"
             onClick={() => onAction({ ...a.start, playerId: player.id })}
           >
             <span className="action-text">
-              {a.label}
+              <RichText text={a.label} state={state} />
               <span className="action-hint">
                 <RichText text={a.hint} state={state} />
               </span>

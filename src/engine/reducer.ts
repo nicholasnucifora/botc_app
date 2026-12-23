@@ -686,7 +686,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const dies = player.alive && !event.survived;
       const execution = { day, playerId: player.id, died: dies };
       const next = { ...state, executions: [...state.executions, execution] };
-      return dies ? kill(next, player.id, 'execution') : next;
+      return dies ? kill(next, player.id, 'execution', event) : next;
     }
     case 'TravellerLeft': {
       const player = requirePlayer(state, event, event.playerId);
@@ -720,14 +720,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       const next = { ...state, exileCalls: [...state.exileCalls, event.playerId] };
       return event.type === 'ExileFailed' || event.survived
         ? next
-        : kill(next, event.playerId, 'exile');
+        : kill(next, event.playerId, 'exile', event);
     }
     case 'PlayerDied': {
       if (!requirePlayer(state, event, event.playerId).alive) {
         throw new InvalidEventError(event, 'player is already dead');
       }
       if (event.killerId) requirePlayer(state, event, event.killerId);
-      return kill(state, event.playerId, event.cause, event.killerId);
+      return kill(state, event.playerId, event.cause, event);
     }
     case 'PlayerSeemedToDie': {
       const player = requirePlayer(state, event, event.playerId);
@@ -1582,7 +1582,7 @@ function kill(
   state: GameState,
   playerId: PlayerId,
   cause: DeathCause,
-  killerId?: PlayerId,
+  { killerId, outsiderForGodfather }: { killerId?: PlayerId; outsiderForGodfather?: boolean },
 ): GameState {
   const player = state.players[playerId]!;
   const number = cause === 'left' ? null : hinduNumber(state);
@@ -1617,6 +1617,11 @@ function kill(
         cause,
         phase: state.phase,
         ...(killerId && { killerId }),
+        ...(state.phase.kind === 'day' &&
+          cause !== 'left' &&
+          (outsiderForGodfather ?? characterOf(player)?.team === 'outsider') && {
+            outsider: true as const,
+          }),
         ...(cause === 'demon' && actsAs(player) === 'sage' && { sage: true as const }),
         ...(cause === 'execution' &&
           !player.registersDead && { executedAs: executionRole(player) }),

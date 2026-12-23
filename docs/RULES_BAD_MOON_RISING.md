@@ -90,6 +90,7 @@ The [Mastermind](https://wiki.bloodontheclocktower.com/Mastermind) overrides the
 ### 1.8 Durations
 
 - The Courtier's drunk lasts 3 nights and 3 days: from tonight until the dusk 3 nights later.
+- ⚠ With a working [Spy](https://wiki.bloodontheclocktower.com/Spy) or [Recluse](https://wiki.bloodontheclocktower.com/Recluse), resolve each check separately. A Spy can count as good for a [Pacifist](https://wiki.bloodontheclocktower.com/Pacifist) save. If they actually die, ask whether they count as a Minion to the [Minstrel](https://wiki.bloodontheclocktower.com/Minstrel) and independently whether they count as an Outsider to the [Godfather](https://wiki.bloodontheclocktower.com/Godfather). A Recluse can count as a Minion or register away from Outsider. Check at the time of death, before applying the resulting drunkenness. Include working abilities restored by the [Bone Collector](https://wiki.bloodontheclocktower.com/Bone_Collector).
 - The Minstrel: when a Minion dies by execution, every other player (not Travellers, not the Minstrel) is drunk until dusk tomorrow.
 - Innkeeper's and Sailor's drunk: until dusk. Devil's Advocate: tomorrow's execution.
 
@@ -131,6 +132,8 @@ The [Mastermind](https://wiki.bloodontheclocktower.com/Mastermind) overrides the
 
 ### Minions
 
+- ★ For [Godfather](https://wiki.bloodontheclocktower.com/Godfather) starting information show distinct Outsider tokens. A working [Recluse](https://wiki.bloodontheclocktower.com/Recluse) can be omitted. Each working [Spy](https://wiki.bloodontheclocktower.com/Spy) can add one possible Outsider character. Keep any definite Outsiders, including the real Drunk. Barista truth uses the actual set. For a poisoned recipient choose the whole clue privately. Never show holders or the reason for a substitution.
+- ⚠ [Godfather](https://wiki.bloodontheclocktower.com/Godfather) checks whether an Outsider died during the day. Use the character at death even if a [Barber](https://wiki.bloodontheclocktower.com/Barber) swap or [Pit-Hag](https://wiki.bloodontheclocktower.com/Pit-Hag) change happens before the Godfather wakes. A later change into an Outsider does not create a kill.
 - **Godfather** (night 1): learns which Outsiders are in play (their tokens). Night\*: if an Outsider died **today** (any cause by day), chooses a player who dies. Two daytime deaths still grant [one kill](https://wiki.bloodontheclocktower.com/Godfather). Night deaths do not trigger it.
 - **Devil's Advocate** (each night): chooses a living player (not last night's): if executed tomorrow, they don't die (1.1).
 - **Assassin** ⚠ (once, night\*): may choose a player: they die, whatever protects them. Used up even if drunk or poisoned (app choice).

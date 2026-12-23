@@ -1,4 +1,7 @@
-import { atDeath } from '../storyteller/hindu';
+import { getCharacter } from '../../../data/characters';
+import { characterChoices } from '../../night/characterInfo';
+import type { NightContext, ShowCard } from '../../night/behaviour';
+import { registersAsTeam } from '../../selectors/registration';
 import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
@@ -17,10 +20,64 @@ import { ends, note, strong, who, wins } from '../../day/note';
 
 /** An Outsider died by day (any cause; night deaths don't count). */
 export function outsiderDiedToday(state: GameState, day: number): boolean {
-  return deathsDuring(state, { kind: 'day', day }).some((d) => {
-    const player = atDeath(state, d);
-    return !!player && characterOf(player)?.team === 'outsider';
+  return deathsDuring(state, { kind: 'day', day }).some((d) => d.outsider);
+}
+
+/** Every real token is shown once. A working Spy can add one extra
+ * character and a Recluse can disappear unless another copy must count. */
+function outsiderCard(ctx: NightContext, picked?: string[]): ShowCard {
+  const players = seatedPlayers(ctx.state);
+  const outsiders = players.filter((p) => characterOf(p)?.team === 'outsider');
+  const truth = [...new Set(outsiders.map((p) => p.characterId!))];
+  const card = (characters: string[]): ShowCard => ({
+    title: 'The Outsiders in play',
+    people: [],
+    characters,
+    ...(characters.length === 0 && { message: 'There are no Outsiders in play.' }),
   });
+  if (ctx.trueInfo) return card(truth);
+  const optional = outsiders.filter((p) => registersAsTeam(p, 'minion', ctx.state) === 'maybe');
+  const spies = players.filter((p) => registersAsTeam(p, 'outsider', ctx.state) === 'maybe');
+  const fixed = ctx.sober
+    ? outsiders.filter((p) => !optional.includes(p)).map((p) => p.characterId!)
+    : [];
+  const tokens = [
+    ...new Set([
+      ...truth,
+      ...characterChoices(ctx.state).filter((id) => getCharacter(id).team === 'outsider'),
+    ]),
+  ];
+  const extras = tokens.filter((id) => !truth.includes(id));
+  const limit = ctx.sober ? spies.length : extras.length;
+  if (ctx.sober && truth.every((id) => fixed.includes(id)) && (!extras.length || !limit))
+    return card(truth);
+  const selected = picked ?? (ctx.sober ? truth : []);
+  const added = selected.filter((id) => extras.includes(id)).length;
+  const ready =
+    !!picked &&
+    new Set(selected).size === selected.length &&
+    fixed.every((id) => selected.includes(id)) &&
+    selected.every((id) => tokens.includes(id)) &&
+    added <= limit;
+  const hints = [];
+  for (const p of optional)
+    if (!fixed.includes(p.characterId!))
+      hints.push(ctx.label(p.id) + ' may register as a Minion or Demon.');
+  for (const p of spies) hints.push(ctx.label(p.id) + ' may register as one Outsider.');
+  return {
+    ...card(ready ? selected : truth),
+    selection: {
+      truth,
+      ready,
+      allowNone: fixed.length === 0,
+      hint: ctx.sober ? hints.join(' ') : 'Choose the tokens to show, or explicitly choose none.',
+      choices: tokens.map((id) => ({
+        id,
+        disabled:
+          fixed.includes(id) || (extras.includes(id) && !selected.includes(id) && added >= limit),
+      })),
+    },
+  };
 }
 
 /**
@@ -40,17 +97,7 @@ export const godfather: CharacterModule = {
     (night === firstNightWith(player) || outsiderDiedToday(state, night - 1)),
   firstNight: {
     kind: 'show',
-    card(ctx) {
-      const outsiders = seatedPlayers(ctx.state)
-        .filter((p) => characterOf(p)?.team === 'outsider')
-        .map((p) => p.characterId!);
-      return {
-        title: 'The Outsiders in play',
-        people: [],
-        characters: [...new Set(outsiders)],
-        ...(outsiders.length === 0 && { message: 'There are no Outsiders in play.' }),
-      };
-    },
+    card: outsiderCard,
   },
   night: {
     kind: 'choose',

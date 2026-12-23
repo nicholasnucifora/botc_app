@@ -15,6 +15,7 @@ import { currentHostId } from '../../../app/hostSession';
 import { newId } from '../../../app/ids';
 import { useNavigation } from '../../../app/navigation';
 import { doomsayerCallers } from '../../../engine/day/doomsayer';
+import { playerLabel } from '../../../engine/selectors/players';
 import { dayActors, dayIsOver, type DayActors } from '../../../engine/day/actions';
 import { note, who } from '../../../engine/day/note';
 import { pendingGnome } from '../../../engine/day/gnome';
@@ -839,16 +840,27 @@ function DayActions({
             {actors.butcher ? 'Butcher execution' : over ? 'Executed today' : 'Execution'}
           </button>
         )}
-        {actors.slayer && (
-          <button onClick={() => onAction({ kind: 'slayer', actorId: actors.slayer!.id })}>
-            Slayer shot ({actors.slayer.name})
+        {actors.slayers.map((actor) => (
+          <button
+            key={'slayer-' + actor.id}
+            onClick={() => onAction({ kind: 'slayer', actorId: actor.id })}
+          >
+            Slayer shot
+            <br />
+            <RichText text={playerLabel(state, actor.id)} state={state} />
           </button>
-        )}
-        {open && actors.virgin && (
-          <button onClick={() => onAction({ kind: 'virgin', actorId: actors.virgin!.id })}>
-            Virgin nominated ({actors.virgin.name})
-          </button>
-        )}
+        ))}
+        {open &&
+          actors.virgins.map((actor) => (
+            <button
+              key={'virgin-' + actor.id}
+              onClick={() => onAction({ kind: 'virgin', actorId: actor.id })}
+            >
+              Virgin nominated
+              <br />
+              <RichText text={playerLabel(state, actor.id)} state={state} />
+            </button>
+          ))}
         {open && actors.gunslinger && (
           <button onClick={() => onAction({ kind: 'gunslinger', actorId: actors.gunslinger!.id })}>
             Gunslinger shot

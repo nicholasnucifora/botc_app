@@ -84,9 +84,9 @@ export type DayAction =
 /** Who can do what today, so the Day screen only offers actions that make sense. */
 export interface DayActors {
   /** Whoever thinks they're the Slayer and hasn't shot yet (a Drunk or poisoned shot still counts). */
-  slayer: PlayerState | null;
+  slayers: PlayerState[];
   /** Whoever thinks they're the Virgin and hasn't been nominated yet. */
-  virgin: PlayerState | null;
+  virgins: PlayerState[];
   /** The Gunslinger, if they can shoot now: straight after the day's first vote, once. */
   gunslinger: PlayerState | null;
   /** Living Travellers, who can be exiled. */
@@ -143,13 +143,13 @@ export function dayActors(state: GameState): DayActors {
   const able = seatedPlayers(state).filter((p) => hasAbility(state, p.id));
   // As the character they think they are, or whose ability they gained (an Apprentice's).
   const believes = (id: CharacterId) =>
-    able.find(
+    able.filter(
       (p) =>
         actsAs(p) === id && !(id === 'virgin' && isTraveller(p)) && !abilityUsed(state, p.id, id),
-    ) ?? null;
+    );
   return {
-    slayer: believes('slayer'),
-    virgin: dayIsOver(state) ? null : believes('virgin'),
+    slayers: believes('slayer'),
+    virgins: dayIsOver(state) ? [] : believes('virgin'),
     gunslinger:
       able.find((p) => p.characterId === 'gunslinger' && gunslingerCanShoot(state, p.id)) ?? null,
     travellers: alive.filter(isTraveller),
@@ -561,7 +561,9 @@ export function proposeDayAction(
           [{ tone: 'info', text: `${who(target)} was funny today: they survive the exile.` }],
         );
       }
-      const exile = exilePlayer(state, target.id, newId);
+      const exile = exilePlayer(state, target.id, newId, answers);
+      deviant.push(...exile.decisions);
+      if (!allAnswered(deviant, answers)) return pending(deviant);
       return finish(state, deviant, exile.events, [
         ...exile.lines,
         {
@@ -574,6 +576,8 @@ export function proposeDayAction(
     case 'slayer': {
       const slayer = player(action.slayerId);
       const target = player(action.targetId);
+      if (!hasAbility(state, slayer.id) || actsAs(slayer) !== 'slayer')
+        return blocked(`${label(slayer.id)} cannot use this ability now.`);
       if (abilityUsed(state, slayer.id, 'slayer')) {
         return blocked(`${label(slayer.id)} has already used the Slayer's shot.`);
       }
@@ -588,11 +592,11 @@ export function proposeDayAction(
           : "The Slayer's shot is used up.",
       };
 
-      if (!abilityWorks(state, slayer.id)) {
+      if (impairment(state, slayer.id)) {
         return finish(state, [], used, [
           {
             tone: 'warning',
-            text: `${label(slayer.id)} ${slayer.characterId === 'drunk' ? "thinks they're" : 'is'} the Slayer, but ${impairment(state, slayer.id)}: nothing happens.`,
+            text: `${label(slayer.id)} ${abilityOf(state, slayer) !== 'slayer' ? "thinks they're" : 'is'} the Slayer, but ${impairment(state, slayer.id)}: nothing happens.`,
           },
           usedUp,
         ]);
@@ -693,6 +697,8 @@ export function proposeDayAction(
       if (dayIsOver(state)) return blocked('Nominations have ended.');
       const fixed = fixedNominator(state, virgin.id);
       const nominator = fixed?.player ?? player(action.nominatorId);
+      if (!hasAbility(state, virgin.id) || actsAs(virgin) !== 'virgin')
+        return blocked(`${label(virgin.id)} cannot use this ability now.`);
       if (abilityUsed(state, virgin.id, 'virgin')) {
         return blocked(`${label(virgin.id)} has already been nominated once.`);
       }
@@ -725,11 +731,11 @@ export function proposeDayAction(
           carryOn,
         ]);
       }
-      if (!abilityWorks(state, virgin.id)) {
+      if (impairment(state, virgin.id)) {
         return finish(state, [], used, [
           {
             tone: 'warning',
-            text: `${label(virgin.id)} ${virgin.characterId === 'drunk' ? "thinks they're" : 'is'} the Virgin, but ${impairment(state, virgin.id)}: nothing happens.`,
+            text: `${label(virgin.id)} ${abilityOf(state, virgin) !== 'virgin' ? "thinks they're" : 'is'} the Virgin, but ${impairment(state, virgin.id)}: nothing happens.`,
           },
           carryOn,
         ]);

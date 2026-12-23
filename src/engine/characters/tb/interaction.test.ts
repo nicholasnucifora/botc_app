@@ -231,7 +231,7 @@ describe('Trouble Brewing by day', () => {
     expect(result.events).toContainEqual(
       expect.objectContaining({ type: 'VirginNominated', byStoryteller: true }),
     );
-    expect(dayActors(apply(s, ...result.events)).virgin).toBeNull();
+    expect(dayActors(apply(s, ...result.events)).virgins).toEqual([]);
     expect(result.events.some((e) => e.type === 'Executed')).toBe(false);
     expect(notes(s, 'virgin')).toMatch(/Storyteller/);
     expect(
@@ -412,7 +412,7 @@ it('does not invite a nomination against an Apprentice who has the Virgin abilit
     ],
     { type: 'AbilityGained', playerId: 'ann', characterId: 'virgin', cause: 'apprentice' },
   );
-  expect(dayActors(s).virgin).toBeNull();
+  expect(dayActors(s).virgins).toEqual([]);
   expect(notes(s, 'virgin')).toBe('');
 });
 it('shows both Masters when the Barista lets a Butler act twice', () => {

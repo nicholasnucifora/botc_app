@@ -37,7 +37,12 @@ export function nearestTownsfolk(state: GameState, playerId: PlayerId): PlayerId
 export function stepActor(state: GameState, stepId: string): PlayerState | undefined {
   const base = stepId.replace(/-twice$/, '');
   const characterId = stepCharacterId(stepId);
-  return seatedPlayers(state).find(
+  const restored = /@b(\d+)$/.exec(base);
+  if (restored) {
+    const death = state.deaths[Number(restored[1])];
+    return death ? state.players[death.playerId] : undefined;
+  }
+  const matches = seatedPlayers(state).filter(
     (p) =>
       stepIdOf(p, characterId) === base &&
       (p.gainedAbility === characterId ||
@@ -45,6 +50,7 @@ export function stepActor(state: GameState, stepId: string): PlayerState | undef
           ? characterId === 'lunatic'
           : p.believedCharacterId === characterId)),
   );
+  return matches.find((p) => p.alive) ?? matches[0];
 }
 
 /** Everyone credited for this game, including Travellers who left the circle early. */
@@ -141,6 +147,7 @@ export function chosenLastNight(
 export function stepCharacterId(stepId: string): string {
   return stepId
     .replace(/-twice$/, '')
+    .replace(/@b\d+$/, '')
     .replace(/@r\d+$/, '')
     .replace(/@p?\d+$/, '')
     .replace(/-(philosopher|apprentice)$/, '');

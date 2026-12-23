@@ -105,6 +105,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'Used up after the first nomination, whatever happens: a non-Townsfolk nominator, or the Virgin drunk or poisoned.',
       'The Drunk isn’t a Townsfolk, so nothing happens. The Spy might register as one (your call).',
+      'If two people are Virgins, use the button with the nominee’s name. Only that player spends their first nomination.',
       'A Bishop makes you the nominator. Mark the first nomination and continue to the vote. Nobody is executed by the Virgin. A Butcher makes their own extra nomination.',
     ],
   },
@@ -117,6 +118,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Used up even if it misses, or they’re drunk or poisoned.',
       'A Recluse might register as the Demon and die (your call). The real Demon lives on.',
       'If the Imp dies, check for a working Scarlet Woman. Count at least five living players just before the shot, excluding Travellers.',
+      'Choose the shooter by name. A second Slayer can shoot the new Imp after the Scarlet Woman takes over. A Philosopher who was poisoned when choosing Slayer never gained a shot, even after sobering up.',
       'Anyone can claim to shoot: if they’re not the Slayer, nothing happens, just like a miss.',
     ],
   },
@@ -129,14 +131,14 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   mayor: {
-    tip: 'With 3 alive and no execution, the Mayor’s team wins. If the Demon attacks them, you may have someone else die instead: a handy way to balance the game.',
+    tip: 'With 3 alive and no execution, the Mayor’s team wins. At night you can pass a fatal attack to another player.',
     run: [
       'With exactly three alive and no execution today, the Mayor wins for their current team at dusk. This is normally good.',
-      'If the Demon attacks them at night, you may choose another player to die instead (the app asks).',
+      'When the Mayor would die at night, choose the Mayor to let them die or choose someone else to take the attack. The Assassin bypasses this choice.',
     ],
     edge: [
       'Travellers count towards the 3. An exile doesn’t stop the win; a failed or tied vote means no execution; executing a dead player does count as one.',
-      'Bouncing onto a dead player, the Soldier or a Monk-protected player means nobody dies.',
+      'The original attacker still matters. A Soldier is safe from the Imp, but could die in the Mayor’s place if the Harlot caused the death. A dead player can take the attack harmlessly.',
       'A drunk or poisoned Mayor has neither effect. A Mayor who is already safe cannot redirect the death.',
       'A Bone Collector can restore a dead Mayor’s ability. Still count only living players.',
       'A good Mayor and Vortox can trigger together. Good wins that tie unless a working Evil Twin pair blocks good.',
@@ -205,6 +207,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'It works even when they’re dead.',
       'If they nominate the Virgin and register as a Townsfolk, they’re executed.',
+      'Make a fresh choice for each ability. A Spy can trigger a Virgin and still register as good to a Pacifist. If they survive, there’s no death for the Undertaker, Minstrel or Godfather.',
       'Back up their bluff: a Spy claiming to be the Fortune Teller can show as the Fortune Teller to the Ravenkeeper.',
     ],
   },
@@ -234,6 +237,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'If they choose themself, they die and a living Minion becomes the Imp: you choose which, but the Scarlet Woman must, if she can. Wake the new Imp to tell them; they don’t kill that night.',
       'Stopped by the Monk, a sober Soldier, the Mayor’s bounce, or the Imp being poisoned.',
       'Choosing a dead player does nothing.',
+      'A Barista bonus on the new Imp gives no extra attack after a starpass. On a later night, a Bone Collector can restore the old Imp. Wake each separately. The dead Imp can kill but cannot die again to pass the role.',
       'An Innkeeper protecting the Imp also stops a starpass. If the last Demon dies with no living Minion, good normally wins. Check for special rules such as the Evil Twin.',
     ],
   },

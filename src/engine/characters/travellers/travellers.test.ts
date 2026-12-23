@@ -118,12 +118,12 @@ describe('Barista: their ability works twice', () => {
     const first = act(state, { kind: 'slayer', slayerId: 'ann', targetId: 'ben' });
     expect(texts(first.lines)).toContain('they can shoot once more today');
     state = apply(state, ...first.events);
-    expect(dayActors(state).slayer?.id).toBe('ann');
+    expect(dayActors(state).slayers[0]?.id).toBe('ann');
     state = apply(
       state,
       ...act(state, { kind: 'slayer', slayerId: 'ann', targetId: 'cat' }).events,
     );
-    expect(dayActors(state).slayer).toBeNull();
+    expect(dayActors(state).slayers).toEqual([]);
 
     const usedBefore = day2([usedUp('ann', 'slayer')]);
     expect(usesLeft(usedBefore, 'ann', 'slayer')).toBe(1);
@@ -185,13 +185,13 @@ describe('Bone Collector', () => {
   it('one they had used can be used again: a dead Slayer shoots again by day', () => {
     let state = collect(night2([usedUp('ann', 'slayer'), died('ann')]), 'ann');
     state = apply(state, { type: 'DawnReached', night: 2 });
-    expect(dayActors(state).slayer?.id).toBe('ann');
+    expect(dayActors(state).slayers[0]?.id).toBe('ann');
     expect(dayNotices(state).some((n) => n.characterId === 'slayer')).toBe(true);
     state = apply(
       state,
       ...act(state, { kind: 'slayer', slayerId: 'ann', targetId: 'ben' }).events,
     );
-    expect(dayActors(state).slayer).toBeNull();
+    expect(dayActors(state).slayers).toEqual([]);
   });
 });
 

@@ -82,8 +82,3 @@ export function validHinduPick(
   if (needsHinduHeir(death)) return hinduHeirs(state).some((p) => p.id === heirId);
   return !heirId;
 }
-
-/** If a reincarnation happened, later information still asks about the role that died. */
-export function atDeath(state: GameState, death: Death) {
-  return death.hindu?.before ?? state.players[death.playerId];
-}

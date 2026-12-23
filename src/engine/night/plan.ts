@@ -364,6 +364,12 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     // Dead, but the Bone Collector gave them their ability back tonight: they wake at their usual
     // time if it's still to come. What they "start knowing" they learn again, straight after.
     if (!player.alive && regained(state, player.id)) {
+      // A dead Demon can share a token with the living successor. Use the
+      // restored life’s death index, which is stable across seating changes.
+      if (findCharacter(wakesAs)?.team === 'demon') {
+        const death = state.deaths.findLastIndex((d) => d.playerId === player.id);
+        if (death >= 0) step = { ...step, id: step.id + '@b' + death };
+      }
       if (!order.includes(slot) && firstOrder.includes(wakesAs)) {
         step = { ...step, first: true };
         slot = 'bonecollector';
@@ -404,12 +410,16 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       }
     }
     add(step, slot);
+    // A new holder can’t repeat someone else’s completed turn (e.g. a starpass).
+    const firstTurn = done[doneOrder.get(step.id) ?? -1];
+    const firstActor = firstTurn?.wokePlayerId ?? firstTurn?.action?.actor.id;
     // The Barista made their ability work twice: they wake again straight after. Only from the
     // Barista's slot on (anyone before has had their turn).
     // A Toymaker night off covers both attacks even if a Barista granted a second turn.
     // Double the pretend attack, not the initial set of made-up Minions and bluffs.
     if (
       !(wakesAs === 'lunatic' && night === firstNightWith(player)) &&
+      (!firstActor || firstActor === player.id) &&
       !passed(step.id, wakesAs === 'lunatic') &&
       actsTwice(state, player.id) &&
       order.indexOf(slot) > order.indexOf('barista')

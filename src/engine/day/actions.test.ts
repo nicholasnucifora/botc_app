@@ -135,7 +135,7 @@ describe('the Slayer', () => {
     expect(state.players.zoe!.alive).toBe(false);
     expect(state.deaths.at(-1)).toMatchObject({ playerId: 'zoe', cause: 'slayer' });
     expect(abilityUsed(state, 'ben', 'slayer')).toBe(true);
-    expect(dayActors(state).slayer).toBeNull();
+    expect(dayActors(state).slayers).toEqual([]);
   });
 
   it('missing still uses the shot', () => {
@@ -161,10 +161,10 @@ describe('the Slayer', () => {
     expect(abilityUsed(poisoned, 'ben', 'slayer')).toBe(true);
 
     const seats = GAME.map((s): SeatSpec => (s[0] === 'Ben' ? ['Ben', 'drunk', 'slayer'] : s));
-    expect(dayActors(day1(seats)).slayer?.id).toBe('ben');
+    expect(dayActors(day1(seats)).slayers[0]?.id).toBe('ben');
     const drunk = act(day1(seats), { kind: 'slayer', slayerId: 'ben', targetId: 'zoe' });
     expect(drunk.players.zoe!.alive).toBe(true);
-    expect(dayActors(drunk).slayer).toBeNull();
+    expect(dayActors(drunk).slayers).toEqual([]);
   });
 });
 

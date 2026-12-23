@@ -421,8 +421,51 @@ export function StepBrief({
           onClick: () => env.set({ stage: 'player' }),
         };
       } else if (behaviour.kind === 'show') {
-        const card = behaviour.card(ctx);
-        body = (
+        const picked = Array.isArray(runner.answer) ? runner.answer : undefined;
+        const card = behaviour.card(ctx, picked);
+        const choice = card.selection;
+        const selected = picked ?? (ctx.sober ? choice?.truth : undefined) ?? [];
+        body = choice ? (
+          <div className="card form-stack">
+            <strong>Which Outsiders will you show?</strong>
+            <span>
+              <RichText text={choice.hint} state={env.state} />
+            </span>
+            <span className="muted">
+              In play · {choice.truth.map((id) => getCharacter(id).name).join(', ') || 'None'}
+            </span>
+            <CharacterGrid
+              compact
+              choices={choice.choices.map(({ id, disabled }) => ({
+                character: getCharacter(id),
+                selected: selected.includes(id),
+                disabled,
+                ...(disabled && selected.includes(id) && { note: 'Always show' }),
+              }))}
+              onPick={({ id }) =>
+                env.set({
+                  answer: selected.includes(id)
+                    ? selected.filter((c) => c !== id)
+                    : [...selected, id],
+                })
+              }
+            />
+            {choice.truth.length > 0 && (
+              <button onClick={() => env.set({ answer: choice.truth })}>
+                Use the actual Outsiders
+              </button>
+            )}
+            {choice.allowNone && (
+              <button onClick={() => env.set({ answer: [] })}>No Outsiders</button>
+            )}
+            {choice.ready && (
+              <strong>
+                Showing ·{' '}
+                {card.characters?.map((id) => getCharacter(id).name).join(', ') || 'No Outsiders'}
+              </strong>
+            )}
+          </div>
+        ) : (
           <div className="card" style={{ textAlign: 'center' }}>
             <div className="section-title">They will see: {card.title}</div>
             <PeopleView state={env.state} people={card.people} />
@@ -434,7 +477,11 @@ export function StepBrief({
             )}
           </div>
         );
-        primary = { label: 'Show to them', onClick: () => env.set({ stage: 'player' }) };
+        primary = {
+          label: 'Show to them',
+          enabled: !choice || choice.ready,
+          onClick: () => env.set({ stage: 'player' }),
+        };
       } else if (behaviour.kind === 'oneOfTwo') {
         const key = infoKeyFor(ctx.actor, behaviour.rules.holderId);
         body = <OneOfTwoBrief env={env} />;

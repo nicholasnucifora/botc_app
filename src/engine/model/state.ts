@@ -156,6 +156,8 @@ export interface LibrarianCase {
 }
 
 export interface Death {
+  /** A daytime Outsider death counts even after a swap or reincarnation. */
+  outsider?: true;
   /** A Demon killed this player while they were waking as the Sage. */
   sage?: true;
   /** They had (or believed they had) the Ravenkeeper ability at death. */

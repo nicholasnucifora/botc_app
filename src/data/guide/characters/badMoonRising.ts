@@ -108,6 +108,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Nothing to wake for. If a Minion is executed and dies, every other player (not Travellers) is drunk until dusk tomorrow. The app adds it.',
     ],
     edge: [
+      'Check who died by execution. A Spy can register as good and a Recluse as a Minion. Make this call separately from any earlier nomination or protection.',
       'That night the Demon is drunk too, so its kill does nothing.',
       'A Minion executed but saved from dying: no effect.',
       'Drunk or poisoned when it happens: nothing.',
@@ -127,6 +128,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: ['When a good player is executed, decide whether they die (the app asks).'],
     edge: [
       'It still counts as the day’s execution. Say they survived, not why.',
+      'A Spy may register as good for this save. A Bone Collector can temporarily restore a dead Pacifist’s ability.',
       'If you save the Fool, they keep their own protection for later.',
     ],
   },
@@ -196,7 +198,11 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'When you make the bag: add or remove 1 Outsider (your choice; with none to remove, add one).',
       'First night: show them which Outsiders are in play. Each night after, if an Outsider died today, they choose a player who dies.',
     ],
-    edge: ['Only daytime Outsider deaths count. Even if two die, the Godfather picks one victim.'],
+    edge: [
+      'Only daytime Outsider deaths count. Even if two die, the Godfather picks one victim.',
+      'At the first visit you may omit a working Recluse or add an Outsider for a working Spy. Show only the tokens. A Barista who requires true information removes that choice.',
+      'Decide again when someone dies. A later character swap cannot add or remove an earlier Outsider death.',
+    ],
   },
   devilsadvocate: {
     tip: 'Each night picks a living player who won’t die if executed tomorrow. Can save the Demon from an execution.',

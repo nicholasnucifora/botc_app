@@ -268,6 +268,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
    */
   z.object({
     type: z.literal('Executed'),
+    /** The optional Spy or Recluse ruling, only for this Godfather check. */
+    outsiderForGodfather: z.boolean().optional(),
     playerId: id,
     /**
      * They were executed but didn't die (Tea Lady, Sailor, Fool, Devil's Advocate, Pacifist):
@@ -281,6 +283,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   /** A Traveller is exiled, and dies. Exile is not an execution. */
   z.object({
     type: z.literal('Exiled'),
+    outsiderForGodfather: z.boolean().optional(),
     playerId: id,
     /** They were exiled but didn't die (the Fool, the Sailor, the Tea Lady, a funny Deviant). */
     survived: z.boolean().optional(),
@@ -288,6 +291,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   /** A player dies other than by execution or exile. */
   z.object({
     type: z.literal('PlayerDied'),
+    outsiderForGodfather: z.boolean().optional(),
     playerId: id,
     /** The Sage needs the actual attacker even after a Barber swap. */
     killerId: id.optional(),

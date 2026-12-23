@@ -136,9 +136,10 @@ function bothDie(
   for (const id of [targetId, harlotId]) {
     if (!current.players[id]?.alive) continue;
     const kill = killPlayer(current, id, 'other', answers, newId);
+    decisions.push(...kill.decisions);
+    if (!allAnswered(kill.decisions, answers)) break;
     events.push(...kill.events);
     lines.push(...kill.lines.map((l) => l.text));
-    decisions.push(...kill.decisions);
     current = kill.events.reduce(applyEvent, current);
   }
   return { events, lines, decisions };

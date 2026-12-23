@@ -216,6 +216,7 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'They can usually nominate and vote again. Apply their new ability, including any voting restrictions. No dead vote is given while they’re alive. Use exile for Travellers. They don’t count toward evil winning with two left.',
       'A saved player, someone leaving and a Zombuul only appearing dead use no return. The app counts actual deaths in order, including a Traveller dying again. After four returns, deaths work normally.',
+      'With Tor, privately reveal the character and team the player had at death. Assign their Traveller in secret. Finish one return before starting the next, even if one attack killed several players.',
       'A Sweetheart who comes back loses their ability, so nobody stays drunk from it. The Undertaker still learns the character that died by execution.',
       'If a Vigormortis kills a Minion who immediately returns as a Traveller, they lose their Minion ability and no longer poison a neighbour.',
       'With the optional rule, choose a living Minion to take over. Without one, good wins. If all five recommended Travellers are occupied, the app offers other unused Travellers.',
@@ -264,6 +265,7 @@ export const STORYTELLER_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'The Drunk learns they were the Drunk. Poison never changes this reveal. A player who survives execution or merely appears dead learns nothing.',
+      'For twins, wake each player alone to see the other player’s token. Never show the shared card. With Hindu, reveal the old identity privately before assigning the secret Traveller.',
       'Keep new characters and teams secret if they change. Give clues about other players normally. For example, show the Washerwoman a token and two names without naming the Washerwoman.',
     ],
   },

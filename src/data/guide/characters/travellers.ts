@@ -64,6 +64,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'One not in play makes for the least confusion.',
+      'An evil Apprentice can copy an Evil Twin already in play. Choose a partner for the Apprentice separately. Show that partner the Apprentice token. The Traveller still faces exile.',
       'An ability that only works on the first night works on their first night, even if they joined late.',
       'They’re still a Traveller: exiled, never executed. With the Fool’s ability, their first exile doesn’t kill them. The Virgin’s does nothing for them (Travellers aren’t nominated), and neither does the Baron’s.',
       'A Washerwoman’s, Librarian’s or Investigator’s ability gets its own info, apart from the real one’s.',

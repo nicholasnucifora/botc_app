@@ -8,7 +8,7 @@ import { evilInfoCard } from '../../../engine/night/brief';
 import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
 import { hasLeft } from '../../../engine/day/nominations';
 import { asSeenBy } from '../../../engine/selectors/life';
-import { alignmentOf, seatedPlayers } from '../../../engine/selectors/players';
+import { roleChangeAlignment, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -103,7 +103,7 @@ export function PlayerStage({ env }: { env: StepEnv }) {
         <CharacterReveal
           characterId={step.characterId!}
           caption="You are"
-          alignment={player ? alignmentOf(player) : null}
+          alignment={player ? roleChangeAlignment(player) : null}
         />
       </PlayerMode>
     );

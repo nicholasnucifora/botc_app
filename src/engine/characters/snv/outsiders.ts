@@ -1,8 +1,19 @@
+import { changeInstructions } from '../../selectors/storyteller';
+import { getCharacter } from '../../../data/characters';
+import { deathsDuring } from '../../selectors/life';
+import type { PlayerState } from '../../model/state';
 import { chooseTwin } from './twins';
 import type { GameEvent } from '../../model/events';
 import { isDemon } from '../../resolution/death';
-import type { NightBehaviour } from '../../night/behaviour';
-import { characterSummary, isTraveller, seatedPlayers } from '../../selectors/players';
+import type { NightBehaviour, NightContext } from '../../night/behaviour';
+import {
+  actsAs,
+  alignmentOf,
+  characterSummary,
+  isTraveller,
+  seatedPlayers,
+  stepIdOf,
+} from '../../selectors/players';
 import type { CharacterModule } from '../types';
 import { note, who } from '../../day/note';
 
@@ -63,6 +74,30 @@ export const chooseBarberDemon: NightBehaviour = {
   }),
 };
 
+/** Barber precedes the Sage. Warn only the Storyteller if this swap would
+ * remove a pending visit. Don't assume the attacker when an old game didn't record one. */
+function sageSwapNote(ctx: NightContext, victim: PlayerState, other: PlayerState) {
+  const { state, night } = ctx;
+  if (victim.alive || actsAs(victim) !== 'sage' || other.characterId === 'sage') return '';
+  const death = deathsDuring(state, { kind: 'night', night }).findLast(
+    (d) => d.playerId === victim.id,
+  );
+  if (!death?.sage) return '';
+  const step = stepIdOf(victim, 'sage');
+  if (state.completedSteps.some((s) => s.night === night && s.stepId === step)) return '';
+  const attacker = death.killerId ? ctx.label(death.killerId) : 'the Demon';
+  return ` ${ctx.label(victim.id)} had the Sage ability when ${attacker} killed them. After this swap there’s no automatic Sage visit. If you allow the clue, give it privately now, before changing roles.`;
+}
+
+// A Cacklejack can put a second copy in play. Keep the usual single
+// decision key for either order of an ordinary swap.
+function swappedTwins(a: PlayerState, b: PlayerState) {
+  const owners: PlayerState[] = [];
+  if (a.characterId === 'eviltwin') owners.push(b);
+  if (b.characterId === 'eviltwin') owners.push(a);
+  return owners.map((owner, i) => ({ owner, key: i === 0 ? 'twin' : 'twin2' }));
+}
+
 export const barber: CharacterModule = {
   id: 'barber',
   wakes: () => false,
@@ -80,9 +115,9 @@ export const barber: CharacterModule = {
     decisions(ctx, choices) {
       const [a, b] = choices.map((id) => ctx.state.players[id]);
       if (!a || !b) return [];
-      if (a.characterId === 'eviltwin') return chooseTwin(ctx.state, b);
-      if (b.characterId === 'eviltwin') return chooseTwin(ctx.state, a);
-      return [];
+      return swappedTwins(a, b).flatMap(({ owner, key }) =>
+        chooseTwin(ctx.state, owner).map((d) => ({ ...d, id: key })),
+      );
     },
     resolve(ctx, choices, answers) {
       const [a, b] = choices.map((id) => ctx.state.players[id]!);
@@ -96,8 +131,10 @@ export const barber: CharacterModule = {
           characterId: to.characterId!,
           cause: 'barber',
         },
-        // The new Drunk still thinks they're the old Drunk's Townsfolk.
-        ...(to.characterId === 'drunk' && to.believedCharacterId
+        // Carry the Drunk's Townsfolk or the Lunatic's Demon across the swap.
+        ...((to.characterId === 'drunk' || to.characterId === 'lunatic') &&
+        to.believedCharacterId &&
+        to.believedCharacterId !== to.characterId
           ? [
               {
                 type: 'DrunkCharacterChosen' as const,
@@ -107,15 +144,27 @@ export const barber: CharacterModule = {
             ]
           : []),
       ];
+      const events: GameEvent[] = [
+        ...swap(a, b),
+        ...swap(b, a),
+        ...swappedTwins(a, b).map(({ owner, key }): GameEvent => ({
+          type: 'TwinChosen',
+          ownerId: owner.id,
+          playerId: answers[key] ?? null,
+        })),
+      ];
+      // The team stays with the person. Only the character moves, never
+      // their predecessor's gained ability or team override.
+      const describe = (player: PlayerState, token: PlayerState) => {
+        const role =
+          token.characterId === 'drunk' || token.characterId === 'lunatic'
+            ? characterSummary(token)
+            : getCharacter(token.characterId!).name;
+        return `${ctx.label(player.id)} becomes the ${role} (${alignmentOf(player) ?? 'team unknown'})`;
+      };
       return {
-        summary: `${ctx.label(a.id)} becomes the ${characterSummary(b)} and ${ctx.label(b.id)} becomes the ${characterSummary(a)}. Alignments stay the same. Both are told next.`,
-        events: [
-          ...swap(a, b),
-          ...swap(b, a),
-          ...(a.characterId === 'eviltwin' || b.characterId === 'eviltwin'
-            ? [{ type: 'TwinChosen' as const, playerId: answers.twin ?? null }]
-            : []),
-        ],
+        summary: `${describe(a, b)} and ${describe(b, a)}. ${changeInstructions(ctx.state, 'Both are told next.')}${sageSwapNote(ctx, a, b)}${sageSwapNote(ctx, b, a)}`,
+        events,
       };
     },
   },

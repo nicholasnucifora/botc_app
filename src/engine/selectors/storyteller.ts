@@ -1,11 +1,18 @@
 import type { GameState } from '../model/state';
 import type { CharacterId } from '../model/types';
-import { EVIL_INFO_MIN_PLAYERS } from '../setup/counts';
 import { nonTravellers } from './players';
+
+/** Minimum non-Traveller count for ordinary first-night Minion and Demon info. */
+export const EVIL_INFO_MIN_PLAYERS = 7;
 
 /** Tor keeps identities out of all player handoffs except the private death reveal. */
 export function hiddenIdentities(state: GameState) {
   return hasStorytellerCharacter(state, 'tor');
+}
+
+/** The private result must agree with the role handoffs actually scheduled. */
+export function changeInstructions(state: GameState, usual: string) {
+  return hiddenIdentities(state) ? 'Tor · Keep role and team changes secret.' : usual;
 }
 
 /** A Fabled or Loric is in play. */

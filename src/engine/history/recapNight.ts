@@ -60,7 +60,12 @@ export function tellStep(
         }
       : null;
   }
-  if (step.id.startsWith('choose-twin-') || step.id.startsWith('choose-barber')) return null;
+  if (
+    step.id.startsWith('choose-disguise-') ||
+    step.id.startsWith('choose-twin-') ||
+    step.id.startsWith('choose-barber')
+  )
+    return null;
   if (
     step.characterId === 'eviltwin' &&
     step.kind === 'character' &&
@@ -79,6 +84,14 @@ export function tellStep(
         ],
       };
   }
+  if (step.newLunaticId)
+    return {
+      title: 'Lunatic',
+      icon: { characterId: 'lunatic' },
+      lines: [
+        note`${scene.who(step.actorIds[0]!)} learned ${scene.who(step.newLunaticId)} was the Lunatic.`,
+      ],
+    };
   if (step.otherTwin) {
     const { playerId, characterId } = step.otherTwin;
     return {

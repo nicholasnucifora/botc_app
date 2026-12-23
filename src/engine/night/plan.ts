@@ -1,5 +1,6 @@
+import { chooseDisguise, disguise } from './disguise';
 import { chooseBarberDemon } from '../characters/snv/outsiders';
-import { replaceTwin, twinMeeting } from '../characters/snv/twins';
+import { replaceTwin, twinMeeting, twinSuffix } from '../characters/snv/twins';
 import { stormCard } from '../characters/storyteller/stormCatcher';
 import { findCharacter, getCharacter } from '../../data/characters';
 import { characterModule, nightBehaviour } from '../characters/registry';
@@ -67,11 +68,15 @@ export interface NightStep {
   shownCharacterId?: CharacterId;
   /** Which player to point to, even with several copies of the same character. */
   chosenBy?: PlayerId;
+  /** A private introduction when someone becomes a Lunatic mid-game. */
+  newLunaticId?: PlayerId;
   /** "Told" steps: what to tell them. */
   message?: string;
   /** The only identity reveal under Tor. */
   tor?: TorDeath['tor'];
   /** The other Twin's token is shown separately under Tor. */
+  /** Which player's ability provides this private clue, including under Tor. */
+  twinSourceId?: PlayerId;
   otherTwin?: { playerId: PlayerId; characterId: CharacterId };
   storm?: NonNullable<ReturnType<typeof stormCard>>;
   /** One private Duchess visit. Never pass the registration or the other numbers to the player. */
@@ -111,7 +116,7 @@ export function wokeForAbility(
 ): PlayerId | null {
   if (skipped || step.asleep) return null;
   if (step.otherTwin)
-    return step.actorIds[0] !== state.goodTwinId ? (step.actorIds[0] ?? null) : null;
+    return step.actorIds[0] === step.twinSourceId ? (step.actorIds[0] ?? null) : null;
   if (step.kind !== 'character' || step.characterId === 'barber') return null;
   const behaviour = stepBehaviour(step, night);
   if (
@@ -129,6 +134,7 @@ export function stepBehaviour(step: NightStep, night: number): NightBehaviour | 
     return characterModule(step.characterId).beforeTurn?.behaviour;
   if (step.characterId === 'lunatic' && step.id.endsWith('-attack'))
     return nightBehaviour('lunatic', night, false);
+  if (step.id.startsWith('choose-disguise-')) return chooseDisguise;
   if (step.id.startsWith('choose-twin-')) return replaceTwin;
   if (step.id.startsWith('choose-barber')) return chooseBarberDemon;
   const twin = step.otherTwin;
@@ -256,7 +262,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
     if (meeting?.choose) {
       add(
         {
-          id: `choose-twin-${meeting.count}`,
+          id: `choose-twin-${meeting.count}${meeting.key}`,
           kind: 'character',
           characterId: wakesAs,
           actorIds: [player.id],
@@ -266,7 +272,9 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       continue;
     }
     if (!meeting && (module.wakes ? !module.wakes(ctx) : !hasAbility(state, player.id))) continue;
-    const meetingSuffix = meeting ? `-meeting-${meeting.count}` : '';
+    const twinKey =
+      wakesAs === 'eviltwin' ? (meeting?.key ?? twinSuffix(state, player, night)) : '';
+    const meetingSuffix = twinKey + (meeting ? `-meeting-${meeting.count}` : '');
     const actorIds = module.actors?.(ctx) ?? [player.id];
     if (tor && wakesAs === 'eviltwin' && actorIds.length === 2) {
       for (const [i, id] of actorIds.entries()) {
@@ -278,6 +286,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
               kind: 'told',
               characterId: wakesAs,
               actorIds: [id],
+              twinSourceId: player.id,
               otherTwin: { playerId: other.id, characterId: other.characterId },
             },
             meeting
@@ -303,7 +312,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       continue;
     }
     let step: NightStep = {
-      id: stepIdOf(player, wakesAs),
+      id: wakesAs === 'eviltwin' ? wakesAs + twinKey : stepIdOf(player, wakesAs),
       kind: 'character',
       characterId: wakesAs,
       actorIds,
@@ -664,7 +673,7 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
   const tonight = { kind: 'night' as const, night };
   const steps: Array<{ after: string[]; step: NightStep }> = [];
   const seen = new Map<PlayerId, number>();
-  state.characterChanges.forEach((change) => {
+  state.characterChanges.forEach((change, changeIndex) => {
     if (!samePhase(change.phase, tonight)) return;
     // Hindu has already shown this player their Traveller. An optional successor still needs telling.
     if (change.cause === 'hindu' && findCharacter(change.to)?.team === 'traveller') return;
@@ -673,19 +682,42 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
     const cause =
       state.completedSteps[change.cause === 'hindu' ? change.afterStep - 1 : change.afterStep];
     const player = state.players[change.playerId];
-    steps.push({
-      after: [...(cause?.night === night ? [cause.stepId] : []), change.cause, change.to],
-      step: {
-        id: n === 1 ? `youare-${change.playerId}` : `youare-${change.playerId}-${n}`,
-        kind: 'youare',
-        // A new Drunk is shown the Townsfolk they think they are.
-        characterId:
-          change.to === 'drunk' || change.to === 'lunatic'
-            ? (player?.believedCharacterId ?? change.to)
-            : change.to,
-        actorIds: [change.playerId],
-      },
-    });
+    const id = n === 1 ? `youare-${change.playerId}` : `youare-${change.playerId}-${n}`;
+    const after = [...(cause?.night === night ? [cause.stepId] : []), change.cause, change.to];
+    const actorIds = [change.playerId];
+    if (change.to === 'drunk' || change.to === 'lunatic') {
+      if (
+        player?.characterId !== change.to ||
+        state.characterChanges.findLast((c) => c.playerId === change.playerId) !== change
+      )
+        return;
+      const shown = disguise(player);
+      steps.push({
+        after,
+        step: shown
+          ? { id, kind: 'youare', characterId: shown, actorIds }
+          : { id: 'choose-disguise-' + id, kind: 'character', characterId: change.to, actorIds },
+      });
+      // A new Lunatic has missed the opening introductions. Let each real Demon
+      // learn their name separately even when there is no attack that night.
+      if (shown && change.to === 'lunatic' && player.alive && abilityWorks(state, player.id)) {
+        for (const demon of demonsInPlay(state).filter((p) => p.alive)) {
+          steps.push({
+            after,
+            step: {
+              id: `meet-lunatic-${changeIndex}-${demon.id}`,
+              kind: 'told',
+              characterId: 'lunatic',
+              newLunaticId: player.id,
+              actorIds: [demon.id],
+              message: `${player.name} is the Lunatic.`,
+            },
+          });
+        }
+      }
+      return;
+    }
+    steps.push({ after, step: { id, kind: 'youare', characterId: change.to, actorIds } });
   });
   for (const done of state.completedSteps) {
     if (done.night !== night) continue;
@@ -850,7 +882,7 @@ export function stepTitle(step: NightStep): string {
       if (step.otherTwin) return 'Tor · Other Twin';
       if (step.storm) return 'Storm Catcher';
       if (step.duchess) return 'Duchess visit';
-      if (step.id === 'meet-lunatic') return 'Meet the Lunatic';
+      if (step.id === 'meet-lunatic' || step.newLunaticId) return 'Meet the Lunatic';
       return `Chosen by the ${getCharacter(step.characterId!).name}`;
   }
 }

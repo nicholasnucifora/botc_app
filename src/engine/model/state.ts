@@ -372,8 +372,8 @@ export interface GameState {
   result: GameResult | null;
   /** Undefined until decided. Null means the Storyteller chose no MVP. */
   mvpId: PlayerId | null | undefined;
-  /** Evil Twin: the good player who is the other Twin. */
-  goodTwinId: PlayerId | null;
+  /** The ability holder can be good or evil. A partner can be named by several holders. */
+  twinPairs: { ownerId: PlayerId; partnerId: PlayerId }[];
   /**
    * The day comes in two parts: first everyone talks, then nominations. True once the day has
    * moved on to nominations. Back to false each dusk.

@@ -1,10 +1,11 @@
 import { hinduDemonDeath, hinduHeirs } from '../characters/storyteller/hindu';
 import { findCharacter } from '../../data/characters';
-import type { GameResult, GameState, PlayerState } from '../model/state';
+import type { GameResult, GameState } from '../model/state';
 import type { Alignment, PlayerId } from '../model/types';
 import { aliveCount, executionOn, livingCounts } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
-import { abilityOf, abilityWorks, hasAbility, vortoxWorks } from '../selectors/status';
+import { abilityOf, abilityWorks, vortoxWorks } from '../selectors/status';
+import { blockingTwins, workingTwins } from '../selectors/twins';
 import { isDemon } from './death';
 
 /**
@@ -86,18 +87,9 @@ function teamWins(state: GameState, winner: Alignment, reason: string): GameResu
   return winner === 'good' ? goodWins(state, reason) : { winner, reason };
 }
 
-/** The Evil Twin and the opposing player chosen as their twin. */
-export function twins(state: GameState): { evilTwin: PlayerState; twin: PlayerState } | null {
-  // The Evil Twin, or an Apprentice with the Evil Twin's ability.
-  const evilTwin = seatedPlayers(state).find((p) => abilityOf(state, p) === 'eviltwin');
-  const twin = state.goodTwinId ? state.players[state.goodTwinId] : undefined;
-  return evilTwin && twin ? { evilTwin, twin } : null;
-}
-
-/** "Good can't win if you both live": while the Evil Twin's ability works. */
+/** One living, working pair is enough, even if another pair has been broken. */
 export function twinsBlockGood(state: GameState): boolean {
-  const pair = twins(state);
-  return !!pair && pair.evilTwin.alive && pair.twin.alive && abilityWorks(state, pair.evilTwin.id);
+  return blockingTwins(state).length > 0;
 }
 
 /**
@@ -146,13 +138,15 @@ export function saintLoss(before: GameState, executedId: PlayerId): GameResult |
 
 /** The good-aligned Twin is executed while the Evil Twin's ability works: evil wins. */
 function twinExecuted(before: GameState, executedId: PlayerId): GameResult | null {
-  const pair = twins(before);
   const executed = before.players[executedId];
-  if (!pair || !executed?.alive) return null;
-  if (executedId !== pair.evilTwin.id && executedId !== pair.twin.id) return null;
-  if (alignmentOf(executed) !== 'good') return null;
-  // A Vigormortis Minion can keep the execution trigger even after death.
-  if (!hasAbility(before, pair.evilTwin.id) || !abilityWorks(before, pair.evilTwin.id)) return null;
+  // The trigger is execution itself, including a surviving or previously dead nominee.
+  if (!executed || alignmentOf(executed) !== 'good') return null;
+  if (
+    !workingTwins(before).some(
+      ({ evilTwin, twin }) => executedId === evilTwin.id || executedId === twin.id,
+    )
+  )
+    return null;
   return {
     winner: 'evil',
     reason: `${playerLabel(before, executedId)}, the good Twin, was executed.`,

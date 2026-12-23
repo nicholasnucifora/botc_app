@@ -4,6 +4,7 @@ import { getCharacter } from '../src/data/characters';
 import { movedPoison, movePoison } from '../src/engine/characters/snv/poison';
 import type { GameState } from '../src/engine/model/state';
 import { alignmentOf } from '../src/engine/selectors/players';
+import { detectWin, executionWin } from '../src/engine/resolution/wins';
 import { remindersOn } from '../src/engine/selectors/status';
 import { savantIdeas, seededRandom } from '../src/engine/day/savant';
 import type { GameEvent } from '../src/engine/model/events';
@@ -297,3 +298,97 @@ for (const dan of ['cat', 'gus'])
     }
   }
 console.log({ vig, outcomes });
+// Two independent sources. Vary partner overlap, which members died, what
+// still works and whether two people meet together or get separate Tor cards.
+// Construct states directly so the expected result never depends on the planner.
+const partners = ['ann', 'ben', 'cat', 'fin', 'gus', 'ivy', 'jo'];
+const states = ['active', 'poisoned', 'dead', 'restored'] as const;
+type Condition = (typeof states)[number];
+function effects(id: string, condition: Condition): GameEvent[] {
+  switch (condition) {
+    case 'poisoned':
+      return [mark(id, 'Poisoned', 'poisoner')];
+    case 'dead':
+      return [die(id)];
+    case 'restored':
+      return [die(id), mark(id, 'Has Ability', 'bonecollector', 'max')];
+    case 'active':
+      return [];
+  }
+}
+let twinCases = 0;
+for (const tor of [false, true]) {
+  const base = apply(
+    game(
+      { Hal: 'eviltwin' },
+      tor ? [extra('tor')] : [],
+      [
+        ['Lou', 'apprentice', 'evil'],
+        ['Max', 'bonecollector', 'good'],
+      ],
+      1,
+    ),
+    { type: 'AbilityGained', playerId: 'lou', characterId: 'eviltwin', cause: 'apprentice' },
+  );
+  for (const a of partners)
+    for (const b of partners) {
+      const paired = apply(
+        base,
+        { type: 'TwinChosen', ownerId: 'hal', playerId: a },
+        { type: 'TwinChosen', ownerId: 'lou', playerId: b },
+      );
+      for (const dead of a === b ? [[], [a]] : [[], [a], [b], [a, b]]) {
+        const after = apply(paired, ...dead.map(die));
+        for (const x of states)
+          for (const y of states) {
+            const s = apply(after, ...effects('hal', x), ...effects('lou', y));
+            const why = JSON.stringify({ tor, a, b, dead, x, y });
+            const sources = [
+              ['hal', a, x],
+              ['lou', b, y],
+            ] as const;
+            const fatal = sources
+              .filter(([, , status]) => status === 'active' || status === 'restored')
+              .map(([, id]) => id);
+            for (const id of partners)
+              assert.equal(
+                executionWin(s, id, !dead.includes(id))?.winner,
+                fatal.includes(id) ? 'evil' : undefined,
+                why + ' executed ' + id,
+              );
+            const block = sources.some(
+              ([, partner, status]) => status === 'active' && !dead.includes(partner),
+            );
+            assert.equal(
+              detectWin(apply(s, die('eve')))?.winner,
+              block ? undefined : 'good',
+              why + ' Demon died',
+            );
+            const meetings = plan(s).filter((t) => t.characterId === 'eviltwin');
+            const expected = sources.flatMap(([id, partner, status]) =>
+              status === 'dead'
+                ? []
+                : tor
+                  ? [id + '/' + partner, partner + '/' + id]
+                  : [id + '/' + partner],
+            );
+            assert.equal(
+              new Set(meetings.map((t) => t.id)).size,
+              expected.length,
+              why + ' unique turns',
+            );
+            assert.deepEqual(
+              meetings
+                .map((t) =>
+                  tor ? t.actorIds[0] + '/' + t.otherTwin?.playerId : t.actorIds.join('/'),
+                )
+                .sort(),
+              expected.sort(),
+              why + ' recipients',
+            );
+            twinCases++;
+          }
+      }
+    }
+}
+console.log({ twinCases });

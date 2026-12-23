@@ -1,6 +1,6 @@
 # Sects & Violets playtest report
 
-**Second pass** · [Order-sensitive cases, fixes, evidence and table rulings](SECTS_AND_VIOLETS_SEQUENCES.md). The figures below describe the first pass.
+**Second and third passes** · [Order-sensitive cases, fixes, evidence and table rulings](SECTS_AND_VIOLETS_SEQUENCES.md). The figures below describe the first pass.
 
 ## What was checked
 

@@ -42,7 +42,7 @@ import {
 import { nightAction } from './selectors/nightAction';
 import { interferenceAtStep } from './selectors/interference';
 import { abilityOf, abilityWorks, reminderActive } from './selectors/status';
-import { immediateTorDeath } from './characters/storyteller/tor';
+import { pendingTorReveal } from './characters/storyteller/tor';
 import { hiddenIdentities, fibbinUse } from './selectors/storyteller';
 
 /** Thrown when the event log can't be replayed: a bug or a corrupted save, never user error. */
@@ -150,7 +150,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       characterChanges: [],
       result: null,
       mvpId: undefined,
-      goodTwinId: null,
+      twinPairs: [],
       nominationsOpen: false,
       dayFlags: {},
       duchess: null,
@@ -300,6 +300,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       }
       return {
         ...state,
+        twinPairs: state.twinPairs.map((p) => ({
+          ...p,
+          ownerId: p.ownerId === a!.id ? b!.id : p.ownerId === b!.id ? a!.id : p.ownerId,
+        })),
         players: {
           ...state.players,
           [a!.id]: { ...a!, ...roleOf(b!) },
@@ -347,16 +351,20 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return { ...assigned, players };
     }
     case 'CharacterCleared':
-      return updatePlayer(state, event, (p) => ({
-        ...p,
-        characterId: null,
-        believedCharacterId: null,
-        travellerAlignment: null,
-        alignmentOverride: null,
-        gainedAbility: null,
-        gainedBy: null,
-        gainedNight: null,
-      }));
+      return updatePlayer(
+        { ...state, twinPairs: state.twinPairs.filter((t) => t.ownerId !== event.playerId) },
+        event,
+        (p) => ({
+          ...p,
+          characterId: null,
+          believedCharacterId: null,
+          travellerAlignment: null,
+          alignmentOverride: null,
+          gainedAbility: null,
+          gainedBy: null,
+          gainedNight: null,
+        }),
+      );
     case 'BagOutsidersSet':
       return state.bag
         ? { ...state, bag: { ...state.bag, outsiderChoices: event.choices } }
@@ -660,11 +668,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return withSeats(
         {
           ...state,
+          twinPairs: state.twinPairs.filter(
+            (t) => t.ownerId !== player.id && t.partnerId !== player.id,
+          ),
           players: { ...state.players, [player.id]: { ...player, alive: false } },
           donatedTokens: discardTokens(state, player.id),
           angelProtected: state.angelProtected.filter((id) => id !== player.id),
           librarianCases: state.librarianCases.filter((c) => c.playerId !== player.id),
-          reminders: state.reminders.filter(
+          reminders: afterLosingPlayer(state, player, state.reminders).filter(
             (r) =>
               r.sourceCharacterId === 'fibbin' ||
               (r.playerId !== player.id && r.sourcePlayerId !== player.id),
@@ -705,7 +716,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       };
     }
     case 'TorDeathShown': {
-      const death = immediateTorDeath(state);
+      const death = pendingTorReveal(state);
       if (!death || death.playerId !== event.playerId)
         throw new InvalidEventError(event, 'No Tor reveal pending for this player');
       return {
@@ -800,6 +811,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           },
         },
         ...resetDeadVote(state, player.id),
+        twinPairs: state.twinPairs.filter((t) => t.ownerId !== player.id),
         // An old life cannot resume an effect, even if the player has the same token.
         reminders: state.reminders.filter(
           (r) =>
@@ -966,6 +978,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           },
         },
         characterChanges: [...state.characterChanges, change],
+        twinPairs: state.twinPairs.filter((t) => t.ownerId !== player.id),
         // A fresh character gains a fresh use. Game-wide uses belong to their
         // Fabled, even when the token sits beside the affected player.
         reminders: state.reminders.filter((r) => {
@@ -991,9 +1004,20 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         }),
       };
     }
-    case 'TwinChosen':
+    case 'TwinChosen': {
       if (event.playerId !== null) requirePlayer(state, event, event.playerId);
-      return { ...state, goodTwinId: event.playerId };
+      // An old choice was for the only Evil Twin. Never copy it to a second holder.
+      const candidates = event.ownerId
+        ? [event.ownerId]
+        : state.seating.filter((id) => abilityOf(state, state.players[id]!) === 'eviltwin');
+      const ownerId = candidates.length === 1 ? candidates[0] : undefined;
+      if (!ownerId) return state;
+      const owner = requirePlayer(state, event, ownerId);
+      if (abilityOf(state, owner) !== 'eviltwin') return state;
+      const twinPairs = state.twinPairs.filter((t) => t.ownerId !== ownerId);
+      if (event.playerId !== null) twinPairs.push({ ownerId, partnerId: event.playerId });
+      return { ...state, twinPairs };
+    }
     case 'DayFlagSet': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
       return withDayFlags(state, state.phase.day, { [event.flag]: event.value });
@@ -1465,6 +1489,22 @@ function spendToken(state: GameState, id: PlayerId, nominationId: string | null)
     t === first ? { ...t, beggarId: nominationId ? id : null, spentOn: nominationId } : t,
   );
 }
+// Reaching three by death or departure ends all Witch curses. A later arrival
+// or resurrection cannot bring them back.
+function afterLosingPlayer(
+  state: GameState,
+  player: PlayerState,
+  reminders: GameState['reminders'],
+) {
+  if (
+    !player.alive ||
+    !reminders.some((r) => r.label === 'Cursed') ||
+    aliveCount(state, { travellers: true }) !== 4
+  )
+    return reminders;
+  return reminders.filter((r) => r.sourceCharacterId !== 'witch' || r.label !== 'Cursed');
+}
+
 function kill(
   state: GameState,
   playerId: PlayerId,
@@ -1476,7 +1516,7 @@ function kill(
   const side = cause !== 'left' && hiddenIdentities(state) && alignmentOf(player);
   // The Djinn lets only the Mastermind's active ability outlast the Vigormortis.
   // Keep other effects, including the neighbour's poison, tied to the Demon.
-  let reminders =
+  const reminders =
     player.characterId === 'vigormortis'
       ? state.reminders.flatMap((r) => {
           if (r.sourcePlayerId !== playerId || r.sourceCharacterId !== 'vigormortis') return [r];
@@ -1489,16 +1529,9 @@ function kill(
             : [];
         })
       : state.reminders;
-  // At three the curse ends. A resurrection or late arrival cannot restore that choice.
-  if (
-    player.alive &&
-    reminders.some((r) => r.label === 'Cursed') &&
-    aliveCount(state, { travellers: true }) === 4
-  )
-    reminders = reminders.filter((r) => r.sourceCharacterId !== 'witch' || r.label !== 'Cursed');
   return {
     ...state,
-    reminders,
+    reminders: afterLosingPlayer(state, player, reminders),
     ...(cause === 'left' && {
       librarianCases: state.librarianCases.filter((c) => c.playerId !== playerId),
     }),
@@ -1591,6 +1624,7 @@ function withoutPlayer(
       rerollsAllowed,
       drawSide,
       travellerPlans,
+      twinPairs: state.twinPairs.filter((t) => t.ownerId !== playerId && t.partnerId !== playerId),
       redHerringId: state.redHerringId === playerId ? null : state.redHerringId,
       angelProtected: state.angelProtected.filter((id) => id !== playerId),
       ...(state.phase.kind === 'setup' &&

@@ -1,3 +1,4 @@
+import { changeInstructions } from '../../selectors/storyteller';
 import { revolutionaryChange } from '../storyteller/revolutionary';
 import type { NightContext } from '../../night/behaviour';
 import type { Answers, Decision } from '../../resolution/decisions';
@@ -134,8 +135,8 @@ export const snakecharmer: CharacterModule = {
       ];
       return {
         summary: pair
-          ? `${pair.text} ${actor.name} becomes the ${demonName}. ${target.name} takes the Snake Charmer’s role and is poisoned. Tell both players.`
-          : `${ctx.label(target.id)} is the ${demonName}! They swap: ${actor.name} becomes the ${alignmentOf(target) ?? 'evil'} ${demonName}, and ${target.name} becomes ${becomes}, poisoned for the rest of the game. Both are told next.`,
+          ? `${pair.text} ${actor.name} becomes the ${demonName}. ${target.name} takes the Snake Charmer’s role and is poisoned. ${changeInstructions(ctx.state, 'Tell both players.')}`
+          : `${ctx.label(target.id)} is the ${demonName}! They swap: ${actor.name} becomes the ${alignmentOf(target) ?? 'evil'} ${demonName}, and ${target.name} becomes ${becomes}, poisoned for the rest of the game. ${changeInstructions(ctx.state, 'Both are told next.')}`,
         events,
       };
     },

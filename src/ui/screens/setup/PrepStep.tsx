@@ -1,3 +1,4 @@
+import { twinPartner } from '../../../engine/selectors/twins';
 import { getCharacter } from '../../../data/characters';
 import { alignmentOf, playerLabel, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterToken } from '../../components/CharacterToken';
@@ -40,7 +41,7 @@ export function PrepStep() {
 function Twin() {
   const { state, issues, dispatch } = useSetup();
   const evilTwin = seatedPlayers(state).find((p) => p.characterId === 'eviltwin')!;
-  const twin = state.goodTwinId ? state.players[state.goodTwinId] : undefined;
+  const twin = twinPartner(state, evilTwin.id);
   const side = alignmentOf(evilTwin);
 
   return (
@@ -64,10 +65,14 @@ function Twin() {
         state={state}
         bluffs="none"
         onPlayerTap={(id) =>
-          dispatch({ type: 'TwinChosen', playerId: state.goodTwinId === id ? null : id })
+          dispatch({
+            type: 'TwinChosen',
+            ownerId: evilTwin.id,
+            playerId: twin?.id === id ? null : id,
+          })
         }
         seat={(p) => ({
-          highlight: p.id === state.goodTwinId,
+          highlight: p.id === twin?.id,
           disabled: p.id === evilTwin.id || alignmentOf(p) === side,
           ...(p.id === evilTwin.id && { ring: 'actor' as const }),
         })}

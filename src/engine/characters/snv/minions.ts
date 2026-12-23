@@ -1,3 +1,5 @@
+import { changeInstructions } from '../../selectors/storyteller';
+import { twinPartner } from '../../selectors/twins';
 import { chooseTwin } from './twins';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
@@ -21,7 +23,7 @@ import {
 import { hasAbility, remindersOn, witchCurse } from '../../selectors/status';
 import type { SetupIssue } from '../../setup/issues';
 import type { CharacterModule } from '../types';
-import { continues, note, strong, who } from '../../day/note';
+import { note, strong, who } from '../../day/note';
 import { whatHappens } from '../../day/outcome';
 
 /**
@@ -174,12 +176,13 @@ export const pithag: CharacterModule = {
         { type: 'CharacterChanged', playerId: target.id, characterId, cause: 'pithag' },
       ];
       const lines = [
-        `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}). They're told next.`,
+        `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}). ${changeInstructions(ctx.state, characterId === 'lunatic' ? 'Choose a Demon token for them privately.' : "They're told next.")}`,
       ];
-      if (characterId === 'eviltwin' || target.characterId === 'eviltwin') {
+      if (characterId === 'eviltwin') {
         events.push({
           type: 'TwinChosen',
-          playerId: characterId === 'eviltwin' ? (answers.twin ?? null) : null,
+          ownerId: target.id,
+          playerId: answers.twin ?? null,
         });
       }
       if (def.team === 'demon') {
@@ -264,8 +267,8 @@ export const eviltwin: CharacterModule = {
   id: 'eviltwin',
   validateSetup(ctx) {
     const issues: SetupIssue[] = [];
-    const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
     for (const evilTwin of ctx.withCharacter('eviltwin')) {
+      const twin = twinPartner(ctx.state, evilTwin.id);
       if (!twin) {
         issues.push({
           severity: 'error',
@@ -285,19 +288,24 @@ export const eviltwin: CharacterModule = {
     }
     return issues;
   },
-  actors: ({ state, player }) => (state.goodTwinId ? [player.id, state.goodTwinId] : [player.id]),
+  actors: ({ state, player }) => {
+    const twin = twinPartner(state, player.id);
+    return twin ? [player.id, twin.id] : [player.id];
+  },
   // Their first night with the ability (night 1, or an Apprentice's): the Twins meet.
   wakes: ({ state, player, night }) =>
-    night === firstNightWith(player) && player.alive && state.goodTwinId !== null,
+    night === firstNightWith(player) &&
+    hasAbility(state, player.id) &&
+    !!twinPartner(state, player.id),
   night: {
     kind: 'show',
     notices(ctx) {
-      const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
+      const twin = twinPartner(ctx.state, ctx.actor.id);
       if (!twin) return [];
       const notices = [
         {
           tone: 'info' as const,
-          text: `Wake both Twins: ${ctx.label(ctx.actor.id)} (the Evil Twin) and ${ctx.label(twin.id)}, the ${characterSummary(twin)}. They see each other and each other's character.`,
+          text: `Wake both Twins: ${ctx.label(ctx.actor.id)} (${characterSummary(ctx.actor)}) and ${ctx.label(twin.id)}, the ${characterSummary(twin)}. They see each other and each other's character.`,
         },
       ];
       if (twin.characterId === 'drunk') {
@@ -309,15 +317,15 @@ export const eviltwin: CharacterModule = {
       return notices;
     },
     highlights(ctx) {
-      const id = ctx.state.goodTwinId;
+      const id = twinPartner(ctx.state, ctx.actor.id)?.id;
       return id ? [{ playerId: id, tone: 'info', label: 'Twin' }] : [];
     },
     card(ctx) {
-      const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
+      const twin = twinPartner(ctx.state, ctx.actor.id);
       return {
         title: 'The Twins',
         people: [
-          { playerId: ctx.actor.id, characterId: 'eviltwin' },
+          { playerId: ctx.actor.id, characterId: ctx.actor.characterId! },
           ...(twin?.characterId ? [{ playerId: twin.id, characterId: twin.characterId }] : []),
         ],
       };
@@ -325,21 +333,26 @@ export const eviltwin: CharacterModule = {
   },
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
-    const twin = ctx.state.goodTwinId ? ctx.state.players[ctx.state.goodTwinId] : undefined;
-    if (!twin) return [];
+    const twin = twinPartner(ctx.state, ctx.player.id);
+    if (!twin || alignmentOf(twin) === alignmentOf(ctx.player)) return [];
     if (ctx.impaired) {
       return [
         {
           tone: 'info',
-          parts: note`${ctx.impaired}: the Twins don't stop good winning, and executing the good Twin ${continues("doesn't end the game")}.`,
+          parts: note`${ctx.impaired}. Their pair with ${who(twin)} has no effect while this lasts.`,
         },
       ];
     }
     const good = [ctx.player, twin].find((p) => alignmentOf(p) === 'good');
+    const threat = !good
+      ? []
+      : isTraveller(good)
+        ? note`${who(good)} is the good Twin. Exile cannot trigger the execution loss.`
+        : note`If ${who(good)} (the good Twin) is executed, ${whatHappens(ctx.state, good, 'execution')}.`;
     return [
       {
         tone: 'warning',
-        parts: note`${good ? note`If ${who(good)} (the good Twin) is executed, ${whatHappens(ctx.state, good, 'execution')}.` : []}${twin.alive && ctx.player.alive ? note` While ${who(ctx.player)} and ${who(twin)} both live, ${strong("good can't win")}.` : []}`,
+        parts: note`${threat}${twin.alive && ctx.player.alive ? note` While ${who(ctx.player)} and ${who(twin)} both live, ${strong("good can't win")}.` : []}`,
       },
     ];
   },

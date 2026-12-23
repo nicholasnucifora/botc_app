@@ -14,6 +14,14 @@ import {
   shownTo,
 } from '../../setup/handout';
 import { apply, buildGame, until, type SeatSpec } from '../../testing/builders';
+import { proposeLeave } from '../../resolution/leave';
+import { deathAftermath } from '../../resolution/death';
+import { resolveDemonKill } from '../../resolution/demonKill';
+import { resolveChoice } from '../../night/choice';
+import { characterModule } from '../registry';
+import { game, ctx, newId, choose, die, done } from '../../testing/snv';
+import type { GameState } from '../../model/state';
+import { pendingHindu } from './hindu';
 import { immediateTorDeath } from './tor';
 
 const seats: SeatSpec[] = [
@@ -168,3 +176,104 @@ it('does not reveal survivors, a departure, a seeming death or an ordinary game'
   expect(immediateTorDeath(state)).toBeUndefined();
   expect(immediateTorDeath(buildGame(seats, [...day, death]))).toBeUndefined();
 });
+it.each([
+  ['day', day],
+  ['night', night],
+] as const)('finishes one Tor and Hindu handoff before the next death by %s', (_, phase) => {
+  const n = buildGame(seats, [
+    tor,
+    { ...tor, characterId: 'hindu' },
+    ...phase,
+    death,
+    { ...death, playerId: 'dom' },
+  ]);
+  const first = { type: 'TorDeathShown', playerId: 'josh' } as const;
+  const second = { ...first, playerId: 'dom' };
+  expect(immediateTorDeath(n)?.playerId).toBe('josh');
+  const picked = apply(n, first);
+  expect(immediateTorDeath(picked)).toBeUndefined();
+  expect(pendingHindu(picked)?.playerId).toBe('josh');
+  const back = apply(picked, {
+    type: 'HinduReincarnated',
+    playerId: 'josh',
+    characterId: 'beggar',
+  });
+  expect(immediateTorDeath(back)).toBeUndefined();
+  const told = apply(back, { type: 'HinduIntroduced', playerId: 'josh' });
+  expect(immediateTorDeath(told)?.playerId).toBe('dom');
+  const both = apply(told, second);
+  expect(immediateTorDeath(both)).toBeUndefined();
+  expect(pendingHindu(both)?.playerId).toBe('dom');
+  // Earlier releases could record both old identities before the first reincarnation.
+  const legacy = apply(n, first, second);
+  expect(pendingHindu(legacy)?.playerId).toBe('josh');
+  expect(immediateTorDeath(legacy)).toBeUndefined();
+});
+function preview(
+  s: GameState,
+  actor: string,
+  ability: string,
+  ids: string[],
+  token: string | null = null,
+) {
+  const b = characterModule(ability).night;
+  if (b?.kind !== 'choose') throw Error('Need a choice');
+  return resolveChoice(ctx(s, actor), b, ids, {}, token).summary;
+}
+it.each([true, false])(
+  'matches the handoff instructions to the actual night plan, Tor=%s',
+  (hidden) => {
+    const events = hidden ? [tor] : [];
+    const n = game({ Fin: 'barber', Hal: 'pithag' }, events);
+    const tbNight = buildGame(seats, [...events, ...night]);
+    const result = [
+      preview(n, 'cat', 'snakecharmer', ['eve']),
+      preview(n, 'hal', 'pithag', ['jo'], 'artist'),
+      preview(apply(n, die('fin')), 'eve', 'barber', ['ann', 'ben']),
+      resolveDemonKill(game({ Eve: 'fanggu' }, events), 'eve', 'fin', {}, newId).lines,
+      resolveDemonKill(tbNight, 'eve', 'eve', { starpass: 'dom' }, newId).lines,
+      deathAftermath(game({ Hal: 'scarletwoman' }, events), 'eve').lines,
+      proposeLeave(tbNight, 'eve', { newDemon: 'dom' }, newId).lines,
+    ];
+    for (const line of result) {
+      const message = JSON.stringify(line);
+      expect(/Tor · Keep/.test(message), message).toBe(hidden);
+      expect(/told|tell both/i.test(message), message).toBe(!hidden);
+    }
+  },
+);
+it('the Barber preview keeps the team and drops borrowed abilities even with Tor hiding the handoffs', () => {
+  const base = apply(game({ Fin: 'barber' }, [tor]), die('fin'));
+  const held = choose(base, 'philosopher', [], 'dreamer');
+  const summary = preview(held, 'eve', 'barber', ['dan', 'jo']);
+  expect(summary).toContain('Philosopher (evil)');
+  expect(summary).toContain('Witch (good)');
+  expect(summary).not.toContain('Dreamer');
+  expect(summary).toContain('Tor · Keep');
+  const after = choose(held, 'barber', ['dan', 'jo']);
+  expect(after.players.dan).toMatchObject({
+    characterId: 'philosopher',
+    alignmentOverride: 'evil',
+    gainedAbility: null,
+  });
+  expect(after.players.jo).toMatchObject({
+    characterId: 'witch',
+    alignmentOverride: 'good',
+    gainedAbility: null,
+  });
+});
+
+it.each([true, false])(
+  'warns privately when a swap would remove a pending Sage visit, Tor=%s',
+  (hidden) => {
+    const start = apply(game({ Ann: 'sage', Fin: 'barber' }, hidden ? [tor] : []), die('fin'));
+    const hit = choose(start, 'vigormortis', ['ann']);
+    const swap = (s: GameState) => preview(s, 'eve', 'barber', ['ann', 'ben']);
+    expect(swap(hit)).toMatch(/Ann.*Sage.*Eve.*no automatic Sage visit/i);
+    expect(swap(done(hit, 'sage', { kind: 'choice', playerIds: ['eve', 'jo'] }))).not.toContain(
+      'Sage visit',
+    );
+    expect(swap(choose(start, 'vigormortis', ['ben']))).not.toContain('Sage visit');
+    expect(preview(hit, 'eve', 'barber', ['gus', 'ben'])).not.toContain('Sage visit');
+  },
+);

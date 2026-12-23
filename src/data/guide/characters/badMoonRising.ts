@@ -160,6 +160,8 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Show the real Demon whom they chose before the Demon acts. Skip this message if the Lunatic is drunk or poisoned.',
     ],
     edge: [
+      'If a Pit-Hag creates a Lunatic, choose which Demon they think they are. A Barber swap carries the chosen Demon across. Show that token and evil even if they’re good. With Tor, keep the new role secret.',
+      'Tell each living Demon who the new Lunatic is privately while the ability works. Leave out the chosen token and team.',
       'If the Pope allows two Lunatics, tell the real Demon about each working Lunatic. Keep that information from the Minions.',
       'Even with five or six players, show the real Demon who the Lunatic is on night one. Leave out the Minions and bluffs unless Toymaker grants them.',
       'They’re an Outsider: executing them doesn’t win the game for good.',

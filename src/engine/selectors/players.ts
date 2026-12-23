@@ -9,6 +9,12 @@ export function seatedPlayers(state: GameState): PlayerState[] {
   return state.seating.map((id) => state.players[id]!);
 }
 
+/** Only for the private "You are" card after a role change. The Lunatic
+ * believes they are evil. Real alignments, including Tor death reveals, stay unchanged. */
+export function roleChangeAlignment(player: PlayerState) {
+  return player.characterId === 'lunatic' ? 'evil' : alignmentOf(player);
+}
+
 /** The nearest Townsfolk each way round the circle from a player (alive or dead). */
 export function nearestTownsfolk(state: GameState, playerId: PlayerId): PlayerId[] {
   const seating = state.seating;

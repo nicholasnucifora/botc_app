@@ -1,4 +1,3 @@
-import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
@@ -11,6 +10,7 @@ import {
   type HinduDeath,
 } from '../../../engine/characters/storyteller/hindu';
 import { detectWin } from '../../../engine/resolution/wins';
+import { changeInstructions, hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -130,7 +130,8 @@ export function HinduReturn({ death }: { death: HinduDeath }) {
           <h1>Hindu · Minion takeover</h1>
 
           <p>
-            Choose the living Minion who becomes the new Demon. They’ll be told privately at night.
+            Choose the living Minion who becomes the new Demon.{' '}
+            {changeInstructions(state, 'They’ll be told privately at night.')}
           </p>
           <GrimoireView
             state={state}

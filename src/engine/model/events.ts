@@ -380,8 +380,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
      */
     alignment: alignment.optional(),
   }),
-  /** Evil Twin: the good player chosen as the other Twin (null clears it). */
-  z.object({ type: z.literal('TwinChosen'), playerId: id.nullable() }),
+  /** A separate choice per Evil Twin ability. Older logs only recorded the partner. */
+  z.object({ type: z.literal('TwinChosen'), ownerId: id.optional(), playerId: id.nullable() }),
   /**
    * Things the Storyteller notes during the day for night abilities: whether a Demon voted
    * (Flowergirl), whether a Minion nominated (Town Crier), whether the Gossip's statement was

@@ -508,7 +508,7 @@ describe('Pit-Hag', () => {
       'pithag',
       chooses(s, 'pithag', 'hal', ['ben'], { twin: 'dan' }, 'eviltwin').outcome.events,
     );
-    expect(changed.goodTwinId).toBe('dan');
+    expect(changed.twinPairs).toEqual([{ ownerId: 'ben', partnerId: 'dan' }]);
     const steps = buildNightPlan(changed, SECTS_AND_VIOLETS, 2);
     expect(steps.find((step) => step.id === 'eviltwin')?.actorIds).toEqual(['ben', 'dan']);
     expect(planIds(changed).indexOf('eviltwin')).toBeGreaterThan(
@@ -623,7 +623,7 @@ describe('Evil Twin', () => {
     const ctx = ctxFor(changed, 'hal');
     expect(ask.decisions(ctx, {})[0]?.options.map((o) => o.value)).not.toContain('cat');
     const pair = complete(changed, replace!.id, ask.resolve(ctx, { twin: 'ben' }).events, ['ben']);
-    expect(pair.goodTwinId).toBe('ben');
+    expect(pair.twinPairs).toEqual([{ ownerId: 'hal', partnerId: 'ben' }]);
     expect(
       buildNightPlan(pair, SECTS_AND_VIOLETS, 2).find(
         (s) => s.characterId === 'eviltwin' && s.actorIds.length === 2,

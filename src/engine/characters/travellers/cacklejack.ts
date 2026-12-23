@@ -1,3 +1,4 @@
+import { chooseTwin } from '../snv/twins';
 import { getCharacter, TRAVELLERS } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
 import { note, strong, who } from '../../day/note';
@@ -103,15 +104,7 @@ function questions(ctx: NightContext, answers: Answers): Decision[] {
       ),
     );
   }
-  if (role === 'eviltwin' && !state.goodTwinId) {
-    decisions.push(
-      pick(
-        'twin',
-        'Who is their opposing twin?',
-        players.filter((p) => alignmentOf(p) !== alignmentOf(target)),
-      ),
-    );
-  }
+  if (role === 'eviltwin') decisions.push(...chooseTwin(state, target));
   return decisions;
 }
 
@@ -169,8 +162,6 @@ export const cacklejack: CharacterModule = {
       if (!notMe(state, actor.id) && answers.notMe && answers.notMe !== 'none') {
         events.push(notMeEvent(actor.id, answers.notMe, ctx.newId()));
       }
-      if (player.characterId === 'eviltwin' && state.goodTwinId)
-        events.push({ type: 'TwinChosen', playerId: null });
       events.push({
         type: 'CharacterChanged',
         playerId: target,
@@ -184,8 +175,8 @@ export const cacklejack: CharacterModule = {
         events.push({ type: 'DrunkCharacterChosen', playerId: target, believedCharacterId: shown });
       if (role === 'fortuneteller' && !state.redHerringId && herring)
         events.push({ type: 'RedHerringSet', playerId: herring });
-      if (role === 'eviltwin' && !state.goodTwinId && twin)
-        events.push({ type: 'TwinChosen', playerId: twin });
+      if (role === 'eviltwin' && twin)
+        events.push({ type: 'TwinChosen', ownerId: target, playerId: twin });
       const side = alignmentOf(player);
       return {
         summary: `${ctx.label(target)} becomes the ${getCharacter(role).name}${side ? ` and stays ${side}` : ''}.${shown === role ? '' : ` They think they’re the ${getCharacter(shown).name}.`}`,

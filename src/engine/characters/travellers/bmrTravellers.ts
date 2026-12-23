@@ -1,3 +1,4 @@
+import { chooseTwin } from '../snv/twins';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
@@ -38,12 +39,6 @@ export const apprentice: CharacterModule = {
           text: `${ctx.actor.name} is ${alignmentOf(ctx.actor) ?? 'on no side yet'}, so they gain a ${evil ? 'Minion' : 'Townsfolk'}'s ability: you choose which. One that's not in play is usually best.`,
         },
       ];
-      if (evil && ctx.state.goodTwinId !== null) {
-        notices.push({
-          tone: 'info',
-          text: "Not the Evil Twin: there's already a pair of Twins.",
-        });
-      }
       return notices;
     },
     choices(ctx) {
@@ -64,7 +59,6 @@ export const apprentice: CharacterModule = {
           return {
             characterId: id,
             ...(note && { note }),
-            ...(id === 'eviltwin' && ctx.state.goodTwinId !== null && { disabled: true }),
           };
         });
     },
@@ -79,16 +73,7 @@ export const apprentice: CharacterModule = {
           options: good.map((p) => ({ value: p.id, label: p.name })),
         });
       }
-      if (characterId === 'eviltwin') {
-        decisions.push({
-          id: 'twin',
-          question: 'Who is their twin? (a good player)',
-          pick: 'player',
-          options: good
-            .filter((p) => p.id !== ctx.actor.id)
-            .map((p) => ({ value: p.id, label: p.name })),
-        });
-      }
+      if (characterId === 'eviltwin') decisions.push(...chooseTwin(ctx.state, ctx.actor));
       return decisions;
     },
     outcome(ctx, characterId, answers) {
@@ -97,7 +82,8 @@ export const apprentice: CharacterModule = {
         { type: 'AbilityGained', playerId: ctx.actor.id, characterId, cause: 'apprentice' },
       ];
       if (answers.redherring) events.push({ type: 'RedHerringSet', playerId: answers.redherring });
-      if (answers.twin) events.push({ type: 'TwinChosen', playerId: answers.twin });
+      if (characterId === 'eviltwin' && answers.twin)
+        events.push({ type: 'TwinChosen', ownerId: ctx.actor.id, playerId: answers.twin });
       // It's their first night with it: a first-night ability works tonight.
       const script = gameScript(ctx.state);
       const later = masterNightOrder('other', script).includes(characterId);

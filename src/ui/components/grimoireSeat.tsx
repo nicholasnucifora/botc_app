@@ -25,7 +25,7 @@ export function remindersFor(player: PlayerState, state: GameState): SeatReminde
     ...(state.redHerringId === player.id
       ? [{ key: 'red-herring', label: 'Red herring', characterId: 'fortuneteller' }]
       : []),
-    ...(state.goodTwinId === player.id
+    ...(state.twinPairs.some((t) => t.partnerId === player.id)
       ? [{ key: 'twin', label: 'Twin', characterId: 'eviltwin' }]
       : []),
     ...(player.gainedAbility

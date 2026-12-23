@@ -121,7 +121,7 @@ describe('the Apprentice', () => {
     });
   });
 
-  it('can’t be given the Evil Twin while there are Twins already', () => {
+  it('can gain a separate Evil Twin ability with another pair in play', () => {
     const seats: SeatSpec[] = [
       ['Ann', 'apprentice', 'evil'],
       ['Ben', 'vortox'],
@@ -134,7 +134,7 @@ describe('the Apprentice', () => {
       { type: 'TwinChosen', playerId: 'dan' },
       ...until({ kind: 'night', night: 1 }),
     ]);
-    expect(choices(twins).eviltwin).toBe('disabled');
+    expect(choices(twins).eviltwin).toBe('In play');
   });
 
   describe.each([

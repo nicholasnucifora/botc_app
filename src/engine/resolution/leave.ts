@@ -1,3 +1,4 @@
+import { changeInstructions } from '../selectors/storyteller';
 import { getCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState } from '../model/state';
@@ -95,7 +96,7 @@ export function proposeLeave(
         });
         lines.push({
           tone: 'warning',
-          text: `${playerLabel(state, heir)} becomes the ${demon}. They're told tonight.`,
+          text: `${playerLabel(state, heir)} becomes the ${demon}. ${changeInstructions(state, "They're told tonight.")}`,
         });
       }
     }

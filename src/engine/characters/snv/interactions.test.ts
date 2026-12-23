@@ -11,7 +11,7 @@ import type { GameState } from '../../model/state';
 import { stepNotices } from '../../night/brief';
 import { resolveChoice, changedTonight } from '../../night/choice';
 import { resolveDemonKill } from '../../resolution/demonKill';
-import { abilityWorks, hasAbility, remindersOn } from '../../selectors/status';
+import { abilityWorks, hasAbility, remindersOn, witchCurse } from '../../selectors/status';
 import { apply } from '../../testing/builders';
 import { characterModule } from '../registry';
 import {
@@ -520,5 +520,24 @@ describe('Information and madness with multiple turns', () => {
     expect(b.checkPrivately).toBeTruthy();
     expect(changedTonight(ctx(selected, 'gus'), b, ['eve', 'ben'])).toEqual(['eve']);
     expect(changedTonight(ctx(selected, 'gus'), b, ['gus', 'ben'])).toEqual([]);
+  });
+});
+describe('Witch and Travellers leaving the circle', () => {
+  const leave = { type: 'TravellerLeft', playerId: 'max' } as const;
+  const revive = { type: 'PlayerResurrected', playerId: 'ann', cause: 'professor' } as const;
+  function almostThree() {
+    const n = choose(game({}, [], [['Max', 'matron', 'good']]), 'witch', ['ben']);
+    return apply(n, ...['ann', 'cat', 'fin', 'gus', 'hal', 'ivy'].map(die));
+  }
+  it('a departure down to three ends the curse permanently even if the count increases', () => {
+    const four = apply(almostThree(), die('jo'));
+    expect(witchCurse(four, 'ben')).toBe(true);
+    const three = apply(four, leave);
+    expect(witchCurse(three, 'ben')).toBe(false);
+    expect(witchCurse(apply(three, revive), 'ben')).toBe(false);
+  });
+  it('leaving four alive or removing an already dead Traveller keeps the curse', () => {
+    expect(witchCurse(apply(almostThree(), leave), 'ben')).toBe(true);
+    expect(witchCurse(apply(almostThree(), die('max'), leave), 'ben')).toBe(true);
   });
 });

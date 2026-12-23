@@ -4,7 +4,8 @@ import { applyEvent } from '../reducer';
 import { SCARLET_WOMAN_MIN_ALIVE, isDemon } from '../resolution/death';
 import { executePlayer, killPlayer, type KillCause } from '../resolution/kill';
 import { hinduNumber } from '../characters/storyteller/hindu';
-import { detectWin, executionWin, twins, twinsBlockGood } from '../resolution/wins';
+import { blockingTwins } from '../selectors/twins';
+import { detectWin, executionWin } from '../resolution/wins';
 import { aliveCount } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
 import { abilityOf, abilityWorks, hasAbility } from '../selectors/status';
@@ -101,8 +102,11 @@ export function whatHappens(state: GameState, player: PlayerState, how: DeathBy)
       others.length > 1 ? ' are Demons too' : ' is a Demon too',
     ];
   }
-  const pair = twins(after);
-  if (pair && twinsBlockGood(after)) {
+  const pairs = blockingTwins(after);
+  if (pairs.length > 1)
+    return [goesOn, ` because ${pairs.length} pairs of Twins still block a good win`];
+  const pair = pairs[0];
+  if (pair) {
     return [
       goesOn,
       ': good can’t win while ',

@@ -1,3 +1,4 @@
+import { changeInstructions } from '../selectors/storyteller';
 import { stormCaught } from '../characters/storyteller/stormCatcher';
 import { revolutionaryChange } from '../characters/storyteller/revolutionary';
 import { findCharacter, getCharacter } from '../../data/characters';
@@ -413,7 +414,10 @@ function fangGuJump(
         tone: 'warning',
         text: `${label(target.id)}, the ${characterSummary(target)}, is an Outsider: they become an evil Fang Gu instead of dying. ${label(demon.id)}, the old Fang Gu, dies.`,
       },
-      { tone: 'info', text: 'The new Fang Gu is woken next and told. This only happens once.' },
+      {
+        tone: 'info',
+        text: `${changeInstructions(state, 'The new Fang Gu is woken next and told.')} This only happens once.`,
+      },
       ...aftermath.lines,
     ],
     events: [
@@ -508,7 +512,7 @@ function starpass(
   });
   const told: Line = {
     tone: 'info',
-    text: `The new ${demonName} is woken next and told. They don't kill tonight.`,
+    text: `${changeInstructions(state, `The new ${demonName} is woken next and told.`)} They don't kill tonight.`,
   };
 
   const heir = scarletWomanHeir(state, demon.id);

@@ -1,3 +1,4 @@
+import { changeInstructions } from '../selectors/storyteller';
 import { hinduNumber } from '../characters/storyteller/hindu';
 import { getCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
@@ -141,7 +142,7 @@ function demonDeath(before: GameState, dying: PlayerState): Aftermath {
     });
     result.lines.push({
       tone: 'warning',
-      text: `${label(heir.id)}, ${heir.gainedAbility === 'scarletwoman' ? "with the Scarlet Woman's ability" : 'the Scarlet Woman'}, becomes the ${demonName} (${alive} players were alive, not counting Travellers). The game goes on: they're told tonight.`,
+      text: `${label(heir.id)}, ${heir.gainedAbility === 'scarletwoman' ? "with the Scarlet Woman's ability" : 'the Scarlet Woman'}, becomes the ${demonName} (${alive} players were alive, not counting Travellers). The game goes on. ${changeInstructions(before, "They're told tonight.")}`,
     });
     return result;
   }

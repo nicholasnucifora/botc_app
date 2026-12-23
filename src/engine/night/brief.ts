@@ -5,7 +5,13 @@ import { hasStorytellerCharacter } from '../selectors/storyteller';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { dawnChanges } from '../selectors/life';
-import { alignmentOf, characterOf, playerLabel, seatedPlayers } from '../selectors/players';
+import {
+  alignmentOf,
+  roleChangeAlignment,
+  characterOf,
+  playerLabel,
+  seatedPlayers,
+} from '../selectors/players';
 import { abilityStatus, failedGain, abilityWorks, vortoxAffects } from '../selectors/status';
 import { noteText, playerMark, playersIn, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
@@ -19,10 +25,7 @@ export function nightContext(
   step?: NightStep,
 ): NightContext {
   // Each Twin picks a Knave separately. Both clues come from the Evil Twin's ability.
-  const source =
-    step?.otherTwin && actor.id === state.goodTwinId
-      ? state.players[step.otherTwin.playerId]
-      : actor;
+  const source = step?.twinSourceId ? state.players[step.twinSourceId] : actor;
   return {
     state,
     night,
@@ -175,9 +178,15 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
               : cause && change.cause !== step.characterId
                 ? `became the ${name} (the ${cause.name}'s ability)`
                 : `became the ${name}`;
-      const alignment = alignmentOf(actor);
+      const alignment = roleChangeAlignment(actor);
       return [
-        { tone: 'warning', text: `${label(actor.id)}, ${how}.` },
+        {
+          tone: 'warning',
+          text:
+            actor.characterId === 'lunatic'
+              ? `${label(actor.id)} is the Lunatic and believes they are the ${name}. Their real team is ${alignmentOf(actor)}.`
+              : `${label(actor.id)}, ${how}.`,
+        },
         ...(hasStorytellerCharacter(state, 'toymaker') && characterOf(actor)?.team === 'demon'
           ? [
               {
@@ -226,6 +235,13 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       }
       const source = getCharacter(step.characterId!).name;
       const shown = step.shownCharacterId ? getCharacter(step.shownCharacterId).name : null;
+      if (step.newLunaticId)
+        return [
+          {
+            tone: 'info',
+            text: `Wake only ${label(actor.id)}. Show that ${label(step.newLunaticId)} is the Lunatic. Keep their Demon token and team private.`,
+          },
+        ];
       if (step.id === 'meet-lunatic')
         return [
           {

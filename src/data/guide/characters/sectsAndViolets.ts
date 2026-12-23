@@ -132,6 +132,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     ],
     edge: [
       'Moving a Sage token onto someone who already died cannot give them a clue.',
+      'If the Barber moves the ability away before the Sage wakes, pause before confirming the swap. Decide whether the original victim gets the clue. Give it privately now if you allow it. The new holder gets no clue for the earlier death.',
       'Only a Demon’s attack counts. If two Demons are alive, include the actual attacker in the true pair, even if the Barber later moved their token. A Pit-Hag death gives no clue.',
       'On a mixed sheet, you may count a healthy, sober Recluse as the Demon for this clue.',
       'With the Vortox, give a false pair. Leave the actual Demon out and make sure neither player registers as the Demon for this clue.',
@@ -161,7 +162,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Normally swap two Travellers or two regular characters. For a mixed pair, ask for a new choice unless everyone agreed to experiment. Announce any new Traveller identities without revealing teams.',
       'Check the Barber at the moment of death. Sobering up at dusk cannot restore a missed swap.',
       'If several Demons live, privately choose just one to wake. The chooser may include themself and dead players. If they pick another Demon, ask for a new pair privately.',
-      'Both players keep their teams and start fresh as their new characters.',
+      'Both players keep their teams and start fresh as their new characters. An old Philosopher’s borrowed ability stays behind.',
+      'On a mixed sheet, move the Lunatic’s believed Demon or the Drunk’s believed Townsfolk with them. Keep the real token private. With Tor, skip both new role reveals.',
     ],
   },
   klutz: {
@@ -183,6 +185,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'While both live, good can’t win at all, not even by the Mayor or the Klutz.',
       'If a good player becomes the Evil Twin, choose an evil partner. If a team change puts both Twins on the same side, choose a new partner. Introduce the new pair privately.',
       'Executing the good twin gives evil the win while this ability works. A dead Evil Twin can retain that threat through the Vigormortis. Both twins must live to keep good from winning.',
+      'With two pairs, introduce each pair separately. One working pair can still block good after the other breaks. Exiling a Traveller never triggers the execution loss.',
+      'With Tor, wake one Twin at a time. Show each only their partner’s character.',
       'Drunk or poisoned: neither rule applies.',
     ],
   },
@@ -192,7 +196,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Each night: they choose a player. If that player nominates tomorrow, they die at once (record it from the note), and nominations carry on.',
     ],
     edge: [
-      'At three living players, remove the curse immediately. A fourth player returning later cannot bring that curse back. With two Witches, check each caster separately.',
+      'Remove the curse at three living players, even when a Traveller leaving brings the count down. A fourth player returning later cannot bring that curse back. With two Witches, check each caster separately.',
       'Calling for an exile isn’t nominating.',
     ],
   },

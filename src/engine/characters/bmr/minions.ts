@@ -9,11 +9,10 @@ import {
   characterOf,
   firstNightWith,
   seatedPlayers,
-  stepIdOf,
+  chosenLastNight,
 } from '../../selectors/players';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
-import { chosenLastNight } from './townsfolk';
 import { ends, note, strong, who, wins } from '../../day/note';
 
 /** An Outsider died by day (any cause; night deaths don't count). */
@@ -88,7 +87,7 @@ export const devilsadvocate: CharacterModule = {
     allowSelf: true,
     canChoose: (ctx, id) =>
       appearsAlive(ctx.state.players[id]!) &&
-      id !== chosenLastNight(ctx.state, stepIdOf(ctx.actor, 'devilsadvocate'), ctx.night),
+      !chosenLastNight(ctx.state, ctx.actor, 'devilsadvocate', ctx.night).includes(id),
     chooseHint: 'Only living players, and not the same one as last night.',
     resolve(ctx, [target]) {
       if (!ctx.sober) return { summary: noEffect(ctx), events: [] };

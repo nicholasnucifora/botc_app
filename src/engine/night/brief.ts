@@ -4,7 +4,7 @@ import { toymakerIntro, toymakerStatus } from '../characters/storyteller/toymake
 import { hasStorytellerCharacter } from '../selectors/storyteller';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
-import { deathsDuring, samePhase } from '../selectors/life';
+import { dawnChanges } from '../selectors/life';
 import { alignmentOf, characterOf, playerLabel, seatedPlayers } from '../selectors/players';
 import {
   abilityOf,
@@ -15,7 +15,7 @@ import {
 } from '../selectors/status';
 import { noteText, playerMark, playersIn, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
-import { evilTeam, regained, stepBehaviour, type NightStep } from './plan';
+import { evilTeam, regained, stepBehaviour, workingLunatics, type NightStep } from './plan';
 
 export function nightContext(
   state: GameState,
@@ -242,6 +242,13 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
           },
         ];
       }
+      if (step.characterId === 'exorcist' && step.chosenBy)
+        return [
+          {
+            tone: 'info',
+            text: `Wake ${label(actor.id)}. Show the Exorcist token and point to ${label(step.chosenBy)}. Skip the Demon’s attack tonight.`,
+          },
+        ];
       if (step.characterId === 'apprentice') {
         return [
           {
@@ -288,32 +295,37 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       ];
     }
     case 'dawn': {
-      const deaths = deathsDuring(state, { kind: 'night', night });
-      const notices: Notice[] = [
-        deaths.length === 0
-          ? { tone: 'ok', text: 'Nobody died tonight.' }
-          : {
-              tone: 'warning',
-              text: `Announce: ${listNames(deaths.map((d) => playerMark(d.playerId)))} died tonight. (Don't say how.)`,
-            },
-      ];
-      for (const death of deaths) {
-        if (!death.hindu?.travellerId) continue;
-        const role = getCharacter(death.hindu.travellerId);
+      const { died, back, travellers, hadDeaths } = dawnChanges(state, night);
+      const notices: Notice[] = [];
+      const ordinary = died.filter((id) => !travellers.has(id));
+      if (ordinary.length) {
         notices.push({
           tone: 'warning',
-          text: hasStorytellerCharacter(state, 'tor')
-            ? `Hindu · Tell everyone that ${playerMark(death.playerId)} came back as a Traveller. Keep their character secret.`
-            : `Hindu · Tell everyone that ${playerMark(death.playerId)} came back as the ${role.name}. ${role.ability}`,
+          text: `Announce: ${listNames(ordinary.map(playerMark))} died tonight. (Don't say how.)`,
+        });
+      } else if (!travellers.size) {
+        notices.push({
+          tone: 'ok',
+          text: hadDeaths ? 'No new deaths to announce.' : 'Nobody died tonight.',
         });
       }
-      const back = state.resurrections.filter(
-        (r) => r.cause !== 'hindu' && samePhase(r.phase, { kind: 'night', night }),
-      );
+      for (const [id, characterId] of travellers) {
+        const role = getCharacter(characterId);
+        const name = playerMark(id);
+        const secret = hasStorytellerCharacter(state, 'tor');
+        const token = secret ? 'a Traveller' : 'the ' + role.name;
+        const intro = died.includes(id)
+          ? `${name} came back as ${token} and died again tonight.`
+          : `${name} came back as ${token}.`;
+        notices.push({
+          tone: 'warning',
+          text: `Hindu · ${intro} ${secret ? 'Keep their character secret.' : role.ability}`,
+        });
+      }
       if (back.length > 0) {
         notices.push({
           tone: 'warning',
-          text: `Announce: ${listNames(back.map((r) => playerMark(r.playerId)))} ${back.length === 1 ? 'is' : 'are'} alive again. (Don't say why.)`,
+          text: `Announce: ${listNames(back.map(playerMark))} ${back.length === 1 ? 'is' : 'are'} alive again. (Don't say why.)`,
         });
       }
       notices.push({ tone: 'info', text: `Night ${night} is over. Wake everyone.` });
@@ -451,7 +463,7 @@ export interface EvilInfoCard {
   /** "This is the Demon" (Minion and Traveller info). */
   demon?: PlayerState;
   /** "This player is the Lunatic" (Demon info). */
-  lunatic?: PlayerState;
+  lunatics?: PlayerState[];
   /** Minions shown (to the Demon, or to each other). */
   minions: PlayerState[];
   /** The Demon's bluffs. Only with the Pope may a bluff be in play. */
@@ -470,14 +482,12 @@ export function evilInfoCard(state: GameState, step: NightStep): EvilInfoCard {
         bluffs: [],
       };
     case 'demoninfo': {
-      const lunatic = seatedPlayers(state).find(
-        (p) => p.characterId === 'lunatic' && abilityWorks(state, p.id),
-      );
+      const lunatics = workingLunatics(state);
       return {
         minions: team.minions,
         bluffs: state.bluffs,
         ...(state.storytellerCharacters.includes('pope') && { pope: true }),
-        ...(lunatic && { lunatic }),
+        ...(lunatics.length > 0 && { lunatics }),
       };
     }
     case 'travellerinfo':

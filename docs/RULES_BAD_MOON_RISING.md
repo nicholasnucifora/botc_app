@@ -41,6 +41,12 @@ The Professor and the Shabaloth bring players back. They regain their ability, e
 
 [Professor](https://wiki.bloodontheclocktower.com/Professor) and [Shabaloth](https://wiki.bloodontheclocktower.com/Shabaloth) both give starting information immediately. A recurring turn happens only if its place on the night sheet is still ahead. The Shabaloth’s optional revival comes before the new attacks, even when an earlier target was dead when picked. Resolve it before handing over the phone. The Storyteller may choose nobody. A new attack on the Goon cannot undo the revival.
 
+**Repeated returns and dawn ⚠**. On each return, retire effects made by the previous life. A revived [Courtier](https://wiki.bloodontheclocktower.com/Courtier) can drink again and the old drink stays over. An [Innkeeper](https://wiki.bloodontheclocktower.com/Innkeeper) does not resume their previous protection. Keep effects that still come from another player, and give a new vote token on the next death. See [Abilities](https://wiki.bloodontheclocktower.com/Abilities), [Professor](https://wiki.bloodontheclocktower.com/Professor) and [Ferryman](https://wiki.bloodontheclocktower.com/Ferryman).
+
+Compare how each player appeared at dusk and at dawn. Announce each change once, including a Zombuul’s first apparent death. A death followed by a return, or the reverse, leaves the public token unchanged. Keep both events in review. With no newly announced death, the [Moonchild](https://wiki.bloodontheclocktower.com/Moonchild) and [Klutz](https://wiki.bloodontheclocktower.com/Klutz) have no new choice. This is the app’s interpretation of learning about death, following the [community guide’s same-night examples](https://cfailde.github.io/BotC-guide/BotC%20Guide.html?keywords=Heretic%2CPukka). [Hindu](https://wiki.bloodontheclocktower.com/Hindu) still needs a Traveller announcement, with the token kept secret under Tor.
+
+For each [Grandmother](https://wiki.bloodontheclocktower.com/Grandmother), including a [Pope](https://wiki.bloodontheclocktower.com/Pope) duplicate, use her latest clue in her current life. Give a new clue even for a second return that night. If both picked the same grandchild, a Demon kill triggers both working abilities. Test each save in turn using current [Tea Lady](https://wiki.bloodontheclocktower.com/Tea_Lady) neighbours. Include both possible deaths when checking a forced [Toymaker](https://wiki.bloodontheclocktower.com/Toymaker) pass. An Assassin against Storm Catcher remains a Storyteller ruling as in the [Fabled and Loric rules](RULES_TROUBLE_BREWING.md).
+
 ### 1.3a Choosing someone who died tonight ⚠
 
 A player choosing at night doesn't know who died earlier that night, or who came back to life (TB rules 2.3: it's declared at dawn). Their phone shows the circle as it was at dusk, so they may pick such a player. If their ability needs a living player (Chambermaid, Sailor, Devil's Advocate) or a dead one (Professor) and that's no longer true, they **choose again** (wiki, Chambermaid: "They must choose alive players", and on picking a dead one, "the Storyteller prompts them to choose again"). From then on, their phone shows that player as they really are.
@@ -50,6 +56,8 @@ The Zombuul that seemed to die is dead as far as anyone choosing is concerned ("
 ### 1.4 The Exorcist ⚠
 
 When the Exorcist (sober) chooses the Demon, the Demon is woken to learn who the Exorcist is and **doesn't wake to attack tonight**. Its other effects still happen: the Pukka's poisoned player still dies, the Shabaloth may still regurgitate, the Po keeps a charge. The Exorcist can't choose the same player two nights running.
+
+**Multiple choices ⚠**. Resolve each successful [Exorcist](https://wiki.bloodontheclocktower.com/Exorcist) choice separately, whether a Pope duplicate or an extra [Barista](https://wiki.bloodontheclocktower.com/Barista) turn. Tell the Demon who chose them after each hit. The app counts both turns as last night’s choices for the Exorcist and [Devil’s Advocate](https://wiki.bloodontheclocktower.com/Devil%27s_Advocate). Both [Shabaloth](https://wiki.bloodontheclocktower.com/Shabaloth) turns contribute possible victims for the following night’s optional return. These are app rulings for combined abilities. For attacks in sequence, settle each [Angel](https://wiki.bloodontheclocktower.com/Angel) or [Hell’s Librarian](https://wiki.bloodontheclocktower.com/Hell%27s_Librarian) decision before asking about the next target. Only an actual intervention spends that reminder.
 
 ### 1.5 The Goon ⚠
 
@@ -65,6 +73,7 @@ The Lunatic is an Outsider who thinks they're a Demon (like the Drunk, they're s
 
 - Night 1 (with Minion and Demon info): shown "These are your Minions" (any players, as many as there are Minions) and 3 good bluffs, chosen by the Storyteller ★. The real Demon learns who the Lunatic is.
 - The [Lunatic](https://wiki.bloodontheclocktower.com/Lunatic) makes pretend choices as their Demon would. A [Pukka](https://wiki.bloodontheclocktower.com/Pukka) starts on night one, separate from introductions. The real Demon sees the choice before acting. A drunk or poisoned Lunatic still chooses, but gives the real Demon no new information.
+- With [Pope](https://wiki.bloodontheclocktower.com/Pope) duplicates, include every working Lunatic in the real Demon’s private introduction. The Minions learn none of them.
 - In a five or six player game without Toymaker, the Demon still learns who the Lunatic is. Leave out both sides’ normal team introductions and bluffs. This follows the Lunatic's own ability and the [small game setup](https://wiki.bloodontheclocktower.com/Teensyville).
 
 ### 1.7 Mastermind ⚠

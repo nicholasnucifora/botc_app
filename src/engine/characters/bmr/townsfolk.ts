@@ -19,6 +19,7 @@ import {
   firstNightWith,
   seatedPlayers,
   stepIdOf,
+  chosenLastNight,
 } from '../../selectors/players';
 import { registersAs, registersAsTeam } from '../../selectors/registration';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
@@ -37,14 +38,6 @@ function usedUp(newId: () => string, playerId: PlayerId, characterId: string): G
     sourcePlayerId: null,
     expires: 'never',
   };
-}
-
-/** Who a character chose on the night before (to stop them choosing the same player twice). */
-export function chosenLastNight(state: GameState, stepId: string, night: number): PlayerId | null {
-  const step = state.completedSteps.find(
-    (s) => s.night === night - 1 && s.stepId === stepId && s.result.kind === 'choice',
-  );
-  return step?.result.kind === 'choice' ? (step.result.playerIds[0] ?? null) : null;
 }
 
 /**
@@ -194,12 +187,17 @@ export const exorcist: CharacterModule = {
     count: 1,
     allowSelf: true,
     canChoose: (ctx, id) =>
-      id !== chosenLastNight(ctx.state, stepIdOf(ctx.actor, 'exorcist'), ctx.night),
+      !chosenLastNight(ctx.state, ctx.actor, 'exorcist', ctx.night).includes(id),
     chooseHint: "You can't choose the same player as last night.",
     notices(ctx) {
-      const last = chosenLastNight(ctx.state, stepIdOf(ctx.actor, 'exorcist'), ctx.night);
-      return last
-        ? [{ tone: 'info', text: `Last night they chose ${ctx.label(last)}: not allowed tonight.` }]
+      const last = chosenLastNight(ctx.state, ctx.actor, 'exorcist', ctx.night);
+      return last.length
+        ? [
+            {
+              tone: 'info',
+              text: `Last night they chose ${last.map((id) => ctx.label(id)).join(' and ')}. They must choose someone else tonight.`,
+            },
+          ]
         : [];
     },
     resolve(ctx, [targetId]) {
@@ -441,7 +439,7 @@ export const professor: CharacterModule = {
         };
       }
       return {
-        summary: `${ctx.label(target.id)}, the ${characterSummary(target)}, comes back to life with their ability. At dawn, say they're alive again (not why).`,
+        summary: `${ctx.label(target.id)}, the ${characterSummary(target)}, comes back to life with their ability. Check the dawn announcement after all night actions.`,
         events: [...events, ...resurrect(ctx.state, target.id, 'professor')],
       };
     },

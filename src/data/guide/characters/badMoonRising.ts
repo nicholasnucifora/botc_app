@@ -7,6 +7,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: ['First night: show her a good player and their character: her grandchild.'],
     edge: [
       'If the Demon kills the grandchild (any Demon kill, the Pukka’s too), she dies as well. Executions and other deaths don’t count.',
+      'On every return to life, give her a fresh clue straight away. Only her latest grandchild counts. With the Pope, track each Grandmother separately.',
       'Drunk or poisoned when it happens: she doesn’t die.',
     ],
   },
@@ -39,6 +40,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night after the first: they choose a player (not the same as last night). If it’s the Demon, wake the Demon to show them who the Exorcist is; the Demon doesn’t wake to attack.',
     ],
     edge: [
+      'With two Exorcists, tell the Demon about each successful choice separately. After a Barista double turn, avoid both of last night’s targets.',
       'The Demon’s other effects still happen: the Pukka’s poisoned player still dies, the Shabaloth may still bring someone back, the Po keeps its charge.',
       'Drunk or poisoned: nothing happens, and the Demon wakes as normal.',
     ],
@@ -94,8 +96,8 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Used up either way.',
-      'At dawn, say who’s alive again, not why.',
-      'A once-per-game ability they’d used comes back too.',
+      'At dawn, announce who came back without saying why. If someone died and returned in the same night, their token never flipped. Leave them out of the announcement.',
+      'They regain a spent ability. A revived Courtier can choose again. Their old choice no longer makes anyone drunk.',
       'Give a starting clue straight away. A revived Sailor waits until tomorrow night, but a Chambermaid can still act tonight.',
     ],
   },
@@ -158,6 +160,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Show the real Demon whom they chose before the Demon acts. Skip this message if the Lunatic is drunk or poisoned.',
     ],
     edge: [
+      'If the Pope allows two Lunatics, tell the real Demon about each working Lunatic. Keep that information from the Minions.',
       'Even with five or six players, show the real Demon who the Lunatic is on night one. Leave out the Minions and bluffs unless Toymaker grants them.',
       'They’re an Outsider: executing them doesn’t win the game for good.',
     ],
@@ -175,9 +178,10 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   moonchild: {
     tip: 'When they learn they died, they pick a living player in public: if that player is good, they die tonight.',
     run: [
-      'Give them a minute or two to choose a living player publicly when they learn they died. Record it with “Moonchild chooses”. If they come back to life and die again, they choose again.',
+      'Give them a minute or two to choose a living player publicly when they learn they died. Record it with “Moonchild chooses”. They choose again if they learn of another death of their own after returning.',
     ],
     edge: [
+      'If they return and die again in the same night, the town learns of no new death. They make no new choice.',
       'Use the team at the moment of choice. A good Goon who turns evil tonight can still die. Decide any Spy or Recluse registration when recording the choice.',
       'Drunk or poisoned that night: nobody dies. Protection still applies.',
     ],
@@ -196,6 +200,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night: they choose a living player (not the same as last night). If that player is executed tomorrow, they don’t die.',
     ],
     edge: [
+      'If the Barista gave you two turns last night, neither of those players is eligible tonight.',
       'It still counts as the day’s execution. Say they survived, not why.',
       'They can choose themself, or the Demon.',
     ],
@@ -251,9 +256,10 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Before it wakes, you may bring back to life one dead player it chose the night before (the app asks).',
     ],
     edge: [
+      'If the Barista gave two turns last night, check both sets of choices for possible returns.',
       'A player chosen while already dead can still come back the following night.',
       'Give a revived player any starting clue immediately. Only run a regular turn if it is still to come.',
-      'Say who’s alive again at dawn, not why.',
+      'Announce who returned without saying how. If someone came back and died again before dawn, leave them out of both announcements.',
     ],
   },
   po: {

@@ -6,7 +6,7 @@ import { goonTrigger } from '../../night/choice';
 import type { NightBehaviour, NightContext } from '../../night/behaviour';
 import { applyEvent } from '../../reducer';
 import { allAnswered, type Answers } from '../../resolution/decisions';
-import { grandchildOf, killPlayer } from '../../resolution/kill';
+import { grandchildren, killPlayer } from '../../resolution/kill';
 import { detectWin } from '../../resolution/wins';
 import { aliveCount, alivePlayers } from '../../selectors/life';
 import { isTraveller, stepIdOf } from '../../selectors/players';
@@ -48,7 +48,7 @@ function couldEnd(state: GameState, actor: PlayerState, attacks: number): boolea
   if (!abilityWorks(state, actor.id)) return false;
   const alive = aliveCount(state, { travellers: false });
   if (alive <= 2) return true;
-  if (attacks === 0 || alive > 2 + attacks + (grandchildOf(state) ? 1 : 0)) return false;
+  if (attacks === 0 || alive > 2 + attacks + grandchildren(state).length) return false;
   for (const target of alivePlayers(state)) {
     if (target.id === actor.id || isTraveller(target) || goonTrigger({ state, actor }, [target.id]))
       continue;

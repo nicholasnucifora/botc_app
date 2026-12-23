@@ -1,5 +1,7 @@
 import { TRAVELLERS, getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
+import { noAttack } from '../characters/storyteller/toymaker';
+import { angelDawnEvents } from '../selectors/angel';
 import { infoKeyFor } from '../characters/tb/oneOfTwo';
 import { dayActors, dayIsOver, proposeDayAction, type DayAction } from '../day/actions';
 import {
@@ -177,6 +179,11 @@ export function randomGame(
     const ctx = nightContext(state, night, actor, newId);
     switch (behaviour.kind) {
       case 'choose': {
+        if (step.toymaker && (step.toymaker.forced || (step.toymaker.mayPass && chance(0.25)))) {
+          const given = answers((a) => noAttack(step, ctx, behaviour, a).decisions);
+          const pass = noAttack(step, ctx, behaviour, given);
+          return complete(pass.result, pass.effects);
+        }
         if (step.asleep) {
           const { asleep } = behaviour;
           if (!asleep) return complete({ kind: 'done' });
@@ -307,7 +314,7 @@ export function randomGame(
       if (state.result) return;
       const win = detectWin(state);
       if (win) return record({ type: 'GameEnded', ...win });
-      if (step.kind === 'dawn') return record({ type: 'DawnReached', night });
+      if (step.kind === 'dawn') return record(...angelDawnEvents(state, night));
     }
   };
 

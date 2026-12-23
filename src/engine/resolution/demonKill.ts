@@ -343,7 +343,7 @@ export function resolveDemonKills(
 ): KillResolution {
   const result: KillResolution = { decisions: [], lines: [], events: [] };
   let current = state;
-  targetIds.forEach((targetId, i) => {
+  for (const [i, targetId] of targetIds.entries()) {
     const prefix = `${i + 1}:`;
     const mine = Object.fromEntries(
       Object.entries(answers)
@@ -352,10 +352,12 @@ export function resolveDemonKills(
     );
     const kill = resolveDemonKill(current, demonId, targetId, mine, newId);
     result.decisions.push(...kill.decisions.map((d) => ({ ...d, id: prefix + d.id })));
+    // A pending decision can consume a reminder or change who is protected on the next hit.
+    if (!allAnswered(kill.decisions, mine)) break;
     result.lines.push(...kill.lines);
     result.events.push(...kill.events);
     current = kill.events.reduce(applyEvent, current);
-  });
+  }
   return result;
 }
 

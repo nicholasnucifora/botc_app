@@ -108,20 +108,28 @@ export interface DayActors {
   butcher: ReturnType<typeof butcherTurn>;
 }
 
-function canChooseAsMoonchild(state: GameState, p: PlayerState): boolean {
-  if (state.phase.kind !== 'day' || p.alive || actsAs(p) !== 'moonchild') return false;
-  const day = state.phase.day;
+function learnedOfDeathToday(state: GameState, p: PlayerState): boolean {
+  if (state.phase.kind !== 'day' || p.alive) return false;
   const death = state.deaths.findLast((d) => d.playerId === p.id && !d.seeming);
   if (!death || death.cause === 'left') return false;
-  const announced =
-    death.phase.kind === 'day'
-      ? death.phase.day
-      : death.phase.kind === 'night'
-        ? death.phase.night
-        : null;
+  if (death.phase.kind === 'day') return death.phase.day === state.phase.day;
   return (
-    announced === day &&
-    !state.moonchildChoices.some((c) => c.moonchildId === p.id && c.day === day)
+    death.phase.kind === 'night' &&
+    death.phase.night === state.phase.day &&
+    !state.deadAtDusk.includes(p.id)
+  );
+}
+
+function canChooseAsMoonchild(state: GameState, p: PlayerState): boolean {
+  if (state.phase.kind !== 'day' || actsAs(p) !== 'moonchild' || !learnedOfDeathToday(state, p))
+    return false;
+  const day = state.phase.day;
+  return !state.moonchildChoices.some((c) => c.moonchildId === p.id && c.day === day);
+}
+
+function canChooseAsKlutz(state: GameState, p: PlayerState): boolean {
+  return (
+    actsAs(p) === 'klutz' && learnedOfDeathToday(state, p) && !abilityUsed(state, p.id, 'klutz')
   );
 }
 
@@ -144,10 +152,7 @@ export function dayActors(state: GameState): DayActors {
         remindersOn(state, p.id).some((r) => r.label === 'Mad') ||
         (abilityOf(state, p) === 'mutant' && abilityWorks(state, p.id)),
     ),
-    klutz:
-      seatedPlayers(state).find(
-        (p) => !p.alive && actsAs(p) === 'klutz' && !abilityUsed(state, p.id, 'klutz'),
-      ) ?? null,
+    klutz: seatedPlayers(state).find((p) => canChooseAsKlutz(state, p)) ?? null,
     moonchild: seatedPlayers(state).find((p) => canChooseAsMoonchild(state, p)) ?? null,
     matron: able.find((p) => matronLimit(state, p.id) > 0) ?? null,
     judge: availableJudge(state),
@@ -873,6 +878,8 @@ export function proposeDayAction(
 
     case 'klutz': {
       const klutz = player(action.klutzId);
+      if (!canChooseAsKlutz(state, klutz))
+        return blocked('The Klutz chooses once when they learn they died.');
       const chosen = player(action.chosenId);
       if (!appearsAlive(chosen)) return blocked('The Klutz must choose an alive player.');
       const events: GameEvent[] = [

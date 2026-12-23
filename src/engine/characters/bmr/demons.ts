@@ -10,7 +10,7 @@ import type {
 import { applyEvent } from '../../reducer';
 import { allAnswered, type Answers, type Decision } from '../../resolution/decisions';
 import { resolveDemonKills } from '../../resolution/demonKill';
-import { characterSummary, stepIdOf } from '../../selectors/players';
+import { characterSummary, stepIdOf, chosenLastNight } from '../../selectors/players';
 import { hasAbility } from '../../selectors/status';
 import { demonDayNotices, demonKill, type ChooseBehaviour } from '../demon';
 import type { CharacterModule } from '../types';
@@ -170,14 +170,7 @@ export const pukka: CharacterModule = {
 function regurgitable(state: GameState, actorId: PlayerId, night: number): PlayerId[] {
   const actor = state.players[actorId];
   if (!actor || !actor.alive) return [];
-  const step = state.completedSteps.find(
-    (s) =>
-      s.night === night - 1 &&
-      s.stepId === stepIdOf(actor, 'shabaloth') &&
-      s.result.kind === 'choice',
-  );
-  if (step?.result.kind !== 'choice') return [];
-  return [...new Set(step.result.playerIds)].filter(
+  return chosenLastNight(state, actor, 'shabaloth', night).filter(
     (id) => state.players[id]?.alive === false && state.seating.includes(id),
   );
 }
@@ -208,7 +201,7 @@ function regurgitation(ctx: NightContext, answers: Answers) {
   return {
     decisions: [decision],
     events: resurrect(ctx.state, chosen, 'shabaloth'),
-    text: `${ctx.label(chosen)} is regurgitated: alive again with their ability. At dawn, say they're alive (not why).`,
+    text: `${ctx.label(chosen)} is regurgitated: alive again with their ability. Check the dawn announcement after all night actions.`,
   };
 }
 

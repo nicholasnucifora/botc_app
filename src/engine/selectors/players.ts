@@ -60,8 +60,13 @@ export function stepIdOf(player: PlayerState, characterId: CharacterId): string 
     player.gainedAbility === characterId && player.characterId
       ? `${characterId}-${player.characterId}`
       : characterId;
-  if (player.popeCopy) return `${base}@p${player.popeCopy}`;
-  return player.newRole?.copy ? `${base}@${player.newRole.copy}` : base;
+  const copy = player.popeCopy
+    ? `@p${player.popeCopy}`
+    : player.newRole?.copy
+      ? `@${player.newRole.copy}`
+      : '';
+  const visit = player.newRole?.returnNumber ? `@r${player.newRole.returnNumber}` : '';
+  return base + copy + visit;
 }
 
 /**
@@ -75,10 +80,30 @@ export function isStepOf(stepId: string, characterId: CharacterId): boolean {
 /** A second go at a step: the Barista made their ability work twice ("dreamer-twice"). */
 export const TWICE = '-twice';
 
+/** Both turns count as last night's choices. Keep copies and new lives separate. */
+export function chosenLastNight(
+  state: GameState,
+  actor: PlayerState,
+  characterId: CharacterId,
+  night: number,
+): PlayerId[] {
+  if (night <= firstNightWith(actor)) return [];
+  const id = stepIdOf(actor, characterId);
+  const chosen = state.completedSteps.flatMap((s) =>
+    s.night === night - 1 &&
+    (s.stepId === id || s.stepId === id + TWICE) &&
+    s.result.kind === 'choice'
+      ? s.result.playerIds
+      : [],
+  );
+  return [...new Set(chosen)];
+}
+
 /** The character whose ability a step is: "dreamer" for "dreamer-philosopher-twice". */
 export function stepCharacterId(stepId: string): string {
   return stepId
     .replace(/-twice$/, '')
+    .replace(/@r\d+$/, '')
     .replace(/@p?\d+$/, '')
     .replace(/-(philosopher|apprentice)$/, '');
 }

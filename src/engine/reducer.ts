@@ -31,7 +31,7 @@ import { canJuggleToday } from './selectors/juggler';
 import { canProtect } from './selectors/angel';
 import { canRecordSilence, consequenceDueRound } from './selectors/consequences';
 import { executionOn } from './selectors/life';
-import { alignmentOf, appearsAlive, characterOf, isTraveller } from './selectors/players';
+import { alignmentOf, appearsAlive, characterOf, isTraveller, stepIdOf } from './selectors/players';
 import { reminderActive } from './selectors/status';
 import { immediateTorDeath } from './characters/storyteller/tor';
 import { hiddenIdentities, fibbinUse } from './selectors/storyteller';
@@ -567,7 +567,6 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...state,
         phase: { kind: 'day', day: event.night },
         duchess: null,
-        deadAtDusk: [],
         reminders: state.reminders.filter((r) => r.expires !== 'dawn'),
       };
     case 'ReminderAdded': {
@@ -723,6 +722,13 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       if (player.alive && !player.registersDead) {
         throw new InvalidEventError(event, 'player is alive');
       }
+      // A second return can repeat a starting visit already completed on this night.
+      // Keep the earlier clue in history and give the fresh visit its own step.
+      const tonight = state.phase.kind === 'night' ? state.phase.night : null;
+      const previousStep = player.characterId && stepIdOf(player, player.characterId);
+      const alreadyVisited = state.completedSteps.some(
+        (s) => s.night === tonight && s.stepId === previousStep,
+      );
       return {
         ...state,
         players: {
@@ -737,6 +743,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
                   night: state.phase.night,
                   source: event.cause,
                   copy: player.newRole?.copy ?? null,
+                  ...(alreadyVisited && { returnNumber: state.resurrections.length + 1 }),
                 },
                 gainedAbility: null,
                 gainedBy: null,
@@ -745,6 +752,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           },
         },
         ...resetDeadVote(state, player.id),
+        // An old life cannot resume an effect, even if the player has the same token.
+        reminders: state.reminders.filter((r) => r.sourcePlayerId !== player.id),
         resurrections: [
           ...state.resurrections,
           { playerId: player.id, cause: event.cause, phase: state.phase },
@@ -908,13 +917,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             r.sourceCharacterId === 'vigormortis'
           )
             return false;
-          if (
-            player.characterId === 'gnome' &&
-            r.sourcePlayerId === player.id &&
-            r.sourceCharacterId === 'gnome'
-          )
-            return false;
-          return true;
+          return r.sourcePlayerId !== player.id;
         }),
       };
     }

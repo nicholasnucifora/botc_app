@@ -406,8 +406,10 @@ describe('BMR overlap between characters', () => {
       picked,
       { type: 'NightStarted', night: 2 },
       { type: 'PlayerResurrected', playerId: 'fin', cause: 'shabaloth' },
-      { type: 'PlayerDied', playerId: 'fin', cause: 'demon' },
       { type: 'DawnReached', night: 2 },
+      { type: 'NightStarted', night: 3 },
+      { type: 'PlayerDied', playerId: 'fin', cause: 'demon' },
+      { type: 'DawnReached', night: 3 },
     );
     expect(dayActors(again).moonchild?.id).toBe('fin');
     expect(act(again, action).events).toHaveLength(1);

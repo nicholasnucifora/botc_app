@@ -56,6 +56,8 @@ export interface NightStep {
   actorIds: PlayerId[];
   /** "Told" steps: the character token shown (the Cerenovus's: who they must be mad about). */
   shownCharacterId?: CharacterId;
+  /** Which player to point to, even with several copies of the same character. */
+  chosenBy?: PlayerId;
   /** "Told" steps: what to tell them. */
   message?: string;
   /** The only identity reveal under Tor. */
@@ -162,15 +164,15 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       if (info.demon) add({ id: 'demoninfo', kind: 'demoninfo', actorIds: [info.demon.id] });
     } else if (info.demon) {
       // The Lunatic's own ability still introduces them without the usual evil setup.
-      const lunatic = players.find((p) => p.characterId === 'lunatic' && abilityWorks(state, p.id));
-      if (lunatic)
+      const lunatics = workingLunatics(state);
+      if (lunatics.length)
         add(
           {
             id: 'meet-lunatic',
             kind: 'told',
             characterId: 'lunatic',
             actorIds: [info.demon.id],
-            message: `${lunatic.name} is the Lunatic.`,
+            message: lunatics.map((p) => `${p.name} is the Lunatic.`).join(' '),
           },
           'demoninfo',
         );
@@ -469,7 +471,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   const rank = (id: string) =>
     doneOrder.get(id) ?? (immediate.has(id) ? done.length : done.length + 1);
 
-  const exorcised = exorcisedDemon(state, night);
+  const exorcised = new Set(exorcisms(state, night).map((hit) => hit.demonId));
   const ordered = slotted
     .map((s) => ({ ...s, at: order.indexOf(s.slot) }))
     .filter((s) => s.at >= 0)
@@ -479,9 +481,8 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       // A private decision is independent of whether this Demon may attack.
       if (step.id.startsWith('before-turn-')) return step;
       if (
-        exorcised &&
         step.kind === 'character' &&
-        step.actorIds.includes(exorcised) &&
+        step.actorIds.some((id) => exorcised.has(id)) &&
         findCharacter(step.characterId!)?.team === 'demon'
       )
         return { ...step, asleep: true };
@@ -557,31 +558,34 @@ export function regained(state: GameState, playerId: PlayerId): boolean {
   );
 }
 
-/** Who the Exorcist (with their ability working) chose tonight, if it's a Demon. */
-function exorcism(
-  state: GameState,
-  night: number,
-): { exorcist: PlayerState; demonId: PlayerId } | null {
-  if (night === 1) return null;
+/** Every working copy belongs in the real Demon's briefing, including in small games. */
+export function workingLunatics(state: GameState): PlayerState[] {
+  return seatedPlayers(state).filter(
+    (p) => p.characterId === 'lunatic' && p.alive && abilityWorks(state, p.id),
+  );
+}
+
+/** Keep each hit tied to its own choice, including extra turns and duplicate Exorcists. */
+export function exorcisms(state: GameState, night: number) {
+  const hits: { exorcist: PlayerState; stepId: string; demonId: PlayerId }[] = [];
+  if (night === 1) return hits;
   for (const exorcist of seatedPlayers(state)) {
     if (abilityOf(state, exorcist) !== 'exorcist' || !abilityWorks(state, exorcist.id)) continue;
     const id = stepIdOf(exorcist, 'exorcist');
-    const step = state.completedSteps.find(
-      (s) => s.night === night && s.stepId === id && s.result.kind === 'choice',
-    );
-    const chosen = step?.result.kind === 'choice' ? step.result.playerIds[0] : undefined;
-    const target = chosen ? state.players[chosen] : undefined;
-    if (target && characterOf(target)?.team === 'demon') return { exorcist, demonId: target.id };
+    for (const step of state.completedSteps) {
+      if (
+        step.night !== night ||
+        (step.stepId !== id && step.stepId !== id + TWICE) ||
+        step.result.kind !== 'choice'
+      )
+        continue;
+      const chosen = step.result.playerIds[0];
+      const target = chosen ? state.players[chosen] : undefined;
+      if (target && characterOf(target)?.team === 'demon')
+        hits.push({ exorcist, stepId: step.stepId, demonId: target.id });
+    }
   }
-  return null;
-}
-
-/**
- * The Demon the Exorcist chose tonight (with the Exorcist's ability working): they don't wake
- * to attack. Null if none.
- */
-export function exorcisedDemon(state: GameState, night: number): PlayerId | null {
-  return exorcism(state, night)?.demonId ?? null;
+  return hits;
 }
 
 /** The Demons who act for a Barber who died today or tonight (with their ability working). */
@@ -648,15 +652,14 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
     }
   }
   // The Demon learns who the Exorcist is, and that they don't attack tonight.
-  const exorcised = exorcism(state, night);
-  if (exorcised) {
-    const { exorcist, demonId } = exorcised;
+  for (const { exorcist, demonId, stepId } of exorcisms(state, night)) {
     steps.push({
-      after: [stepIdOf(exorcist, 'exorcist')],
+      after: [stepId],
       step: {
-        id: 'exorcist-told',
+        id: `${stepId}-told`,
         kind: 'told',
         characterId: 'exorcist',
+        chosenBy: exorcist.id,
         actorIds: [demonId],
         message: hiddenIdentities(state)
           ? `${exorcist.name} is the Exorcist.`

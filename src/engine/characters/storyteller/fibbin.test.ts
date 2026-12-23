@@ -12,7 +12,7 @@ import { nightBehaviour } from '../registry';
 import { abnormalSinceDawn } from '../snv/mathematician';
 import { canUseFibbin, fibbinAtNight, spendFibbin, fibbinForAnswer } from './fibbin';
 import { fibbinUse } from '../../selectors/storyteller';
-import { grandchildOf } from '../../resolution/kill';
+import { grandchildren } from '../../resolution/kill';
 import { sceneOf } from '../../history/recapScene';
 
 const add = { type: 'StorytellerCharacterAdded', characterId: 'fibbin' } as const;
@@ -236,7 +236,7 @@ it('a false character does not change the grandchild and the review identifies t
     stepId: 'grandmother',
     result: answer,
   });
-  expect(grandchildOf(after)?.grandchild).toBe('ben');
+  expect(grandchildren(after)[0]?.grandchild).toBe('ben');
   expect(after.players.ben?.characterId).toBe('sailor');
   expect(noteText(sceneOf(state, after, effects).rest()[0]!, after)).toMatch(
     /Ann.*incorrect information.*Fibbin/,

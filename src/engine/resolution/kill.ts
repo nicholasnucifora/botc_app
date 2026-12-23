@@ -282,14 +282,17 @@ export function killPlayer(
   const decisions = [...conflict, ...aftermath.decisions];
 
   // The Grandmother: if the Demon kills her grandchild, she dies too.
-  const grandmother = cause === 'demon' ? grandmotherOf(state, playerId) : null;
-  if (grandmother) {
+  const families = cause === 'demon' ? grandchildren(state) : [];
+  for (const { grandmother, grandchild } of families) {
+    if (grandchild !== playerId || !grandmother.alive || !abilityWorks(state, grandmother.id))
+      continue;
+    // A prior death may have changed the Tea Lady's neighbours or removed a protection.
     const after = events.reduce(applyEvent, state);
     const too = killPlayer(after, grandmother.id, 'other', answers, newId);
     lines.push(
       {
         tone: 'warning',
-        text: `${player.name} is the Grandmother's grandchild, killed by the Demon:`,
+        text: `The Demon killed ${player.name}, grandchild of ${grandmother.name}.`,
       },
       ...too.lines,
     );
@@ -299,13 +302,10 @@ export function killPlayer(
   return { decisions, lines, events, died: true };
 }
 
-/**
- * The grandchild, as chosen at the Grandmother's first-night step (or an Apprentice's, at their
- * first night with the ability).
- */
-export function grandchildOf(
-  state: GameState,
-): { grandmother: PlayerState; grandchild: PlayerId } | null {
+/** Each Grandmother, including a Pope copy or Apprentice, has a separate
+ * starting clue. Only the most recent one for that life can trigger a death. */
+export function grandchildren(state: GameState) {
+  const families: Array<{ grandmother: PlayerState; grandchild: PlayerId }> = [];
   for (const grandmother of seatedPlayers(state)) {
     if (abilityOf(state, grandmother) !== 'grandmother') continue;
     const id = stepIdOf(grandmother, 'grandmother');
@@ -314,17 +314,9 @@ export function grandchildOf(
         s.stepId === id && s.result.kind === 'players' && s.night >= firstNightWith(grandmother),
     );
     const grandchild = step?.result.kind === 'players' ? step.result.playerIds[0] : undefined;
-    if (grandchild) return { grandmother, grandchild };
+    if (grandchild) families.push({ grandmother, grandchild });
   }
-  return null;
-}
-
-/** A living Grandmother (ability working) whose grandchild this is. */
-function grandmotherOf(state: GameState, playerId: PlayerId): PlayerState | null {
-  const link = grandchildOf(state);
-  if (!link || link.grandchild !== playerId) return null;
-  const { grandmother } = link;
-  return grandmother.alive && abilityWorks(state, grandmother.id) ? grandmother : null;
+  return families;
 }
 
 /**

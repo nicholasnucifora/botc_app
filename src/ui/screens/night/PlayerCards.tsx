@@ -61,10 +61,18 @@ export function EvilInfoView({ card }: { card: EvilInfoCard }) {
           <PlayerName player={card.demon} />
         </section>
       )}
-      {card.lunatic && (
+      {card.lunatics && (
         <section>
-          <div className="player-title">This player is the Lunatic</div>
-          <PlayerName player={card.lunatic} />
+          <div className="player-title">
+            {card.lunatics.length === 1
+              ? 'This player is the Lunatic'
+              : 'These players are Lunatics'}
+          </div>
+          <div className="player-names">
+            {card.lunatics.map((p) => (
+              <PlayerName key={p.id} player={p} />
+            ))}
+          </div>
         </section>
       )}
       {card.minions.length > 0 && (

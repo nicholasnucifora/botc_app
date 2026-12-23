@@ -7,6 +7,27 @@ export function alivePlayers(state: GameState): PlayerState[] {
   return seatedPlayers(state).filter((p) => p.alive);
 }
 
+/** Announce the net change to the Town Square. Individual deaths and revivals
+ * remain in the history for the Storyteller and for effects that trigger immediately.
+ * Hindu still needs a public introduction even when the player never looks dead. */
+export function dawnChanges(state: GameState, night: number) {
+  const phase = { kind: 'night' as const, night };
+  const deaths = deathsDuring(state, phase);
+  const returns = state.resurrections.filter((r) => samePhase(r.phase, phase));
+  const travellers = new Map<PlayerId, string>();
+  for (const d of deaths) if (d.hindu?.travellerId) travellers.set(d.playerId, d.hindu.travellerId);
+  const here = new Set(state.seating);
+  const before = new Set(state.deadAtDusk);
+  const died = [...new Set(deaths.map((d) => d.playerId))].filter(
+    (id) => here.has(id) && !before.has(id) && !appearsAlive(state.players[id]!),
+  );
+  const back = [...new Set(returns.map((r) => r.playerId))].filter(
+    (id) =>
+      here.has(id) && before.has(id) && appearsAlive(state.players[id]!) && !travellers.has(id),
+  );
+  return { died, back, travellers, hadDeaths: deaths.length > 0 };
+}
+
 /**
  * How many players are alive. Travellers count for some rules (the Mayor) but not others (the
  * Scarlet Woman, evil's "2 alive" win), so callers say which.

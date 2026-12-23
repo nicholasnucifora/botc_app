@@ -5,8 +5,8 @@ import type { StepResult } from '../model/events';
 import type { PlayerState } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 import { evilInfoCard, nightContext } from '../night/brief';
-import { exorcisedDemon, type NightStep } from '../night/plan';
-import { grandchildOf, savedBy, type KillCause } from '../resolution/kill';
+import { exorcisms, type NightStep } from '../night/plan';
+import { grandchildren, savedBy, type KillCause } from '../resolution/kill';
 import { alignmentOf, characterOf } from '../selectors/players';
 import { possibleAlignments, registersAs } from '../selectors/registration';
 import {
@@ -103,8 +103,8 @@ export function tellStep(
         lines.push(
           note`${recipients} learned ${card.minions.length === 1 ? 'their Minion was' : 'their Minions were'} ${scene.everyone(card.minions.map((p) => p.id))}.`,
         );
-      if (card.lunatic)
-        lines.push(note`${recipients} learned ${scene.who(card.lunatic.id)} was the Lunatic.`);
+      for (const lunatic of card.lunatics ?? [])
+        lines.push(note`${recipients} learned ${scene.who(lunatic.id)} was the Lunatic.`);
       if (card.bluffs.length)
         lines.push(
           note`${recipients} received bluffs: ${card.bluffs.flatMap((id, i) => [...(i ? [', '] : []), named(id)])}.`,
@@ -320,7 +320,9 @@ const CHOICES: Partial<Record<CharacterId, (s: StepScene) => NotePart[][]>> = {
   },
   exorcist: (s) => [
     note`${s.me} chose ${s.them}${
-      exorcisedDemon(s.after, s.night) === s.chosen[0]
+      exorcisms(s.after, s.night).some(
+        (hit) => hit.exorcist.id === s.actor.id && hit.demonId === s.chosen[0],
+      )
         ? note`, so the Demon ${positive("didn't wake")}`
         : []
     }`,
@@ -472,12 +474,13 @@ function alsoDied(
   others: readonly PlayerId[],
   dead: readonly PlayerId[],
 ): NotePart[][] {
-  const family = grandchildOf(s.before);
-  return others.map((id) =>
-    family?.grandmother.id === id && dead.includes(family.grandchild)
+  const families = grandchildren(s.before);
+  return others.map((id) => {
+    const family = families.find((f) => f.grandmother.id === id && dead.includes(f.grandchild));
+    return family
       ? note`${s.who(id)} ${died} too: ${s.who(family.grandchild)} was their grandchild`
-      : note`${s.who(id)} ${died} too`,
-  );
+      : note`${s.who(id)} ${died} too`;
+  });
 }
 
 /** Just who died, for steps where that's the whole story. */

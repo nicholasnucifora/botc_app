@@ -421,6 +421,31 @@ describe('the review of Bad Moon Rising', () => {
     expect(t.told('Exorcist')).toEqual(["Cat chose Eve, so the Demon didn't wake"]);
   });
 
+  it('both Grandmothers and the correct grandchild are identified in the same review', () => {
+    const t = bmr({ Ben: 'grandmother', Eve: 'po' });
+    t.record({ type: 'StorytellerCharacterAdded', characterId: 'pope' });
+    t.night(1);
+    t.learns('grandmother', { kind: 'players', playerIds: ['cat'] });
+    t.learns('grandmother@p2', { kind: 'players', playerIds: ['cat'] });
+    t.dawn(1);
+    t.night(2);
+    t.chooses('po', ['cat']);
+    expect(t.told('Po')).toEqual([
+      'Eve attacked Cat, who died / Ann died too: Cat was their grandchild / Ben died too: Cat was their grandchild',
+    ]);
+  });
+  it('a public non-change still has both halves of the story in review', () => {
+    const t = atNight(2, { Eve: 'shabaloth', Gus: 'pacifist' });
+    t.chooses('shabaloth', ['ben', 'hal']);
+    t.dawn(2);
+    t.night(3);
+    t.decides('before-turn-shabaloth', { regurgitate: 'hal' });
+    t.chooses('shabaloth', ['hal', 'dan']);
+    expect(t.told('Shabaloth').slice(-2)).toEqual([
+      'Hal came back to life (regurgitated)',
+      'Eve attacked Hal and Dan: both died',
+    ]);
+  });
   it('the Grandmother dies with her grandchild', () => {
     const t = atNight(1, { Eve: 'po' });
     t.learns('grandmother', { kind: 'players', playerIds: ['cat'] });

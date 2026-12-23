@@ -44,7 +44,8 @@ export interface PlayerState {
   /** The night they gained it, their first night with it. Null if it wasn't at night. */
   gainedNight: number | null;
   /** A fresh ability after a swap, character change or resurrection. */
-  newRole?: { night: number; copy: number | null; source: CharacterId } | undefined;
+  newRole?:
+    { night: number; copy: number | null; source: CharacterId; returnNumber?: number } | undefined;
   popeCopy?: number | undefined;
   alive: boolean;
   /** Alive, but registers (and is shown) as dead: the Zombuul after its first death. */
@@ -335,8 +336,7 @@ export interface GameState {
   hinduSuccession: boolean;
   /**
    * Who looked dead when tonight began. The players only hear what happened in the night at
-   * dawn (who died, anyone back to life), so until then this is who they think is dead. Empty
-   * by day.
+   * dawn. Keep this until the next dusk for abilities triggered by learning of a death.
    */
   deadAtDusk: PlayerId[];
   executions: Execution[];

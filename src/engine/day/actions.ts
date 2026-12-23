@@ -1,4 +1,4 @@
-import { dayRegistration } from '../characters/storyteller/revolutionary';
+import { dayRegistration, mayRegister } from '../characters/storyteller/revolutionary';
 import { doomsayerCallers, doomsayerTargets } from './doomsayer';
 import { gangsterNeighbours } from '../characters/travellers/gangster';
 import { notMe, notMeEvent } from '../characters/travellers/cacklejack';
@@ -19,7 +19,7 @@ import {
   type Proposal,
 } from '../resolution/decisions';
 import { detectWin, executionWin, klutzResult } from '../resolution/wins';
-import { executionOn } from '../selectors/life';
+import { deathsDuring, executionOn } from '../selectors/life';
 import { matronLimit } from './matron';
 import {
   exileThreshold,
@@ -153,7 +153,7 @@ export function dayActors(state: GameState): DayActors {
     gunslinger:
       able.find((p) => p.characterId === 'gunslinger' && gunslingerCanShoot(state, p.id)) ?? null,
     travellers: alive.filter(isTraveller),
-    cursed: alive.filter((p) => witchCurse(state, p.id)),
+    cursed: alive.filter((p) => appearsAlive(p) && witchCurse(state, p.id)),
     mad: alive.filter(
       (p) =>
         remindersOn(state, p.id).some((r) => r.label === 'Mad') ||
@@ -486,26 +486,11 @@ export function proposeDayAction(
       if (!allAnswered(decisions, answers)) return pending(decisions);
       const mad = madness(state, executed);
       if (mad) lines0.push(mad);
-      if (!executed.alive) {
-        return finish(
-          state,
-          decisions,
-          [...before, { type: 'Executed', playerId: executed.id }],
-          [
-            ...lines0,
-            {
-              tone: 'info',
-              text: `${label(executed.id)} is already dead: this still counts as today's execution (so no Mayor or Vortox win today), but nobody dies.`,
-            },
-          ],
-          executionWin(state, executed.id, false),
-        );
-      }
       const lines: Line[] = [...lines0];
-      if (executed.characterId === 'saint' && !abilityWorks(state, executed.id)) {
+      if (executed.alive && executed.characterId === 'saint' && !abilityWorks(state, executed.id)) {
         lines.push({
           tone: 'info',
-          text: `They're the Saint, but ${impairment(state, executed.id)}: evil doesn't win.`,
+          text: `The Saint’s ability has no effect because ${impairment(state, executed.id)}.`,
         });
       }
       return executedBy(state, decisions, before, executed, lines, answers, newId);
@@ -702,7 +687,12 @@ export function proposeDayAction(
       if (abilityUsed(state, virgin.id, 'virgin')) {
         return blocked(`${label(virgin.id)} has already been nominated once.`);
       }
-      if (!fixed && !appearsAlive(nominator)) {
+      // The Witch kills on nomination. A sheet without nomination tracking
+      // can still record that same nomination immediately after the death.
+      const latest = deathsDuring(state, state.phase).at(-1);
+      const cursedNomination =
+        !tracksNominations(state) && latest?.cause === 'witch' && latest.playerId === nominator.id;
+      if (!fixed && !appearsAlive(nominator) && !cursedNomination) {
         return blocked(
           `${label(nominator.id)} is dead, and the dead can't nominate: the nomination doesn't count, and the Virgin keeps their ability.`,
         );
@@ -874,7 +864,7 @@ export function proposeDayAction(
       )
         return blocked('The Storyteller nominated. The Witch cannot kill the Bishop for it.');
       const target = player(action.playerId);
-      if (!target.alive) {
+      if (!appearsAlive(target)) {
         return blocked(`${label(target.id)} is dead: the dead can't nominate.`);
       }
       const curse = remindersOn(state, target.id).find(
@@ -917,29 +907,37 @@ export function proposeDayAction(
         return blocked('The Klutz chooses once when they learn they died.');
       const chosen = player(action.chosenId);
       if (!appearsAlive(chosen)) return blocked('The Klutz must choose an alive player.');
-      const events: GameEvent[] = [
-        { type: 'KlutzChose', klutzId: klutz.id, chosenId: chosen.id },
+      const choice = (good?: boolean): GameEvent[] => [
+        {
+          type: 'KlutzChose',
+          klutzId: klutz.id,
+          chosenId: chosen.id,
+          ...(good === undefined ? {} : { good }),
+        },
         noAbility(newId(), klutz.id, 'klutz'),
       ];
       if (impairment(state, klutz.id)) {
-        return finish(state, [], events, [
+        return finish(state, [], choice(), [
           {
             tone: 'warning',
             text: `${label(klutz.id)} ${klutz.characterId === 'klutz' ? 'is' : "thinks they're"} the Klutz, but ${impairment(state, klutz.id)}: nothing happens.`,
           },
         ]);
       }
-      const win = klutzResult(state, klutz.id, chosen.id);
+      const { decisions, good, uses } = chosenAlignment(state, chosen, 'Klutz', answers);
+      if (!allAnswered(decisions, answers)) return pending(decisions);
+      const events = [...uses, ...choice(good)];
+      const win = klutzResult(state, klutz.id, chosen.id, good);
       return finish(
         state,
-        [],
+        decisions,
         events,
         [
           {
             tone: win ? 'warning' : 'info',
             text: win
-              ? `${who(chosen)} is evil.`
-              : `${who(chosen)} is ${alignmentOf(chosen) === 'evil' ? 'evil, but good can’t win while both Twins live' : 'good'}: the game goes on.`,
+              ? `${who(chosen)} counted as evil for the Klutz.`
+              : `${who(chosen)} counted as ${good ? 'good' : 'evil, but good can’t win while both Twins live'}: the game goes on.`,
           },
         ],
         win,
@@ -951,24 +949,15 @@ export function proposeDayAction(
         return blocked('The Moonchild chooses once when they learn they died.');
       const chosen = player(action.chosenId);
       if (!appearsAlive(chosen)) return blocked('The Moonchild must choose an alive player.');
-      const sides = possibleAlignments(state, chosen);
-      const decisions: Decision[] =
-        sides.length > 1
-          ? [
-              {
-                id: 'register',
-                question: `Does ${label(chosen.id)} (${characterSummary(chosen)}) register as good for the Moonchild?`,
-                options: YES_NO,
-              },
-            ]
-          : [];
+      const { decisions, good, uses } = chosenAlignment(state, chosen, 'Moonchild', answers);
       if (!allAnswered(decisions, answers)) return pending(decisions);
-      // Freeze the choice now. A Goon may switch sides before the Moonchild resolves.
-      const good = sides.length > 1 ? answers.register === 'yes' : sides[0] === 'good';
       return finish(
         state,
         decisions,
-        [{ type: 'MoonchildChose', moonchildId: action.moonchildId, chosenId: chosen.id, good }],
+        [
+          ...uses,
+          { type: 'MoonchildChose', moonchildId: action.moonchildId, chosenId: chosen.id, good },
+        ],
         [
           {
             tone: 'info',
@@ -1043,6 +1032,48 @@ function killedBy(
   );
 }
 
+// Freeze the chosen player's registration now. They might change teams before night.
+function chosenAlignment(
+  state: GameState,
+  chosen: PlayerState,
+  role: 'Klutz' | 'Moonchild',
+  answers: Answers,
+) {
+  const sides = possibleAlignments(state, chosen);
+  const decisions: Decision[] = [];
+  const uses: GameEvent[] = [];
+  const name = playerLabel(state, chosen.id);
+  let good = sides[0] === 'good';
+  if (sides.length > 1) {
+    decisions.push({
+      id: 'register',
+      question: `Does ${name} (${characterSummary(chosen)}) count as good for the ${role}?${role === 'Klutz' ? ` Their actual team is ${alignmentOf(chosen)}. Usually use that team.` : ''}`,
+      options: YES_NO,
+    });
+    good = answers.register === 'yes';
+  } else if (mayRegister(state, chosen.id)) {
+    const other = good ? 'evil' : 'good';
+    decisions.push({
+      id: 'revolutionary',
+      question: `How does ${name} count for the ${role}?`,
+      options: [
+        { value: 'normal', label: `Use their real team (${sides[0]})` },
+        { value: 'use', label: `Use Revolutionary once · Count as ${other}` },
+      ],
+    });
+    if (answers.revolutionary === 'use') {
+      good = !good;
+      uses.push({
+        type: 'RevolutionaryRegistered',
+        playerId: chosen.id,
+        alignment: other,
+        characterId: null,
+      });
+    }
+  }
+  return { decisions, good, uses };
+}
+
 function substitute(
   state: GameState,
   target: PlayerState,
@@ -1074,7 +1105,7 @@ function substitute(
   return answers.scapegoat === 'yes' && scapegoat ? scapegoat : target;
 }
 
-/** An execution of a living player, plus what follows from it. */
+/** An execution, plus what follows from it. */
 function executedBy(
   state: GameState,
   decisions: Decision[],

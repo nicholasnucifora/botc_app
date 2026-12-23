@@ -83,7 +83,7 @@ describe('executions', () => {
   it('a poisoned Saint executed does not lose the game ⚠', () => {
     const proposal = propose(day1(GAME, [poison('sam')]), { kind: 'execute', playerId: 'sam' });
     expect(proposal.win).toBeNull();
-    expect(proposal.lines.map((l) => l.text).join(' ')).toMatch(/evil doesn't win/);
+    expect(proposal.lines.map((l) => l.text).join(' ')).toMatch(/Saint’s ability has no effect/);
   });
 
   it('the Scapegoat may be executed instead (Storyteller asked) ★', () => {

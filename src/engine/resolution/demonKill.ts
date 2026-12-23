@@ -25,6 +25,7 @@ import {
   followGrandchild,
   killPlayer,
   mayorTarget,
+  optionalType,
   monkProtected,
   soberSoldier,
   savedBy,
@@ -217,7 +218,7 @@ function ordinaryAttack(
 
   if (monkProtected(state, target.id)) {
     return nobody(
-      target.id === demon.id
+      target.id === demon.id && demon.characterId === 'imp'
         ? `${label(target.id)} chose themself, but the Monk is protecting them, so there's no starpass.`
         : `${label(target.id)} is protected by the Monk.`,
       asked,
@@ -251,12 +252,41 @@ function ordinaryAttack(
   if (!bounce.target) return nobody("The Mayor's death goes to someone who can't die.", asked);
   target = bounce.target;
 
-  if (
-    demon.characterId === 'fanggu' &&
-    characterOf(target)?.team === 'outsider' &&
-    !fangGuJumped(state) &&
-    !savedBy(state, target.id, 'demon')
-  ) {
+  const fang = demon.characterId === 'fanggu' && !fangGuJumped(state);
+  const vigor = demon.characterId === 'vigormortis' && !hinduNumber(state);
+  const type = fang ? 'outsider' : 'minion';
+  let counts = false;
+  if ((fang || vigor) && !savedBy(state, target.id, 'demon')) {
+    counts = characterOf(target)?.team === type;
+    // A jump replaces the original victim's death with the old Demon's.
+    // Both must be able to die. Keep the original attack if that fails.
+    if (fang && (!demon.alive || savedBy(state, demon.id, 'demon'))) {
+      const hit = dies(state, target, answers, newId);
+      if (counts || optionalType(state, target, type))
+        hit.lines.unshift({
+          tone: 'info',
+          text: 'The old Fang Gu cannot die, so there is no jump. Resolve the attack normally.',
+        });
+      return { ...hit, decisions: [...asked, ...hit.decisions] };
+    }
+    if (optionalType(state, target, type)) {
+      const id = fang ? 'fangguRegister' : 'vigormortisRegister';
+      asked.push({
+        id,
+        question: `Does ${label(target.id)} (${characterSummary(target)}) count as ${fang ? 'an Outsider for the Fang Gu' : 'a Minion for the Vigormortis'}?`,
+        options: [
+          {
+            value: 'yes',
+            label: fang ? 'Yes, check for a jump' : 'Yes, keep the ability and check neighbours',
+          },
+          { value: 'no', label: 'No, resolve an ordinary attack' },
+        ],
+      });
+      if (!allAnswered(asked, answers)) return { decisions: asked, events: [], lines: [] };
+      counts = answers[id] === 'yes';
+    }
+  }
+  if (fang && counts) {
     if (hinduNumber(state) && !ivoryBlocks(state, target)) {
       // A jump would kill the old Demon. The Hindu rule for that death takes priority.
       const result = dies(state, demon, answers, newId);
@@ -298,10 +328,9 @@ function ordinaryAttack(
   const result = dies(state, target, answers, newId);
   // A Hindu return immediately ends both effects of the dead Minion.
   if (
-    demon.characterId === 'vigormortis' &&
-    characterOf(target)?.team === 'minion' &&
-    result.events.some((e) => e.type === 'PlayerDied' && e.playerId === target.id) &&
-    !hinduNumber(state)
+    vigor &&
+    counts &&
+    result.events.some((e) => e.type === 'PlayerDied' && e.playerId === target.id)
   ) {
     const kept = vigormortisMinion(state, demon, target, answers, newId);
     return {
@@ -402,7 +431,7 @@ function fangGuJump(
     lines: [
       {
         tone: 'warning',
-        text: `${label(target.id)}, the ${characterSummary(target)}, is an Outsider: they become an evil Fang Gu instead of dying. ${label(demon.id)}, the old Fang Gu, dies.`,
+        text: `${label(target.id)}, the ${characterSummary(target)}, counts as an Outsider: they become an evil Fang Gu instead of dying. ${label(demon.id)}, the old Fang Gu, dies.`,
       },
       {
         tone: 'info',
@@ -442,7 +471,7 @@ function vigormortisMinion(
       text:
         minion.characterId === 'mastermind'
           ? `${label(minion.id)} keeps the Mastermind ability even if the Vigormortis dies.`
-          : `${label(minion.id)} is a Minion killed by the Vigormortis: they keep their ability while the Vigormortis lives.`,
+          : `${label(minion.id)} counts as a Minion killed by the Vigormortis: they keep their ability while the Vigormortis lives.`,
     },
   ];
   const neighbours = nearestTownsfolk(state, minion.id);
@@ -464,7 +493,13 @@ function vigormortisMinion(
     decisions: [decision],
     lines: [
       ...lines,
-      { tone: 'info', text: `${label(poisoned)} is poisoned while the Vigormortis lives.` },
+      {
+        tone: 'info',
+        text:
+          monkProtected(state, poisoned) || soberSoldier(state, state.players[poisoned]!)
+            ? `${label(poisoned)} is safe from the Demon for now. The poison can take effect if protection ends.`
+            : `${label(poisoned)} is poisoned while the Vigormortis lives.`,
+      },
     ],
     events: [
       keeps,

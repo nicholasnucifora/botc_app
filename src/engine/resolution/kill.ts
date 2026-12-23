@@ -17,12 +17,21 @@ import {
   stepIdOf,
   theyAre,
 } from '../selectors/players';
-import { abilityOf, abilityUsed, abilityWorks, hasAbility, remindersOn } from '../selectors/status';
+import {
+  abilityOf,
+  abilityUsed,
+  abilityWorks,
+  hasAbility,
+  remindersOn,
+  monkProtected,
+} from '../selectors/status';
 import { hasStorytellerCharacter } from '../selectors/storyteller';
 import { twinsBlockGood } from './wins';
 import { hinduNumber } from '../characters/storyteller/hindu';
 import { deathAftermath, isDemon, scarletWomanHeir } from './death';
 import { allAnswered, type Answers, type Decision, type Line } from './decisions';
+
+export { monkProtected };
 
 /** How a player is being killed: protection depends on it (BMR rules §1.1). */
 export type KillCause =
@@ -57,16 +66,13 @@ interface Saved {
   events: GameEvent[];
 }
 
-/** Protected by a Monk whose ability works (the Safe reminder is only placed if it does). */
-export function monkProtected(state: GameState, playerId: PlayerId): boolean {
-  return remindersOn(state, playerId).some(
-    (r) => r.label === 'Safe' && r.sourceCharacterId === 'monk',
-  );
-}
-
 /** Has the Soldier's ability (theirs, or an Apprentice's), and it works. */
 export function soberSoldier(state: GameState, player: PlayerState): boolean {
-  return abilityOf(state, player) === 'soldier' && abilityWorks(state, player.id);
+  return (
+    hasAbility(state, player.id) &&
+    abilityOf(state, player) === 'soldier' &&
+    abilityWorks(state, player.id)
+  );
 }
 
 /**
@@ -180,7 +186,7 @@ export function savedBy(state: GameState, playerId: PlayerId, cause: DeathWay): 
 
 /** Each ability checks a Spy or Recluse independently, before death changes
  * poison or removes the original character. */
-function optionalType(state: GameState, player: PlayerState, team: 'minion' | 'outsider') {
+export function optionalType(state: GameState, player: PlayerState, team: 'minion' | 'outsider') {
   return (
     registersAsTeam(player, team, state) === 'maybe' ||
     (characterOf(player)?.team === team &&
@@ -479,6 +485,18 @@ export function executePlayer(
 ): KillResolution {
   const player = state.players[playerId]!;
   const label = playerLabel(state, playerId);
+  if (!player.alive)
+    return {
+      decisions: [],
+      events: [{ type: 'Executed', playerId }],
+      lines: [
+        {
+          tone: 'info',
+          text: `${label} is already dead. This counts as an execution without another death.`,
+        },
+      ],
+      died: false,
+    };
   const survives = (by: string, extra: GameEvent[] = [], decisions: Decision[] = []) => ({
     decisions,
     lines: [

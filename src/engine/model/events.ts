@@ -498,7 +498,12 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     answer: z.enum(['yes', 'no', 'unknown']),
   }),
   /** The dead Klutz chose a player. */
-  z.object({ type: z.literal('KlutzChose'), klutzId: id, chosenId: id }),
+  z.object({
+    type: z.literal('KlutzChose'),
+    klutzId: id,
+    chosenId: id,
+    good: z.boolean().optional(),
+  }),
   /** The dead Moonchild chose a player: if good, they die tonight. */
   z.object({
     type: z.literal('MoonchildChose'),

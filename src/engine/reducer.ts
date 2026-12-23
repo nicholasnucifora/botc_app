@@ -37,7 +37,7 @@ import { startingAlignment, type CharacterId, type PlayerId } from './model/type
 import { canJuggleToday } from './selectors/juggler';
 import { canProtect } from './selectors/angel';
 import { canRecordSilence, consequenceDueRound } from './selectors/consequences';
-import { aliveCount, executionOn } from './selectors/life';
+import { livingCounts, executionOn } from './selectors/life';
 import {
   actsAs,
   alignmentOf,
@@ -736,6 +736,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       }
       return {
         ...state,
+        reminders: afterLosingPlayer(state, player, state.reminders),
         players: { ...state.players, [player.id]: { ...player, registersDead: true } },
         deaths: [
           ...state.deaths,
@@ -1566,9 +1567,9 @@ function afterLosingPlayer(
   reminders: GameState['reminders'],
 ) {
   if (
-    !player.alive ||
+    !appearsAlive(player) ||
     !reminders.some((r) => r.label === 'Cursed') ||
-    aliveCount(state, { travellers: true }) !== 4
+    livingCounts(state, 'ability').alive !== 4
   )
     return reminders;
   return reminders.filter((r) => r.sourceCharacterId !== 'witch' || r.label !== 'Cursed');

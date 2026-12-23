@@ -11,9 +11,10 @@ import { applyEvent } from '../../reducer';
 import { isDemon } from '../../resolution/death';
 import { killPlayer } from '../../resolution/kill';
 import { allAnswered, type Decision } from '../../resolution/decisions';
-import { alivePlayers, aliveCount } from '../../selectors/life';
+import { alivePlayers, livingCounts } from '../../selectors/life';
 import {
   alignmentOf,
+  appearsAlive,
   characterSummary,
   isTraveller,
   firstNightWith,
@@ -34,7 +35,7 @@ import { whatHappens } from '../../day/outcome';
 export const witch: CharacterModule = {
   id: 'witch',
   wakes: ({ state, player }) =>
-    hasAbility(state, player.id) && aliveCount(state, { travellers: true }) > 3,
+    hasAbility(state, player.id) && livingCounts(state, 'ability').alive > 3,
   night: {
     kind: 'choose',
     prompt: 'Choose a player to curse.',
@@ -50,8 +51,8 @@ export const witch: CharacterModule = {
   },
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
-    const cursed = alivePlayers(ctx.state).filter((p) =>
-      witchCurse(ctx.state, p.id, ctx.player.id),
+    const cursed = alivePlayers(ctx.state).filter(
+      (p) => appearsAlive(p) && witchCurse(ctx.state, p.id, ctx.player.id),
     );
     return cursed.map((p) => ({
       tone: 'warning' as const,

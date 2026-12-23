@@ -408,13 +408,13 @@ function tellMoment(scene: Scene, ended: boolean): Told[] {
       ({ who }) => note`${who(moonchildId)} chose ${who(chosenId)}`,
     );
   }
-  for (const { klutzId, chosenId } of take('KlutzChose')) {
+  for (const { klutzId, chosenId, good } of take('KlutzChose')) {
     add(
       'Klutz',
       { characterId: 'klutz' },
       klutzId,
       ({ who }) =>
-        note`${who(klutzId)} chose ${who(chosenId)}${ended ? [] : note`: ${positive('the game went on')}`}`,
+        note`${who(klutzId)} chose ${who(chosenId)}${good === undefined ? '' : good ? ' (counted as good)' : ' (counted as evil)'}${ended ? [] : note`: ${positive('the game went on')}`}`,
       { note: flawOf(before, klutzId, 'effect') },
     );
   }

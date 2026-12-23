@@ -1,4 +1,3 @@
-import { findCharacter } from '../../../data/characters';
 import type { GameEvent, StepResult } from '../../model/events';
 import type { GameState, PlayerState } from '../../model/state';
 import type { NightBehaviour, NightContext } from '../../night/behaviour';
@@ -10,7 +9,7 @@ import {
   abilityUsed,
   abilityWorks,
   hasAbility,
-  vortoxWorks,
+  vortoxAffects,
 } from '../../selectors/status';
 import { fibbinUse, hasStorytellerCharacter } from '../../selectors/storyteller';
 
@@ -29,7 +28,7 @@ export function canUseFibbin(state: GameState, player: PlayerState) {
   if (
     !ability ||
     (player.gainedAbility && player.gainedAbility !== ability) ||
-    (findCharacter(ability)?.team === 'townsfolk' && vortoxWorks(state))
+    vortoxAffects(state, player)
   )
     return false;
   if (state.phase.kind === 'night') return true;

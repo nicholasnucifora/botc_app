@@ -163,6 +163,7 @@ The order comes from the **official master night sheet** (`nightsheet.json`), fi
 **Virgin** The **first time** they are nominated, if the nominator is a **Townsfolk**, the nominator is executed immediately and the day ends.
 
 - The ability is used up after the first nomination **whatever happens**: non-Townsfolk nominator, Virgin poisoned or drunk. ⚠
+- ⚠ If a [Witch](https://wiki.bloodontheclocktower.com/Witch) kills a Townsfolk for nominating a [Virgin](https://wiki.bloodontheclocktower.com/Virgin), the nomination still counts. If the Storyteller resolved the curse first, the execution cannot cause a second death. If the Virgin executed them first, record the execution death. Only the latter feeds the Undertaker. See [timing examples](https://botc.me/interaction/witch/%21execution). On sheets without recorded nominations, accept the Witch victim only when recording the nomination that killed them.
 - The Drunk is not a Townsfolk, so nothing happens. The Spy may register as a Townsfolk ★.
 - A nomination by a dead player doesn't count, and the ability isn't used up.
 
@@ -173,12 +174,17 @@ The order comes from the **official master night sheet** (`nightsheet.json`), fi
 
 **Soldier** Safe from the Demon (only while sober and healthy).
 
+- ⚠ The [Soldier](https://wiki.bloodontheclocktower.com/Soldier#Examples) and the [Monk's target](https://wiki.bloodontheclocktower.com/Monk#Examples) are safe from harmful Demon effects, including poison. Non-Demon effects such as the Poisoner still work. A dead Soldier needs a restored ability. A Monk protects only while their ability works and only for that night.
+- An ongoing No Dashii or Vigormortis poison stays aimed at the same neighbour but is ineffective during protection. Never move it past a protected neighbour. A [Pukka](https://wiki.bloodontheclocktower.com/Pukka) cannot start a poison on someone safe. Protection against a later attack saves the previous victim and that poison clears. See [Soldier interactions](https://botc.me/character/soldier) and [Pukka interactions](https://botc.me/character/pukka).
+- A [Monk-protected Townsfolk](https://botc.me/interaction/vortox/monk) is free of the Vortox's false clue requirement, even if some independent impairment still makes their clue discretionary. The execution requirement at dusk is unchanged.
+
 **Mayor**
 
 - If exactly **3 players are alive** (Travellers **do** count here) and **no execution** happens today, the Mayor's team wins. A failed or tied vote counts as "no execution". Executing a dead player **is** an execution.
 - ★ If a working [Mayor](https://wiki.bloodontheclocktower.com/Mayor) would die at night, ask the Storyteller whether to let that happen or pass the attack on. This includes [Harlot](https://wiki.bloodontheclocktower.com/Harlot), Gossip and Godfather deaths. The [Assassin](https://wiki.bloodontheclocktower.com/Assassin) bypasses the ability. A drunk or poisoned Mayor has neither effect.
 - ⚠ Keep the source of the attack. Only Demon attacks are stopped by a Soldier or Monk. Check the replacement’s protection, then follow the [Fang Gu](https://wiki.bloodontheclocktower.com/Fang_Gu) jump or the [Vigormortis](https://wiki.bloodontheclocktower.com/Vigormortis) Minion effect against the actual target. With several Mayors, ask each at most once per attack. If it goes back to one who already redirected it, resolve it there (app convention to prevent loops). A Harlot who already died in that chain cannot die again.
   - App choice (rules are silent): the ST may also pick the Imp. That's an ordinary Demon death (Scarlet Woman check, otherwise good wins), not a starpass, because the Imp didn't choose themself.
+- ⚠ Count people who register as living for the [Mayor](https://wiki.bloodontheclocktower.com/Mayor). A [Zombuul](https://wiki.bloodontheclocktower.com/Zombuul) who appears dead is excluded here but remains alive for evil’s two-player win. With three visible survivors plus that Demon, skipping execution can win for the Mayor. With two visible survivors plus that Demon it cannot. See also the [interaction notes](https://botc.me/character/zombuul).
 - An exile doesn't stop the Mayor's win. (Wiki example: 5 alive including 2 Travellers, both exiled, tied vote: good wins.)
 
 ### Outsiders
@@ -187,9 +193,11 @@ The order comes from the **official master night sheet** (`nightsheet.json`), fi
 
 **Drunk** See setup (1.2). The ST runs them as their believed Townsfolk. Their ability never works, and their info is ★. They register as **Drunk** (an Outsider) to every ability.
 
+For [Klutz](https://wiki.bloodontheclocktower.com/Klutz) choices involving these characters, see the [Sects & Violets ruling](RULES_SECTS_AND_VIOLETS.md). ★ A [Revolutionary](https://wiki.bloodontheclocktower.com/Revolutionary) can also spend the pair's single false alignment on the chosen player for a [Klutz](https://wiki.bloodontheclocktower.com/Klutz) or [Moonchild](https://wiki.bloodontheclocktower.com/Moonchild) check. If the target can already count either way through their own ability, no Revolutionary use is needed. Registration affects the target check only. A loss applies to the actual team of the Klutz.
+
 **Recluse** Might register as evil, and as a Minion or Demon, **even if dead** ★. This is decided fresh every time.
 
-**Saint** If they die by execution while sober and healthy, **evil wins**.
+**Saint** ⚠ [The Saint](https://wiki.bloodontheclocktower.com/Saint) loses for their own team on a real execution death while sober and healthy. Impairment stops that ability. It does not stop the ordinary two-player win, so executing a poisoned Saint can still leave evil the winner.
 
 ### Minions
 

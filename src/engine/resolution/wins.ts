@@ -2,7 +2,7 @@ import { hinduDemonDeath, hinduHeirs } from '../characters/storyteller/hindu';
 import { findCharacter } from '../../data/characters';
 import type { GameResult, GameState } from '../model/state';
 import type { Alignment, PlayerId } from '../model/types';
-import { aliveCount, executionOn, livingCounts } from '../selectors/life';
+import { executionOn, livingCounts } from '../selectors/life';
 import { alignmentOf, playerLabel, seatedPlayers } from '../selectors/players';
 import { abilityOf, abilityWorks, hasAbility, vortoxWorks } from '../selectors/status';
 import { blockingTwins, workingTwins } from '../selectors/twins';
@@ -155,24 +155,25 @@ function twinExecuted(before: GameState, executedId: PlayerId): GameResult | nul
 
 /**
  * The dead Klutz chose a player: if they're evil, the Klutz's team loses (an evil Klutz
- * choosing an evil player loses for evil). Uses true alignment; a drunk Klutz has no ability.
+ * choosing an evil player loses for evil). Only the target may misregister.
  */
 export function klutzResult(
   state: GameState,
   klutzId: PlayerId,
   chosenId: PlayerId,
+  countsAsGood?: boolean,
 ): GameResult | null {
   const klutz = state.players[klutzId];
   const chosen = state.players[chosenId];
   if (!klutz || !chosen || abilityOf(state, klutz) !== 'klutz' || !abilityWorks(state, klutz.id)) {
     return null;
   }
-  if (alignmentOf(chosen) !== 'evil') return null;
+  if (countsAsGood ?? alignmentOf(chosen) !== 'evil') return null;
   const loser = alignmentOf(klutz) ?? 'good';
   return teamWins(
     state,
     loser === 'good' ? 'evil' : 'good',
-    `The Klutz (${playerLabel(state, klutz.id)}) chose ${playerLabel(state, chosen.id)}, who is evil.`,
+    `The Klutz (${playerLabel(state, klutz.id)}) chose ${playerLabel(state, chosen.id)}, who counted as evil.`,
   );
 }
 
@@ -198,7 +199,7 @@ export function vortoxWin(state: GameState, day: number): GameResult | null {
  */
 export function mayorWin(state: GameState, day: number): GameResult | null {
   if (state.result || executionOn(state, day)) return null;
-  if (aliveCount(state, { travellers: true }) !== 3) return null;
+  if (livingCounts(state, 'ability').alive !== 3) return null;
   const mayors = seatedPlayers(state).filter(
     (p) => hasAbility(state, p.id) && abilityOf(state, p) === 'mayor' && abilityWorks(state, p.id),
   );
@@ -209,6 +210,6 @@ export function mayorWin(state: GameState, day: number): GameResult | null {
   return teamWins(
     state,
     alignmentOf(mayor) ?? 'good',
-    `Only 3 players are alive, nobody was executed today, and ${playerLabel(state, mayor.id)} is the Mayor.`,
+    `Only 3 players ${livingCounts(state, 'win').alive === 3 ? 'are alive' : 'count as alive for the Mayor'}, nobody was executed today, and ${playerLabel(state, mayor.id)} is the Mayor.`,
   );
 }

@@ -164,7 +164,10 @@ function consequence(e: GameEvent, scene: Scene): NotePart[] | null {
 }
 
 /** A reminder that says something new. Most just mark what's been said (Safe, Master, No Ability). */
-function lasting(reminder: EventOf<'ReminderAdded'>, { who, because }: Scene): NotePart[] | null {
+function lasting(
+  reminder: EventOf<'ReminderAdded'>,
+  { who, because, after }: Scene,
+): NotePart[] | null {
   const them = who(reminder.playerId);
   const drunk = strong('drunk');
   const poisoned = strong('poisoned');
@@ -188,6 +191,8 @@ function lasting(reminder: EventOf<'ReminderAdded'>, { who, because }: Scene): N
     case 'snakecharmer: Poisoned':
       return note`${them} is ${poisoned} for the rest of the game`;
     case 'vigormortis: Poisoned':
+      if (abilityStatus(after, reminder.playerId).poisonedBy?.id !== reminder.reminderId)
+        return note`${them} was marked for poison${because('vigormortis')}`;
       return note`${them} is ${poisoned}${because('vigormortis')}`;
     case 'vigormortis: Has Ability':
       return note`${them} keeps their ability while the ${named('vigormortis')} lives`;

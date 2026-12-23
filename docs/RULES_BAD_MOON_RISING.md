@@ -142,6 +142,7 @@ The [Mastermind](https://wiki.bloodontheclocktower.com/Mastermind) overrides the
 ### Demons
 
 - **Zombuul** ⚠: each night\*, if nobody died today, chooses a player: they die. First death: 1.2.
+- On mixed sheets, [Monk](https://wiki.bloodontheclocktower.com/Monk) and [Soldier](https://wiki.bloodontheclocktower.com/Soldier) protection stops the [Pukka](https://wiki.bloodontheclocktower.com/Pukka) poisoning a new target as well as killing the previous one. These are separate checks. See [Trouble Brewing](RULES_TROUBLE_BREWING.md) and [Pukka interaction examples](https://botc.me/character/pukka).
 - **Pukka** ⚠: each night, **including the first**, chooses a player: they're poisoned. At its next step, apply the [new poison](https://wiki.bloodontheclocktower.com/Pukka) first. This can disable the Tea Lady or Grandmother. Then the previously poisoned player **dies** (as a Demon kill, so protection applies), then is healthy. A drunk Pukka poisons nobody; while the Pukka is drunk the poisoned player is healthy and doesn't die, but the poison resumes when it's sober.
 - **Shabaloth** ⚠: each night\*, chooses 2 players (dead ones allowed): they die. ★ At its next step (before it wakes), you may regurgitate one dead player it chose last night (1.3).
 - **Po** ⚠: each night\*, may choose a player (or no-one). If its last choice was no-one, it must choose 3 players tonight. A no-one choice while drunk still charges it; nights it didn't wake (Exorcist) don't count.

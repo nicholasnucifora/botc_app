@@ -254,6 +254,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night, the first too: they choose a player, who is poisoned. At their next step, the player poisoned before dies, then is healthy again.',
     ],
     edge: [
+      'A Soldier or Monk-protected player can avoid the poison entirely. Protecting yesterday’s victim tonight can save them separately.',
       'Apply the new poison first. If it hits the Tea Lady, she can no longer protect yesterday’s target. Other protection can still save them.',
       'A drunk Pukka poisons nobody, and while it’s drunk, its poisoned player is healthy and doesn’t die.',
       'If the Exorcist stops the Pukka waking, the poisoned player still dies.',

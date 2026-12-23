@@ -2,7 +2,7 @@ import { findCharacter } from '../../data/characters';
 import { nearestTownsfolk } from './players';
 import type { GameState, PlayerState, Reminder } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
-import { aliveCount } from './life';
+import { livingCounts } from './life';
 
 /**
  * Who is drunk or poisoned, and whose effects are still working. Drunk and poisoned players have
@@ -37,6 +37,7 @@ export function vortoxAffects(state: GameState, player: PlayerState): boolean {
     !!ability &&
     findCharacter(ability)?.team === 'townsfolk' &&
     !abilityStatus(state, player.id).soberAndHealthy &&
+    !monkProtected(state, player.id) &&
     vortoxWorks(state)
   );
 }
@@ -58,11 +59,16 @@ function computed(state: GameState): Computed {
   let result: Computed = { works, active: [] };
   // Start from "every ability works" and settle (a few rounds at most in practice).
   for (let round = 0; round < 8; round++) {
-    const active = [
+    const effects = [
       ...state.reminders.filter((r) => effectOn(state, r, works)),
       ...noDashiiPoison(state, works),
       ...newPhilosopherHolders(state, works),
     ];
+    // Keep a continuous poison aimed at its original neighbour. Safety
+    // suppresses the effect, so it can resume when the Monk stops protecting.
+    const active = effects.filter(
+      (r) => !demonPoison(r) || !blocksPoison(state, r.playerId, effects, works),
+    );
     const next = new Map(players.map((p) => [p.id, soberAndHealthy(p, active)]));
     result = { works: next, active };
     if (players.every((p) => next.get(p.id) === works.get(p.id))) break;
@@ -70,6 +76,46 @@ function computed(state: GameState): Computed {
   }
   cache.set(state, result);
   return result;
+}
+
+function demonPoison(r: Reminder) {
+  return (
+    r.label === 'Poisoned' &&
+    !!r.sourceCharacterId &&
+    findCharacter(r.sourceCharacterId)?.team === 'demon'
+  );
+}
+
+function monkSafety(r: Reminder) {
+  return r.label === 'Safe' && r.sourceCharacterId === 'monk';
+}
+
+export function monkProtected(state: GameState, playerId: PlayerId) {
+  return remindersOn(state, playerId).some(monkSafety);
+}
+
+// During status calculation we cannot query the finished status again.
+// Evaluate the Soldier without the very poison their ability would stop.
+function blocksPoison(
+  state: GameState,
+  id: PlayerId,
+  effects: Reminder[],
+  works: ReadonlyMap<PlayerId, boolean>,
+) {
+  if (effects.some((r) => r.playerId === id && monkSafety(r))) return true;
+  const p = state.players[id];
+  if (!p || !keepsAbility(state, p, works)) return false;
+  const failed = effects.some(
+    (r) => r.playerId === id && r.sourceCharacterId === 'philosopher' && r.label === 'No Ability',
+  );
+  const ability = failed ? p.characterId : (p.gainedAbility ?? p.characterId);
+  return (
+    ability === 'soldier' &&
+    soberAndHealthy(
+      p,
+      effects.filter((r) => !demonPoison(r)),
+    )
+  );
 }
 
 function soberAndHealthy(player: PlayerState, active: readonly Reminder[]): boolean {
@@ -363,7 +409,7 @@ export function vortoxWorks(state: GameState): boolean {
  */
 export function witchCurse(state: GameState, playerId: PlayerId, casterId?: PlayerId): boolean {
   return (
-    aliveCount(state, { travellers: true }) > 3 &&
+    livingCounts(state, 'ability').alive > 3 &&
     remindersOn(state, playerId).some(
       (r) =>
         r.label === 'Cursed' &&

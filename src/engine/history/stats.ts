@@ -46,7 +46,7 @@ export const ENDING_LABELS: Record<Ending, string> = {
   saint: 'The Saint was executed',
   mayor: "The Mayor's win",
   vortox: 'Nobody executed with the Vortox',
-  klutz: 'The Klutz chose an evil player',
+  klutz: 'The Klutz chose someone who counted as evil',
   twin: 'The good Twin was executed',
   mastermind: "The Mastermind's extra day",
   fiddler: 'The Fiddler contest',

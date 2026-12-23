@@ -95,7 +95,7 @@ describe('The Mayor and night deaths from other abilities', () => {
   });
   it('passes the original Demon ability on to the real target', () => {
     const s = table('fanggu');
-    const jumped = apply(s, ...attack(s, { mayor: 'hal' }).events);
+    const jumped = apply(s, ...attack(s, { mayor: 'hal', fangguRegister: 'yes' }).events);
     expect(jumped.players.hal).toMatchObject({ alive: true, characterId: 'fanggu' });
     expect(alignmentOf(jumped.players.hal!)).toBe('evil');
     expect(jumped.players.cat!.alive).toBe(false);
@@ -107,7 +107,15 @@ describe('The Mayor and night deaths from other abilities', () => {
     const after = apply(v, ...attack(v, { mayor: 'fin', vigormortis: 'eve' }).events);
     expect(after.players.fin!.alive).toBe(false);
     expect(hasAbility(after, 'fin')).toBe(true);
-    expect(abilityWorks(after, 'eve')).toBe(false);
+    // Eve is the Soldier. Poison stays aimed at her but cannot affect her.
+    expect(abilityWorks(after, 'eve')).toBe(true);
+    expect(after.reminders.some((r) => r.linkedMinionId === 'fin' && r.playerId === 'eve')).toBe(
+      true,
+    );
+    // Choosing the other neighbour instead poisons the Ravenkeeper once Monk safety ends.
+    const other = apply(v, ...attack(v, { mayor: 'fin', vigormortis: 'gus' }).events);
+    expect(abilityWorks(other, 'gus')).toBe(true);
+    expect(abilityWorks(next(other), 'gus')).toBe(false);
   });
 });
 describe('A Barista bonus and a Demon change', () => {

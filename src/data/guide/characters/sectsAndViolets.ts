@@ -168,12 +168,13 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     ],
   },
   klutz: {
-    tip: 'When they learn they died, they must pick a living player in public: if that player is evil, good loses.',
+    tip: 'When they learn they died, they must pick a living player in public: if that player counts as evil, the Klutz’s team loses.',
     run: [
-      'When they learn they died, they must publicly choose a living player (record it with "Klutz chooses"). If that player is evil, good loses.',
+      'When they learn they died, they must publicly choose a living player (record it with "Klutz chooses"). If they count as evil, the Klutz’s team loses.',
     ],
     edge: [
-      'It uses who’s really evil: the Vortox and the No Dashii can’t change it.',
+      'The Revolutionary can make a partner count as the other team for this check. That spends the pair’s one use. Their real team stays the same.',
+      'A sober, healthy Spy may count as good and a sober, healthy Recluse as evil. Usually use their real team so the players decide the outcome. The Vortox doesn’t change this check.',
       'A drunk Klutz has no ability.',
     ],
   },
@@ -232,6 +233,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Each night after the first: they choose a player, who dies. The first time that’s an Outsider, the Outsider becomes an evil Fang Gu instead and the old one dies. Wake the new one to tell them.',
     ],
     edge: [
+      'If the Monk saves the old Fang Gu, the victim dies normally and the jump remains available. If the Monk saves the victim, neither dies.',
+      'A Spy can count as an Outsider. A Recluse can count as a Minion instead. Usually use their real type.',
       'It only jumps once a game. A protected Outsider who survives the attack leaves that jump available.',
     ],
   },
@@ -242,6 +245,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Each night after the first: they choose a player, who dies. A Minion it kills keeps their ability, and one of that Minion’s Townsfolk neighbours is poisoned (your call which side).',
     ],
     edge: [
+      'A Recluse can count as a Minion and a Spy can count as a non-Minion. Decide on the actual victim after any redirection.',
+      'Demon protection blocks the poison while it lasts. Keep the chosen neighbour marked.',
       'Each killed Minion has a separate poisoned neighbour. Skip Outsiders, Minions and Travellers in each direction. Dead Townsfolk still count.',
       'If seats or roles change and the chosen neighbour is now out of range, choose a replacement privately. A dead Minion turned into a Townsfolk or Outsider loses their extra ability and ends their poison.',
       'When the Vigormortis dies, the poison ends and the dead Minions lose their abilities. A Bone Collector visit cannot revive the old poison. On a mixed sheet, a Mastermind who kept their ability keeps it even then.',

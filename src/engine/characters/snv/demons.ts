@@ -1,4 +1,4 @@
-import { stormCaught } from '../storyteller/stormCatcher';
+import { savedBy } from '../../resolution/kill';
 import { fangGuJumped } from '../../resolution/demonKill';
 import { alivePlayers } from '../../selectors/life';
 import { characterOf, nearestTownsfolk } from '../../selectors/players';
@@ -28,8 +28,12 @@ export const fanggu: CharacterModule = {
           { tone: 'info', text: 'The Fang Gu has already jumped once: kills are normal now.' },
         ];
       }
+      if (!ctx.actor.alive || savedBy(ctx.state, ctx.actor.id, 'demon'))
+        return [
+          { tone: 'info', text: 'The Fang Gu cannot die tonight. Attacks resolve without a jump.' },
+        ];
       const outsiders = alivePlayers(ctx.state).filter(
-        (p) => !stormCaught(ctx.state, p) && characterOf(p)?.team === 'outsider',
+        (p) => !savedBy(ctx.state, p.id, 'demon') && characterOf(p)?.team === 'outsider',
       );
       const eligible = outsiders.filter((p) => !ivoryBlocks(ctx.state, p));
       const notices: Notice[] = [];
@@ -46,12 +50,12 @@ export const fanggu: CharacterModule = {
       return notices;
     },
     highlights: (ctx) =>
-      fangGuJumped(ctx.state)
+      fangGuJumped(ctx.state) || !ctx.actor.alive || savedBy(ctx.state, ctx.actor.id, 'demon')
         ? []
         : alivePlayers(ctx.state)
             .filter(
               (p) =>
-                !stormCaught(ctx.state, p) &&
+                !savedBy(ctx.state, p.id, 'demon') &&
                 characterOf(p)?.team === 'outsider' &&
                 !ivoryBlocks(ctx.state, p),
             )
@@ -86,12 +90,16 @@ export const nodashii: CharacterModule = {
   id: 'nodashii',
   night: demonKill({
     notices(ctx) {
-      const poisoned = nearestTownsfolk(ctx.state, ctx.actor.id);
+      const poisoned = nearestTownsfolk(ctx.state, ctx.actor.id).filter((id) =>
+        remindersOn(ctx.state, id).some(
+          (r) => r.sourceCharacterId === 'nodashii' && r.sourcePlayerId === ctx.actor.id,
+        ),
+      );
       return poisoned.length > 0 && ctx.sober
         ? [
             {
               tone: 'info',
-              text: `Poisoned by the No Dashii: ${poisoned.map((id) => ctx.label(id)).join(' and ')} (its nearest Townsfolk each way).`,
+              text: `Poisoned by the No Dashii: ${poisoned.map((id) => ctx.label(id)).join(' and ')}.`,
             },
           ]
         : [];

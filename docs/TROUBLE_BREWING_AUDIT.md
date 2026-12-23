@@ -2,6 +2,26 @@
 
 The most useful rehearsal is a Butcher game with an Undertaker. Execute someone, let the Butcher nominate, then resolve the second vote. If both die by execution, the Storyteller picks which death to show. The player sees one token. Reload with the phone on each side of the handoff. Check the selected player and token in the finished game.
 
+## Third pass through outcomes and protections
+
+On a plain Trouble Brewing sheet, try a poisoned Saint in the last three. Executing them can still give evil the win by leaving two alive. The app now explains why the Saint’s own ability has no effect without predicting the wrong result.
+
+| Mixed sheet or optional character             | Expected result                                                                                                                                                                                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mayor, Zombuul, living Traveller              | Count everyone who looks alive for the Mayor. Three can win by skipping execution. Two cannot. A Zombuul that looks dead still counts for evil’s two-player win.                                                                                       |
+| Witch, Virgin, Undertaker                     | A curse can kill the nominator before the Virgin executes them. That leaves one death, an execution and no Undertaker clue. Resolving the execution first can give a clue. An apparent Zombuul death taking the visible count to three ends the curse. |
+| Spy or Recluse, Klutz, Revolutionary          | Resolve the chosen player’s registration privately. Only the Klutz’s actual team can lose this way. Where normal registration already allows either answer, leave the pair’s use untouched. A use on a Moonchild choice cannot be reused on the Klutz. |
+| Monk, Soldier, Pukka                          | Check tonight’s target and last night’s target independently. A prevented poison cannot cause a delayed death. A Minion can still poison a Soldier.                                                                                                    |
+| Monk, Vortox, Fibbin                          | A protected player avoids the Vortox requirement. A separate impairment or Fibbin use can still affect the clue. The Vortox dusk check is unchanged.                                                                                                   |
+| No Dashii or Vigormortis                      | Protection can suppress poison without moving it to another neighbour. Check again at dawn or after a role change.                                                                                                                                     |
+| Fang Gu or Vigormortis, Mayor, Spy or Recluse | Resolve protection on the final target, then ask how they count. The Fang Gu cannot transfer if the original Demon cannot die. Only an actual transfer uses up the jump in this app.                                                                   |
+
+Run `npx tsx scripts/audit-tb-verdicts.ts` for 19,200 execution checks, 6,648 Butcher follow-ups, 3,040 dusk checks, 384 Scapegoat cases and 12,800 Virgin nominations. These compare expected results from the starting situation with recorded events. The [outcome tests](../src/engine/characters/tb/verdicts.test.ts) and [night protection tests](../src/engine/characters/tb/safety.test.ts) cover the mixed cases above. The numbers count decisions, including controlled variations on the same starting seats.
+
+At 360 pixels wide, touch checks covered the Mayor and Saint outcomes, the curse before a Virgin execution, both Klutz registration choices, private handback and reloads, Demon attacks, the protected Empath clue, game review and the changed guides. No physical phone was used.
+
+One unresolved mixed-sheet question is when a Scarlet Woman should inherit from a Zombuul. The [Zombuul rules](https://wiki.bloodontheclocktower.com/Zombuul) distinguish a seeming death from a real one. The [Scarlet Woman rules](https://wiki.bloodontheclocktower.com/Scarlet_Woman) do not address this pair directly. Some [community interpretations](https://www.reddit.com/r/BloodOnTheClocktower/comments/128k75b/) allow two active Demons after the first apparent death. This pass leaves the existing real-death trigger in place. Agree on the ruling before combining them.
+
 ## Second pass through linked abilities
 
 | Sequence                                                                      | What to look for                                                                                                                                                                                                                                           |

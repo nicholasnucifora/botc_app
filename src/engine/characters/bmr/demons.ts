@@ -9,7 +9,7 @@ import type {
 } from '../../night/behaviour';
 import { applyEvent } from '../../reducer';
 import { allAnswered, type Answers, type Decision } from '../../resolution/decisions';
-import { resolveDemonKills } from '../../resolution/demonKill';
+import { resolveDemonKills, monkProtected, soberSoldier } from '../../resolution/demonKill';
 import { characterSummary, stepIdOf, chosenLastNight } from '../../selectors/players';
 import { hasAbility } from '../../selectors/status';
 import { demonDayNotices, demonKill, type ChooseBehaviour } from '../demon';
@@ -110,21 +110,24 @@ const pukkaAsleep: AsleepBehaviour = {
 
 /** The new poison can remove protection from the previous target before the kill. */
 function pukkaTurn(ctx: NightContext, target: PlayerId, answers: Answers) {
-  const poison: GameEvent[] = ctx.sober
-    ? [
-        {
-          type: 'ReminderAdded',
-          reminderId: ctx.newId(),
-          playerId: target,
-          label: 'Poisoned',
-          sourceCharacterId: 'pukka',
-          sourcePlayerId: ctx.actor.id,
-          expires: 'never',
-        },
-      ]
-    : [];
+  const safe =
+    monkProtected(ctx.state, target) || soberSoldier(ctx.state, ctx.state.players[target]!);
+  const poison: GameEvent[] =
+    ctx.sober && !safe
+      ? [
+          {
+            type: 'ReminderAdded',
+            reminderId: ctx.newId(),
+            playerId: target,
+            label: 'Poisoned',
+            sourceCharacterId: 'pukka',
+            sourcePlayerId: ctx.actor.id,
+            expires: 'never',
+          },
+        ]
+      : [];
   const deaths = pukkaDeaths({ ...ctx, state: poison.reduce(applyEvent, ctx.state) }, answers);
-  return { ...deaths, events: [...poison, ...deaths.events] };
+  return { ...deaths, safe, events: [...poison, ...deaths.events] };
 }
 
 /**
@@ -153,9 +156,12 @@ export const pukka: CharacterModule = {
     decisions: (ctx, [target], answers) => pukkaTurn(ctx, target!, answers).decisions,
     resolve(ctx, [target], answers) {
       const deaths = pukkaTurn(ctx, target!, answers);
-      const first = ctx.sober
-        ? `${ctx.label(target!)} is poisoned. Check for their death at the Pukka's next step.`
-        : `The Pukka is drunk or poisoned: ${ctx.label(target!)} isn't poisoned.`;
+      const first =
+        ctx.sober && deaths.safe
+          ? `${ctx.label(target!)} is safe from the Demon. The Pukka leaves no new poison.`
+          : ctx.sober
+            ? `${ctx.label(target!)} is poisoned. Check for their death at the Pukka's next step.`
+            : `The Pukka is drunk or poisoned: ${ctx.label(target!)} isn't poisoned.`;
       return {
         summary: [first, say(deaths.lines)].filter(Boolean).join(' '),
         events: deaths.events,

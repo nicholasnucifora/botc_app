@@ -81,6 +81,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night after the first: they choose a player (not themself), who is safe from the Demon tonight.',
     ],
     edge: [
+      'On a mixed sheet, safety also stops Demon poison and Vortox misinformation tonight. A Minion can still poison the protected player.',
       'If the Imp chooses itself while the Monk protects it, nothing happens: no death, no starpass.',
       'If the Mayor is protected, the Mayor’s bounce never comes into it.',
       'Drunk or poisoned: they protect nobody.',
@@ -105,6 +106,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'Used up after the first nomination, whatever happens: a non-Townsfolk nominator, or the Virgin drunk or poisoned.',
       'The Drunk isn’t a Townsfolk, so nothing happens. The Spy might register as one (your call).',
+      'If the Witch kills the nominator first, the nomination still counts. Record the Virgin straight away. Executing an already dead player gives the Undertaker no new clue.',
       'If two people are Virgins, use the button with the nominee’s name. Only that player spends their first nomination.',
       'A Bishop makes you the nominator. Mark the first nomination and continue to the vote. Nobody is executed by the Virgin. A Butcher makes their own extra nomination.',
     ],
@@ -126,7 +128,8 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'The Demon can’t kill them. A popular claim for evil, and a reason for a night with no death.',
     run: ['Nothing to wake for: the Demon’s kill fails on them.'],
     edge: [
-      'Drunk or poisoned: the Demon can kill them.',
+      'A Soldier also resists poison from the Pukka, No Dashii and Vigormortis. A No Dashii does not skip past the Soldier.',
+      'A Minion can still poison them. While drunk or poisoned they can die to the Demon.',
       'A night with no death could be the Soldier, the Monk, or the Mayor’s bounce onto someone safe.',
     ],
   },
@@ -140,6 +143,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Travellers count towards the 3. An exile doesn’t stop the win; a failed or tied vote means no execution; executing a dead player does count as one.',
       'The original attacker still matters. A Soldier is safe from the Imp, but could die in the Mayor’s place if the Harlot caused the death. A dead player can take the attack harmlessly.',
       'A drunk or poisoned Mayor has neither effect. A Mayor who is already safe cannot redirect the death.',
+      'Count a Zombuul showing as dead for the ordinary evil win only. Three other living players can still win through the Mayor. Two cannot.',
       'A Bone Collector can restore a dead Mayor’s ability. Still count only living players.',
       'A good Mayor and Vortox can trigger together. Good wins that tie unless a working Evil Twin pair blocks good.',
     ],
@@ -179,11 +183,13 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   saint: {
-    tip: 'If executed, good loses. Raises the stakes of every execution.',
-    run: ['Nothing to do. If they die by execution, evil wins.'],
+    tip: 'If they die by execution, their team loses.',
+    run: [
+      'Check the Saint’s current team. An execution death normally means evil wins, but an evil Saint loses for evil.',
+    ],
     edge: [
       'Only execution: killed at night, nothing happens.',
-      'Drunk or poisoned when executed: the game goes on.',
+      'A drunk or poisoned Saint cannot lose through this ability. If only two non-Travellers remain alive with the Demon, evil can still win.',
       'Executed but protected from dying: no loss.',
     ],
   },

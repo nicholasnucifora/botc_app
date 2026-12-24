@@ -95,7 +95,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'Only a night death while they have the ability counts. Turning someone into a Ravenkeeper after they died doesn’t wake them.',
       'The Drunk shows as the Drunk; the Spy and the Recluse might show as something else (your call).',
-      'Drunk or poisoned when they die: show any character you like.',
+      'If drunk or poisoned when they die, they can learn any character. This includes a Pukka kill even after you remove the poison. A working Vortox requires a false clue.',
     ],
   },
   virgin: {

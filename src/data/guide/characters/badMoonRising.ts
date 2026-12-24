@@ -110,7 +110,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Check who died by execution. A Spy can register as good and a Recluse as a Minion. Make this call separately from any earlier nomination or protection.',
-      'That night the Demon is drunk too, so its kill does nothing.',
+      'A working Minstrel normally stops the Demon’s kill. A Barista can keep someone sober. If a Poisoner uses that protection to poison the Minstrel, the others sober up.',
       'A Minion executed but saved from dying: no effect.',
       'Drunk or poisoned when it happens: nothing.',
     ],
@@ -150,6 +150,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night, the first player to choose the Goon with their ability is drunk until dusk, and the Goon becomes their alignment at once.',
     ],
     edge: [
+      'If the Lunatic picks the Goon first, use the Lunatic’s real team. A drunk Lunatic’s choices stay secret from the Demon. The Goon’s first pick is used up.',
       'Each Goon can trigger once a night. Check again after each hit. The first hit could kill the Poisoner and free the next Goon.',
       'Players chosen before the Goon in the same choice still count: a Shabaloth choosing the Gambler, then the Goon, still kills the Gambler.',
       'The first choice can be a Courtier naming the Goon token. A sober, healthy Assassin still kills the Goon, who switches to the Assassin’s team.',
@@ -165,6 +166,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Show the real Demon whom they chose before the Demon acts. Skip this message if the Lunatic is drunk or poisoned.',
     ],
     edge: [
+      'A Philosopher who takes this ability becomes the Lunatic the Demon hears about. Keep taking the original Lunatic’s choices while drunk, but withhold those picks.',
       'If a Pit-Hag creates a Lunatic, choose which Demon they think they are. A Barber swap carries the chosen Demon across. Show that token and evil even if they’re good. With Tor, keep the new role secret.',
       'Tell each living Demon separately. Show the Lunatic’s choices only to the Demons who were there at the time. Keep the other Demons, the believed token and the Lunatic’s team private.',
       'If the Barista doubles a pretend Pukka on night one, give one introduction and two pretend attacks. A Toymaker pass covers both and leaves the real Demon’s obligation unchanged.',
@@ -261,6 +263,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'A Soldier or Monk-protected player can avoid the poison entirely. Protecting yesterday’s victim tonight can save them separately.',
       'Apply the new poison first. If it hits the Tea Lady, she can no longer protect yesterday’s target. Other protection can still save them.',
+      'If the victim dies poisoned, the Sage or Ravenkeeper can get a false clue. Keep this in mind even after removing the poison token.',
       'A drunk Pukka poisons nobody, and while it’s drunk, its poisoned player is healthy and doesn’t die.',
       'If the Exorcist stops the Pukka waking, the poisoned player still dies.',
     ],

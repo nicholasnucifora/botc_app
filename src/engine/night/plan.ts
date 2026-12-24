@@ -16,6 +16,7 @@ import {
   firstNightWith,
   isStepOf,
   isTraveller,
+  lunaticDemon,
   seatedPlayers,
   stepCharacterId,
   stepIdOf,
@@ -25,6 +26,7 @@ import {
 import {
   abilityOf,
   abilityWorks,
+  failedGain,
   actsTwice,
   hasAbility,
   isActsTwice,
@@ -210,8 +212,8 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
   for (const player of players) {
     if (
       player.alive &&
-      player.characterId === 'lunatic' &&
-      player.believedCharacterId === 'pukka' &&
+      lunaticDemon(player) === 'pukka' &&
+      !(failedGain(state, player.id) && abilityWorks(state, player.id)) &&
       night === firstNightWith(player)
     ) {
       const base = stepIdOf(player, 'lunatic');
@@ -645,7 +647,7 @@ export function regained(state: GameState, playerId: PlayerId): boolean {
 /** Every working copy belongs in the real Demon's briefing, including in small games. */
 export function workingLunatics(state: GameState): PlayerState[] {
   return seatedPlayers(state).filter(
-    (p) => p.characterId === 'lunatic' && p.alive && abilityWorks(state, p.id),
+    (p) => p.alive && abilityOf(state, p) === 'lunatic' && abilityWorks(state, p.id),
   );
 }
 
@@ -720,6 +722,49 @@ function keptTownsfolk(state: GameState, player: GameState['players'][string]) {
 function toldTonight(state: GameState, night: number): Array<{ after: string[]; step: NightStep }> {
   const tonight = { kind: 'night' as const, night };
   const steps: Array<{ after: string[]; step: NightStep }> = [];
+  const introduceLunatic = (player: PlayerState, key: string, after: string[]) => {
+    if (!player.alive || abilityOf(state, player) !== 'lunatic' || !abilityWorks(state, player.id))
+      return;
+    for (const demon of demonsInPlay(state).filter((p) => p.alive)) {
+      steps.push({
+        after,
+        step: {
+          id: `meet-lunatic-${key}-${demon.id}`,
+          kind: 'told',
+          characterId: 'lunatic',
+          newLunaticId: player.id,
+          actorIds: [demon.id],
+          message: `${player.name} is the Lunatic.`,
+        },
+      });
+    }
+  };
+  for (const p of seatedPlayers(state)) {
+    if (
+      p.gainedBy !== 'philosopher' ||
+      p.gainedNight !== night ||
+      p.gainedAbility !== 'lunatic' ||
+      !p.gainedDemon
+    )
+      continue;
+    const source = state.completedSteps.findLast(
+      (s) =>
+        s.night === night &&
+        s.stepId.startsWith('philosopher') &&
+        s.result.kind === 'picked' &&
+        s.result.characterId === 'lunatic' &&
+        (s.wokePlayerId ?? s.action?.actor.id ?? stepActor(state, s.stepId)?.id) === p.id,
+    );
+    if (!source) continue;
+    const after = [source.stepId];
+    const key = 'borrowed-' + source.stepId;
+    steps.push({
+      after,
+      step: { id: 'youare-' + key, kind: 'youare', characterId: p.gainedDemon, actorIds: [p.id] },
+    });
+    // On night one, include them in the normal Demon briefing.
+    if (night > 1) introduceLunatic(p, key, after);
+  }
   const seen = new Map<PlayerId, number>();
   state.characterChanges.forEach((change, changeIndex) => {
     if (!samePhase(change.phase, tonight)) return;
@@ -749,21 +794,7 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
       });
       // A new Lunatic has missed the opening introductions. Let each real Demon
       // learn their name separately even when there is no attack that night.
-      if (shown && change.to === 'lunatic' && player.alive && abilityWorks(state, player.id)) {
-        for (const demon of demonsInPlay(state).filter((p) => p.alive)) {
-          steps.push({
-            after,
-            step: {
-              id: `meet-lunatic-${changeIndex}-${demon.id}`,
-              kind: 'told',
-              characterId: 'lunatic',
-              newLunaticId: player.id,
-              actorIds: [demon.id],
-              message: `${player.name} is the Lunatic.`,
-            },
-          });
-        }
-      }
+      if (shown && change.to === 'lunatic') introduceLunatic(player, String(changeIndex), after);
       return;
     }
     steps.push({ after, step: { id, kind: 'youare', characterId: change.to, actorIds } });
@@ -930,7 +961,9 @@ export function stepTitle(step: NightStep): string {
       return step.twice ? `${title} again` : title;
     }
     case 'youare':
-      return `New ${getCharacter(step.characterId!).name}`;
+      return step.id.startsWith('youare-borrowed-')
+        ? `Lunatic · Show ${getCharacter(step.characterId!).name}`
+        : `New ${getCharacter(step.characterId!).name}`;
     case 'told':
       if (step.tor) return 'Tor · Private reveal';
       if (step.otherTwin) return 'Tor · Other Twin';

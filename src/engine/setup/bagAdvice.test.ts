@@ -71,3 +71,18 @@ it('distinguishes advice about group size, death count, impaired roles and impos
     'Librarian',
   );
 });
+it('warns when both death clues can be poisoned by the Pukka and suggests only a spare clue on this sheet', () => {
+  const ids = 'pukka sage ravenkeeper witch soldier mayor monk';
+  const sample = bag(ids);
+  const tip = bagAdvice(sheet, sample).find((t) => t.roles.includes('pukka'));
+  expect(tip?.why).toContain('Ravenkeeper');
+  expect(tip?.why).toContain('Washerwoman');
+  const narrow = { ...sheet, characterIds: ids.split(' ') };
+  const text = bagAdvice(narrow, sample)[0]?.why;
+  expect(text).toContain('Pukka');
+  expect(text).not.toContain('Washerwoman');
+  expect(
+    bagAdvice(sheet, bag(ids.replace('pukka', 'imp'))).some((t) => t.roles.includes('pukka')),
+  ).toBe(false);
+  expect(bagAdvice(sheet, bag(ids.replace('sage', 'chef')))).toEqual([]);
+});

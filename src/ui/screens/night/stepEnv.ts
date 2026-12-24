@@ -1,3 +1,4 @@
+import { lunaticDemon } from '../../../engine/selectors/players';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import type { nightSpeaker } from '../../../engine/characters/storyteller/knaves';
 import type { RegistrationOffer } from '../../../engine/characters/storyteller/revolutionary';
@@ -231,8 +232,9 @@ export function believedTitle(env: StepEnv): string | undefined {
   if (hiddenIdentities(env.state) || !id) return undefined;
   const actor = env.ctx?.actor;
   // The Lunatic is told they're the Demon they think they are.
-  if (id === 'lunatic' && actor?.believedCharacterId) {
-    return `You are the ${getCharacter(actor.believedCharacterId).name}`;
+  if (id === 'lunatic' && actor) {
+    const shown = lunaticDemon(actor);
+    return shown ? `You are the ${getCharacter(shown).name}` : undefined;
   }
   // Woken for someone else's ability (the Demon at the Barber's step): no title.
   if (actor && actor.believedCharacterId !== id && actor.gainedAbility !== id) return undefined;

@@ -367,6 +367,7 @@ export const courtier: CharacterModule = {
     allowSelf: false,
     optional: true,
     character: {
+      targets: 'courtier',
       prompt: 'Choose a character.',
       choices: (ctx) => gameScript(ctx.state).characterIds,
     },

@@ -183,6 +183,8 @@ export type NightBehaviour = {
       character?: {
         prompt: string | ((ctx: NightContext) => string);
         choices(ctx: NightContext): CharacterId[];
+        /** A character choice that also selects its holder(s), unlike a Gambler's guess. */
+        targets?: 'courtier' | 'philosopher';
       };
       /** They learn something from their choice (the Vortox makes it false). */
       givesInfo?: boolean;

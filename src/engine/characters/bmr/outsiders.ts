@@ -11,10 +11,12 @@ import {
   characterSummary,
   seatedPlayers,
   firstNightWith,
+  lunaticDemon,
   stepIdOf,
   stepActor,
   TWICE,
 } from '../../selectors/players';
+import { abilityWorks, failedGain } from '../../selectors/status';
 import { possibleAlignments } from '../../selectors/registration';
 import { startingEvilInfo } from '../../selectors/storyteller';
 import type { SetupIssue } from '../../setup/issues';
@@ -208,14 +210,19 @@ export const lunatic: CharacterModule = {
   dayNotices: (ctx) => [
     {
       tone: 'info',
-      parts: note`${who(ctx.player)} thinks they're the ${ctx.player.believedCharacterId ? role(ctx.player.believedCharacterId) : 'Demon'}: nothing they do as the Demon has any effect.`,
+      parts: note`${who(ctx.player)} thinks they're the ${lunaticDemon(ctx.player) ? role(lunaticDemon(ctx.player)!) : 'Demon'}. Their picks never kill anyone. Show the Demon only choices made while sober and healthy.`,
     },
   ],
   wakes: ({ state, player, night }) => {
     if (!player.alive) return false;
+    if (
+      player.gainedAbility === 'lunatic' &&
+      (!lunaticDemon(player) || (failedGain(state, player.id) && abilityWorks(state, player.id)))
+    )
+      return false;
     if (night === firstNightWith(player)) return startingEvilInfo(state);
     // A Lunatic who thinks they're the Zombuul only "attacks" when nobody died today.
-    return player.believedCharacterId === 'zombuul' ? nobodyDiedToday(state, night - 1) : true;
+    return lunaticDemon(player) === 'zombuul' ? nobodyDiedToday(state, night - 1) : true;
   },
   firstNight: {
     kind: 'fakeDemonInfo',
@@ -224,7 +231,7 @@ export const lunatic: CharacterModule = {
     notices: (ctx) => [
       {
         tone: 'info',
-        text: `${ctx.actor.name} is the Lunatic: they think they're the ${ctx.actor.believedCharacterId ? getCharacter(ctx.actor.believedCharacterId).name : 'Demon'}. Show them "These are your Minions" (any players, your call) and 3 good characters as bluffs.`,
+        text: `${ctx.actor.name} is the Lunatic: they think they're the ${lunaticDemon(ctx.actor) ? getCharacter(lunaticDemon(ctx.actor)!).name : 'Demon'}. Show them "These are your Minions" (any players, your call) and 3 good characters as bluffs.`,
       },
     ],
   },
@@ -232,25 +239,25 @@ export const lunatic: CharacterModule = {
     kind: 'choose',
     // Whatever their Demon would be asked.
     prompt: (ctx) => {
-      const believed = ctx.actor.believedCharacterId;
+      const believed = lunaticDemon(ctx.actor);
       const demon = believed ? characterModule(believed).night : undefined;
       return demon?.kind === 'choose' ? choosePrompt(demon, ctx) : 'Choose a player to kill.';
     },
     count: (ctx) => {
-      const believed = ctx.actor.believedCharacterId;
+      const believed = lunaticDemon(ctx.actor);
       if (believed === 'po')
         return poCharged(ctx.state, stepIdOf(ctx.actor, 'lunatic'), ctx.night) ? 3 : 1;
       const demon = believed ? characterModule(believed).night : undefined;
       return demon?.kind === 'choose' ? chooseCount(demon, ctx) : 1;
     },
     optional: (ctx) =>
-      ctx.actor.believedCharacterId === 'po' &&
+      lunaticDemon(ctx.actor) === 'po' &&
       !poCharged(ctx.state, stepIdOf(ctx.actor, 'lunatic'), ctx.night),
     allowSelf: true,
     notices: (ctx) => [
       {
         tone: 'info',
-        text: `${ctx.actor.name} is the Lunatic (thinks they're the ${ctx.actor.believedCharacterId ? getCharacter(ctx.actor.believedCharacterId).name : 'Demon'}). Let them choose as that Demon. ${ctx.sober ? 'Show the real Demon their choice next.' : 'They are drunk or poisoned. Keep the choice from the real Demon.'}`,
+        text: `${ctx.actor.name} is the Lunatic (thinks they're the ${lunaticDemon(ctx.actor) ? getCharacter(lunaticDemon(ctx.actor)!).name : 'Demon'}). Let them choose as that Demon. ${ctx.sober ? 'Show the real Demon their choice next.' : 'They are drunk or poisoned. Keep the choice from the real Demon.'}`,
       },
     ],
     resolve: (ctx, choices) => ({

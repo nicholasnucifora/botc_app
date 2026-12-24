@@ -8,11 +8,18 @@ import { dawnChanges } from '../selectors/life';
 import {
   alignmentOf,
   roleChangeAlignment,
+  lunaticDemon,
   characterOf,
   playerLabel,
   seatedPlayers,
 } from '../selectors/players';
-import { abilityStatus, failedGain, abilityWorks, vortoxAffects } from '../selectors/status';
+import {
+  pukkaDeathClue,
+  abilityStatus,
+  failedGain,
+  abilityWorks,
+  vortoxAffects,
+} from '../selectors/status';
 import { noteText, playerMark, playersIn, playerWithRoleMark } from '../day/note';
 import type { Answer, Highlight, NightBehaviour, NightContext, Notice } from './behaviour';
 import { evilTeam, regained, stepBehaviour, workingLunatics, type NightStep } from './plan';
@@ -46,7 +53,10 @@ export function informationStatus(state: GameState, actor: PlayerState) {
   const status = abilityStatus(state, actor.id);
   return {
     // A Philosopher who chose while drunk or poisoned only thinks they gained an ability.
-    sober: abilityWorks(state, actor.id) && !failedGain(state, actor.id),
+    sober:
+      abilityWorks(state, actor.id) &&
+      !failedGain(state, actor.id) &&
+      !pukkaDeathClue(state, actor),
     trueInfo: status.soberAndHealthy,
     falseInfo: vortoxAffects(state, actor),
   };
@@ -64,6 +74,8 @@ export function statusNotices(
 ): Notice[] {
   const status = abilityStatus(state, player.id);
   const notices: Notice[] = [];
+  const mustLie = info && vortoxAffects(state, player);
+  const advice = mustLie ? '' : ' Any information is your call.';
   if (!choosingAgain && failedGain(state, player.id)) {
     notices.push({
       tone: 'warning',
@@ -95,7 +107,7 @@ export function statusNotices(
     const believed = player.believedCharacterId && findCharacter(player.believedCharacterId);
     notices.push({
       tone: 'warning',
-      text: `${playerMark(player.id)} is the DRUNK${believed ? ` (thinks they're the ${believed.name})` : ''}. Their ability doesn't work: any info is your call.`,
+      text: `${playerMark(player.id)} is the DRUNK${believed ? ` (thinks they're the ${believed.name})` : ''}. Their ability doesn't work.${advice}`,
     });
   } else if (status.drunkBy) {
     const by = status.drunkBy.sourcePlayerId;
@@ -107,18 +119,23 @@ export function statusNotices(
           : `by ${by ? `${playerMark(by)}, the ` : 'the '}${getCharacter(status.drunkBy.sourceCharacterId).name}`;
     notices.push({
       tone: 'warning',
-      text: `${playerMark(player.id)} is DRUNK (${why}). Their ability doesn't work: any info is your call.`,
+      text: `${playerMark(player.id)} is DRUNK (${why}). Their ability doesn't work.${advice}`,
     });
   }
-  if (status.poisonedBy) {
+  if (info && pukkaDeathClue(state, player)) {
+    notices.push({
+      tone: 'warning',
+      text: `${playerMark(player.id)} was poisoned by the Pukka when they died.${mustLie ? '' : ' You may give true or false information for this clue.'}`,
+    });
+  } else if (status.poisonedBy) {
     const by = status.poisonedBy.sourcePlayerId;
     const source = getCharacter(status.poisonedBy.sourceCharacterId).name;
     notices.push({
       tone: 'warning',
-      text: `${playerMark(player.id)} is POISONED (by ${by ? `${playerMark(by)}, the ` : 'the '}${source}). Their ability doesn't work: any info is your call.`,
+      text: `${playerMark(player.id)} is POISONED (by ${by ? `${playerMark(by)}, the ` : 'the '}${source}). Their ability doesn't work.${advice}`,
     });
   }
-  if (info && vortoxAffects(state, player)) {
+  if (mustLie) {
     notices.push({
       tone: 'warning',
       text: 'The Vortox is in play: any info they get must be false (even if drunk or poisoned).',
@@ -173,6 +190,13 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       const actor = state.players[step.actorIds[0]!]!;
       const change = state.characterChanges.findLast((c) => c.playerId === actor.id);
       const name = getCharacter(step.characterId!).name;
+      if (actor.gainedAbility === 'lunatic' && lunaticDemon(actor) === step.characterId)
+        return [
+          {
+            tone: 'warning',
+            text: `${label(actor.id)} chose the Lunatic ability. Show only the ${name} token and thumbs down (evil). Their actual team is ${alignmentOf(actor)}.`,
+          },
+        ];
       const cause = change && findCharacter(change.cause);
       // The Demon who swapped with a Philosopher or Apprentice has the Snake Charmer's ability.
       const gained = actor.gainedAbility && getCharacter(actor.gainedAbility).name;

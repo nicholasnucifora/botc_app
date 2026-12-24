@@ -53,7 +53,9 @@ import { nightAction } from './selectors/nightAction';
 import { interferenceAtStep } from './selectors/interference';
 import {
   abilityOf,
+  abilityStatus,
   abilityWorks,
+  remindersOn,
   hasAbility,
   reminderActive,
   registersAlive,
@@ -321,6 +323,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         gainedAbility: p.gainedAbility,
         gainedBy: p.gainedBy,
         gainedNight: p.gainedNight,
+        gainedDemon: p.gainedDemon,
         registersDead: p.registersDead,
       });
       // A Traveller meant for one of them is the other's now: it was moved by hand.
@@ -397,6 +400,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           gainedAbility: null,
           gainedBy: null,
           gainedNight: null,
+          gainedDemon: undefined,
         }),
       );
     case 'BagOutsidersSet':
@@ -616,7 +620,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           ? stepActor(state, event.stepId.replace(/-attack$/, ''))
           : undefined;
       const lunaticTurn =
-        lunatic?.characterId === 'lunatic'
+        lunatic && abilityOf(state, lunatic) === 'lunatic'
           ? {
               playerId: lunatic.id,
               demonIds: abilityWorks(state, lunatic.id)
@@ -875,6 +879,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
                 gainedAbility: null,
                 gainedBy: null,
                 gainedNight: null,
+                gainedDemon: undefined,
               }),
           },
         },
@@ -915,6 +920,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...p,
         gainedAbility: event.characterId,
         gainedBy: event.cause,
+        gainedDemon: undefined,
         gainedNight: state.phase.kind === 'night' ? state.phase.night : null,
       }));
     case 'DoomsayerCalled': {
@@ -1033,6 +1039,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             gainedAbility: null,
             gainedBy: null,
             gainedNight: null,
+            gainedDemon: undefined,
             popeCopy: undefined,
             replacedAbility: false,
             newRole: secondZombuul
@@ -1304,6 +1311,12 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         ...p,
         gainedAbility: event.characterId,
         gainedBy: 'philosopher',
+        gainedDemon:
+          event.characterId === 'lunatic' &&
+          event.believedDemon &&
+          findCharacter(event.believedDemon)?.team === 'demon'
+            ? event.believedDemon
+            : undefined,
         gainedNight: state.phase.kind === 'night' ? state.phase.night : null,
         replacedAbility: replaced,
       }));
@@ -1616,6 +1629,19 @@ function kill(
   const number = cause === 'left' ? null : hinduNumber(state);
   const countedAlive = registersAlive(state, player);
   const side = cause !== 'left' && hiddenIdentities(state) && alignmentOf(player);
+  // The Pukka's victim is still poisoned for their death clue. A redirect
+  // can kill a healthy player instead, so check the actual victim at death.
+  const pukkaClue =
+    cause === 'demon' &&
+    state.phase.kind === 'night' &&
+    (actsAs(player) === 'sage' || actsAs(player) === 'ravenkeeper') &&
+    !abilityStatus(state, playerId).soberAndHealthy &&
+    remindersOn(state, playerId).some(
+      (r) =>
+        r.sourceCharacterId === 'pukka' &&
+        r.label === 'Poisoned' &&
+        (!killerId || r.sourcePlayerId === killerId),
+    );
   // The Djinn lets only the Mastermind's active ability outlast the Vigormortis.
   // Keep other effects, including the neighbour's poison, tied to the Demon.
   const reminders =
@@ -1646,6 +1672,7 @@ function kill(
         cause,
         phase: state.phase,
         ...(killerId && { killerId }),
+        ...(pukkaClue && { pukkaClue: true as const }),
         ...(!countedAlive && { alreadyRegisteredDead: true }),
         ...(state.phase.kind === 'day' &&
           cause !== 'left' &&
@@ -1704,6 +1731,7 @@ function newPlayer(id: PlayerId, name: string, rosterId: string | null): PlayerS
     gainedAbility: null,
     gainedBy: null,
     gainedNight: null,
+    gainedDemon: undefined,
     alive: true,
     registersDead: false,
   };

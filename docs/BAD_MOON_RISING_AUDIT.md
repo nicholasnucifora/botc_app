@@ -70,6 +70,12 @@ The [second set of scenarios](../src/engine/characters/bmr/chains.test.ts) check
 
 See [mixed turns](../src/engine/characters/bmr/mixedTurns.test.ts) and the [timing rulings](RULES_BAD_MOON_RISING.md#15-the-goon-). Run `npx tsx scripts/audit-hit-order.ts` for the ordered attack checks.
 
+### Mixed scripts and private clues
+
+- **Lunatic, Goon and Philosopher**. Compare pretend and real choices, a Barista keeping the chooser sober, a failed gain, a borrowed Goon and role changes. Check private handoffs with and without Tor.
+- **Pukka**. Check the Sage and Ravenkeeper clue, game review, Barista protection and a second death after resurrection. Check Vortox and Fibbin at the same step.
+- **Matron and Minstrel**. Swap a Sailor next to a No Dashii while the Courtier is affected. Reverse the swap, end the drink and remove a participant independently. Let a sober Poisoner interrupt the Minstrel.
+
 ## 6. Repeat the checks
 
 - Run `npm test -- src/engine/characters/bmr/chains.test.ts src/engine/characters/bmr/bmr.test.ts src/engine/history/recap.test.ts` for [individual decisions](../src/engine/characters/bmr/bmr.test.ts) and [what the group sees afterwards](../src/engine/history/recap.test.ts). Add the smallest failing example before changing a ruling.

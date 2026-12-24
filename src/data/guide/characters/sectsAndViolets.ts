@@ -105,7 +105,9 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'If the Pit-Hag later makes that character, the new holder is drunk too. After a Barber swap the drunkenness follows the token.',
       'They still register as the Philosopher.',
       'The Bone Collector or Barista can give them another choice. They may take the same ability afresh, replace it or pass. The app keeps one borrowed ability at a time. A fresh choice ends the previous drunkenness.',
-      'A choice made while drunk or poisoned never took effect. Keep waking them as if it did, even after they sober up.',
+      'A choice made while drunk or poisoned never took effect. Usually keep waking them as if it did. For a failed Lunatic choice, stop pretending when they sober up.',
+      'If they name an active Goon first, the Goon makes them drunk. They spend their choice and gain nothing. If no Goon is in play, they can gain that ability.',
+      'For Lunatic, choose their pretend Demon privately. Keep their actual team. Tell the Demon whose picks to follow, and keep taking the real Lunatic’s choices in private.',
     ],
   },
   artist: {
@@ -133,6 +135,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'If the Demon kills them, wake them that night and point to 2 players: one is the Demon.',
     ],
     edge: [
+      'If the Pukka kills a poisoned Sage, you can give a false pair even though the poison token has come off.',
       'Moving a Sage token onto someone who already died cannot give them a clue.',
       'If the Barber moves the ability away before the Sage wakes, pause before confirming the swap. Decide whether the original victim gets the clue. Give it privately now if you allow it. The new holder gets no clue for the earlier death.',
       'Only a Demon’s attack counts. If two Demons are alive, include the actual attacker in the true pair, even if the Barber later moved their token. A Pit-Hag death gives no clue.',
@@ -263,6 +266,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     edge: [
       'Skip Outsiders, Minions and Travellers to find them; dead Townsfolk count.',
       'If the seating changes, so does who’s poisoned.',
+      'If a seat swap causes an endless loop of poison and drunkenness, the app keeps the players in the loop impaired until something breaks it.',
     ],
   },
   vortox: {

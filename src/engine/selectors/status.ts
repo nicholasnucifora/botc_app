@@ -1,5 +1,5 @@
 import { findCharacter } from '../../data/characters';
-import { nearestTownsfolk, seatedPlayers } from './players';
+import { actsAs, nearestTownsfolk, seatedPlayers } from './players';
 import type { GameState, PlayerState, Reminder } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
 
@@ -56,8 +56,13 @@ function computed(state: GameState): Computed {
   const players = Object.values(state.players);
   let works = new Map(players.map((p) => [p.id, true]));
   let result: Computed = { works, active: [] };
-  // Start from "every ability works" and settle (a few rounds at most in practice).
-  for (let round = 0; round < 8; round++) {
+  // Resolve an ordinary chain as far as it runs. A repeated set of working
+  // abilities needs a separate ruling for the players in the loop.
+  const rounds: Computed[] = [];
+  const held = new Map<PlayerId, Reminder>();
+  const same = (a: Computed['works'], b: Computed['works']) =>
+    players.every((p) => a.get(p.id) === b.get(p.id));
+  for (let round = 0; round < 2 * players.length + 4; round++) {
     const effects = [
       ...state.reminders.filter((r) => effectOn(state, r, works)),
       ...noDashiiPoison(state, works),
@@ -68,13 +73,49 @@ function computed(state: GameState): Computed {
     const active = effects.filter(
       (r) => !demonPoison(r) || !blocksPoison(state, r.playerId, effects, works),
     );
+    for (const r of held.values()) if (!active.some((a) => a.id === r.id)) active.push(r);
     const next = new Map(players.map((p) => [p.id, soberAndHealthy(p, active)]));
     result = { works: next, active };
-    if (players.every((p) => next.get(p.id) === works.get(p.id))) break;
+    if (same(next, works)) break;
+    const repeated = rounds.findIndex((r) => same(r.works, next));
+    if (repeated >= 0) {
+      const size = held.size;
+      for (const link of loopEffects(players, rounds.slice(repeated)))
+        held.set(link.playerId, link);
+      if (held.size === size) break;
+      rounds.length = 0;
+    } else rounds.push(result);
     works = next;
   }
   cache.set(state, result);
   return result;
+}
+
+/** Only keep impairment on the cycle itself. A second No Dashii neighbour
+ * can fluctuate too, but has no path back to the Demon. The next event
+ * recomputes everything, including when a death or seat swap breaks a loop. */
+function loopEffects(players: PlayerState[], rounds: Computed[]) {
+  const changing = players.filter((p) =>
+    rounds.some((r) => r.works.get(p.id) !== rounds[0]!.works.get(p.id)),
+  );
+  const links: Reminder[] = [];
+  for (const { active, works } of rounds) {
+    for (const p of changing) {
+      if (works.get(p.id)) continue;
+      for (const r of active) {
+        if (r.playerId === p.id && (r.label === 'Drunk' || r.label === 'Poisoned')) links.push(r);
+      }
+      const song = minstrelDrunk(p, active);
+      if (song) links.push({ ...song, id: song.id + '-' + p.id, playerId: p.id, label: 'Drunk' });
+    }
+  }
+  function reaches(start: PlayerId, end: PlayerId, seen: Set<PlayerId>): boolean {
+    if (start === end) return true;
+    if (seen.has(start)) return false;
+    seen.add(start);
+    return links.some((r) => r.sourcePlayerId === start && reaches(r.playerId, end, seen));
+  }
+  return links.filter((r) => r.sourcePlayerId && reaches(r.playerId, r.sourcePlayerId, new Set()));
 }
 
 function demonPoison(r: Reminder) {
@@ -211,6 +252,9 @@ function effectOn(state: GameState, r: Reminder, works: ReadonlyMap<PlayerId, bo
     source.gainedAbility === r.sourceCharacterId ||
     source.gainedBy === r.sourceCharacterId;
   if (!sameCharacter || !keepsAbility(state, source, works)) return false;
+  // The Minstrel's token sits on its source but applies only to other players.
+  if (r.sourceCharacterId === 'minstrel' && r.label === 'Everyone Is Drunk')
+    return works.get(source.id) === true;
   // Being the drunk one disables both Innkeeper protections, including their own.
   if (r.sourceCharacterId === 'innkeeper' && r.label === 'Safe')
     return works.get(source.id) === true;
@@ -261,6 +305,20 @@ function noDashiiPoison(state: GameState, works: ReadonlyMap<PlayerId, boolean>)
     }
   }
   return poison;
+}
+
+/** The Pukka token is gone. Only the clue from that death keeps its effect. */
+export function pukkaDeathClue(state: GameState, p: PlayerState) {
+  if (p.alive || state.phase.kind !== 'night') return false;
+  const role = actsAs(p);
+  if (role !== 'sage' && role !== 'ravenkeeper') return false;
+  const death = state.deaths.findLast((d) => d.playerId === p.id);
+  return !!(
+    death?.pukkaClue &&
+    death[role] &&
+    death.phase.kind === 'night' &&
+    death.phase.night === state.phase.night
+  );
 }
 
 export function abilityStatus(state: GameState, playerId: PlayerId): AbilityStatus {

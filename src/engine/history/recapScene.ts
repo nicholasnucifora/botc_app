@@ -4,7 +4,7 @@ import type { GameState } from '../model/state';
 import type { Alignment, CharacterId, PlayerId } from '../model/types';
 import { nightContext } from '../night/brief';
 import { alignmentOf } from '../selectors/players';
-import { abilityStatus } from '../selectors/status';
+import { abilityStatus, pukkaDeathClue } from '../selectors/status';
 
 /** One beat of the review: what to say about something that happened. */
 export interface Told {
@@ -220,6 +220,8 @@ export function flawOf(
     return note`${strong('Had to be false')} (the ${named('vortox')})`;
   }
   if (sober) return undefined;
+  if (used === 'info' && pukkaDeathClue(state, player))
+    return note`${strong('Poisoned')} (the ${named('pukka')}): may be false`;
   const so = used === 'info' ? 'may be false' : 'no effect';
   const { isTheDrunk, drunkBy, poisonedBy } = abilityStatus(state, playerId);
   if (isTheDrunk) return note`${strong('The Drunk')}: ${so}`;

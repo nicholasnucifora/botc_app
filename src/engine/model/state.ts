@@ -43,6 +43,8 @@ export interface PlayerState {
   gainedBy: CharacterId | null;
   /** The night they gained it, their first night with it. Null if it wasn't at night. */
   gainedNight: number | null;
+  /** The Storyteller's Demon token for a borrowed Lunatic ability. */
+  gainedDemon?: CharacterId;
   /** A second Philosopher pick already replaced a previous choice. */
   replacedAbility?: boolean;
   /** A fresh ability after a swap, character change or resurrection. */
@@ -162,6 +164,8 @@ export interface Death {
   sage?: true;
   /** They had (or believed they had) the Ravenkeeper ability at death. */
   ravenkeeper?: true;
+  /** The poison can be removed before the Sage or Ravenkeeper wakes. */
+  pukkaClue?: true;
   /** The character who registered as dying by execution, before later changes. */
   executedAs?: Pick<
     PlayerState,

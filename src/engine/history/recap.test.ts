@@ -403,6 +403,35 @@ describe('the review of Bad Moon Rising', () => {
     ]);
   });
 
+  it('does not report that the Philosopher gained a Goon ability that failed immediately', () => {
+    const t = atNight(1, { Ann: 'philosopher' });
+    t.chooses('philosopher', [], {}, 'goon');
+    expect(t.told('Philosopher')[0]).not.toContain('gained');
+    expect(t.told('Philosopher')[0]).toContain('Goon');
+  });
+  it('keeps a Barista-protected chooser sober in the recap when they pick the Goon', () => {
+    const t = atNight(2, { Eve: 'shabaloth' });
+    t.record({
+      type: 'ReminderAdded',
+      playerId: 'eve',
+      label: 'Sober & Healthy',
+      sourceCharacterId: 'barista',
+      sourcePlayerId: null,
+      reminderId: 'coffee',
+      expires: 'dusk',
+    });
+    t.chooses('shabaloth', ['fin', 'dan']);
+    expect(t.told('Shabaloth')[0]).not.toContain('Drunk');
+  });
+  it('shows a poisoned Sage clue even after removing the Pukka token', () => {
+    const t = atNight(1, { Eve: 'pukka', Ben: 'sage' });
+    t.chooses('pukka', ['ben']);
+    t.dawn(1);
+    t.night(2);
+    t.chooses('pukka', ['cat']);
+    t.learns('sage', { kind: 'players', playerIds: ['dan', 'hal'] });
+    expect(t.told('Sage')[0]).toContain('Poisoned (the Pukka)');
+  });
   it('the Pukka: poison one night, death the next, even when the Exorcist stops it waking', () => {
     const t = atNight(1, { Eve: 'pukka', Cat: 'exorcist' });
     t.chooses('pukka', ['hal']);

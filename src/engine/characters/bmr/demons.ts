@@ -10,7 +10,7 @@ import type {
 import { applyEvent } from '../../reducer';
 import { allAnswered, type Answers, type Decision } from '../../resolution/decisions';
 import { resolveDemonKills, monkProtected, soberSoldier } from '../../resolution/demonKill';
-import { characterSummary, stepIdOf, chosenLastNight } from '../../selectors/players';
+import { lunaticDemon, characterSummary, stepIdOf, chosenLastNight } from '../../selectors/players';
 import { goonEffects } from '../../night/goon';
 import { hasAbility } from '../../selectors/status';
 import { demonDayNotices, demonKill, type ChooseBehaviour } from '../demon';
@@ -299,7 +299,7 @@ export const po: CharacterModule = {
     prompt: (ctx) =>
       poCharged(
         ctx.state,
-        stepIdOf(ctx.actor, ctx.actor.characterId === 'lunatic' ? 'lunatic' : 'po'),
+        stepIdOf(ctx.actor, lunaticDemon(ctx.actor) ? 'lunatic' : 'po'),
         ctx.night,
       )
         ? 'Choose 3 different players to kill, in order.'

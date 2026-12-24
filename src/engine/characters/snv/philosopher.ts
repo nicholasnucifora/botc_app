@@ -1,9 +1,10 @@
+import { disguiseChoice } from '../../night/disguise';
 import { redHerringQuestion, redHerringEvents } from '../tb/redHerring';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
 import { seatedPlayers } from '../../selectors/players';
-import { abilityUsed, hasAbility, abilityWorks } from '../../selectors/status';
+import { abilityUsed, hasAbility } from '../../selectors/status';
 import type { CharacterModule } from '../types';
 
 /**
@@ -25,6 +26,7 @@ export const philosopher: CharacterModule = {
     allowSelf: false,
     optional: true,
     character: {
+      targets: 'philosopher',
       prompt: (ctx) =>
         ctx.actor.gainedBy === 'philosopher'
           ? 'Choose again, or tap Not tonight to keep your ability.'
@@ -36,16 +38,27 @@ export const philosopher: CharacterModule = {
         }),
     },
     decisions(ctx, _choices, _answers, characterId) {
+      if (characterId === 'lunatic') return [disguiseChoice(ctx, true)];
       return ctx.sober ? redHerringQuestion(ctx.state, characterId) : [];
     },
     resolve(ctx, _choices, answers, characterId) {
       if (!characterId) return { summary: 'No character chosen.', events: [] };
       const name = getCharacter(characterId).name;
+      const believedDemon = characterId === 'lunatic' ? answers.believes : undefined;
+      if (
+        characterId === 'lunatic' &&
+        !disguiseChoice(ctx, true).options.some((o) => o.value === believedDemon)
+      )
+        return { summary: '', events: [] };
       const events: GameEvent[] = [
-        { type: 'PhilosopherChose', playerId: ctx.actor.id, characterId },
+        {
+          type: 'PhilosopherChose',
+          playerId: ctx.actor.id,
+          characterId,
+          ...(believedDemon && { believedDemon }),
+        },
       ];
-      // A failed earlier choice does not prevent a sober player making a fresh one.
-      if (!abilityWorks(ctx.state, ctx.actor.id)) {
+      if (!ctx.sober) {
         events.push({
           type: 'ReminderAdded',
           reminderId: ctx.newId(),
@@ -56,7 +69,11 @@ export const philosopher: CharacterModule = {
           expires: 'never',
         });
         return {
-          summary: `${ctx.actor.name} chose the ${name}, but they're drunk or poisoned, so they gain nothing. They still wake as the ${name} from now on (any info is your call).`,
+          summary: believedDemon
+            ? `${ctx.actor.name} gained no ability. Keep their pretend picks from the Demon and stop the deception when sober and healthy.`
+            : characterId === 'goon'
+              ? `${ctx.actor.name} used their choice and gained no ability. Keep their actual team.`
+              : `${ctx.actor.name} chose the ${name}, but they're drunk or poisoned, so they gain nothing. They still wake as the ${name} from now on (any info is your call).`,
           events,
         };
       }
@@ -76,7 +93,7 @@ export const philosopher: CharacterModule = {
         });
       }
       return {
-        summary: `${ctx.actor.name} gains the ${name}'s ability and wakes as the ${name} from now on.${holders.length > 0 ? ` ${holders.map((h) => ctx.label(h.id)).join(' and ')}, the ${name}, is drunk while the Philosopher's ability works.` : ''}`,
+        summary: `${ctx.actor.name} gains the ${name}'s ability. ${believedDemon ? `Use the ${getCharacter(believedDemon).name} for their pretend attacks. Their team stays the same.` : `Wake them as the ${name} from now on.`}${holders.length > 0 ? ` ${holders.map((h) => ctx.label(h.id)).join(' and ')}, the ${name}, is drunk while the Philosopher's ability works.` : ''}`,
         events,
       };
     },

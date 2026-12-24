@@ -7,6 +7,7 @@ import type { CharacterId, PlayerId } from '../model/types';
 import { evilInfoCard, nightContext } from '../night/brief';
 import { exorcisms, type NightStep } from '../night/plan';
 import { grandchildren, savedBy, type KillCause } from '../resolution/kill';
+import { abilityStatus, failedGain } from '../selectors/status';
 import { alignmentOf, characterOf } from '../selectors/players';
 import { possibleAlignments, registersAs } from '../selectors/registration';
 import {
@@ -217,7 +218,11 @@ function goonFlaw(s: StepScene, { kind }: StepResult): NotePart[] | undefined {
     'ReminderAdded',
     (e) => e.sourceCharacterId === 'goon' && e.label === 'Drunk' && e.playerId === s.actor.id,
   );
-  if (!drunk || ((s.actor.gainedAbility ?? s.actor.characterId) === 'assassin' && s.sober))
+  if (
+    !drunk ||
+    abilityStatus(s.before, s.actor.id).soberAndHealthy ||
+    ((s.actor.gainedAbility ?? s.actor.characterId) === 'assassin' && s.sober)
+  )
     return undefined;
   // Attacks before the Goon's still worked: the line says who died.
   const several = kind === 'choice' && s.chosen.length > 1;
@@ -565,7 +570,9 @@ function picked(s: StepScene, characterId: CharacterId, pick: CharacterId): Note
     }
     case 'philosopher':
       s.take('PhilosopherChose');
-      return [note`${me} ${s.sober ? 'gained' : 'chose'} the ${it}'s ability`];
+      return [
+        note`${me} ${failedGain(s.after, s.actor.id) ? 'chose' : 'gained'} the ${it}'s ability`,
+      ];
     case 'apprentice':
       // The Storyteller gave it, and they were shown it (with the twin or red herring it needed).
       s.take('AbilityGained');

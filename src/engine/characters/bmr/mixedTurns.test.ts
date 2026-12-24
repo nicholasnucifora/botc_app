@@ -1,3 +1,5 @@
+import { stepNotices } from '../../night/brief';
+import { fibbinAtNight } from '../storyteller/fibbin';
 import { expect, it } from 'vitest';
 import { playableIds } from '../../../data/scripts/custom';
 import type { GameState } from '../../model/state';
@@ -288,4 +290,225 @@ it('an earlier Sweetheart can make a later Goon drunk, with no retroactive chang
   const result = turn(s, 'shabaloth', ['b', 'c'], { '1:sweetheart': 'c' }).after;
   expect(result.deaths.map((d) => d.playerId)).toEqual(['b', 'c']);
   expect(alignmentOf(result.players.c!)).toBe('good');
+});
+
+const crossing = [
+  'imp',
+  'lunatic',
+  'goon',
+  'philosopher',
+  'poisoner',
+  'monk',
+  'chef',
+  'soldier',
+  'empath',
+];
+const evilGoon: GameEvent = {
+  type: 'AlignmentChanged',
+  playerId: 'c',
+  alignment: 'evil',
+  cause: 'goon',
+};
+const tell = (s: GameState) =>
+  buildNightPlan(s, sheet, nightOf(s)).filter(
+    (t) => t.id.startsWith('lunatic') && t.kind === 'told',
+  );
+function pretend(s: GameState, id = 'lunatic') {
+  const targets = ['c'];
+  const result = turn(s, id, targets);
+  return done(result.after, id, { kind: 'choice', playerIds: targets });
+}
+it('the Lunatic can turn the Goon good and lose the handoff before the real Imp attacks', () => {
+  const s = pretend(night(crossing, evilGoon));
+  expect(tell(s)).toEqual([]);
+  expect(alignmentOf(s.players.c!)).toBe('good');
+  expect(abilityWorks(s, 'b')).toBe(false);
+  expect(s.deaths).toHaveLength(0);
+  const after = turn(s, 'imp', ['c']).after;
+  expect(after.players.c!.alive).toBe(false);
+  expect(alignmentOf(after.players.c!)).toBe('good');
+  expect(abilityWorks(after, 'b')).toBe(true);
+  expect(tell(after)).toEqual([]);
+});
+it('a first-night pretend Pukka pick can also hit a Goon', () => {
+  const s = replay([
+    { type: 'GameCreated', scriptId: sheet.id, customScript: sheet, gameId: 'first' },
+    ...seatEvents([
+      ['A', 'pukka'],
+      ['B', 'lunatic'],
+      ['C', 'goon'],
+      ['D', 'monk'],
+      ['E', 'spy'],
+    ]).slice(1),
+    ...until({ kind: 'night', night: 1 }),
+    evilGoon,
+  ]);
+  const picked = pretend(s, 'lunatic-attack');
+  expect(tell(picked)).toEqual([]);
+  expect(abilityWorks(picked, 'b')).toBe(false);
+  expect(alignmentOf(picked.players.c!)).toBe('good');
+});
+it('a Barista can keep a Lunatic sober through a Goon pick without protecting the Goon from the next choice', () => {
+  const s = pretend(night(crossing, evilGoon, mark('b', 'Sober & Healthy')));
+  expect(tell(s)).toHaveLength(1);
+  expect(alignmentOf(s.players.c!)).toBe('good');
+  expect(turn(s, 'imp', ['c']).after.players.c!.alive).toBe(false);
+});
+it('a poisoned Lunatic still chooses, while a poisoned Goon cannot interfere with a working Lunatic', () => {
+  const stopped = pretend(night(crossing, evilGoon, mark('b', 'Poisoned', 'poisoner', 'e')));
+  expect(tell(stopped)).toEqual([]);
+  expect(alignmentOf(stopped.players.c!)).toBe('good');
+  const sent = pretend(night(crossing, evilGoon, mark('c', 'Poisoned', 'poisoner', 'e')));
+  expect(tell(sent)).toHaveLength(1);
+  expect(alignmentOf(sent.players.c!)).toBe('evil');
+});
+it('a Philosopher naming a working Goon first is drunk and never gains the ability', () => {
+  const s = turn(night(crossing, evilGoon), 'philosopher', [], {}, 'goon').after;
+  expect(abilityWorks(s, 'd')).toBe(false);
+  expect(alignmentOf(s.players.c!)).toBe('good');
+  expect(abilityWorks(s, 'c')).toBe(true);
+  expect(abilityUsed(next(s), 'd', 'philosopher')).toBe(true);
+  expect(turn(next(s), 'imp', ['d']).after.players.d!.alive).toBe(false);
+});
+it('an absent Goon can be borrowed, and a later real Goon is drunk until the Philosopher dies', () => {
+  const s = turn(
+    night(crossing.map((id) => (id === 'goon' ? 'saint' : id))),
+    'philosopher',
+    [],
+    {},
+    'goon',
+  ).after;
+  const later = apply(s, {
+    type: 'CharacterChanged',
+    playerId: 'c',
+    characterId: 'goon',
+    cause: 'pithag',
+  });
+  expect(abilityWorks(later, 'c')).toBe(false);
+  const hit = turn(later, 'imp', ['d']);
+  expect(hit.after.players.d!.alive).toBe(true);
+  expect(alignmentOf(hit.after.players.d!)).toBe('evil');
+  expect(hit.after.players.d!.characterId).toBe('philosopher');
+  expect(abilityWorks(hit.after, 'a')).toBe(false);
+  expect(hit.outcome.summary).toContain('has the Goon');
+  const lost = apply(hit.after, die('d'));
+  expect(abilityWorks(lost, 'c')).toBe(true);
+  expect(abilityWorks(lost, 'a')).toBe(true);
+});
+it('Goon protection does not hide a lethal attack from the Toymaker when the Barista keeps the Demon sober', () => {
+  const s = night(
+    ['po', 'soldier', 'goon', 'chef', 'witch'],
+    extra('toymaker'),
+    die('d'),
+    die('e'),
+  );
+  const forced = (state: GameState) =>
+    buildNightPlan(state, sheet, 2).find((t) => t.id === 'po')?.toymaker?.forced;
+  expect(forced(s)).toBe(false);
+  expect(forced(apply(s, mark('a', 'Sober & Healthy')))).toBe(true);
+});
+it.each(['sage', 'ravenkeeper'])(
+  'a Pukka death leaves the %s clue poisoned only for that life',
+  (role) => {
+    const start = night(
+      ['pukka', role, 'monk', 'imp', 'chef', 'poisoner', 'empath'],
+      extra('fibbin'),
+    );
+    const second = next(turn(start, 'pukka', ['b']).after);
+    const death = turn(second, 'pukka', ['g']).after;
+    expect(death.players.b?.alive).toBe(false);
+    expect(abilityWorks(death, 'b')).toBe(true);
+    const step = buildNightPlan(death, sheet, 3).find((t) => t.id === role)!;
+    const b = stepBehaviour(step, 3);
+    const c = ctx(death, 'b');
+    const answer = b?.kind === 'players' ? b.answer(c) : turn(death, role, ['e']).outcome.character;
+    expect(answer?.truth).toBeNull();
+    expect(answer?.reference).toBe(role === 'sage' ? 'a' : 'chef');
+    expect(
+      stepNotices(death, step, 3, () => role)
+        .map((n) => n.text)
+        .join(' '),
+    ).toMatch(/poisoned.*Pukka/i);
+    expect(fibbinAtNight(c, b, ['e'])).toBe(false);
+    const restored = apply(death, { type: 'PlayerResurrected', playerId: 'b', cause: 'professor' });
+    expect(ctx(restored, 'b').sober).toBe(true);
+    const again = turn(restored, 'imp', ['b']).after;
+    expect(ctx(again, 'b').sober).toBe(true);
+    expect(ctx(next(death), 'b').sober).toBe(true);
+  },
+);
+it('a Barista keeps the Sage clue true when the Pukka kills a healthy former target', () => {
+  const n = night(['pukka', 'sage', 'monk', 'slayer', 'chef', 'poisoner', 'empath']);
+  const s = apply(next(turn(n, 'pukka', ['b']).after), mark('b', 'Sober & Healthy'));
+  const killed = turn(s, 'pukka', ['g']).after;
+  expect(killed.players.b!.alive).toBe(false);
+  expect(ctx(killed, 'b').sober).toBe(true);
+});
+it('a Matron can close a three-player poison loop without disabling the unrelated neighbour', () => {
+  const s = night(
+    ['nodashii', 'empath', 'sailor', 'courtier', 'poisoner', 'mayor', 'chef', 'matron'],
+    { type: 'TravellerAlignmentSet', playerId: 'h', alignment: 'good' },
+  );
+  const drink = turn(s, 'courtier', [], {}, 'nodashii').after;
+  expect(abilityWorks(drink, 'a')).toBe(false);
+  const day = apply(turn(next(drink), 'sailor', ['d'], { drunk: 'd' }).after, {
+    type: 'DawnReached',
+    night: 3,
+  });
+  const swap: GameEvent = { type: 'MatronChose', matronId: 'h', pairs: [['b', 'c']], worked: true };
+  const moved = apply(day, swap);
+  const working = (s: GameState) => ['a', 'c', 'd', 'g'].map((id) => abilityWorks(s, id));
+  expect(working(day)).toEqual([true, true, false, false]);
+  expect(working(moved)).toEqual([false, false, false, true]);
+  expect(working(apply(moved, swap))).toEqual(working(day));
+  expect(working(apply(moved, { type: 'NightStarted', night: 4 }))).toEqual([
+    false,
+    true,
+    true,
+    true,
+  ]);
+  expect(working(apply(moved, die('d')))).toEqual([true, false, true, false]);
+});
+it('Barista keeping the Poisoner sober allows a hit on the Minstrel to free the other players', () => {
+  const state = night([
+    'po',
+    'minstrel',
+    'poisoner',
+    'witch',
+    'monk',
+    'chef',
+    'sage',
+    'empath',
+    'mayor',
+    'barista',
+  ]);
+  const day = apply(state, { type: 'DawnReached', night: 2 }, { type: 'NominationsOpened' });
+  const execution = proposeDayAction(day, { kind: 'execute', playerId: 'd' }, {}, () => 'minstrel');
+  const n = apply(
+    day,
+    ...execution.events,
+    { type: 'NightStarted', night: 3 },
+    mark('c', 'Sober & Healthy'),
+  );
+  expect(abilityWorks(n, 'a')).toBe(false);
+  const hit = turn(n, 'poisoner', ['b']).after;
+  expect(abilityWorks(hit, 'b')).toBe(false);
+  expect(abilityWorks(hit, 'a')).toBe(true);
+  expect(abilityWorks(hit, 'f')).toBe(true);
+});
+it('never offers a true Pukka death clue when a working Vortox also requires false information', () => {
+  const n = night(['pukka', 'sage', 'monk', 'vortox', 'chef', 'poisoner', 'empath']);
+  const s = turn(next(turn(n, 'pukka', ['b']).after), 'pukka', ['g']).after;
+  const step = buildNightPlan(s, sheet, 3).find((t) => t.id === 'sage')!;
+  const messages = stepNotices(s, step, 3, () => 'id')
+    .map((m) => m.text)
+    .join(' ');
+  expect(messages).toContain('must be false');
+  expect(messages).not.toContain('may give true');
+});
+it('a Goon changing alignment under Tor never prompts a team reveal', () => {
+  const n = night(crossing, extra('tor'));
+  const pick = turn(n, 'imp', ['c']);
+  expect(alignmentOf(pick.after.players.c!)).toBe('evil');
+  expect(pick.outcome.summary).not.toContain('show thumbs');
 });

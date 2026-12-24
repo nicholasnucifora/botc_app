@@ -11,7 +11,7 @@ The editor and saved sheet warn the Storyteller when a character cannot fit **an
 
 ## Private bag tips
 
-Once the counts fit, both bag builders can suggest changes. A tip never changes the bag or prevents a deal. The [setup guide](https://wiki.bloodontheclocktower.com/Setup) suggests caution with certain roles at five or six players. [Spirit of Ivory](https://wiki.bloodontheclocktower.com/Spirit_of_Ivory) can limit multiple conversions. The remaining tips are design suggestions for this app, including how many deaths or unreliable clues might be fun, spare clues on this sheet, a Librarian with no false Outsider token under Vortox, and possible clashes with bluffs. See also [Storytelling tips](https://tom.coffee/writing/2025_03_16_storytelling_tips_botc/).
+Once the counts fit, both bag builders can suggest changes. A tip never changes the bag or prevents a deal. The [setup guide](https://wiki.bloodontheclocktower.com/Setup) suggests caution with certain roles at five or six players. [Spirit of Ivory](https://wiki.bloodontheclocktower.com/Spirit_of_Ivory) can limit multiple conversions. The Pukka with both Sage and Ravenkeeper prompts a warning about [poison at death](https://wiki.bloodontheclocktower.com/Pukka). Any suggested replacement is on this sheet and outside the current bag, bluffs and Drunk token. The remaining tips are design suggestions for this app, including how many deaths or unreliable clues might be fun, spare clues on this sheet, a Librarian with no false Outsider token under Vortox, and possible clashes with bluffs. See also [Storytelling tips](https://tom.coffee/writing/2025_03_16_storytelling_tips_botc/).
 
 ## Mixed sheet checks
 

@@ -77,6 +77,10 @@ Follow the [Goon examples](https://wiki.bloodontheclocktower.com/Goon#Examples) 
 
 When a [Courtier](https://wiki.bloodontheclocktower.com/Courtier) names a character with multiple holders, the Storyteller privately chooses one ★. Check only that player for a Goon reaction.
 
+**Pretend choices and borrowed abilities ⚠** A [Lunatic](https://wiki.bloodontheclocktower.com/Lunatic) can pick a [Goon](https://wiki.bloodontheclocktower.com/Goon) first. Match the chooser’s actual team. The Lunatic makes no real attack and a newly drunk Lunatic gives the Demon no choice. That Goon has now reacted even if the real Demon attacks them next. A [Barista](https://wiki.bloodontheclocktower.com/Barista) can keep the chooser sober. The [Toymaker](https://wiki.bloodontheclocktower.com/Toymaker) must then allow for a lethal attack. Under Tor, keep a team change private.
+
+The app follows the [community guide](https://cfailde.github.io/BotC-guide/BotC%20Guide.html) on a [Philosopher](https://wiki.bloodontheclocktower.com/Philosopher) naming a Goon. As with the Courtier, an active first pick makes the chooser drunk immediately. The choice is spent and the ability was never gained. If a Philosopher successfully gains the Goon ability, check the new holder when targeted. Continue to use their real character for token choices.
+
 ### 1.6 The Lunatic ⚠
 
 The Lunatic is an Outsider who thinks they're a Demon (like the Drunk, they're shown a Demon token).
@@ -90,6 +94,10 @@ The Lunatic is an Outsider who thinks they're a Demon (like the Drunk, they're s
 **Multiple Demons and repeated attacks** ⚠ The [Lunatic](https://wiki.bloodontheclocktower.com/Lunatic) gives their choices to the real Demon. **App ruling** — take the working ability and living Demons at the moment of the choice. Show each recipient separately, skipping anyone who has since died or stopped being a Demon. A later cure or new Demon cannot create a retroactive visit. An older shared visit already shown remains complete. With the [Barista](https://wiki.bloodontheclocktower.com/Barista), double the pretend Pukka attack rather than repeating the introductions. A [Toymaker](https://wiki.bloodontheclocktower.com/Toymaker) pass covers both turns but a pretend pass never satisfies the real Demon’s requirement. See the [Mathematician interaction](RULES_SECTS_AND_VIOLETS.md#cross-script-timing).
 
 **Two Po turns ⚠** We read the [Po](https://wiki.bloodontheclocktower.com/Po)’s last choice as the last actual turn, including an earlier [Barista](https://wiki.bloodontheclocktower.com/Barista) turn tonight. Choosing nobody then requires three choices on the second turn. Spending a charge on turn one leaves an ordinary turn two. Skipping a wake is no choice. Mirror this on a Lunatic’s phone without giving them real attacks. A new holder starts fresh. See also [community examples](https://www.reddit.com/r/BloodOnTheClocktower/comments/1mvh2hy).
+
+**Poison at death ⚠** The [Pukka](https://wiki.bloodontheclocktower.com/Pukka#How_to_Run) removes poison after the death. The [Sage](https://wiki.bloodontheclocktower.com/Sage) or [Ravenkeeper](https://wiki.bloodontheclocktower.com/Ravenkeeper) gets their clue as they were when killed. Keep that fact for the private prompt and review. A Barista can keep the victim healthy. The Vortox can still require a false clue. A fresh life gets a fresh check.
+
+**Ongoing impairment ⚠** The [Minstrel](https://wiki.bloodontheclocktower.com/Minstrel) needs a working ability to continue making others drunk. For example, a Barista can keep a Poisoner healthy to interrupt it. See [States](https://wiki.bloodontheclocktower.com/States) and the [mixed timing notes](RULES_SECTS_AND_VIOLETS.md#cross-script-timing).
 
 ### 1.7 Mastermind ⚠
 

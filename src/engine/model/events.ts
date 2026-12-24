@@ -410,7 +410,12 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     value: z.boolean(),
   }),
   /** The Philosopher gained another good character's ability. */
-  z.object({ type: z.literal('PhilosopherChose'), playerId: id, characterId: id }),
+  z.object({
+    type: z.literal('PhilosopherChose'),
+    playerId: id,
+    characterId: id,
+    believedDemon: id.optional(),
+  }),
   /** The Juggler's public guesses (up to 5), each a player and a character. */
   z.object({
     type: z.literal('JugglerGuessed'),

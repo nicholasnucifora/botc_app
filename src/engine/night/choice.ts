@@ -6,7 +6,7 @@ import type { CharacterId, PlayerId } from '../model/types';
 import { allAnswered, type Answers, type Decision } from '../resolution/decisions';
 import { asAnnounced, samePhase } from '../selectors/life';
 import { appearsAlive } from '../selectors/players';
-import { abilityOf } from '../selectors/status';
+import { abilityWorks } from '../selectors/status';
 import type { ChoiceOutcome, NightBehaviour, NightContext } from './behaviour';
 
 type ChooseBehaviour = Extract<NightBehaviour, { kind: 'choose' }>;
@@ -21,16 +21,18 @@ function beforeChoice(
   picked: CharacterId | null,
 ) {
   const decisions: Decision[] = [];
+  const selecting = behaviour.character?.targets;
+  // A new Philosopher choice does not inherit the failure of an earlier one.
+  if (selecting === 'philosopher') ctx = { ...ctx, sober: abilityWorks(ctx.state, ctx.actor.id) };
   // Demon attacks check each Goon at the moment of that hit.
   let targets = behaviour.sequential ? [] : choices;
-  if (
-    picked &&
-    abilityOf(ctx.state, ctx.actor) === 'courtier' &&
-    (ctx.sober || picked === 'goon')
-  ) {
+  if (picked && selecting === 'courtier' && (ctx.sober || picked === 'goon')) {
     const { holder, decision } = courtierTarget(ctx.state, picked, answers);
     if (decision) decisions.push(decision);
     if (picked === 'goon' && holder) targets = [holder.id];
+  }
+  if (picked === 'goon' && selecting === 'philosopher') {
+    targets = ctx.state.seating.filter((id) => ctx.state.players[id]?.characterId === 'goon');
   }
   const reaction = goonEffects(ctx, targets, answers);
   decisions.push(...reaction.decisions);

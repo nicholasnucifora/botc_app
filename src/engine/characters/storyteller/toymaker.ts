@@ -10,8 +10,8 @@ import { grandchildren, killPlayer } from '../../resolution/kill';
 import { detectWin } from '../../resolution/wins';
 import { aliveCount, alivePlayers } from '../../selectors/life';
 import { hinduNumber } from './hindu';
-import { characterOf, isTraveller, stepIdOf } from '../../selectors/players';
-import { abilityWorks } from '../../selectors/status';
+import { lunaticDemon, characterOf, isTraveller, stepIdOf } from '../../selectors/players';
+import { abilityStatus, abilityWorks } from '../../selectors/status';
 import { hasStorytellerCharacter, startingEvilInfo } from '../../selectors/storyteller';
 import { poCharged } from '../bmr/outsiders';
 
@@ -62,7 +62,8 @@ function couldEnd(state: GameState, actor: PlayerState, attacks: number): boolea
     if (
       (target.id === actor.id && !canPass) ||
       isTraveller(target) ||
-      goonTrigger({ state, actor }, [target.id])
+      (!abilityStatus(state, actor.id).soberAndHealthy &&
+        goonTrigger({ state, actor }, [target.id]))
     )
       continue;
     const hit = killPlayer(state, target.id, 'demon', {}, () => 'preview');
@@ -82,7 +83,7 @@ export function withToymaker(state: GameState, step: NightStep, night: number): 
   if (!actor || !id) return step;
   const pretend = id === 'lunatic' && (night > 1 || step.id.endsWith('-attack')) && !step.first;
   if (!pretend && findCharacter(id)?.team !== 'demon') return step;
-  const demon = pretend ? actor.believedCharacterId : id;
+  const demon = pretend ? lunaticDemon(actor) : id;
   const charged = demon === 'po' && poCharged(state, stepIdOf(actor, id), night);
   const attacks = charged ? 3 : demon === 'shabaloth' ? 2 : 1;
   const pass = toymakerPass(state);

@@ -12,7 +12,20 @@ export function seatedPlayers(state: GameState): PlayerState[] {
 /** Only for the private "You are" card after a role change. The Lunatic
  * believes they are evil. Real alignments, including Tor death reveals, stay unchanged. */
 export function roleChangeAlignment(player: PlayerState) {
-  return player.characterId === 'lunatic' ? 'evil' : alignmentOf(player);
+  return player.characterId === 'lunatic' || player.gainedAbility === 'lunatic'
+    ? 'evil'
+    : alignmentOf(player);
+}
+
+/** Keep the borrowed Lunatic token separate from the Philosopher's character. */
+export function lunaticDemon(player: PlayerState) {
+  const id =
+    player.gainedAbility === 'lunatic'
+      ? player.gainedDemon
+      : player.characterId === 'lunatic'
+        ? player.believedCharacterId
+        : null;
+  return id && findCharacter(id)?.team === 'demon' ? id : null;
 }
 
 /** The nearest Townsfolk each way round the circle from a player (alive or dead). */

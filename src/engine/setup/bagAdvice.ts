@@ -88,6 +88,16 @@ export function bagAdvice(script: Script, bag: BagReview): Tip[] {
     (id) =>
       script.characterIds.includes(id) && !has(id) && id !== drunkBelieves && !bluffs.includes(id),
   );
+  if (has('pukka') && has('sage') && has('ravenkeeper')) {
+    const suggestion = spare
+      ? `For an earlier clue, try the ${getCharacter(spare).name} in place of one of them.`
+      : 'You can still give a true clue if town needs help.';
+    add(
+      'Two risky death clues',
+      `If the Sage or Ravenkeeper dies while poisoned by the Pukka, their final clue may be false. ${suggestion}`,
+      ['pukka', 'sage', 'ravenkeeper', ...(spare ? [spare] : [])],
+    );
+  }
   if (
     !tips.length &&
     spare &&

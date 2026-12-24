@@ -1,7 +1,8 @@
 import { findCharacter, getCharacter } from '../../data/characters';
 import type { PlayerState } from '../model/state';
 import { gameScript } from '../setup/bootlegger';
-import type { NightBehaviour } from './behaviour';
+import type { Decision } from '../resolution/decisions';
+import type { NightContext, NightBehaviour } from './behaviour';
 
 /** Newly created Drunks and Lunatics must never be shown their real token,
  * including when resuming a game with no saved choice. */
@@ -11,20 +12,20 @@ export function disguise(player: PlayerState) {
   return role && role.team === expected ? role.id : null;
 }
 
+export function disguiseChoice(ctx: NightContext, lunatic: boolean): Decision {
+  return {
+    id: 'believes',
+    pick: 'character',
+    question: `Which ${lunatic ? 'Demon' : 'Townsfolk'} does ${ctx.label(ctx.actor.id)} think they are?`,
+    options: gameScript(ctx.state)
+      .characterIds.filter((id) => getCharacter(id).team === (lunatic ? 'demon' : 'townsfolk'))
+      .map((value) => ({ value, label: getCharacter(value).name })),
+  };
+}
 export const chooseDisguise: NightBehaviour = {
   kind: 'decide',
   decisions(ctx) {
-    const lunatic = ctx.actor.characterId === 'lunatic';
-    return [
-      {
-        id: 'believes',
-        pick: 'character',
-        question: `Which ${lunatic ? 'Demon' : 'Townsfolk'} does ${ctx.label(ctx.actor.id)} think they are?`,
-        options: gameScript(ctx.state)
-          .characterIds.filter((id) => getCharacter(id).team === (lunatic ? 'demon' : 'townsfolk'))
-          .map((value) => ({ value, label: getCharacter(value).name })),
-      },
-    ];
+    return [disguiseChoice(ctx, ctx.actor.characterId === 'lunatic')];
   },
   resolve(ctx, answers) {
     const id = answers.believes;

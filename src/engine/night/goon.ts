@@ -1,4 +1,5 @@
 import { revolutionaryChange } from '../characters/storyteller/revolutionary';
+import { changeInstructions } from '../selectors/storyteller';
 import { ivoryBlocks } from '../characters/storyteller/spiritOfIvory';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
@@ -6,14 +7,15 @@ import type { PlayerId } from '../model/types';
 import { applyEvent } from '../reducer';
 import type { Answers, Decision, Line } from '../resolution/decisions';
 import { samePhase } from '../selectors/life';
-import { alignmentOf } from '../selectors/players';
+import { alignmentOf, isThe } from '../selectors/players';
 import { abilityOf, abilityWorks, hasAbility } from '../selectors/status';
 import type { NightContext } from './behaviour';
 
 function available(state: GameState, actor: PlayerState, id: string) {
   const p = state.players[id];
   return (
-    p?.characterId === 'goon' &&
+    p &&
+    abilityOf(state, p) === 'goon' &&
     id !== actor.id &&
     hasAbility(state, id) &&
     abilityWorks(state, id) &&
@@ -32,7 +34,6 @@ export function goonTrigger(
   { state, actor }: Pick<NightContext, 'state' | 'actor'>,
   choices: readonly PlayerId[],
 ) {
-  if (actor.characterId === 'lunatic') return null;
   const at = choices.findIndex((id) => available(state, actor, id));
   return at < 0 ? null : { goon: state.players[choices[at]!]!, at };
 }
@@ -44,7 +45,6 @@ export function goonEffects(ctx: NightContext, targets: readonly string[], answe
     events: GameEvent[] = [],
     lines: Line[] = [];
   const result = { decisions, events, lines, blocked: false };
-  if (ctx.actor.characterId === 'lunatic') return result;
   const assassin = abilityOf(ctx.state, ctx.actor) === 'assassin';
   let state = ctx.state;
   for (const id of new Set(targets)) {
@@ -96,7 +96,7 @@ export function goonEffects(ctx: NightContext, targets: readonly string[], answe
         : pitHagBlocked
           ? `The Pit-Hag made ${goon.name} an evil Goon, so this ability can't turn them good.`
           : changes
-            ? `${goon.name} turns ${side}. Wake them and show thumbs ${side === 'evil' ? 'down' : 'up'}.`
+            ? `${goon.name} turns ${side}. ${changeInstructions(state, `Wake them and show thumbs ${side === 'evil' ? 'down' : 'up'}.`)}`
             : '';
     const effect = ctx.trueInfo
       ? `${actor.name} stays sober.`
@@ -105,7 +105,7 @@ export function goonEffects(ctx: NightContext, targets: readonly string[], answe
         : `${actor.name} is drunk until dusk. Their ability fails from this choice on.`;
     lines.push({
       tone: 'warning',
-      text: `${ctx.label(id)} is the Goon, chosen first tonight. ${effect} ${turned}`.trim(),
+      text: `${ctx.label(id)} ${isThe(goon, 'goon')}, chosen first tonight. ${effect} ${turned}`.trim(),
     });
   }
   return result;

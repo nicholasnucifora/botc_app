@@ -45,9 +45,13 @@ export const zombuul: CharacterModule = {
     const notices = demonDayNotices(ctx);
     notices.push({
       tone: 'info',
-      parts: ctx.player.registersDead
-        ? note`${who(ctx.player)} is "dead" but alive: if they die again, it's for real.`
-        : note`${who(ctx.player)} only kills tonight if nobody dies today. The first time they die, they live but seem dead (announce them as dead).`,
+      parts: ctx.impaired
+        ? ctx.player.registersDead
+          ? note`${ctx.impaired}. Keep the public death marker. Abilities now count them as alive. If killed, they die for real.`
+          : note`${ctx.impaired}. If killed now, they die for real.`
+        : ctx.player.registersDead
+          ? note`${who(ctx.player)} is "dead" but alive: if they die again, it's for real.`
+          : note`${who(ctx.player)} only kills tonight if nobody dies today. The first time they die, they live but seem dead (announce them as dead).`,
       when: 'nominations',
     });
     return notices;

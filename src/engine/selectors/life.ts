@@ -1,6 +1,7 @@
 import type { Death, Execution, GameState, Phase, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
 import { appearsAlive, isTraveller, seatedPlayers } from './players';
+import { livingForAbilities } from './status';
 
 /** Living players in seat order. */
 export function alivePlayers(state: GameState): PlayerState[] {
@@ -36,11 +37,14 @@ export function aliveCount(state: GameState, { travellers }: { travellers: boole
   return alivePlayers(state).filter((p) => travellers || !isTraveller(p)).length;
 }
 
-/** Abilities such as the Mayor and public voting use who registers alive.
- * A living Zombuul still counts for the ordinary evil win. */
+/** Public votes follow the town square, abilities check registration right now,
+ * and the ordinary evil win uses actual lives, even for a hidden Zombuul. */
 export function livingCounts(state: GameState, forRule: 'vote' | 'ability' | 'win') {
   const here = seatedPlayers(state);
-  const living = here.filter((p) => (forRule === 'win' ? p.alive : appearsAlive(p)));
+  const living =
+    forRule === 'ability'
+      ? livingForAbilities(state)
+      : here.filter((p) => (forRule === 'win' ? p.alive : appearsAlive(p)));
   const travellers = living.filter(isTraveller).length;
   return {
     alive: living.length,

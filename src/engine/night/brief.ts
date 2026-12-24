@@ -178,7 +178,9 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       const gained = actor.gainedAbility && getCharacter(actor.gainedAbility).name;
       const how =
         change?.cause === 'scarletwoman'
-          ? `the Scarlet Woman, became the ${name} when the Demon died`
+          ? actor.newRole?.source === 'scarletwoman'
+            ? 'the Scarlet Woman, became a second Zombuul when the first appeared to die'
+            : `the Scarlet Woman, became the ${name} when the Demon died`
           : change?.cause === 'snakecharmer' && findCharacter(step.characterId!)?.team !== 'demon'
             ? `was the Demon, chosen by the Snake Charmer: they swapped, so now they are the ${name}${gained ? ` with the ${gained}'s ability` : ''} (and poisoned)`
             : change?.cause === 'fanggu'

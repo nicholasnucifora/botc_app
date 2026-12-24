@@ -154,7 +154,7 @@ export const goon: CharacterModule = {
 
 /** Nobody died today (a dead player's execution isn't a death; the Zombuul's first "death" is). */
 export function nobodyDiedToday(state: GameState, day: number): boolean {
-  return deathsDuring(state, { kind: 'day', day }).length === 0;
+  return deathsDuring(state, { kind: 'day', day }).every((d) => d.alreadyRegisteredDead);
 }
 
 /**

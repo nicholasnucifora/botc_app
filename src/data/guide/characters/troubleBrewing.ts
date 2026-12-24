@@ -143,7 +143,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Travellers count towards the 3. An exile doesn’t stop the win; a failed or tied vote means no execution; executing a dead player does count as one.',
       'The original attacker still matters. A Soldier is safe from the Imp, but could die in the Mayor’s place if the Harlot caused the death. A dead player can take the attack harmlessly.',
       'A drunk or poisoned Mayor has neither effect. A Mayor who is already safe cannot redirect the death.',
-      'Count a Zombuul showing as dead for the ordinary evil win only. Three other living players can still win through the Mayor. Two cannot.',
+      'While a Zombuul registers as dead, three other living players can win through the Mayor. If that Zombuul is drunk or poisoned, the Mayor counts them as alive again. They always count towards the ordinary evil win.',
       'A Bone Collector can restore a dead Mayor’s ability. Still count only living players.',
       'A good Mayor and Vortox can trigger together. Good wins that tie unless a working Evil Twin pair blocks good.',
     ],
@@ -220,10 +220,11 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   scarletwoman: {
     tip: 'Becomes the Demon if the Demon dies while 5 or more are alive, so an early Slayer shot or execution won’t end the game.',
     run: [
-      'If the Demon dies while 5 or more players are alive (not counting Travellers), she becomes the Imp at once.',
+      'If the Demon dies with at least five living players excluding Travellers, she immediately becomes that same Demon. In Trouble Brewing that’s the Imp.',
     ],
     edge: [
       'Count the players alive just before the Demon died.',
+      'With a Zombuul, check when it first appears to die. If she qualifies, she becomes a second living Zombuul. If she misses that chance, check again only if it dies while unable to register as dead, for example while poisoned.',
       'By day, tell her at her night step. After a starpass at night, she’s woken as the new Imp.',
       'Below five, she has no automatic takeover. If the Imp kills themself, a living Scarlet Woman can still be chosen as the Minion to take over.',
       'An impaired Scarlet Woman has no automatic takeover. She is still a Minion for the Imp’s own ability.',

@@ -20,7 +20,7 @@ Run `npx tsx scripts/audit-tb-verdicts.ts` for 19,200 execution checks, 6,648 Bu
 
 At 360 pixels wide, touch checks covered the Mayor and Saint outcomes, the curse before a Virgin execution, both Klutz registration choices, private handback and reloads, Demon attacks, the protected Empath clue, game review and the changed guides. No physical phone was used.
 
-One unresolved mixed-sheet question is when a Scarlet Woman should inherit from a Zombuul. The [Zombuul rules](https://wiki.bloodontheclocktower.com/Zombuul) distinguish a seeming death from a real one. The [Scarlet Woman rules](https://wiki.bloodontheclocktower.com/Scarlet_Woman) do not address this pair directly. Some [community interpretations](https://www.reddit.com/r/BloodOnTheClocktower/comments/128k75b/) allow two active Demons after the first apparent death. This pass leaves the existing real-death trigger in place. Agree on the ruling before combining them.
+[Scarlet Woman with Zombuul](RULES_TROUBLE_BREWING.md#45-scarlet-woman-check-whenever-the-demon-dies) now uses the first registered death. Check the threshold, a save, impairment on either side, separate night turns and both orders of Demon deaths. This follows the general registration clarification and a community example. There is no known publisher ruling naming the pair.
 
 ## Second pass through linked abilities
 

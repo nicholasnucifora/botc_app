@@ -810,13 +810,15 @@ function DayActions({
       .filter((p) => p.day === day)
       .map((p) => `Judge blocked ${name(p.nomineeId)}’s execution`),
     ...state.executions
-      .filter((e) => e.day === day && !e.died)
+      .filter((e) => e.day === day && !e.died && !e.seeming)
       .map((e) =>
         state.players[e.playerId]?.alive
           ? `${name(e.playerId)} executed (survived)`
           : `${name(e.playerId)} executed (already dead)`,
       ),
-    ...today.map((d) => `${name(d.playerId)} ${CAUSE[d.cause]}`),
+    ...today.map(
+      (d) => `${name(d.playerId)} ${CAUSE[d.cause]}${d.seeming ? ' (appears dead)' : ''}`,
+    ),
   ].filter(Boolean);
 
   return (

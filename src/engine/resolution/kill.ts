@@ -7,7 +7,6 @@ import { applyEvent } from '../reducer';
 import { aliveNeighbours } from '../selectors/seating';
 import {
   alignmentOf,
-  appearsAlive,
   characterOf,
   characterSummary,
   firstNightWith,
@@ -21,6 +20,7 @@ import {
   abilityOf,
   abilityUsed,
   abilityWorks,
+  registersAlive,
   hasAbility,
   remindersOn,
   monkProtected,
@@ -28,7 +28,7 @@ import {
 import { hasStorytellerCharacter } from '../selectors/storyteller';
 import { twinsBlockGood } from './wins';
 import { hinduNumber } from '../characters/storyteller/hindu';
-import { deathAftermath, isDemon, scarletWomanHeir } from './death';
+import { deathAftermath, demonDeath, isDemon, scarletWomanHeir } from './death';
 import { allAnswered, type Answers, type Decision, type Line } from './decisions';
 
 export { monkProtected };
@@ -89,7 +89,7 @@ export function teaLadyFor(state: GameState, playerId: PlayerId): PlayerState | 
       continue;
     }
     const { clockwise, counterclockwise } = aliveNeighbours(state.seating, lady.id, (id) =>
-      appearsAlive(state.players[id]!),
+      registersAlive(state, state.players[id]!),
     );
     const neighbours = [clockwise, counterclockwise].filter((id): id is string => id !== null);
     if (!neighbours.includes(playerId)) continue;
@@ -106,6 +106,31 @@ export function zombuulWillSurvive(state: GameState, player: PlayerState): boole
     abilityWorks(state, player.id) &&
     !state.deaths.some((d) => d.playerId === player.id && d.seeming)
   );
+}
+
+function firstZombuulDeath(
+  state: GameState,
+  player: PlayerState,
+  cause: KillCause | 'execution',
+  decisions: Decision[] = [],
+): KillResolution {
+  const succession = demonDeath(state, player, true);
+  const playerId = player.id;
+  const events: GameEvent[] = [];
+  if (cause === 'execution') events.push({ type: 'Executed', playerId, survived: true });
+  events.push({ type: 'PlayerSeemedToDie', playerId, cause }, ...succession.events);
+  return {
+    events,
+    decisions,
+    lines: [
+      {
+        tone: 'warning',
+        text: `${playerLabel(state, playerId)} is the Zombuul: they live but register as dead. Announce them as ${cause === 'execution' ? 'executed and dead' : 'dead'}.`,
+      },
+      ...succession.lines,
+    ],
+    died: false,
+  };
 }
 
 /**
@@ -395,19 +420,7 @@ function resolveDeath(
       died: false,
     };
   }
-  if (zombuulWillSurvive(state, player)) {
-    return {
-      decisions: [],
-      lines: [
-        {
-          tone: 'warning',
-          text: `${label} is the Zombuul: the first time they die, they live but register as dead. Announce them as dead.`,
-        },
-      ],
-      events: [{ type: 'PlayerSeemedToDie', playerId, cause }],
-      died: false,
-    };
-  }
+  if (zombuulWillSurvive(state, player)) return firstZombuulDeath(state, player, cause);
   const aftermath = deathAftermath(state, playerId, answers, newId);
   const godfather = godfatherCheck(state, player, conflict, answers);
   if (!allAnswered(conflict, answers))
@@ -567,22 +580,8 @@ export function executePlayer(
   }
   if (saved) return survives(saved.by, saved.events, decisions);
 
-  if (zombuulWillSurvive(state, player)) {
-    return {
-      decisions,
-      lines: [
-        {
-          tone: 'warning',
-          text: `${label} is the Zombuul: they live but register as dead. Announce them as executed and dead.`,
-        },
-      ],
-      events: [
-        { type: 'Executed', playerId, survived: true },
-        { type: 'PlayerSeemedToDie', playerId, cause: 'execution' },
-      ],
-      died: false,
-    };
-  }
+  if (zombuulWillSurvive(state, player))
+    return firstZombuulDeath(state, player, 'execution', decisions);
 
   const aftermath = deathAftermath(state, playerId, answers, newId);
   const lines: Line[] = [...aftermath.lines];

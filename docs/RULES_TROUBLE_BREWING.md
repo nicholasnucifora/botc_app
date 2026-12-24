@@ -422,7 +422,11 @@ The Imp targets themself (and isn't protected or poisoned), so the Imp dies. The
 
 ### 4.5 Scarlet Woman check (whenever the Demon dies)
 
-She takes over when she's alive, sober and healthy, **and** 5+ non-traveller players were alive just before the death. Otherwise, good wins.
+The [Scarlet Woman](https://wiki.bloodontheclocktower.com/Scarlet_Woman) takes over when she's alive, sober and healthy and **at least five non-Travellers register alive immediately before the death**. She becomes the same Demon. In ordinary Trouble Brewing, losing the last Demon without a successor gives good the win.
+
+**Zombuul on a mixed sheet.** Check on the first apparent death. If the Scarlet Woman qualifies, she becomes a fresh Zombuul and the original stays alive. Tell her privately. While the original still registers dead, its real death gives her no second chance. If the Zombuul is [drunk or poisoned](https://wiki.bloodontheclocktower.com/States) when killed, its registration ability is off. Count that living player in the five and check succession normally. Never announce a return to life or a second death to the town. An attack or execution that fails to cause even an apparent death does nothing. If the Zombuul is already impaired before its first death, it dies outright and the usual succession check applies.
+
+This is our reading of [registration](https://wiki.bloodontheclocktower.com/Glossary) and the [Zombuul almanac](https://wiki.bloodontheclocktower.com/Zombuul#How_to_Run). [Edd Gabriel’s answer about the Mayor](https://www.reddit.com/r/BloodOnTheClocktower/comments/s4v5io/mayorzombuul_clarification/) limits the exceptions to attacks and keeping the game going. The [community Guide to the Clocktower](https://cfailde.github.io/BotC-guide/BotC%20Guide.html#:~:text=Does%20the%20Scarlet%20Woman%20become%20the%20Demon%20after%20the%20Zombuul) explicitly describes the two Demons. We found no direct publisher ruling naming the pair or special [jinx](https://wiki.bloodontheclocktower.com/Djinn).
 
 ### 4.5a Votes (shown, not tracked)
 

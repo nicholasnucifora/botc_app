@@ -342,6 +342,22 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       (firstOrder.includes(wakesAs) || order.includes(wakesAs))
     ) {
       const source = player.newRole.source;
+      // Only consider steps up to and including the one that caused the change.
+      // A Harlot can create two turns before the slot. A self-attack or a later
+      // Assassin hit cannot reopen it, even if the new Demon sits first.
+      if (source === 'scarletwoman' && player.newRole.copy) {
+        const change = state.characterChanges[player.newRole.copy - 1]!;
+        if (
+          state.completedSteps
+            .slice(0, change.afterStep + 1)
+            .some(
+              (s) =>
+                s.night === night &&
+                order.indexOf(doneSlot(s.stepId, order) ?? s.stepId) >= order.indexOf(wakesAs),
+            )
+        )
+          continue;
+      }
       // A revival gives starting clues again, but cannot replay a recurring turn.
       const revived = source === 'shabaloth' || source === 'professor';
       const startInfo = startsWithVisit(wakesAs, firstOrder, order);

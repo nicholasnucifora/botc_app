@@ -2,10 +2,12 @@ import type { Highlight, NightContext } from '../../night/behaviour';
 import { inform, numberSuggestions } from '../../night/answers';
 import { alignmentScenarios, countAnswer } from '../../night/scenarios';
 import { seatedPlayers } from '../../selectors/players';
+import { registersAlive } from '../../selectors/status';
 import { possibleAlignments } from '../../selectors/registration';
 import type { CharacterModule } from '../types';
 
-const dead = (ctx: NightContext) => seatedPlayers(ctx.state).filter((p) => !p.alive);
+const dead = (ctx: NightContext) =>
+  seatedPlayers(ctx.state).filter((p) => !registersAlive(ctx.state, p));
 
 /**
  * "Each night*, you learn how many dead players are evil." Current alignment counts (evil

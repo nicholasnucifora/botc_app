@@ -185,6 +185,8 @@ export interface Death {
   };
   /** The Zombuul's first death: they only seem to die. */
   seeming?: boolean;
+  /** A real death that other abilities see as an already dead player. */
+  alreadyRegisteredDead?: boolean;
   /** Pending (null), scheduled, or absent. Correcting this death removes its reminder too. */
   angel?: (AngelReminder & { due: number }) | null;
 }
@@ -194,8 +196,10 @@ export interface Execution {
   /** The day it counts as that day's execution; null for a night execution (madness). */
   day: number | null;
   playerId: PlayerId;
-  /** False if they were already dead (still an execution, but nobody died). */
+  /** False if they survived or were already dead. */
   died: boolean;
+  /** The execution is already included in the day's apparent deaths. */
+  seeming?: boolean;
 }
 
 /** A character change mid-game, e.g. the Scarlet Woman becoming the Imp. */

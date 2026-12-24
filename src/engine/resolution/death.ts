@@ -4,7 +4,7 @@ import { getCharacter } from '../../data/characters';
 import type { GameEvent } from '../model/events';
 import type { GameState, PlayerState } from '../model/state';
 import type { PlayerId } from '../model/types';
-import { aliveCount } from '../selectors/life';
+import { livingCounts } from '../selectors/life';
 import {
   actsAs,
   characterOf,
@@ -13,7 +13,7 @@ import {
   playerLabel,
   seatedPlayers,
 } from '../selectors/players';
-import { abilityOf, abilityWorks } from '../selectors/status';
+import { abilityOf, abilityWorks, registersAlive } from '../selectors/status';
 import type { Answers, Decision, Line } from './decisions';
 
 /** The Scarlet Woman needs this many living players (not Travellers) when the Demon dies. */
@@ -29,7 +29,10 @@ export function isDemon(player: PlayerState): boolean {
  * the death.
  */
 export function scarletWomanHeir(before: GameState, demonId: PlayerId): PlayerState | null {
-  if (aliveCount(before, { travellers: false }) < SCARLET_WOMAN_MIN_ALIVE) return null;
+  // A Zombuul still registering dead cannot register another death.
+  const demon = before.players[demonId];
+  if (!demon || !registersAlive(before, demon)) return null;
+  if (livingCounts(before, 'ability').nonTravellers < SCARLET_WOMAN_MIN_ALIVE) return null;
   return (
     seatedPlayers(before).find(
       (p) =>
@@ -123,17 +126,19 @@ export function deathAftermath(
   return result;
 }
 
-/** The Demon dies: the Scarlet Woman may take over (unless another Demon lives). */
-function demonDeath(before: GameState, dying: PlayerState): Aftermath {
+/** Check succession on a registered death, including a Zombuul's apparent death.
+ * Only a real death goes through the other aftermath (Hindu, etc.). */
+export function demonDeath(before: GameState, dying: PlayerState, seeming = false): Aftermath {
   const result: Aftermath = { events: [], lines: [], decisions: [] };
   const otherDemon = seatedPlayers(before).some((p) => p.id !== dying.id && p.alive && isDemon(p));
   if (otherDemon) return result;
 
   const label = (id: PlayerId) => playerLabel(before, id);
   const heir = scarletWomanHeir(before, dying.id);
-  const alive = aliveCount(before, { travellers: false });
+  const alive = livingCounts(before, 'ability').nonTravellers;
   if (heir) {
     const demonName = getCharacter(dying.characterId!).name;
+    const tell = seeming ? `Tell ${label(heir.id)} privately tonight.` : "They're told tonight.";
     result.events.push({
       type: 'CharacterChanged',
       playerId: heir.id,
@@ -142,7 +147,7 @@ function demonDeath(before: GameState, dying: PlayerState): Aftermath {
     });
     result.lines.push({
       tone: 'warning',
-      text: `${label(heir.id)}, ${heir.gainedAbility === 'scarletwoman' ? "with the Scarlet Woman's ability" : 'the Scarlet Woman'}, becomes the ${demonName} (${alive} players were alive, not counting Travellers). The game goes on. ${changeInstructions(before, "They're told tonight.")}`,
+      text: `${label(heir.id)}, ${heir.gainedAbility === 'scarletwoman' ? "with the Scarlet Woman's ability" : 'the Scarlet Woman'}, becomes the ${demonName} (${alive} players were alive, not counting Travellers). ${seeming ? 'Both Zombuuls are alive.' : 'The game goes on.'} ${changeInstructions(before, tell)}`,
     });
     return result;
   }
@@ -153,8 +158,9 @@ function demonDeath(before: GameState, dying: PlayerState): Aftermath {
   if (scarletWoman) {
     result.lines.push({
       tone: 'info',
-      text:
-        alive < SCARLET_WOMAN_MIN_ALIVE
+      text: !registersAlive(before, dying)
+        ? `${label(dying.id)} already registered as dead. The Scarlet Woman (${label(scarletWoman.id)}) gets no second chance.`
+        : alive < SCARLET_WOMAN_MIN_ALIVE
           ? `Only ${alive} players were alive (not counting Travellers), so the Scarlet Woman (${label(scarletWoman.id)}) can't take over.`
           : `The Scarlet Woman (${label(scarletWoman.id)}) is drunk or poisoned, so she can't take over.`,
     });

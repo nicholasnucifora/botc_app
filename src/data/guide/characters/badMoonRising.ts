@@ -243,8 +243,10 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: ['Each night after the first, only if nobody died today: they choose a player, who dies.'],
     edge: [
       'The first time it dies, it lives on but registers as dead: announce it as dead. It can’t nominate, has one vote left, and keeps killing.',
-      'Skip the apparently dead Zombuul when finding the Tea Lady’s living neighbours. Still count them when checking whether evil has won.',
+      'Skip a Zombuul registering as dead for the Tea Lady’s living neighbours. Still count them when checking whether evil has won.',
+      'If that Zombuul becomes drunk or poisoned, leave the public death marker in place. Other abilities now see a living player until the effect ends or the Zombuul really dies.',
       'The second death is real. Drunk or poisoned when it dies: it really dies.',
+      'With a working Scarlet Woman and at least five living non-Travellers, the first apparent death creates a second Zombuul. Tell her privately. After a day with no deaths, wake each separately. Both must really die for the usual good win.',
       'Executing an already-dead player isn’t a death, so it can still kill that night.',
     ],
   },

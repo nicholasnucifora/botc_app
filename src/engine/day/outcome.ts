@@ -6,9 +6,9 @@ import { executePlayer, killPlayer, type KillCause } from '../resolution/kill';
 import { hinduNumber } from '../characters/storyteller/hindu';
 import { blockingTwins } from '../selectors/twins';
 import { detectWin, executionWin } from '../resolution/wins';
-import { aliveCount } from '../selectors/life';
+import { livingCounts } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
-import { abilityOf, abilityWorks, hasAbility } from '../selectors/status';
+import { abilityOf, abilityWorks, hasAbility, registersAlive } from '../selectors/status';
 import { continues, ends, listOf, role, who, wins, type NotePart } from './note';
 
 /** How a player would die today: executed, or killed some other way (the Slayer's shot…). */
@@ -63,7 +63,17 @@ export function whatHappens(state: GameState, player: PlayerState, how: DeathBy)
       ...(hinduNumber(state) ? [] : noHeir(state, player, result.win)),
     ];
   const goesOn = continues('the game continues');
+  const heir = changedTo(result.events, player);
   if (result.seemed) {
+    if (heir)
+      return [
+        continues('the game continues with two living Demons'),
+        '. ',
+        who(player),
+        ' appears dead and ',
+        who(heir.id),
+        ' becomes a second Zombuul',
+      ];
     return [goesOn, ': they live but seem dead (the ', role('zombuul'), '’s first death)'];
   }
   if (!result.died) return [goesOn, ': they don’t die'];
@@ -76,7 +86,6 @@ export function whatHappens(state: GameState, player: PlayerState, how: DeathBy)
     ];
   if (!isDemon(player)) return [goesOn];
 
-  const heir = changedTo(result.events, player);
   if (heir) {
     return [continues('the game continues and ', who(heir.id), ' becomes the ', role(heir.to))];
   }
@@ -125,7 +134,15 @@ function noHeir(state: GameState, player: PlayerState, win: GameResult): NotePar
     (p) => p.alive && abilityOf(state, p) === 'scarletwoman',
   );
   if (!isDemon(player) || win.winner !== 'good' || !scarletWoman) return [];
-  const alive = aliveCount(state, { travellers: false });
+  if (!registersAlive(state, player))
+    return [
+      ': ',
+      who(player),
+      ' already registered as dead, so ',
+      who(scarletWoman),
+      ' can’t take over',
+    ];
+  const alive = livingCounts(state, 'ability').nonTravellers;
   return alive < SCARLET_WOMAN_MIN_ALIVE
     ? [`: only ${alive} alive, so `, who(scarletWoman), ' can’t take over']
     : [': ', who(scarletWoman), ' is drunk or poisoned, so can’t take over'];

@@ -51,7 +51,7 @@ import { startsWithVisit } from './characters/registry';
 import { masterNightOrder } from './night/nightOrder';
 import { nightAction } from './selectors/nightAction';
 import { interferenceAtStep } from './selectors/interference';
-import { abilityOf, abilityWorks, reminderActive } from './selectors/status';
+import { abilityOf, abilityWorks, reminderActive, registersAlive } from './selectors/status';
 import { pendingTorReveal } from './characters/storyteller/tor';
 import { hiddenIdentities, fibbinUse } from './selectors/storyteller';
 
@@ -734,8 +734,17 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       if (!player.alive || player.registersDead) {
         throw new InvalidEventError(event, 'player is already dead');
       }
+      const last = state.executions.at(-1);
+      const linked =
+        event.cause === 'execution' &&
+        last?.playerId === player.id &&
+        last.day === (state.phase.kind === 'day' ? state.phase.day : null) &&
+        !last.died;
       return {
         ...state,
+        executions: linked
+          ? [...state.executions.slice(0, -1), { ...last, seeming: true }]
+          : state.executions,
         reminders: afterLosingPlayer(state, player, state.reminders),
         players: { ...state.players, [player.id]: { ...player, registersDead: true } },
         deaths: [
@@ -980,6 +989,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         );
       const team = findCharacter(event.characterId)?.team;
       const natural = team ? startingAlignment(team) : null;
+      // A Scarlet Woman can become a second living Zombuul. Each needs a stable
+      // turn even if the seats change or one of them dies before the other.
+      const secondZombuul =
+        event.cause === 'scarletwoman' &&
+        event.characterId === 'zombuul' &&
+        state.seating.some(
+          (id) => state.players[id]?.alive && state.players[id]?.characterId === 'zombuul',
+        );
       return {
         ...state,
         donatedTokens: discardTokens(state, player.id),
@@ -1004,9 +1021,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             gainedNight: null,
             popeCopy: undefined,
             replacedAbility: false,
-            newRole:
-              ['cacklejack', 'pithag', 'barber'].includes(event.cause) &&
-              state.phase.kind === 'night'
+            newRole: secondZombuul
+              ? {
+                  night: state.phase.kind === 'day' ? state.phase.day : (tonight ?? 1),
+                  source: event.cause,
+                  copy: state.characterChanges.length + 1,
+                }
+              : ['cacklejack', 'pithag', 'barber'].includes(event.cause) &&
+                  state.phase.kind === 'night'
                 ? {
                     night: state.phase.night,
                     source: event.cause,
@@ -1567,7 +1589,7 @@ function afterLosingPlayer(
   reminders: GameState['reminders'],
 ) {
   if (
-    !appearsAlive(player) ||
+    !registersAlive(state, player) ||
     !reminders.some((r) => r.label === 'Cursed') ||
     livingCounts(state, 'ability').alive !== 4
   )
@@ -1587,6 +1609,7 @@ function kill(
 ): GameState {
   const player = state.players[playerId]!;
   const number = cause === 'left' ? null : hinduNumber(state);
+  const countedAlive = registersAlive(state, player);
   const side = cause !== 'left' && hiddenIdentities(state) && alignmentOf(player);
   // The Djinn lets only the Mastermind's active ability outlast the Vigormortis.
   // Keep other effects, including the neighbour's poison, tied to the Demon.
@@ -1618,14 +1641,14 @@ function kill(
         cause,
         phase: state.phase,
         ...(killerId && { killerId }),
+        ...(!countedAlive && { alreadyRegisteredDead: true }),
         ...(state.phase.kind === 'day' &&
           cause !== 'left' &&
           (outsiderForGodfather ?? characterOf(player)?.team === 'outsider') && {
             outsider: true as const,
           }),
         ...(cause === 'demon' && actsAs(player) === 'sage' && { sage: true as const }),
-        ...(cause === 'execution' &&
-          !player.registersDead && { executedAs: executionRole(player) }),
+        ...(cause === 'execution' && countedAlive && { executedAs: executionRole(player) }),
         ...(cause !== 'left' && actsAs(player) === 'ravenkeeper' && { ravenkeeper: true as const }),
         ...(cause !== 'left' &&
           !number &&

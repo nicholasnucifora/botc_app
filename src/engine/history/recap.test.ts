@@ -498,6 +498,22 @@ describe('the review of Bad Moon Rising', () => {
     expect(survive({}, 'eve')).toBe('Eve was executed and seemed to die, but lives on');
   });
 
+  it('reports the apparent death, the new Zombuul and each separate attack once', () => {
+    const t = atNight(1, { Dan: 'scarletwoman' });
+    t.dawn(1);
+    t.does({ kind: 'execute', playerId: 'eve' });
+    t.night(2);
+    t.dawn(2);
+    t.night(3);
+    t.chooses('zombuul', ['cat']);
+    t.chooses('zombuul@1', ['ivy']);
+    const lines = t.recap().map(words).join(' ');
+    expect(lines.match(/Eve was executed and seemed to die/g)).toHaveLength(1);
+    expect(lines.match(/Dan became the Zombuul/g)).toHaveLength(1);
+    expect(lines).toContain('Eve attacked Cat');
+    expect(lines).toContain('Dan attacked Ivy');
+  });
+
   it('the Gambler: wrong and dead, wrong but saved, or right', () => {
     const t = atNight(2, { Cat: 'gambler' });
     t.chooses('innkeeper', ['cat', 'ben'], { drunk: 'ben' });

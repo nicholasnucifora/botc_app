@@ -1,8 +1,7 @@
 import { findCharacter } from '../../data/characters';
-import { nearestTownsfolk } from './players';
+import { nearestTownsfolk, seatedPlayers } from './players';
 import type { GameState, PlayerState, Reminder } from '../model/state';
 import type { CharacterId, PlayerId } from '../model/types';
-import { livingCounts } from './life';
 
 /**
  * Who is drunk or poisoned, and whose effects are still working. Drunk and poisoned players have
@@ -308,6 +307,19 @@ export function abilityWorks(state: GameState, playerId: PlayerId): boolean {
   return computed(state).works.get(playerId) ?? true;
 }
 
+/** For private ability checks only. An impaired Zombuul cannot misregister,
+ * but the public life token stays flipped until an actual revival. */
+export function registersAlive(state: GameState, player: PlayerState): boolean {
+  return (
+    player.alive &&
+    !(player.registersDead && player.characterId === 'zombuul' && abilityWorks(state, player.id))
+  );
+}
+
+export function livingForAbilities(state: GameState): PlayerState[] {
+  return seatedPlayers(state).filter((p) => registersAlive(state, p));
+}
+
 /**
  * Whether the player has an ability at all: alive, or dead but keeping it (killed by the
  * Vigormortis as a Minion, or chosen by the Bone Collector). Some abilities work when dead by
@@ -409,7 +421,7 @@ export function vortoxWorks(state: GameState): boolean {
  */
 export function witchCurse(state: GameState, playerId: PlayerId, casterId?: PlayerId): boolean {
   return (
-    livingCounts(state, 'ability').alive > 3 &&
+    livingForAbilities(state).length > 3 &&
     remindersOn(state, playerId).some(
       (r) =>
         r.label === 'Cursed' &&

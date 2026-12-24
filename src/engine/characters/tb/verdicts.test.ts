@@ -46,6 +46,8 @@ describe('End-of-day counts', () => {
     expect(duskWin(three, 2)?.winner).toBe('good');
     expect(notes(three)).toMatch(/good wins/i);
     expect(duskWin(apply(three, mark('ben', 'Poisoned', 'poisoner')), 2)).toBeNull();
+    // The public count stays three, but the Zombuul cannot misregister to the Mayor.
+    expect(duskWin(apply(three, mark('ann', 'Poisoned', 'poisoner')), 2)).toBeNull();
     const two = apply(three, die('dan'));
     expect(travellerEndgame(two)?.finalThree).toBe(true);
     expect(detectWin(two)).toBeNull();

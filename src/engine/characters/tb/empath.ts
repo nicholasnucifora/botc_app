@@ -2,7 +2,7 @@ import type { NightContext } from '../../night/behaviour';
 import { inform, numberSuggestions } from '../../night/answers';
 import { alignmentScenarios, countAnswer } from '../../night/scenarios';
 import { possibleAlignments } from '../../selectors/registration';
-import { appearsAlive } from '../../selectors/players';
+import { registersAlive } from '../../selectors/status';
 import { aliveNeighbours } from '../../selectors/seating';
 import type { CharacterModule } from '../types';
 
@@ -10,7 +10,7 @@ import type { CharacterModule } from '../types';
 function neighboursOf(ctx: NightContext) {
   const { state, actor } = ctx;
   const { counterclockwise, clockwise } = aliveNeighbours(state.seating, actor.id, (id) =>
-    appearsAlive(state.players[id]!),
+    registersAlive(state, state.players[id]!),
   );
   return [...new Set([counterclockwise, clockwise])]
     .filter((id): id is string => id !== null)

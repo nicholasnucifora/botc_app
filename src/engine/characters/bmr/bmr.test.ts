@@ -875,14 +875,14 @@ describe('Mastermind', () => {
     );
     const second = act(tomorrow, { kind: 'execute', playerId: 'eve' });
     expect(second.win).toBeNull();
-    expect(apply(tomorrow, ...second.events).mastermind).toEqual({ day: 2 });
+    expect(apply(tomorrow, ...second.events).mastermind).toEqual({ day: 2, holders: ['max'] });
   });
   it('the Demon’s execution doesn’t end the game; the next day decides', () => {
     const state = atDay(1, { 8: 'mastermind', 5: 'po' });
     const executed = act(state, { kind: 'execute', playerId: 'eve' });
     expect(executed.win).toBeNull();
     let day = apply(state, ...executed.events);
-    expect(day.mastermind).toEqual({ day: 1 });
+    expect(day.mastermind).toEqual({ day: 1, holders: ['hal'] });
     expect(detectWin(day)).toBeNull();
     day = apply(day, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 });
     expect(act(day, { kind: 'execute', playerId: 'ann' }).win?.winner).toBe('evil');

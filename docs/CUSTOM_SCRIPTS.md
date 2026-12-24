@@ -9,7 +9,13 @@ The [official Script Tool guide](https://wiki.bloodontheclocktower.com/Script_To
 
 The editor and saved sheet warn the Storyteller when a character cannot fit **any** standard bag. For instance, a [Drunk](https://wiki.bloodontheclocktower.com/Drunk) needs an unused Townsfolk separate from the bluffs. A sheet with a [Librarian](https://wiki.bloodontheclocktower.com/Librarian) and a [Vortox](https://wiki.bloodontheclocktower.com/Vortox) should list at least one Outsider. Otherwise, when zero is true, there is no on-sheet Outsider for the required false clue. These warnings leave the choice with the author and stay off player handouts.
 
+## Private bag tips
+
+Once the counts fit, both bag builders can suggest changes. A tip never changes the bag or prevents a deal. The [setup guide](https://wiki.bloodontheclocktower.com/Setup) suggests caution with certain roles at five or six players. [Spirit of Ivory](https://wiki.bloodontheclocktower.com/Spirit_of_Ivory) can limit multiple conversions. The remaining tips are design suggestions for this app, including how many deaths or unreliable clues might be fun, spare clues on this sheet, a Librarian with no false Outsider token under Vortox, and possible clashes with bluffs. See also [Storytelling tips](https://tom.coffee/writing/2025_03_16_storytelling_tips_botc/).
+
 ## Mixed sheet checks
+
+Run `npx tsx scripts/audit-hit-order.ts` to compare 27,216 ordered Shabaloth and charged Po attacks with separately calculated results. This covers protection, poisoning, Goon conversion, succession and the point at which play stops. [Focused tests](../src/engine/characters/bmr/mixedTurns.test.ts) check private selections and follow-up decisions. See the [mixed rulings](RULES_BAD_MOON_RISING.md) for app conventions.
 
 Run `npx tsx scripts/audit-sheets.ts` for 330 repeatable games on each of the [14 test sheets](../src/engine/testing/mixedSheets.ts). The sheets stay in the test suite. They are deliberately awkward examples, with no claim of balance.
 

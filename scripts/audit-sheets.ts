@@ -6,7 +6,12 @@ import { newGame } from '../src/app/gameLog';
 import { readSavedGame, savedScript } from '../src/app/persistence/saveFormat';
 import { mixedSheets } from '../src/engine/testing/mixedSheets';
 import { sheetAdvice, sheetSizes, sizeLabel } from '../src/engine/setup/sheets';
-import { randomReadyBag, preparedBagProblem } from '../src/engine/setup/preparedBags';
+import { bagAdvice } from '../src/engine/setup/bagAdvice';
+import {
+  randomReadyBag,
+  preparedBagProblem,
+  type PreparedBagContents,
+} from '../src/engine/setup/preparedBags';
 import { seeded, randomGame } from '../src/engine/testing/randomGame';
 import { extras, options } from '../src/engine/testing/scriptExtras';
 import { gameScript } from '../src/engine/setup/bootlegger';
@@ -19,6 +24,22 @@ import { loggedEventSchema } from '../src/engine/model/events';
 import { dawnChanges } from '../src/engine/selectors/life';
 import { seatedPlayers, appearsAlive } from '../src/engine/selectors/players';
 import { openingAnnouncements } from '../src/engine/setup/announcements';
+
+let advised = 0;
+function checkBag(sheet: (typeof mixedSheets)[number], contents: PreparedBagContents) {
+  const before = structuredClone(contents);
+  const tips = bagAdvice(sheet, contents);
+  assert.deepEqual(contents, before, 'Advice changed a bag');
+  if (tips.length) advised++;
+  for (const tip of tips) {
+    assert(tip.roles.length && tip.roles.every((id) => sheet.characterIds.includes(id)), tip.title);
+    if (tip.title === 'Evil can grow twice') {
+      assert(!contents.storytellerCharacters.includes('spiritofivory'));
+      assert(contents.characterIds.filter((id) => id === 'goon' || id === 'fanggu').length >= 2);
+    }
+  }
+  return preparedBagProblem(sheet, contents);
+}
 
 const schema = loggedEventSchema.array();
 let games = 0,
@@ -47,17 +68,14 @@ for (const [index, sheet] of mixedSheets.entries()) {
         playerCount: count,
         storytellerCharacters: [],
       };
-      assert.equal(preparedBagProblem(sheet, contents), null);
+      assert.equal(checkBag(sheet, contents), null);
       assert(!deal.extras.bluffs.includes(deal.bag.drunkBelieves ?? ''));
       const pinned = randomReadyBag(sheet, count, {
         random: seeded(seed + 10),
         keep: deal.bag.characterIds.slice(0, 3),
       });
       if ('problem' in pinned) throw Error(pinned.problem);
-      assert.equal(
-        preparedBagProblem(sheet, { ...contents, ...pinned.bag, ...pinned.extras }),
-        null,
-      );
+      assert.equal(checkBag(sheet, { ...contents, ...pinned.bag, ...pinned.extras }), null);
       bags += 2;
       const variants = [
         ['sentinel'],
@@ -71,7 +89,7 @@ for (const [index, sheet] of mixedSheets.entries()) {
       for (const storytellerCharacters of variants) {
         const roll = randomReadyBag(sheet, count, { storytellerCharacters, random: seeded(seed) });
         if ('problem' in roll) continue; // An optional role may require more tokens than the sheet contains.
-        const problem = preparedBagProblem(sheet, {
+        const problem = checkBag(sheet, {
           ...roll.bag,
           ...roll.extras,
           playerCount: count,
@@ -192,4 +210,12 @@ assert.equal(
   JINXES.filter((j) => playableIds.includes(j.first.id) && playableIds.includes(j.second.id))
     .length,
 );
-console.log({ sheets: mixedSheets.length, games, bags, optionalBags, nights, jinxes: jinxes.size });
+console.log({
+  sheets: mixedSheets.length,
+  games,
+  bags,
+  optionalBags,
+  advised,
+  nights,
+  jinxes: jinxes.size,
+});

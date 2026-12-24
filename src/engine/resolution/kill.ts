@@ -646,7 +646,7 @@ export function executePlayer(
     events.push({ type: 'MastermindTriggered' });
     lines.push({
       tone: 'warning',
-      text: `${mastermind.name} ${isThe(mastermind, 'mastermind')}: the game doesn't end. Play one more night and day. If someone is executed then, their team loses; if nobody is, good wins.`,
+      text: `${mastermind.name} ${isThe(mastermind, 'mastermind')}: the game doesn't end. Play one more night and day. If someone is executed then, their team loses. With no execution, check for a living Demon before declaring a good win.`,
     });
   }
 

@@ -32,11 +32,6 @@ export interface NightContext {
   /** The chosen Storyteller must give a false clue, without spending the Fibbin. */
   knavesLie?: boolean;
   revolutionary?: RevolutionaryRegistration;
-  /**
-   * The Goon was chosen at this position among several attacks (the Shabaloth's, the Po's):
-   * attacks from there on fail. Undefined when it doesn't apply.
-   */
-  goonAt?: number;
   /** "Mia (seat 4)" (in the brief's notes: their photo and name) */
   label(playerId: PlayerId): string;
   /** Where their character matters too: "Mia (seat 4, the Recluse)" (in notes: its icon). */

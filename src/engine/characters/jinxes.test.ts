@@ -159,7 +159,7 @@ it('the executed Vigormortis leaves their killed Mastermind active for the final
   expect(hasAbility(day, 'bea')).toBe(true);
   expect(abilityWorks(day, 'cal')).toBe(false);
   const after = apply(day, ...executePlayer(day, 'ann', {}, id).events);
-  expect(after.mastermind).toEqual({ day: 2 });
+  expect(after.mastermind).toEqual({ day: 2, holders: ['bea'] });
   expect(hasAbility(after, 'bea')).toBe(true);
   expect(abilityWorks(after, 'cal')).toBe(true);
   const changed = apply(after, {
@@ -169,6 +169,7 @@ it('the executed Vigormortis leaves their killed Mastermind active for the final
     cause: 'pithag',
   });
   expect(hasAbility(changed, 'bea')).toBe(false);
+  expect(detectWin(changed)?.winner).toBe('good');
   expect(detectWin(after)).toBeNull();
   const final = apply(after, { type: 'NightStarted', night: 3 }, { type: 'DawnReached', night: 3 });
   expect(duskWin(final, 3)?.winner).toBe('good');

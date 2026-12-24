@@ -11,6 +11,7 @@ import { applyEvent } from '../../reducer';
 import { allAnswered, type Answers, type Decision } from '../../resolution/decisions';
 import { resolveDemonKills, monkProtected, soberSoldier } from '../../resolution/demonKill';
 import { characterSummary, stepIdOf, chosenLastNight } from '../../selectors/players';
+import { goonEffects } from '../../night/goon';
 import { hasAbility } from '../../selectors/status';
 import { demonDayNotices, demonKill, type ChooseBehaviour } from '../demon';
 import type { CharacterModule } from '../types';
@@ -18,13 +19,20 @@ import { nobodyDiedToday, poCharged } from './outsiders';
 import { resurrect } from './townsfolk';
 import { note, who } from '../../day/note';
 
-/**
- * Several attacks one after another; from the Goon on (if chosen), they fail. None if the Demon
- * is drunk or poisoned.
- */
-function attacks(ctx: NightContext, choices: readonly PlayerId[]): PlayerId[] {
-  if (!ctx.sober) return [];
-  return ctx.goonAt === undefined ? [...choices] : choices.slice(0, ctx.goonAt);
+/** Poison, protection and alignment may have changed since the last hit.
+ * A drunk chooser can still be the first person to pick another Goon. */
+function attacks(ctx: NightContext, choices: readonly PlayerId[], answers: Answers) {
+  return resolveDemonKills(
+    ctx.state,
+    ctx.actor.id,
+    choices,
+    answers,
+    ctx.newId,
+    (state, id, mine) => {
+      const reaction = goonEffects({ ...ctx, state }, [id], mine);
+      return { ...reaction, blocked: !ctx.sober || reaction.blocked };
+    },
+  );
 }
 
 /** Text for a list of outcome lines. */
@@ -229,7 +237,7 @@ const beforeShabaloth: NightBehaviour = {
 function shabalothTurn(ctx: NightContext, choices: readonly PlayerId[], answers: Answers) {
   const back = regurgitation(ctx, answers);
   const state: GameState = back.events.reduce(applyEvent, ctx.state);
-  const kills = resolveDemonKills(state, ctx.actor.id, attacks(ctx, choices), answers, ctx.newId);
+  const kills = attacks({ ...ctx, state }, choices, answers);
   return {
     decisions: [...back.decisions, ...kills.decisions],
     summary: [back.text, say(kills.lines)].filter(Boolean).join(' '),
@@ -288,21 +296,20 @@ export const po: CharacterModule = {
   id: 'po',
   night: {
     ...poBase,
-    prompt: 'You may choose a player to kill (or no-one: then next time, 3).',
+    prompt: (ctx) =>
+      poCharged(
+        ctx.state,
+        stepIdOf(ctx.actor, ctx.actor.characterId === 'lunatic' ? 'lunatic' : 'po'),
+        ctx.night,
+      )
+        ? 'Choose 3 different players to kill, in order.'
+        : 'Choose a player to kill, or choose nobody to attack three players next time.',
     count: (ctx) => (poCharged(ctx.state, stepIdOf(ctx.actor, 'po'), ctx.night) ? 3 : 1),
     optional: (ctx) => !poCharged(ctx.state, stepIdOf(ctx.actor, 'po'), ctx.night),
     sequential: true,
-    decisions: (ctx, choices, answers) =>
-      resolveDemonKills(ctx.state, ctx.actor.id, attacks(ctx, choices), answers, ctx.newId)
-        .decisions,
+    decisions: (ctx, choices, answers) => attacks(ctx, choices, answers).decisions,
     resolve(ctx, choices, answers) {
-      const kills = resolveDemonKills(
-        ctx.state,
-        ctx.actor.id,
-        attacks(ctx, choices),
-        answers,
-        ctx.newId,
-      );
+      const kills = attacks(ctx, choices, answers);
       return { summary: say(kills.lines), events: kills.events };
     },
   },

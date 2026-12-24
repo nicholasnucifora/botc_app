@@ -18,7 +18,8 @@ import {
   isThe,
   playerLabel,
 } from '../selectors/players';
-import { abilityOf, abilityWorks, impairment } from '../selectors/status';
+import { detectWin } from './wins';
+import { abilityOf, abilityWorks, impairment, hasAbility } from '../selectors/status';
 import { hinduNumber } from '../characters/storyteller/hindu';
 import { deathAftermath, scarletWomanHeir } from './death';
 import {
@@ -185,7 +186,11 @@ function resolveAttack(
 }
 
 function nobody(text: string, decisions: Decision[] = []): KillResolution {
-  return { decisions, lines: [{ tone: 'ok', text: `${text} Nobody dies.` }], events: [] };
+  return {
+    decisions,
+    lines: [{ tone: 'ok', text: `${text} This attack kills nobody.` }],
+    events: [],
+  };
 }
 function ordinaryAttack(
   state: GameState,
@@ -383,16 +388,33 @@ export function resolveDemonKills(
   targetIds: readonly PlayerId[],
   answers: Answers,
   newId: () => string,
+  onChoice?: (
+    state: GameState,
+    id: PlayerId,
+    answers: Answers,
+  ) => KillResolution & { blocked: boolean },
 ): KillResolution {
   const result: KillResolution = { decisions: [], lines: [], events: [] };
   let current = state;
   for (const [i, targetId] of targetIds.entries()) {
+    // A successor does not finish the old Demon's action. Check each resolved
+    // hit, including its follow-up deaths and any succession, before continuing.
+    if (i > 0 && (!hasAbility(current, demonId) || detectWin(current))) break;
     const prefix = `${i + 1}:`;
     const mine = Object.fromEntries(
       Object.entries(answers)
         .filter(([k]) => k.startsWith(prefix))
         .map(([k, v]) => [k.slice(prefix.length), v]),
     );
+    const reaction = onChoice?.(current, targetId, mine);
+    if (reaction) {
+      result.decisions.push(...reaction.decisions.map((d) => ({ ...d, id: prefix + d.id })));
+      if (!allAnswered(reaction.decisions, mine)) break;
+      result.events.push(...reaction.events);
+      result.lines.push(...reaction.lines);
+      current = reaction.events.reduce(applyEvent, current);
+      if (reaction.blocked) continue;
+    }
     const kill = resolveDemonKill(current, demonId, targetId, mine, newId);
     result.decisions.push(...kill.decisions.map((d) => ({ ...d, id: prefix + d.id })));
     // A pending decision can consume a reminder or change who is protected on the next hit.

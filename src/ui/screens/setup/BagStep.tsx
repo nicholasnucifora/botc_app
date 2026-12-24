@@ -1,3 +1,4 @@
+import { BagAdvice } from '../../components/BagAdvice';
 import { SheetSizes } from '../../components/SheetSizes';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { adjustCopies, bluffAvailable } from '../../../engine/setup/pope';
@@ -302,6 +303,15 @@ export function BagStep({ next }: { next: ReactNode }) {
                 const choices = changeOutsiderChoice(bag.outsiderChoices, id, delta);
                 if (state.bag) dispatch({ type: 'BagOutsidersSet', choices });
                 else update({ ...bag, outsiderChoices: choices });
+              }}
+            />
+            <BagAdvice
+              script={script}
+              bag={{
+                ...bag,
+                playerCount: counted,
+                bluffs: state.bluffs,
+                storytellerCharacters: state.storytellerCharacters,
               }}
             />
           </div>

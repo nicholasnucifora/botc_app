@@ -1,3 +1,4 @@
+import { courtierTarget } from './courtier';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
 import type { GameEvent } from '../../model/events';
@@ -369,13 +370,14 @@ export const courtier: CharacterModule = {
       prompt: 'Choose a character.',
       choices: (ctx) => gameScript(ctx.state).characterIds,
     },
-    resolve(ctx, _choices, _answers, characterId) {
+    resolve(ctx, _choices, answers, characterId) {
       if (!characterId) return { summary: 'No character chosen.', events: [] };
+      const { holder, decision } = courtierTarget(ctx.state, characterId, answers);
+      if (decision && !holder && ctx.sober) return { summary: '', events: [] };
       const name = getCharacter(characterId).name;
       const events: GameEvent[] = [usedUp(ctx.newId, ctx.actor.id, 'courtier')];
       if (!ctx.sober) return { summary: `${noEffect(ctx)} It's used up.`, events };
-      const holders = seatedPlayers(ctx.state).filter((p) => p.characterId === characterId);
-      for (const holder of holders) {
+      if (holder) {
         events.push({
           type: 'ReminderAdded',
           reminderId: ctx.newId(),
@@ -388,10 +390,9 @@ export const courtier: CharacterModule = {
         });
       }
       return {
-        summary:
-          holders.length > 0
-            ? `${holders.map((h) => ctx.label(h.id)).join(' and ')}, the ${name}, is drunk for 3 nights and 3 days (until dusk on night ${ctx.night + 3}).`
-            : `Nobody is the ${name}: nothing happens, but it's used up.`,
+        summary: holder
+          ? `${ctx.label(holder.id)}, the ${name}, is drunk for 3 nights and 3 days (until dusk on night ${ctx.night + 3}).`
+          : `Nobody is the ${name}: nothing happens, but it's used up.`,
         events,
       };
     },

@@ -73,6 +73,10 @@ Each night, the **first** player to choose the Goon with their own ability (not 
 
 Follow the [Goon examples](https://wiki.bloodontheclocktower.com/Goon#Examples) for the Courtier naming the Goon. This counts as a choice even though the Courtier points at a character token. If first, the Courtier becomes drunk and the Goon takes their alignment. A healthy [Assassin](https://wiki.bloodontheclocktower.com/Assassin) kills through the Goon's interference. The Goon still changes alignment. Prior drunkenness or poisoning stops that kill.
 
+**Mixed sheets ⚠** Resolve [Shabaloth](https://wiki.bloodontheclocktower.com/Shabaloth) and [Po](https://wiki.bloodontheclocktower.com/Po) attacks in order. Resolve protection, deaths, succession and the win check before the next hit. Killing the Poisoner can free a Goon before it is chosen. A Sweetheart death can put it to sleep. A Goon can stop the remaining attacks. Each [Pope](https://wiki.bloodontheclocktower.com/Pope) copy has its own first choice. Check [Spirit of Ivory](https://wiki.bloodontheclocktower.com/Spirit_of_Ivory) again after each conversion. If the attacker dies their action ends, even if the [Scarlet Woman](https://wiki.bloodontheclocktower.com/Scarlet_Woman) takes over. See [Abilities](https://wiki.bloodontheclocktower.com/Abilities).
+
+When a [Courtier](https://wiki.bloodontheclocktower.com/Courtier) names a character with multiple holders, the Storyteller privately chooses one ★. Check only that player for a Goon reaction.
+
 ### 1.6 The Lunatic ⚠
 
 The Lunatic is an Outsider who thinks they're a Demon (like the Drunk, they're shown a Demon token).
@@ -85,9 +89,15 @@ The Lunatic is an Outsider who thinks they're a Demon (like the Drunk, they're s
 
 **Multiple Demons and repeated attacks** ⚠ The [Lunatic](https://wiki.bloodontheclocktower.com/Lunatic) gives their choices to the real Demon. **App ruling** — take the working ability and living Demons at the moment of the choice. Show each recipient separately, skipping anyone who has since died or stopped being a Demon. A later cure or new Demon cannot create a retroactive visit. An older shared visit already shown remains complete. With the [Barista](https://wiki.bloodontheclocktower.com/Barista), double the pretend Pukka attack rather than repeating the introductions. A [Toymaker](https://wiki.bloodontheclocktower.com/Toymaker) pass covers both turns but a pretend pass never satisfies the real Demon’s requirement. See the [Mathematician interaction](RULES_SECTS_AND_VIOLETS.md#cross-script-timing).
 
+**Two Po turns ⚠** We read the [Po](https://wiki.bloodontheclocktower.com/Po)’s last choice as the last actual turn, including an earlier [Barista](https://wiki.bloodontheclocktower.com/Barista) turn tonight. Choosing nobody then requires three choices on the second turn. Spending a charge on turn one leaves an ordinary turn two. Skipping a wake is no choice. Mirror this on a Lunatic’s phone without giving them real attacks. A new holder starts fresh. See also [community examples](https://www.reddit.com/r/BloodOnTheClocktower/comments/1mvh2hy).
+
 ### 1.7 Mastermind ⚠
 
-If the Demon dies by **execution** and that would end the game (no other Demon, no Scarlet Woman), and the Mastermind is alive with their ability working: the game goes on for one more night and day. On that day, if a player is executed, **their team loses**; if nobody is executed, good wins.
+If the Demon dies by **execution** and that would end the game, a working Mastermind extends play one more night and day. On that day, if a player is executed, **their team loses**. Otherwise good normally wins at dusk because the Demon is still dead.
+
+Keep track of the ability that extended play. Losing it through death, poisoning, drunkenness or a role change releases the normal win check immediately. A second [Butcher](https://wiki.bloodontheclocktower.com/Butcher) execution of the Mastermind on the original day can end play this way. A replacement Mastermind cannot take over. Respect a retained ability under the [Mastermind and Vigormortis jinx](https://wiki.bloodontheclocktower.com/Mastermind). See [Abilities](https://wiki.bloodontheclocktower.com/Abilities) and the [community guide](https://cfailde.github.io/BotC-guide/BotC%20Guide.html).
+
+**App ruling for a new Demon.** [Players disagree](https://www.reddit.com/r/BloodOnTheClocktower/comments/1tsvy3h/pithag_creates_a_demon_while_the_mastermind/) about a [Pit-Hag](https://wiki.bloodontheclocktower.com/Pit-Hag) creating a Demon during the extension. We keep the deciding execution while the original Mastermind works. With no execution and a living Demon, run ordinary dusk checks including the Mayor and Vortox. The extension ends that dusk even when play continues.
 
 The [Mastermind](https://wiki.bloodontheclocktower.com/Mastermind) overrides the usual two-player ending even if Travellers remain. A Zombuul's apparent death or two living, working [Twins](https://wiki.bloodontheclocktower.com/Evil_Twin) already keep play going, so neither triggers the extra day. On that extra day the execution itself settles the result even if the executed player survives.
 
@@ -120,7 +130,7 @@ The [Mastermind](https://wiki.bloodontheclocktower.com/Mastermind) overrides the
 - **Innkeeper** ⚠ (night\*): chooses 2 players (may include themself): they can't die tonight, ★ 1 of them is drunk until dusk.
 - **Gambler** (night\*): chooses a player (anyone, even dead or themself) and guesses their character: if wrong, the Gambler dies (protection applies).
 - **Gossip** ★ (day, then night\*): may make public statements; you judge if one was true (the Day screen toggle). That night, if the Gossip is sober and was true, ★ you choose a player who dies (protection applies).
-- **Courtier** (once, night): chooses a character: whoever has it is drunk for 3 nights and 3 days (1.8). Used up even if that character isn't in play. Ends if the Courtier dies or is drunk/poisoned (and resumes if sober again within the time).
+- **Courtier** (once, night): chooses a character. One holder is drunk for 3 nights and 3 days (1.5 and 1.8). Used up even if that character isn't in play. Ends if the Courtier dies or is drunk/poisoned (and resumes if sober again within the time).
 - **Professor** (once, night\*): may choose a dead player: if they're a Townsfolk, they're resurrected (1.3). Used up either way.
 - **Minstrel** ⚠: 1.8.
 - **Tea Lady** ⚠: 1.1.

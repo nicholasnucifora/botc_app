@@ -180,7 +180,11 @@ export function klutzResult(
 /** Wins checked at dusk: the Mastermind's extra day, the Vortox (no execution), the Mayor. */
 export function duskWin(state: GameState, day: number): GameResult | null {
   if (state.mastermind && day === state.mastermind.day + 1 && !executionOn(state, day)) {
-    return goodWins(state, "Nobody was executed on the Mastermind's extra day.");
+    // No execution gives no special win. Normally there is still no living Demon.
+    if (!seatedPlayers(state).some((p) => p.alive && isDemon(p)))
+      return goodWins(state, "Nobody was executed on the Mastermind's extra day.");
+    const ordinary = { ...state, mastermind: null };
+    return mayorWin(ordinary, day) ?? vortoxWin(ordinary, day) ?? detectWin(ordinary);
   }
   // Simultaneous ability wins go to good. A working pair of Twins
   // can still block a good Mayor, leaving the Vortox win in place.

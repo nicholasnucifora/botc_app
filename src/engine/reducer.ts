@@ -51,7 +51,13 @@ import { startsWithVisit } from './characters/registry';
 import { masterNightOrder } from './night/nightOrder';
 import { nightAction } from './selectors/nightAction';
 import { interferenceAtStep } from './selectors/interference';
-import { abilityOf, abilityWorks, reminderActive, registersAlive } from './selectors/status';
+import {
+  abilityOf,
+  abilityWorks,
+  hasAbility,
+  reminderActive,
+  registersAlive,
+} from './selectors/status';
 import { pendingTorReveal } from './characters/storyteller/tor';
 import { hiddenIdentities, fibbinUse } from './selectors/storyteller';
 
@@ -73,7 +79,24 @@ export function replay(events: readonly GameEvent[]): GameState {
 
 /** Applies one event. Pure: returns a new state and never mutates the old one. */
 export function applyEvent(state: GameState | null, event: GameEvent): GameState {
-  const next = followRedHerring(applyOne(state, event));
+  let next = followRedHerring(applyOne(state, event));
+  // Only the abilities which actually extended the game can keep it going.
+  // A later replacement or a cure cannot start that extra day a second time.
+  if (next.mastermind) {
+    const { day, holders } = next.mastermind;
+    const active = holders.filter(
+      (id) =>
+        workingMastermind(next, id) &&
+        !(event.type === 'CharacterChanged' && event.playerId === id),
+    );
+    if (
+      (event.type === 'NightStarted' && event.night > day + 1) ||
+      (holders.length && !active.length)
+    )
+      next = { ...next, mastermind: null };
+    else if (active.length !== holders.length)
+      next = { ...next, mastermind: { day, holders: active } };
+  }
   if (
     state?.phase.kind === 'night' &&
     !state.beforeStepPlayers &&
@@ -918,7 +941,13 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     }
     case 'MastermindTriggered':
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
-      return { ...state, mastermind: { day: state.phase.day } };
+      return {
+        ...state,
+        mastermind: {
+          day: state.phase.day,
+          holders: state.seating.filter((id) => workingMastermind(state, id)),
+        },
+      };
     case 'PlayerRevived': {
       const player = requirePlayer(state, event, event.playerId);
       if (player.alive) throw new InvalidEventError(event, 'player is alive');
@@ -1740,6 +1769,13 @@ function requirePlayer(state: GameState, event: GameEvent, playerId: PlayerId): 
   const player = state.players[playerId];
   if (!player) throw new InvalidEventError(event, `unknown player ${playerId}`);
   return player;
+}
+
+function workingMastermind(state: GameState, id: string) {
+  const p = state.players[id];
+  return (
+    p && abilityOf(state, p) === 'mastermind' && hasAbility(state, id) && abilityWorks(state, id)
+  );
 }
 
 // A Barber swap briefly has two copies of a single role. Count the tokens

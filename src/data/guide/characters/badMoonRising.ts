@@ -81,9 +81,10 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   courtier: {
     tip: 'Once a game: names a character, who’s drunk for 3 nights and 3 days. A big threat to the Demon.',
     run: [
-      'Once a game, at night: they may choose a character. Whoever has it is drunk for 3 nights and 3 days.',
+      'Once a game, at night: they may choose a character. One player with that character is drunk for 3 nights and 3 days.',
     ],
     edge: [
+      'If two people have that character, privately pick one. Only that player can trigger the Goon.',
       'Used up even if nobody has that character.',
       'It stops if the Courtier dies or becomes drunk or poisoned, and starts again if they’re sober within the time.',
       'The app’s reading: it hits whoever really has the character, not a Drunk who only thinks they do.',
@@ -149,6 +150,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night, the first player to choose the Goon with their ability is drunk until dusk, and the Goon becomes their alignment at once.',
     ],
     edge: [
+      'Each Goon can trigger once a night. Check again after each hit. The first hit could kill the Poisoner and free the next Goon.',
       'Players chosen before the Goon in the same choice still count: a Shabaloth choosing the Gambler, then the Goon, still kills the Gambler.',
       'The first choice can be a Courtier naming the Goon token. A sober, healthy Assassin still kills the Goon, who switches to the Assassin’s team.',
       'The Goon can switch sides more than once. If the Pit-Hag turned an evil player into the Goon, their own ability can’t turn them good.',
@@ -227,15 +229,16 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
   },
   mastermind: {
-    tip: 'If the Demon is executed, play 1 more day: whoever is executed then, their team loses (and if nobody is, good wins).',
+    tip: 'If executing the Demon would end the game, play one extra day. The team of anyone executed then loses.',
     run: [
-      'If the Demon dies by execution and that would end the game, play one more night and day. On that day, whoever is executed, their team loses; if nobody is, good wins.',
+      'If the Demon dies by execution and that would end the game, play one more night and day. An execution on that day makes the executed player’s team lose. With no execution, good usually wins because the Demon is dead.',
     ],
     edge: [
       'Play the extra day even with only two players left. An execution still decides the game if the player survives.',
       'There’s no extra day if play would continue anyway, for example after the Zombuul’s apparent death or a Scarlet Woman takeover.',
       'Only execution: a Demon killed another way ends the game as normal.',
-      'Drunk or poisoned: no extra day.',
+      'If the Mastermind loses their ability, check for a win immediately. A Butcher could have them executed just after the Demon.',
+      'If the Pit-Hag makes another Demon, the app keeps the deciding execution. With no execution and a living Demon, check the usual dusk rules.',
     ],
   },
   zombuul: {
@@ -269,6 +272,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Before it wakes, you may bring back to life one dead player it chose the night before (the app asks).',
     ],
     edge: [
+      'Finish each attack before the next. Stop if the game ends or the attacker dies, even if a Scarlet Woman takes over.',
       'If the Barista gave two turns last night, check both sets of choices for possible returns.',
       'A player chosen while already dead can still come back the following night.',
       'Give a revived player any starting clue immediately. Only run a regular turn if it is still to come.',
@@ -281,6 +285,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Each night after the first: they may choose a player, who dies. If they chose nobody last time, they choose 3 tonight.',
     ],
     edge: [
+      'With two Barista turns, choosing nobody on the first means choosing three on the second. A new Po starts uncharged.',
       'Choosing nobody while drunk still charges it.',
       'Nights it doesn’t wake (the Exorcist) don’t count.',
       'The app’s reading: the 3 are 3 different players.',

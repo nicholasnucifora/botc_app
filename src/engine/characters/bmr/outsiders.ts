@@ -12,6 +12,8 @@ import {
   seatedPlayers,
   firstNightWith,
   stepIdOf,
+  stepActor,
+  TWICE,
 } from '../../selectors/players';
 import { possibleAlignments } from '../../selectors/registration';
 import { startingEvilInfo } from '../../selectors/storyteller';
@@ -162,14 +164,20 @@ export function nobodyDiedToday(state: GameState, day: number): boolean {
  * "lunatic" for a Lunatic who thinks they're the Po.
  */
 export function poCharged(state: GameState, stepId: string, night: number): boolean {
-  const last = state.completedSteps
-    .filter(
-      (s) =>
-        s.stepId === stepId &&
-        s.night < night &&
-        (s.result.kind === 'choice' || s.result.kind === 'declined'),
-    )
-    .at(-1);
+  const holder = stepActor(state, stepId);
+  const since = holder
+    ? (state.characterChanges.findLast((c) => c.playerId === holder.id)?.afterStep ?? 0)
+    : 0;
+  // The second Barista visit uses the first choice immediately. A replacement
+  // Po starts fresh even when both players have the same night-sheet slot.
+  const last = state.completedSteps.findLast((s, index) => {
+    if (index < since || s.night > night || (s.stepId !== stepId && s.stepId !== stepId + TWICE))
+      return false;
+    const actor = s.wokePlayerId ?? s.action?.actor.id;
+    if (holder && ((actor && actor !== holder.id) || s.night < firstNightWith(holder)))
+      return false;
+    return s.result.kind === 'choice' || s.result.kind === 'declined';
+  });
   return last?.result.kind === 'declined';
 }
 

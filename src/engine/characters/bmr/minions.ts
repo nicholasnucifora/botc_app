@@ -16,6 +16,7 @@ import {
 } from '../../selectors/players';
 import { abilityUsed, hasAbility, remindersOn } from '../../selectors/status';
 import type { CharacterModule } from '../types';
+import { duskWin } from '../../resolution/wins';
 import { ends, note, strong, who, wins } from '../../day/note';
 
 /** An Outsider died by day (any cause; night deaths don't count). */
@@ -202,11 +203,15 @@ export const mastermind: CharacterModule = {
   dayNotices(ctx) {
     const { state } = ctx;
     if (state.mastermind && state.phase.kind === 'day') {
-      if (state.phase.day === state.mastermind.day + 1) {
+      if (
+        state.phase.day === state.mastermind.day + 1 &&
+        state.mastermind.holders.includes(ctx.player.id)
+      ) {
+        const dusk = duskWin(state, state.phase.day);
         return [
           {
             tone: 'warning',
-            parts: note`${who(ctx.player)}'s extra day: if someone is executed today, ${ends('the game ends and their team loses')}. If nobody is, at dusk ${ends(wins('good'))}.`,
+            parts: note`${who(ctx.player)}'s extra day: if someone is executed today, ${ends('the game ends and their team loses')}. If nobody is, ${dusk ? note`at dusk ${ends(wins(dusk.winner))}` : 'play continues'}.`,
           },
         ];
       }

@@ -452,7 +452,7 @@ export interface GameState {
     good?: boolean;
   }>;
   /** The Mastermind's extra day: the Demon was executed on `day`, so `day + 1` decides. */
-  mastermind: { day: number } | null;
+  mastermind: { day: number; holders: PlayerId[] } | null;
   /** Players brought back to life (Professor, Shabaloth), to announce at dawn. */
   resurrections: Array<{ playerId: PlayerId; cause: CharacterId; phase: Phase }>;
   /** Each confirmed Matron turn. Older games recorded individual pairs without an actor. */

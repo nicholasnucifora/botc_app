@@ -3868,6 +3868,33 @@ button.guide-bag-token {
 }
 
 /* While picking a bag's characters, how many of each type stays in view at the top. */
+.bag-tip {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  background: var(--surface);
+  color: var(--text-muted);
+  padding: 5px 10px;
+  min-height: 40px;
+  font-size: 0.86rem;
+}
+.bag-tip strong {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.bag-tip-detail {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.bag-tip-detail p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+.sheet:has(.bag-tip-detail) {
+  max-width: 560px;
+  margin-inline: auto;
+}
 .bag-counts-pinned {
   position: sticky;
   top: env(safe-area-inset-top, 0);

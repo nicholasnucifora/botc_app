@@ -62,6 +62,14 @@ The [second set of scenarios](../src/engine/characters/bmr/chains.test.ts) check
 | Angel and Hell’s Librarian    | Stop the first Shabaloth attack. Redirect the second to a Minion. Only the reminders actually used should clear.                                                                                                                                                                |
 | Storm Catcher, Tor and Hindu  | A save triggers no reveal. For a death, privately show the old identity before reincarnation. Introduce the new Traveller at dawn without disclosing the token or team under Tor.                                                                                               |
 
+### More than one effect in a turn
+
+- **Po and Shabaloth**. Resolve attacks in order. Stop at a win or the attacker's death. Give a Po or a Lunatic two Barista turns and check both ways of using the charge.
+- **Goon and Courtier**. Kill a Poisoner or a Sweetheart immediately before choosing a Goon. Check duplicate Goons independently and name just one of two copies with the Courtier.
+- **Mastermind**. Execute the Demon then the Mastermind via Butcher. Check losing the ability overnight, the Vigormortis exception and a replacement Demon with and without a deciding execution.
+
+See [mixed turns](../src/engine/characters/bmr/mixedTurns.test.ts) and the [timing rulings](RULES_BAD_MOON_RISING.md#15-the-goon-). Run `npx tsx scripts/audit-hit-order.ts` for the ordered attack checks.
+
 ## 6. Repeat the checks
 
 - Run `npm test -- src/engine/characters/bmr/chains.test.ts src/engine/characters/bmr/bmr.test.ts src/engine/history/recap.test.ts` for [individual decisions](../src/engine/characters/bmr/bmr.test.ts) and [what the group sees afterwards](../src/engine/history/recap.test.ts). Add the smallest failing example before changing a ruling.

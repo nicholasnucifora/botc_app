@@ -1,3 +1,4 @@
+import { BagAdvice } from '../components/BagAdvice';
 import { SheetSizes } from '../components/SheetSizes';
 import { adjustCopies, bluffAvailable } from '../../engine/setup/pope';
 import { useEffect, useState } from 'react';
@@ -444,6 +445,7 @@ function BagEditor({
             setOutsiderChoices(changeOutsiderChoice(outsiderChoices, id, delta));
           }}
         />
+        <BagAdvice script={script} bag={contents} />
       </div>
       {fabled.includes('bootlegger') && (
         <BootleggerPanel

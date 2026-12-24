@@ -15,6 +15,8 @@ Once the counts fit, both bag builders can suggest changes. A tip never changes 
 
 ## Mixed sheet checks
 
+Run `npx tsx scripts/audit-mixed-endings.ts` to check 17,808 Pit-Hag death orders and 49,536 possible next-day executions. A separate table model tracks living players, apparent deaths, Scarlet Woman succession and the Evil Twin with a good Traveller partner. Compare each result with the replayed night, including how many deaths the Storyteller should be asked to resolve. Include three to seven surviving non-Travellers, a fresh Pukka or Zombuul alongside the Imp, and cases with an impaired Minion. See [the succession ruling](RULES_TROUBLE_BREWING.md#45-scarlet-woman-check-whenever-the-demon-dies).
+
 Run `npx tsx scripts/audit-hit-order.ts` to compare 27,216 ordered Shabaloth and charged Po attacks with separately calculated results. This covers protection, poisoning, Goon conversion, succession and the point at which play stops. [Focused tests](../src/engine/characters/bmr/mixedTurns.test.ts) check private selections and follow-up decisions. See the [mixed rulings](RULES_BAD_MOON_RISING.md) for app conventions.
 
 Run `npx tsx scripts/audit-sheets.ts` for 330 repeatable games on each of the [14 test sheets](../src/engine/testing/mixedSheets.ts). The sheets stay in the test suite. They are deliberately awkward examples, with no claim of balance.

@@ -355,6 +355,17 @@ describe('the review of Bad Moon Rising', () => {
     return t;
   };
 
+  it('remembers the Tea Lady protecting a Fool in the night and the Saint at execution', () => {
+    const t = atNight(2, { Ann: 'fool', Ben: 'tealady', Cat: 'spy', Jo: 'gambler' });
+    t.chooses('zombuul', ['ann'], { 'tea-ann-ben': 'yes' });
+    expect(t.told('Tea Lady')).toEqual(['Ben counted both neighbours as good and protected Ann.']);
+    expect(t.told('Zombuul')[0]).not.toContain('Fool');
+    const byDay = atNight(1, { Ann: 'saint', Ben: 'tealady', Cat: 'spy' });
+    byDay.dawn(1);
+    byDay.record({ type: 'NominationsOpened' });
+    byDay.does({ kind: 'execute', playerId: 'ann' }, { 'tea-ann-ben': 'yes' });
+    expect(byDay.told('Execution').join(' ')).toContain('Tea Lady');
+  });
   it('the Po: waiting, then three attacks', () => {
     const t = atNight(2, { Eve: 'po', Fin: 'tinker' });
     t.learns('po', { kind: 'declined' });

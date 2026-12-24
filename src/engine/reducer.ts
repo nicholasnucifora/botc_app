@@ -325,6 +325,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         gainedNight: p.gainedNight,
         gainedDemon: p.gainedDemon,
         registersDead: p.registersDead,
+        freshZombuul: p.freshZombuul,
       });
       // A Traveller meant for one of them is the other's now: it was moved by hand.
       const travellerPlans = { ...state.travellerPlans };
@@ -756,7 +757,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     }
     case 'PlayerSeemedToDie': {
       const player = requirePlayer(state, event, event.playerId);
-      if (!player.alive || player.registersDead) {
+      if (!player.alive || (player.registersDead && !player.freshZombuul)) {
         throw new InvalidEventError(event, 'player is already dead');
       }
       const last = state.executions.at(-1);
@@ -771,7 +772,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           ? [...state.executions.slice(0, -1), { ...last, seeming: true }]
           : state.executions,
         reminders: afterLosingPlayer(state, player, state.reminders),
-        players: { ...state.players, [player.id]: { ...player, registersDead: true } },
+        players: {
+          ...state.players,
+          [player.id]: { ...player, registersDead: true, freshZombuul: undefined },
+        },
         deaths: [
           ...state.deaths,
           {
@@ -867,6 +871,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             ...player,
             alive: true,
             registersDead: false,
+            freshZombuul: undefined,
             ...(state.phase.kind === 'night' &&
               event.cause !== 'hindu' && {
                 replacedAbility: false,
@@ -1040,6 +1045,9 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             gainedBy: null,
             gainedNight: null,
             gainedDemon: undefined,
+            // A public death marker survives a token change. The new ability starts fresh.
+            freshZombuul:
+              player.registersDead && event.characterId === 'zombuul' ? true : undefined,
             popeCopy: undefined,
             replacedAbility: false,
             newRole: secondZombuul
@@ -1384,6 +1392,10 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       return state;
     case 'TeamChangeBlocked':
       for (const id of event.playerIds) requirePlayer(state, event, id);
+      return state;
+    case 'TeaLadySaved':
+      requirePlayer(state, event, event.playerId);
+      requirePlayer(state, event, event.ladyId);
       return state;
     case 'LibrarianRuling':
     case 'StormCatcherSaved':

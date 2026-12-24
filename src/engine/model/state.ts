@@ -54,6 +54,8 @@ export interface PlayerState {
   alive: boolean;
   /** Alive, but registers (and is shown) as dead: the Zombuul after its first death. */
   registersDead: boolean;
+  /** A new Zombuul ability behind an existing public death marker. */
+  freshZombuul?: boolean | undefined;
 }
 
 export interface StartingInfo {

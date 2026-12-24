@@ -1,3 +1,5 @@
+import { resolveDemonKill } from '../../resolution/demonKill';
+import { killPlayer } from '../../resolution/kill';
 import { stepNotices } from '../../night/brief';
 import { fibbinAtNight } from '../storyteller/fibbin';
 import { expect, it } from 'vitest';
@@ -511,4 +513,228 @@ it('a Goon changing alignment under Tor never prompts a team reveal', () => {
   const pick = turn(n, 'imp', ['c']);
   expect(alignmentOf(pick.after.players.c!)).toBe('evil');
   expect(pick.outcome.summary).not.toContain('show thumbs');
+});
+const voteDay = (s: GameState) =>
+  apply(s, { type: 'DawnReached', night: 2 }, { type: 'NominationsOpened' });
+const vote = (s: GameState, answers: Record<string, string> = {}) =>
+  proposeDayAction(s, { kind: 'execute', playerId: 'a' }, answers, () => 'new');
+it.each(['spy', 'recluse'])(
+  'asks whether the Tea Lady protects a Saint next to a %s before ending the game',
+  (role) => {
+    const s = voteDay(night(['saint', 'tealady', role, 'imp', 'empath', 'monk', 'slayer']));
+    const waiting = vote(s);
+    expect(waiting.decisions.map((d) => d.id)).toEqual(['tea-a-b']);
+    expect(waiting.win).toBeNull();
+    expect(waiting.events).toEqual([]);
+    const yes = vote(s, { 'tea-a-b': 'yes' });
+    expect(yes.win).toBeNull();
+    expect(apply(s, ...yes.events).players.a!.alive).toBe(true);
+    expect(yes.events).toContainEqual({
+      type: 'Executed',
+      playerId: 'a',
+      survived: true,
+      savedBy: 'tealady',
+    });
+    expect(vote(s, { 'tea-a-b': 'no' }).win?.winner).toBe('evil');
+  },
+);
+it('allows a good Demon to die or survive without changing the Spy’s real team', () => {
+  const s = voteDay(
+    night(['imp', 'tealady', 'spy', 'butler', 'chef', 'slayer', 'sage'], {
+      type: 'AlignmentChanged',
+      playerId: 'a',
+      alignment: 'good',
+      cause: 'goon',
+    }),
+  );
+  expect(vote(s, { 'tea-a-b': 'no' }).win?.winner).toBe('good');
+  const protectedGame = apply(s, ...vote(s, { 'tea-a-b': 'yes' }).events);
+  expect(detectWin(protectedGame)).toBeNull();
+  expect(alignmentOf(protectedGame.players.c!)).toBe('evil');
+});
+it('checks a Tea Lady before a Mayor bounce and asks independently for the final target', () => {
+  const s = night(['mayor', 'tealady', 'spy', 'pukka', 'empath', 'slayer', 'monk']);
+  const hit = (a: Record<string, string>) => resolveDemonKill(s, 'd', 'a', a, () => 'new');
+  expect(hit({}).decisions.map((d) => d.id)).toEqual(['tea-a-b']);
+  expect(hit({ 'tea-a-b': 'yes' }).events).toContainEqual({
+    type: 'TeaLadySaved',
+    playerId: 'a',
+    ladyId: 'b',
+  });
+  const rebound = { 'tea-a-b': 'no', mayor: 'c' };
+  expect(hit(rebound).decisions.map((d) => d.id)).toEqual(['tea-a-b', 'mayor', 'tea-c-b']);
+  expect(hit({ ...rebound, 'tea-c-b': 'yes' }).events.some((e) => e.type === 'PlayerDied')).toBe(
+    false,
+  );
+  expect(hit({ ...rebound, 'tea-c-b': 'no' }).events.some((e) => e.type === 'PlayerDied')).toBe(
+    true,
+  );
+});
+it('checks protection before a Fang Gu jump, independently of the Recluse registering as an Outsider', () => {
+  const s = night(['recluse', 'tealady', 'chef', 'fanggu', 'empath', 'slayer', 'witch']);
+  const hit = (a: Record<string, string>) => resolveDemonKill(s, 'd', 'a', a, () => 'new');
+  expect(hit({}).decisions.map((d) => d.id)).toEqual(['tea-a-b']);
+  expect(hit({ 'tea-a-b': 'yes' }).decisions.map((d) => d.id)).toEqual(['tea-a-b']);
+  const jumps = hit({ 'tea-a-b': 'no', fangguRegister: 'yes' });
+  expect(jumps.decisions.map((d) => d.id)).toEqual(['tea-a-b', 'fangguRegister']);
+  expect(apply(s, ...jumps.events).players.a!.characterId).toBe('fanggu');
+});
+it('checks each attack afresh, skipping a dead Spy on the second hit', () => {
+  const s = night(['monk', 'tealady', 'spy', 'empath', 'shabaloth', 'slayer', 'witch']);
+  const hit = turn(s, 'shabaloth', ['c', 'a'], { '1:tea-c-b': 'no' });
+  expect(hit.decisions.map((d) => d.id)).toEqual(['1:tea-c-b']);
+  expect(hit.after.players.c!.alive).toBe(false);
+  expect(hit.after.players.a!.alive).toBe(true);
+  const both = turn(s, 'shabaloth', ['c', 'a'], { '1:tea-c-b': 'yes', '2:tea-a-b': 'no' });
+  expect(both.after.players.c!.alive).toBe(true);
+  expect(both.after.players.a!.alive).toBe(false);
+});
+it('leaves the Fool’s first life alone if the Tea Lady saves them and asks nothing when registration cannot matter', () => {
+  const s = night(['fool', 'tealady', 'spy', 'imp', 'slayer', 'empath', 'assassin']);
+  const hit = turn(s, 'imp', ['a'], { 'tea-a-b': 'yes' });
+  expect(abilityUsed(hit.after, 'a', 'fool')).toBe(false);
+  expect(
+    turn(s, 'imp', ['a'], { 'tea-a-b': 'no' }).after.reminders.some(
+      (r) => r.label === 'No Ability',
+    ),
+  ).toBe(true);
+  expect(turn(apply(s, mark('c', 'Poisoned', 'poisoner')), 'imp', ['a']).decisions).toEqual([]);
+  expect(turn(apply(s, mark('b', 'Drunk', 'sweetheart')), 'imp', ['a']).decisions).toEqual([]);
+  expect(killPlayer(s, 'a', 'assassin', {}, () => 'id')).toMatchObject({
+    decisions: [],
+    died: true,
+  });
+});
+it('stops Pit-Hag deaths at the first win even if later selections would reverse the winner', () => {
+  const s = night(
+    ['pithag', 'imp', 'chef', 'slayer', 'monk', 'butler', 'empath'],
+    die('d'),
+    die('e'),
+    die('f'),
+    die('g'),
+  );
+  const resolved = turn(s, 'pithag', ['c'], { death1: 'a', death2: 'b', death3: 'c' }, 'pukka');
+  expect(resolved.decisions.map((d) => d.id)).toEqual(['death1']);
+  expect(resolved.outcome.summary).not.toMatch(/told next|you decide who dies/i);
+  expect(resolved.after.deaths.slice(4).map((d) => d.playerId)).toEqual(['a']);
+  expect(detectWin(resolved.after)?.winner).toBe('evil');
+});
+it('stops the Pit-Hag when the last Demon really dies, including behind a first death', () => {
+  const s = night(['pithag', 'imp', 'chef', 'slayer', 'monk', 'butler', 'empath']);
+  const resolved = turn(s, 'pithag', ['b'], { death1: 'b', death2: 'c' }, 'pukka');
+  expect(resolved.decisions.map((d) => d.id)).toEqual(['death1']);
+  expect(resolved.after.players.c!.alive).toBe(true);
+  expect(detectWin(resolved.after)?.winner).toBe('good');
+  const seemed = turn(s, 'pithag', ['b'], { death1: 'b', death2: 'c', death3: 'none' }, 'zombuul');
+  expect(seemed.after.players.c!.alive).toBe(false);
+  expect(detectWin(seemed.after)).toBeNull();
+});
+it('continues Pit-Hag decisions for succession, then stops when the successor dies', () => {
+  const s = night(['pithag', 'imp', 'chef', 'slayer', 'scarletwoman', 'butler', 'empath']);
+  const resolved = turn(s, 'pithag', ['b'], { death1: 'b', death2: 'e', death3: 'c' }, 'pukka');
+  expect(resolved.decisions.map((d) => d.id)).toEqual(['death1', 'death2']);
+  expect(resolved.after.players.e!.characterId).toBe('pukka');
+  expect(resolved.after.players.c!.alive).toBe(true);
+  expect(detectWin(resolved.after)?.winner).toBe('good');
+});
+it('checks whether killing a Traveller first opens a lethal second attack for the Toymaker', () => {
+  const s = night(
+    ['shabaloth', 'chef', 'apprentice', 'slayer', 'monk', 'witch'],
+    extra('toymaker'),
+    { type: 'TravellerAlignmentSet', playerId: 'c', alignment: 'good' },
+    { type: 'AbilityGained', playerId: 'c', characterId: 'tealady', cause: 'apprentice' },
+    die('e'),
+    die('f'),
+  );
+  const attack = turn(s, 'shabaloth', ['c', 'd']);
+  expect(detectWin(attack.after)?.winner).toBe('evil');
+  const forced = (s: GameState) =>
+    buildNightPlan(s, sheet, 2).find((t) => t.id === 'shabaloth')?.toymaker?.forced;
+  expect(forced(s)).toBe(true);
+  expect(forced(apply(s, mark('c', 'Safe', 'innkeeper')))).toBe(false);
+});
+it('stops before an extra Harlot death if the target’s death settled the game', () => {
+  const s = night(['harlot', 'imp', 'chef', 'monk', 'slayer', 'butler', 'poisoner'], {
+    type: 'TravellerAlignmentSet',
+    playerId: 'a',
+    alignment: 'good',
+  });
+  const consent = { agree: 'yes', die: 'yes' };
+  const hit = turn(s, 'harlot', ['b'], consent);
+  expect(detectWin(hit.after)?.winner).toBe('good');
+  expect(hit.after.players.a!.alive).toBe(true);
+  const ongoing = turn(s, 'harlot', ['c'], consent);
+  expect(ongoing.after.players.a!.alive).toBe(false);
+});
+it('does not add the Grandmother’s death to a game that ended with the grandchild', () => {
+  const s = night(
+    ['imp', 'chef', 'grandmother', 'monk', 'slayer', 'butler', 'poisoner'],
+    {
+      type: 'NightStepCompleted',
+      night: 2,
+      stepId: 'grandmother',
+      result: { kind: 'players', playerIds: ['b'] },
+    },
+    die('d'),
+    die('e'),
+    die('f'),
+    die('g'),
+  );
+  const hit = turn(s, 'imp', ['b']);
+  expect(detectWin(hit.after)?.winner).toBe('evil');
+  expect(hit.after.players.c!.alive).toBe(true);
+});
+it('checks succession separately for the first of two different Demons and keeps the Fang Gu jump exception', () => {
+  const s = night(['pithag', 'imp', 'chef', 'slayer', 'scarletwoman', 'butler', 'empath']);
+  const two = turn(s, 'pithag', ['c'], { death1: 'b', death2: 'c', death3: 'none' }, 'pukka');
+  expect(two.after.players.e!.characterId).toBe('imp');
+  expect(detectWin(two.after)).toBeNull();
+  expect(
+    buildNightPlan(two.after, sheet, 2)
+      .filter((t) => t.id === 'imp')
+      .map((t) => t.actorIds),
+  ).toEqual([['e']]);
+  const other = night(['fanggu', 'butler', 'scarletwoman', 'chef', 'empath', 'monk', 'slayer']);
+  const jumped = turn(other, 'fanggu', ['b']).after;
+  expect(jumped.players.b!.characterId).toBe('fanggu');
+  expect(jumped.players.c!.characterId).toBe('scarletwoman');
+});
+it('applies a private Tea Lady decision to exile after the public vote without recording an execution', () => {
+  const s = voteDay(
+    night(['butcher', 'tealady', 'recluse', 'imp', 'chef', 'witch', 'monk'], {
+      type: 'TravellerAlignmentSet',
+      playerId: 'a',
+      alignment: 'good',
+    }),
+  );
+  const vote = (answer: string) =>
+    proposeDayAction(
+      s,
+      { kind: 'exile', playerId: 'a' },
+      { support: 'yes', 'tea-a-b': answer },
+      () => 'id',
+    );
+  const saved = vote('yes');
+  expect(saved.decisions.map((d) => d.id)).toEqual(['support', 'tea-a-b']);
+  const after = apply(s, ...saved.events);
+  expect(after.players.a!.alive).toBe(true);
+  expect(after.executions).toEqual([]);
+  expect(apply(s, ...vote('no').events).players.a!.alive).toBe(false);
+});
+it('does not ask a pointless registration question if another Tea Lady guarantees survival', () => {
+  const s = voteDay(
+    night(['saint', 'tealady', 'spy', 'imp', 'empath', 'chef', 'tealady'], extra('pope')),
+  );
+  expect(vote(s).decisions).toEqual([]);
+  expect(apply(s, ...vote(s).events).players.a!.alive).toBe(true);
+});
+it('allows different rulings for two Tea Ladies protecting the same neighbour', () => {
+  const s = voteDay(
+    night(['saint', 'tealady', 'spy', 'imp', 'empath', 'recluse', 'tealady'], extra('pope')),
+  );
+  expect(vote(s, { 'tea-a-b': 'yes' }).decisions.map((d) => d.id)).toEqual(['tea-a-b']);
+  const second = vote(s, { 'tea-a-b': 'no', 'tea-a-g': 'yes' });
+  expect(second.decisions.map((d) => d.id)).toEqual(['tea-a-b', 'tea-a-g']);
+  expect(apply(s, ...second.events).players.a!.alive).toBe(true);
+  expect(vote(s, { 'tea-a-b': 'no', 'tea-a-g': 'no' }).win?.winner).toBe('evil');
 });

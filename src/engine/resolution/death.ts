@@ -130,8 +130,13 @@ export function deathAftermath(
  * Only a real death goes through the other aftermath (Hindu, etc.). */
 export function demonDeath(before: GameState, dying: PlayerState, seeming = false): Aftermath {
   const result: Aftermath = { events: [], lines: [], decisions: [] };
-  const otherDemon = seatedPlayers(before).some((p) => p.id !== dying.id && p.alive && isDemon(p));
-  if (otherDemon) return result;
+  // The Fang Gu jump has already created its replacement. Its jinx prevents
+  // a second Fang Gu. Other Demons dying still trigger the Scarlet Woman.
+  if (
+    dying.characterId === 'fanggu' &&
+    seatedPlayers(before).some((p) => p.id !== dying.id && p.alive && p.characterId === 'fanggu')
+  )
+    return result;
 
   const label = (id: PlayerId) => playerLabel(before, id);
   const heir = scarletWomanHeir(before, dying.id);

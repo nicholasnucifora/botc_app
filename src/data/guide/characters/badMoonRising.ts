@@ -121,6 +121,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'Any death, execution included. Dead neighbours are skipped to the next living player.',
       'Checked at the moment someone would die.',
+      'A Spy can count as good and a Recluse can count as evil. Decide privately each time that matters. If a Saint survives execution this way, their team plays on.',
       'The Assassin kills through it. Drunk or poisoned: no protection.',
     ],
   },
@@ -248,6 +249,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: ['Each night after the first, only if nobody died today: they choose a player, who dies.'],
     edge: [
       'The first time it dies, it lives on but registers as dead: announce it as dead. It can’t nominate, has one vote left, and keeps killing.',
+      'If the Shabaloth brings them back, they can survive a first death again. If they appear dead again before dawn, leave the public marker alone.',
       'Skip a Zombuul registering as dead for the Tea Lady’s living neighbours. Still count them when checking whether evil has won.',
       'If that Zombuul becomes drunk or poisoned, leave the public death marker in place. Other abilities now see a living player until the effect ends or the Zombuul really dies.',
       'The second death is real. Drunk or poisoned when it dies: it really dies.',
@@ -273,6 +275,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: [
       'Each night after the first: they choose 2 players, who die.',
       'Before it wakes, you may bring back to life one dead player it chose the night before (the app asks).',
+      'A Zombuul that still registers as dead is eligible. If drunk or poisoned, a living Zombuul counts as alive for this choice.',
     ],
     edge: [
       'Finish each attack before the next. Stop if the game ends or the attacker dies, even if a Scarlet Woman takes over.',

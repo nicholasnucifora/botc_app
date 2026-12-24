@@ -9,7 +9,7 @@ import type { Decision } from '../../resolution/decisions';
 import { characterChoices } from '../../night/characterInfo';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { YES_NO, allAnswered } from '../../resolution/decisions';
-import { killPlayer, teaLadyFor } from '../../resolution/kill';
+import { killPlayer, teaNeighbours } from '../../resolution/kill';
 import { alivePlayers } from '../../selectors/life';
 import {
   actsAs,
@@ -497,17 +497,21 @@ export const tealady: CharacterModule = {
   id: 'tealady',
   dayNoticesWhen: 'nominations',
   dayNotices(ctx) {
-    const protectedNow = alivePlayers(ctx.state).filter(
-      (p) => teaLadyFor(ctx.state, p.id)?.id === ctx.player.id,
-    );
-    return protectedNow.length > 0
-      ? [
-          {
-            tone: 'info',
-            parts: note`${listOf(protectedNow)} ${strong("can't die")}, even if executed (${who(ctx.player)}'s good neighbours).`,
-          },
-        ]
-      : [];
+    const check = teaNeighbours(ctx.state, ctx.player);
+    if (!check) return [];
+    if (check.uncertain.length)
+      return [
+        {
+          tone: 'info',
+          parts: note`${listOf(check.pair)} can both count as good for ${who(ctx.player)}. Decide how to count ${listOf(check.uncertain)} when protection matters.`,
+        },
+      ];
+    return [
+      {
+        tone: 'info',
+        parts: note`${listOf(check.pair)} ${strong("can't die")}, even if executed (${who(ctx.player)}'s good neighbours).`,
+      },
+    ];
   },
 };
 

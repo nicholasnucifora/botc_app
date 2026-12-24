@@ -26,6 +26,8 @@ import {
   followGrandchild,
   killPlayer,
   mayorTarget,
+  teaChoice,
+  teaSave,
   optionalType,
   monkProtected,
   soberSoldier,
@@ -239,6 +241,10 @@ function ordinaryAttack(
     return { ...result, decisions: [...asked, ...result.decisions] };
   }
   if (target.id === demon.id) {
+    const tea = teaChoice(state, target, 'demon', answers);
+    asked.push(...tea.decisions);
+    if (!allAnswered(asked, answers)) return { decisions: asked, events: [], lines: [] };
+    if (tea.lady) return teaSave(state, target, tea.lady, asked);
     const self =
       demon.characterId === 'imp' && !hinduNumber(state)
         ? starpass(state, demon, answers, newId)
@@ -256,6 +262,7 @@ function ordinaryAttack(
   if (!allAnswered(asked, answers)) return { decisions: asked, lines: [], events: [] };
   if (!bounce.target) return nobody("The Mayor's death goes to someone who can't die.", asked);
   target = bounce.target;
+  if (bounce.tea) return teaSave(state, target, bounce.tea, asked);
 
   const fang = demon.characterId === 'fanggu' && !fangGuJumped(state);
   const vigor = demon.characterId === 'vigormortis' && !hinduNumber(state);
@@ -292,6 +299,28 @@ function ordinaryAttack(
     }
   }
   if (fang && counts) {
+    // The replacement requires a second possible death, this time the old Demon.
+    const tea = teaChoice(state, demon, 'demon', answers);
+    if (!ivoryBlocks(state, target)) {
+      asked.push(...tea.decisions);
+      if (!allAnswered(asked, answers)) return { decisions: asked, events: [], lines: [] };
+      if (tea.lady) {
+        const original = dies(state, target, answers, newId);
+        const save = teaSave(state, demon, tea.lady, asked);
+        return {
+          decisions: [...asked, ...original.decisions],
+          events: [...save.events, ...original.events],
+          lines: [
+            ...save.lines,
+            {
+              tone: 'info',
+              text: 'The Fang Gu cannot die. Resolve the original attack without a jump.',
+            },
+            ...original.lines,
+          ],
+        };
+      }
+    }
     if (hinduNumber(state) && !ivoryBlocks(state, target)) {
       // A jump would kill the old Demon. The Hindu rule for that death takes priority.
       const result = dies(state, demon, answers, newId);

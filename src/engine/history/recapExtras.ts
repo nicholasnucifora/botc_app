@@ -249,6 +249,13 @@ export function storytellerEffects(scene: Scene, step?: NightStep): Told[] {
       ),
     );
   }
+  for (const { playerId, ladyId } of take('TeaLadySaved'))
+    entries.push(
+      effect(
+        'tealady',
+        note`${who(ladyId)} counted both neighbours as good and ${positive('protected')} ${who(playerId)}.`,
+      ),
+    );
   for (const { playerId } of take('StormCatcherSaved'))
     entries.push(
       effect('stormcatcher', note`${who(playerId)} was ${positive('saved from death')}.`),

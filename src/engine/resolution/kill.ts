@@ -26,7 +26,7 @@ import {
   monkProtected,
 } from '../selectors/status';
 import { hasStorytellerCharacter } from '../selectors/storyteller';
-import { twinsBlockGood } from './wins';
+import { detectWin, twinsBlockGood } from './wins';
 import { hinduNumber } from '../characters/storyteller/hindu';
 import { deathAftermath, demonDeath, isDemon, scarletWomanHeir } from './death';
 import { allAnswered, type Answers, type Decision, type Line } from './decisions';
@@ -75,36 +75,91 @@ export function soberSoldier(state: GameState, player: PlayerState): boolean {
   );
 }
 
-/**
- * The Tea Lady protects her alive neighbours while both are good (dead players skipped, checked
- * right now). Null if no working Tea Lady protects this player.
- */
+/** Re-evaluate both living neighbours for each death. A possible registration
+ * only becomes protection when the Storyteller chooses it for this check. */
+export function teaNeighbours(state: GameState, lady: PlayerState) {
+  if (
+    abilityOf(state, lady) !== 'tealady' ||
+    !hasAbility(state, lady.id) ||
+    !abilityWorks(state, lady.id)
+  )
+    return null;
+  const { clockwise, counterclockwise } = aliveNeighbours(state.seating, lady.id, (id) =>
+    registersAlive(state, state.players[id]!),
+  );
+  if (!clockwise || !counterclockwise) return null;
+  const pair = [...new Set([clockwise, counterclockwise])].map((id) => state.players[id]!);
+  const options = pair.map((p) => possibleAlignments(state, p));
+  if (!options.every((a) => a.includes('good'))) return null;
+  return { pair, uncertain: pair.filter((_, i) => options[i]!.includes('evil')) };
+}
+
 export function teaLadyFor(state: GameState, playerId: PlayerId): PlayerState | null {
   for (const lady of seatedPlayers(state)) {
-    if (
-      abilityOf(state, lady) !== 'tealady' ||
-      !hasAbility(state, lady.id) ||
-      !abilityWorks(state, lady.id)
-    ) {
-      continue;
-    }
-    const { clockwise, counterclockwise } = aliveNeighbours(state.seating, lady.id, (id) =>
-      registersAlive(state, state.players[id]!),
-    );
-    const neighbours = [clockwise, counterclockwise].filter((id): id is string => id !== null);
-    if (!neighbours.includes(playerId)) continue;
-    if (neighbours.every((id) => alignmentOf(state.players[id]!) === 'good')) return lady;
+    const check = teaNeighbours(state, lady);
+    if (check && !check.uncertain.length && check.pair.some((p) => p.id === playerId)) return lady;
   }
   return null;
+}
+
+/** Ask only if the registration can change a death or save a Fool's ability.
+ * A separate check is needed if a redirected attack threatens another player. */
+export function teaChoice(
+  state: GameState,
+  target: PlayerState,
+  cause: DeathWay,
+  answers: Answers,
+) {
+  const decisions: Decision[] = [];
+  if (!target.alive || cause === 'assassin') return { decisions, lady: null };
+  const other = savedBy(state, target.id, cause);
+  if (other && other !== 'fool') return { decisions, lady: null };
+  for (const lady of seatedPlayers(state)) {
+    const check = teaNeighbours(state, lady);
+    if (!check?.uncertain.length || !check.pair.some((p) => p.id === target.id)) continue;
+    const id = 'tea-' + target.id + '-' + lady.id;
+    const names = check.pair.map((p) => playerLabel(state, p.id)).join(' and ');
+    const variable = check.uncertain
+      .map((p) => playerLabel(state, p.id) + ' (' + characterSummary(p) + ')')
+      .join(' and ');
+    decisions.push({
+      id,
+      question: `Tea Lady · Do ${names} both count as good for ${playerLabel(state, lady.id)}? For this check, decide how to count ${variable}.`,
+      options: [
+        { value: 'yes', label: `Yes, protect ${playerLabel(state, target.id)}` },
+        { value: 'no', label: 'No, continue without this protection' },
+      ],
+    });
+    if (!allAnswered(decisions, answers)) break;
+    if (answers[id] === 'yes') return { decisions, lady };
+  }
+  return { decisions, lady: null };
+}
+export function teaSave(
+  state: GameState,
+  target: PlayerState,
+  lady: PlayerState,
+  decisions: Decision[],
+): KillResolution {
+  return {
+    decisions,
+    died: false,
+    events: [{ type: 'TeaLadySaved', playerId: target.id, ladyId: lady.id }],
+    lines: [
+      {
+        tone: 'ok',
+        text: `${playerLabel(state, lady.id)} protects ${playerLabel(state, target.id)}. Both neighbours register as good to the Tea Lady.`,
+      },
+    ],
+  };
 }
 
 /** The Zombuul's first death hasn't happened yet (and its ability works). */
 export function zombuulWillSurvive(state: GameState, player: PlayerState): boolean {
   return (
     player.characterId === 'zombuul' &&
-    !player.registersDead &&
-    abilityWorks(state, player.id) &&
-    !state.deaths.some((d) => d.playerId === player.id && d.seeming)
+    registersAlive(state, player) &&
+    abilityWorks(state, player.id)
   );
 }
 
@@ -125,7 +180,9 @@ function firstZombuulDeath(
     lines: [
       {
         tone: 'warning',
-        text: `${playerLabel(state, playerId)} is the Zombuul: they live but register as dead. Announce them as ${cause === 'execution' ? 'executed and dead' : 'dead'}.`,
+        text: player.registersDead
+          ? `${playerLabel(state, playerId)} survives with their new Zombuul ability. Keep the public death marker in place.`
+          : `${playerLabel(state, playerId)} is the Zombuul: they live but register as dead. Announce them as ${cause === 'execution' ? 'executed and dead' : 'dead'}.`,
       },
       ...succession.lines,
     ],
@@ -255,8 +312,13 @@ export function exilePlayer(
   newId: () => string,
   answers: Answers,
 ): { lines: Line[]; events: GameEvent[]; decisions: Decision[] } {
-  const decisions: Decision[] = [];
   const player = state.players[playerId]!;
+  const { decisions, lady } = teaChoice(state, player, 'exile', answers);
+  if (!allAnswered(decisions, answers)) return { decisions, events: [], lines: [] };
+  if (lady) {
+    const saved = teaSave(state, player, lady, decisions);
+    return { ...saved, events: [...saved.events, { type: 'Exiled', playerId, survived: true }] };
+  }
   const who = `${playerLabel(state, playerId)}, the ${characterSummary(player)},`;
   const saved = protection(state, player, 'exile', newId);
   if (saved) {
@@ -289,15 +351,20 @@ export function mayorTarget(
   const decisions: Decision[] = [];
   let target = initial;
   const asked = new Set<PlayerId>();
-  while (
-    state.phase.kind === 'night' &&
-    cause !== 'assassin' &&
-    target.alive &&
-    !asked.has(target.id) &&
-    abilityOf(state, target) === 'mayor' &&
-    abilityWorks(state, target.id) &&
-    !savedBy(state, target.id, cause)
-  ) {
+  while (!asked.has(target.id)) {
+    const tea = teaChoice(state, target, cause, answers);
+    decisions.push(...tea.decisions);
+    if (!allAnswered(decisions, answers)) return { decisions, target: null };
+    if (tea.lady) return { decisions, target, tea: tea.lady };
+    if (
+      state.phase.kind !== 'night' ||
+      cause === 'assassin' ||
+      !target.alive ||
+      abilityOf(state, target) !== 'mayor' ||
+      !abilityWorks(state, target.id) ||
+      savedBy(state, target.id, cause)
+    )
+      break;
     asked.add(target.id);
     const id = asked.size === 1 ? 'mayor' : 'mayor' + asked.size;
     // Only group choices that need no further ruling or recorded effect.
@@ -354,7 +421,8 @@ export function killPlayer(
 ): KillResolution {
   // Demon attacks decide the target upstream, before a jump or a Minion kill.
   if (cause === 'demon') return resolveDeath(state, playerId, cause, answers, newId);
-  const { target, decisions } = mayorTarget(state, state.players[playerId]!, cause, answers);
+  const { target, decisions, tea } = mayorTarget(state, state.players[playerId]!, cause, answers);
+  if (target && tea) return teaSave(state, target, tea, decisions);
   if (!target)
     return {
       decisions,
@@ -455,6 +523,7 @@ export function followGrandchild(
       continue;
     // A prior death may have changed the Tea Lady's neighbours or removed a protection.
     const after = events.reduce(applyEvent, state);
+    if (!allAnswered(decisions, answers) || detectWin(after)) break;
     const too = killPlayer(after, grandmother.id, 'other', answers, newId);
     lines.push(
       {
@@ -521,6 +590,17 @@ export function executePlayer(
     events: [...extra, { type: 'Executed' as const, playerId, survived: true }],
     died: false,
   });
+  const { decisions, lady } = teaChoice(state, player, 'execution', answers);
+  if (!allAnswered(decisions, answers)) return { decisions, events: [], lines: [], died: false };
+  if (lady)
+    return {
+      ...survives(
+        `the Tea Lady (${lady.name}) protects both neighbours for this check`,
+        [],
+        decisions,
+      ),
+      events: [{ type: 'Executed', playerId, survived: true, savedBy: 'tealady' }],
+    };
   const saved = protection(state, player, 'execution', newId);
   // Only spend the Fool if no other ability prevents the death.
   if (saved && saved.characterId !== 'fool') return survives(saved.by, saved.events);
@@ -529,7 +609,6 @@ export function executePlayer(
     (p) =>
       hasAbility(state, p.id) && abilityOf(state, p) === 'pacifist' && abilityWorks(state, p.id),
   );
-  const decisions: Decision[] = [];
   if (
     state.phase.kind === 'day' &&
     player.alive &&

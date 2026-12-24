@@ -10,7 +10,7 @@ import { grandchildren, killPlayer } from '../../resolution/kill';
 import { detectWin } from '../../resolution/wins';
 import { aliveCount, alivePlayers } from '../../selectors/life';
 import { hinduNumber } from './hindu';
-import { lunaticDemon, characterOf, isTraveller, stepIdOf } from '../../selectors/players';
+import { lunaticDemon, characterOf, stepIdOf } from '../../selectors/players';
 import { abilityStatus, abilityWorks } from '../../selectors/status';
 import { hasStorytellerCharacter, startingEvilInfo } from '../../selectors/storyteller';
 import { poCharged } from '../bmr/outsiders';
@@ -58,10 +58,11 @@ function couldEnd(state: GameState, actor: PlayerState, attacks: number): boolea
     actor.characterId === 'imp' &&
     !hinduNumber(state) &&
     living.some((p) => characterOf(p)?.team === 'minion');
+  // A Traveller can be attacked first, removing protection before a later hit.
+  // Only ordinary lives count when checking the resulting position.
   for (const target of living) {
     if (
       (target.id === actor.id && !canPass) ||
-      isTraveller(target) ||
       (!abilityStatus(state, actor.id).soberAndHealthy &&
         goonTrigger({ state, actor }, [target.id]))
     )

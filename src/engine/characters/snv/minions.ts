@@ -9,6 +9,7 @@ import type { GameState, PlayerState } from '../../model/state';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { applyEvent } from '../../reducer';
 import { isDemon } from '../../resolution/death';
+import { detectWin } from '../../resolution/wins';
 import { killPlayer } from '../../resolution/kill';
 import { allAnswered, type Decision } from '../../resolution/decisions';
 import { alivePlayers, livingCounts } from '../../selectors/life';
@@ -186,7 +187,7 @@ export const pithag: CharacterModule = {
             ? 'Choose their Townsfolk token privately. If they already believe they are that Townsfolk, you can leave them asleep.'
             : "They're told next.";
       const lines = [
-        `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}). ${changeInstructions(ctx.state, instruction)}`,
+        `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}).`,
       ];
       if (characterId === 'eviltwin') {
         events.push({
@@ -203,10 +204,12 @@ export const pithag: CharacterModule = {
           ctx.newId,
         );
         events.push(...deaths.events);
-        lines.push(
-          'A Demon was made. You decide who dies tonight, including each Demon attack.',
-          ...deaths.lines,
-        );
+        lines.push(...deaths.lines);
+      }
+      if (!detectWin(events.reduce(applyEvent, ctx.state))) {
+        lines.push(changeInstructions(ctx.state, instruction));
+        if (def.team === 'demon')
+          lines.push('A Demon was made. You decide who dies tonight, including each Demon attack.');
       }
       return { summary: lines.join(' '), events };
     },
@@ -230,6 +233,7 @@ function arbitraryDeaths(
   const lines: string[] = [];
   const dying: string[] = [];
   for (let i = 1; i <= state.seating.length; i++) {
+    if (detectWin(state)) break;
     const options = alivePlayers(state).filter((p) => !dying.includes(p.id));
     if (!options.length) break;
     const decision: Decision = {

@@ -12,7 +12,7 @@ import { allAnswered, type Answers, type Decision } from '../../resolution/decis
 import { resolveDemonKills, monkProtected, soberSoldier } from '../../resolution/demonKill';
 import { lunaticDemon, characterSummary, stepIdOf, chosenLastNight } from '../../selectors/players';
 import { goonEffects } from '../../night/goon';
-import { hasAbility } from '../../selectors/status';
+import { hasAbility, registersAlive } from '../../selectors/status';
 import { demonDayNotices, demonKill, type ChooseBehaviour } from '../demon';
 import type { CharacterModule } from '../types';
 import { nobodyDiedToday, poCharged } from './outsiders';
@@ -57,9 +57,11 @@ export const zombuul: CharacterModule = {
         ? ctx.player.registersDead
           ? note`${ctx.impaired}. Keep the public death marker. Abilities now count them as alive. If killed, they die for real.`
           : note`${ctx.impaired}. If killed now, they die for real.`
-        : ctx.player.registersDead
-          ? note`${who(ctx.player)} is "dead" but alive: if they die again, it's for real.`
-          : note`${who(ctx.player)} only kills tonight if nobody dies today. The first time they die, they live but seem dead (announce them as dead).`,
+        : ctx.player.freshZombuul
+          ? note`${who(ctx.player)} still appears dead to town. The new Zombuul ability can prevent their next death.`
+          : ctx.player.registersDead
+            ? note`${who(ctx.player)} is "dead" but alive: if they die again, it's for real.`
+            : note`${who(ctx.player)} only kills tonight if nobody dies today. The first time they die, they live but seem dead (announce them as dead).`,
       when: 'nominations',
     });
     return notices;
@@ -189,7 +191,7 @@ function regurgitable(state: GameState, actorId: PlayerId, night: number): Playe
   const actor = state.players[actorId];
   if (!actor || !actor.alive) return [];
   return chosenLastNight(state, actor, 'shabaloth', night).filter(
-    (id) => state.players[id]?.alive === false && state.seating.includes(id),
+    (id) => state.seating.includes(id) && !registersAlive(state, state.players[id]!),
   );
 }
 
@@ -219,7 +221,10 @@ function regurgitation(ctx: NightContext, answers: Answers) {
   return {
     decisions: [decision],
     events: resurrect(ctx.state, chosen, 'shabaloth'),
-    text: `${ctx.label(chosen)} is regurgitated: alive again with their ability. Check the dawn announcement after all night actions.`,
+    text:
+      ctx.state.players[chosen]?.characterId === 'zombuul'
+        ? `${ctx.label(chosen)} returns as a Zombuul with a fresh first death. Announce the return at dawn only if they still appear alive.`
+        : `${ctx.label(chosen)} is regurgitated: alive again with their ability. Check the dawn announcement after all night actions.`,
   };
 }
 

@@ -1,6 +1,8 @@
 import type { GameEvent } from '../../model/events';
 import { characterAnswer } from '../../night/characterInfo';
 import { noEffect } from '../../night/effects';
+import { detectWin } from '../../resolution/wins';
+import { isDemon } from '../../resolution/death';
 import { killPlayer } from '../../resolution/kill';
 import type { GameState } from '../../model/state';
 import { allAnswered, YES_NO, type Decision } from '../../resolution/decisions';
@@ -94,7 +96,13 @@ export const harlot: CharacterModule = {
         },
       ];
       if (!allAnswered(asked, answers) || answers.agree !== 'yes') return asked;
-      asked.push({ id: 'die', question: 'Do they both die? (Your call.)', options: YES_NO });
+      asked.push({
+        id: 'die',
+        question: isDemon(ctx.state.players[target!]!)
+          ? 'Do they both die? Avoid ending the game by killing the Demon for agreeing to reveal.'
+          : 'Do they both die? (Your call.)',
+        options: YES_NO,
+      });
       if (!allAnswered(asked, answers) || answers.die !== 'yes') return asked;
       return [...asked, ...bothDie(ctx.state, ctx.actor.id, target!, answers, ctx.newId).decisions];
     },
@@ -141,6 +149,7 @@ function bothDie(
     events.push(...kill.events);
     lines.push(...kill.lines.map((l) => l.text));
     current = kill.events.reduce(applyEvent, current);
+    if (detectWin(current)) break;
   }
   return { events, lines, decisions };
 }

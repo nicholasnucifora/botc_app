@@ -136,6 +136,7 @@ export const TRAVELLERS_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'If the player says no, nothing happens. If the Harlot is drunk or poisoned, leave their choice asleep. Neither dies from the visit.',
       'The chosen player learns that the Harlot chose them, never who the Harlot is.',
+      'Avoid ending the game just because the Demon agreed. If you choose both deaths, the app resolves the target first and stops if that settles the game.',
     ],
   },
   butcher: {

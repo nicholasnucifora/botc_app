@@ -284,7 +284,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
      * still the day's execution.
      */
     survived: z.boolean().optional(),
-    savedBy: z.enum(['ventriloquist', 'pacifist']).optional(),
+    savedBy: z.enum(['ventriloquist', 'pacifist', 'tealady']).optional(),
   }),
   z.object({ type: z.literal('TravellerLeft'), playerId: id }),
   z.object({ type: z.literal('ExileFailed'), playerId: id }),
@@ -493,6 +493,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     targetId: id,
     redirectId: id.nullable(),
   }),
+  z.object({ type: z.literal('TeaLadySaved'), playerId: id, ladyId: id }),
   z.object({ type: z.literal('StormCatcherSaved'), playerId: id }),
   z.object({
     type: z.literal('LibrarianRuling'),

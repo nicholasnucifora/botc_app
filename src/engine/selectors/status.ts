@@ -370,7 +370,12 @@ export function abilityWorks(state: GameState, playerId: PlayerId): boolean {
 export function registersAlive(state: GameState, player: PlayerState): boolean {
   return (
     player.alive &&
-    !(player.registersDead && player.characterId === 'zombuul' && abilityWorks(state, player.id))
+    !(
+      player.registersDead &&
+      !player.freshZombuul &&
+      player.characterId === 'zombuul' &&
+      abilityWorks(state, player.id)
+    )
   );
 }
 

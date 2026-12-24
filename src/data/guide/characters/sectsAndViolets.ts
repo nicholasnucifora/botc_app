@@ -226,6 +226,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'On a mixed sheet, they can make the Drunk if nobody is the Drunk. Privately pick the Townsfolk the new Drunk believes they are. You can keep their previous Townsfolk token and let them sleep through the change. Their ability stops working.',
       'If they choose a Traveller, normally ask them to choose again before checking whether the token is in play. Only allow an experimental change if everyone agreed and the Traveller can stay.',
       'Give a new character their starting information tonight. A new Clockmaker gets a number.',
+      'Stop choosing deaths as soon as a team wins. If two living non-Travellers remain and a Demon survives, another death cannot undo the evil win.',
       'If they make a Demon, choose deaths one at a time. If a Sweetheart dies, choose who becomes drunk before the next death.',
       'There can be 2 Demons: good only wins when every Demon is dead.',
       'The app’s reading: turning the only Demon into something else leaves no Demon, so good wins.',

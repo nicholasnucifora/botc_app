@@ -75,7 +75,7 @@ export function sceneOf(before: GameState, after: GameState, events: readonly Ga
     events.flatMap((e) =>
       e.type === 'AttackChanged'
         ? [e.targetId]
-        : e.type === 'StormCatcherSaved'
+        : e.type === 'StormCatcherSaved' || e.type === 'TeaLadySaved'
           ? [e.playerId]
           : [],
     ),

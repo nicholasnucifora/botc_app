@@ -224,6 +224,7 @@ export const TROUBLE_BREWING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Count the players alive just before the Demon died.',
+      'If a Pit-Hag adds a Pukka and the Imp dies, check whether she becomes the Imp even while the Pukka lives. A successful Fang Gu jump already has its replacement, so she stays the Scarlet Woman.',
       'With a Zombuul, check when it first appears to die. If she qualifies, she becomes a second living Zombuul. If she misses that chance, check again only if it dies while unable to register as dead, for example while poisoned.',
       'By day, tell her at her night step. After a starpass at night, she’s woken as the new Imp.',
       'Below five, she has no automatic takeover. If the Imp kills themself, a living Scarlet Woman can still be chosen as the Minion to take over.',

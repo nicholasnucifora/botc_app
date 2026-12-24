@@ -12,7 +12,9 @@ import { buildNightPlan, stepBehaviour } from '../../night/plan';
 import { resolveChoice } from '../../night/choice';
 import type { Answers } from '../../resolution/decisions';
 import { killPlayer, executePlayer, savedBy } from '../../resolution/kill';
-import { asSeenBy } from '../../selectors/life';
+import { detectWin } from '../../resolution/wins';
+import { registersAlive } from '../../selectors/status';
+import { asSeenBy, dawnChanges } from '../../selectors/life';
 import { abilityUsed, abilityWorks } from '../../selectors/status';
 import { apply, buildGame, until, type SeatSpec } from '../../testing/builders';
 import { resurrect } from './townsfolk';
@@ -89,6 +91,55 @@ const link = (stepId: string, grandchild: string, night = 1): GameEvent => ({
 });
 const attack = (s: GameState, id: string) =>
   apply(s, ...killPlayer(s, id, 'demon', {}, newId).events);
+
+describe('Another Demon sharing the table with a Zombuul', () => {
+  const attacked = () => play(start({ Cam: 'zombuul' }), 'shabaloth', ['cam', 'ben']);
+  it('lets the Shabaloth return an apparently dead Zombuul and keeps the new life after the next execution', () => {
+    const first = attacked();
+    expect(first.players.cam).toMatchObject({ alive: true, registersDead: true });
+    const back = play(next(first), 'before-turn-shabaloth', [], { regurgitate: 'cam' });
+    expect(back.players.cam).toMatchObject({ alive: true, registersDead: false });
+    expect(asSeenBy(back, 'eve').players.cam!.alive).toBe(false);
+    expect(dawnChanges(back, 3).back).toContain('cam');
+    const lastDemon = apply(dawn(back), die('eve'));
+    const firstAgain = apply(lastDemon, ...executePlayer(lastDemon, 'cam', {}, newId).events);
+    expect(detectWin(firstAgain)).toBeNull();
+    expect(firstAgain.players.cam).toMatchObject({ alive: true, registersDead: true });
+    expect(detectWin(attack(firstAgain, 'cam'))?.winner).toBe('good');
+  });
+  it('resets the ability after a real death too and keeps the public death if hit again before dawn', () => {
+    const hit = attack(attacked(), 'cam');
+    const back = play(next(hit), 'before-turn-shabaloth', [], { regurgitate: 'cam' });
+    const again = play(back, 'shabaloth', ['cam', 'ben']);
+    expect(again.players.cam).toMatchObject({ alive: true, registersDead: true });
+    expect(say(again)).not.toContain('Cam');
+  });
+  it('a drunk, apparently dead Zombuul registers alive to the Shabaloth', () => {
+    const drunk = apply(next(attacked()), {
+      type: 'ReminderAdded',
+      playerId: 'cam',
+      sourceCharacterId: 'sweetheart',
+      sourcePlayerId: null,
+      label: 'Drunk',
+      reminderId: 'drunk',
+      expires: 'never',
+    });
+    expect(plan(drunk).some((s) => s.id === 'before-turn-shabaloth')).toBe(false);
+  });
+  it('keeps the public shroud but grants a new first death after changing away and back', () => {
+    const changed = apply(
+      attacked(),
+      { type: 'CharacterChanged', playerId: 'cam', cause: 'pithag', characterId: 'chef' },
+      { type: 'CharacterChanged', playerId: 'cam', cause: 'pithag', characterId: 'zombuul' },
+    );
+    expect(registersAlive(changed, changed.players.cam!)).toBe(true);
+    expect(changed.players.cam!.registersDead).toBe(true);
+    const hit = attack(changed, 'cam');
+    expect(hit.players.cam!.alive).toBe(true);
+    expect(registersAlive(hit, hit.players.cam!)).toBe(false);
+    expect(attack(hit, 'cam').players.cam!.alive).toBe(false);
+  });
+});
 
 describe('Dawn after more than one change to the same seat', () => {
   it('a Shabaloth revival followed by a new attack stays private, including a Moonchild who never learned of another death', () => {

@@ -70,6 +70,12 @@ The [second set of scenarios](../src/engine/characters/bmr/chains.test.ts) check
 
 See [mixed turns](../src/engine/characters/bmr/mixedTurns.test.ts) and the [timing rulings](RULES_BAD_MOON_RISING.md#15-the-goon-). Run `npx tsx scripts/audit-hit-order.ts` for the ordered attack checks.
 
+### Protection and endings across editions
+
+- Check the Tea Lady’s registration choices before execution, exile, redirection and Fang Gu transfers. Test a second Tea Lady, a poisoned Spy and preserving the Fool’s ability.
+- Give a [Zombuul a fresh first death](RULES_BAD_MOON_RISING.md#13-resurrection) after regurgitation, including a second hit before dawn. Compare the town’s view with the living count.
+- Stop linked deaths at the first win. Exercise a Traveller losing protection for the remaining players during a [Toymaker](https://wiki.bloodontheclocktower.com/Toymaker) check. See the [endings audit](CUSTOM_SCRIPTS.md#mixed-sheet-checks).
+
 ### Mixed scripts and private clues
 
 - **Lunatic, Goon and Philosopher**. Compare pretend and real choices, a Barista keeping the chooser sober, a failed gain, a borrowed Goon and role changes. Check private handoffs with and without Tor.

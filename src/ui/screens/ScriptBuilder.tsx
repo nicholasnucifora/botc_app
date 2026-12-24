@@ -1,3 +1,4 @@
+import { SheetAdvice } from '../components/SheetSizes';
 import { useState } from 'react';
 import { currentHost } from '../../app/hosts';
 import { newId } from '../../app/ids';
@@ -168,6 +169,7 @@ function Builder({ initial, library }: { initial: string[]; library: LibraryShee
               : 'No standard bag fits yet. Try adding more good characters or a Minion without a setup change.'}
         </div>
       </div>
+      <SheetAdvice script={sheet} sizes={sizes} />
       {error && <p role="alert">{error}</p>}
       {review ? (
         <>

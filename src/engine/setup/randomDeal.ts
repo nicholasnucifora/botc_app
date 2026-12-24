@@ -104,7 +104,9 @@ function dealAround(
   }
   // Choosing the Godfather's effect by hand keeps that Minion on a re-roll too.
   const modifiers = script.characterIds.filter(
-    (id) => outsiderChoices?.[id] !== undefined && characterModule(id).setupChoices,
+    (id) =>
+      outsiderChoices?.[id] !== undefined &&
+      (characterModule(id).setupChoices || id === 'vigormortis'),
   );
   const kept = [...keep, ...modifiers].filter(
     (id, i, all) =>

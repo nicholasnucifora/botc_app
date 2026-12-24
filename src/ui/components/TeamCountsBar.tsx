@@ -155,6 +155,7 @@ export function TeamCountsBar({
                         key={c.id}
                       >
                         <strong>{c.name} · Outsiders</strong>
+                        {c.explanation && <span className="muted">{c.explanation}</span>}
                         <div className="row">
                           <button
                             className="chip grow"

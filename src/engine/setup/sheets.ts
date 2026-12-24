@@ -53,6 +53,12 @@ export function ordinarySetup(
     ...minions.filter((id) => !modifies(id)).slice(0, base.minion),
   ];
   for (const demon of ofTeam('demon')) {
+    if (
+      choices?.vigormortis !== undefined &&
+      sheet.characterIds.includes('vigormortis') &&
+      demon !== 'vigormortis'
+    )
+      continue;
     for (const group of groups(candidates, base.minion)) {
       const evil = [demon, ...group];
       if (
@@ -86,6 +92,33 @@ export function sheetSizes(sheet: Script) {
   const sizes: number[] = [];
   for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) if (ordinarySetup(sheet, n)) sizes.push(n);
   return sizes;
+}
+
+/** A playable size proves a bag exists, but some individual tokens may never fit. */
+export function sheetAdvice(sheet: Script, sizes = sheetSizes(sheet)) {
+  const unavailable = sizes.length
+    ? sheet.characterIds.filter((id) => !sizes.some((n) => ordinarySetup(sheet, n, [id])))
+    : [];
+  const messages: string[] = [];
+  const others = unavailable.filter((id) => id !== 'drunk').map((id) => getCharacter(id).name);
+  if (others.length)
+    messages.push(
+      `No standard bag fits ${others.join(', ')}. Try adding more good characters or another Minion or Demon.`,
+    );
+  if (unavailable.includes('drunk'))
+    messages.push(
+      'The Drunk can’t fit a standard bag here. Leave a spare Townsfolk token for the Drunk, separate from any bluffs.',
+    );
+  if (
+    sizes.length &&
+    sheet.characterIds.includes('librarian') &&
+    sheet.characterIds.includes('vortox') &&
+    !bagCounts(sheet.characterIds).outsider
+  )
+    messages.push(
+      'Add an Outsider to the sheet so the Librarian can learn a false character under the Vortox. You can leave them out of the bag.',
+    );
+  return { unavailable, messages };
 }
 
 export function sizeLabel(sizes: number[]) {

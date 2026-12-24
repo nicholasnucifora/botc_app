@@ -1,5 +1,13 @@
 import type { Script } from '../../data/scripts';
-import { sheetSizes, sizeLabel } from '../../engine/setup/sheets';
+import { sheetAdvice, sheetSizes, sizeLabel } from '../../engine/setup/sheets';
+
+export function SheetAdvice({ script, sizes }: { script: Script; sizes: number[] }) {
+  return sheetAdvice(script, sizes).messages.map((message) => (
+    <p className="notice warning" key={message}>
+      {message}
+    </p>
+  ));
+}
 
 /** A regular bag might not fit, but a Fabled or Loric could still change the split. */
 export function SheetSizes({ script, count }: { script: Script; count?: number }) {

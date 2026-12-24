@@ -1,3 +1,4 @@
+import { characterAnswer } from '../../night/characterInfo';
 import { inform } from '../../night/answers';
 import { characterSummary, isTraveller } from '../../selectors/players';
 import type { CharacterModule } from '../types';
@@ -24,9 +25,12 @@ export const dreamer: CharacterModule = {
           ? `${ctx.actor.name} chose ${ctx.label(target.id)}.`
           : `${ctx.actor.name} chose ${ctx.label(target.id)}, the ${characterSummary(target)}.`,
         events: [],
-        pair: target.characterId
-          ? inform(ctx, { truth: target.characterId, options: [] }, () => [])
-          : { truth: null, options: [] },
+        // As with the Undertaker, registration can supply the correct token.
+        // A compulsory false pair still excludes the actual character.
+        pair:
+          ctx.falseInfo || ctx.fibbin || ctx.knavesLie
+            ? inform(ctx, { truth: target.characterId, options: [] }, () => [])
+            : characterAnswer(ctx, target),
       };
     },
   },

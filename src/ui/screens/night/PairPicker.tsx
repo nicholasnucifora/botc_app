@@ -31,7 +31,9 @@ export function PairPicker({
   const evil = value.find((id) => side(id) === 'evil');
   const pick = (id: CharacterId) =>
     onChange(side(id) === 'good' ? [id, ...(evil ? [evil] : [])] : [...(good ? [good] : []), id]);
-  const missingTruth = answer.truth !== null && good && evil && !value.includes(answer.truth);
+  const actual = answer.truth !== null && value.includes(answer.truth);
+  const alternative = answer.options.find((o) => value.includes(o.value));
+  const missingTruth = answer.truth !== null && good && evil && !actual && !alternative;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -40,8 +42,17 @@ export function PairPicker({
       </div>
       {answer.truth !== null ? (
         <p className="notice ok">
-          One must be their character: the {getCharacter(answer.truth).name}. The other is any
-          character from the other side.
+          {answer.options.length ? (
+            <>
+              Use the {getCharacter(answer.truth).name} or decide which highlighted alternative they
+              register as. Pick the other token from the opposite side.
+            </>
+          ) : (
+            <>
+              Include the {getCharacter(answer.truth).name} and any character from the opposite
+              side.
+            </>
+          )}
         </p>
       ) : (
         <>
@@ -58,6 +69,7 @@ export function PairPicker({
         Chosen: {good ? getCharacter(good).name : '(good token)'} and{' '}
         {evil ? getCharacter(evil).name : '(evil token)'}.
       </p>
+      {!actual && alternative && <p className="notice info">{alternative.reason}</p>}
       {missingTruth && (
         <p className="notice warning">
           Neither is their real character, so this isn't true for a sober, healthy player.
@@ -70,9 +82,11 @@ export function PairPicker({
           disabled: avoid.includes(id),
           ...(id === answer.truth
             ? { note: 'True ✓' }
-            : avoid.includes(id)
-              ? { note: 'Not allowed' }
-              : {}),
+            : answer.options.some((o) => o.value === id)
+              ? { note: 'May register' }
+              : avoid.includes(id)
+                ? { note: 'Not allowed' }
+                : {}),
         }))}
         onPick={(c) => pick(c.id)}
       />

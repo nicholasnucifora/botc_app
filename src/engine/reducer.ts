@@ -406,10 +406,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         const duplicate =
           p.characterId === 'drunk' &&
           p.newRole &&
-          state.seating.some(
-            (id) =>
-              id !== p.id && state.players[id]?.believedCharacterId === event.believedCharacterId,
-          );
+          needsOwnVisit(state, p.id, event.believedCharacterId, p.newRole.source === 'barber');
         return {
           ...p,
           believedCharacterId: event.believedCharacterId,
@@ -975,19 +972,6 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       // Alignment stays what it was unless the ability says otherwise.
       const alignment = event.alignment ?? alignmentOf(player);
       const tonight = state.phase.kind === 'night' ? state.phase.night : null;
-      // A Pit-Hag may have already created and briefed this character before a Barber swap.
-      // Give the new holder a separate starting clue without replaying recurring turns.
-      const priorVisit =
-        tonight !== null &&
-        state.completedSteps.some((s) => s.night === tonight && s.stepId === event.characterId);
-      const sheet = priorVisit ? gameScript(state) : undefined;
-      const needsFreshVisit =
-        priorVisit &&
-        startsWithVisit(
-          event.characterId,
-          masterNightOrder('first', sheet),
-          masterNightOrder('other', sheet),
-        );
       const team = findCharacter(event.characterId)?.team;
       const natural = team ? startingAlignment(team) : null;
       // A Scarlet Woman can become a second living Zombuul. Each needs a stable
@@ -1033,23 +1017,14 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
                 ? {
                     night: state.phase.night,
                     source: event.cause,
-                    copy:
-                      // A swap briefly has both old tokens. Count copies before either moves.
-                      needsFreshVisit ||
-                      (event.cause === 'barber'
-                        ? Object.values(state.beforeStepPlayers ?? state.players).filter(
-                            (p) =>
-                              p.characterId === event.characterId ||
-                              p.believedCharacterId === event.characterId,
-                          ).length > 1
-                        : state.seating.some(
-                            (id) =>
-                              id !== player.id &&
-                              (state.players[id]?.characterId === event.characterId ||
-                                state.players[id]?.believedCharacterId === event.characterId),
-                          ))
-                        ? state.characterChanges.length + 1
-                        : null,
+                    copy: needsOwnVisit(
+                      state,
+                      player.id,
+                      event.characterId,
+                      event.cause === 'barber',
+                    )
+                      ? state.characterChanges.length + 1
+                      : null,
                   }
                 : undefined,
           },
@@ -1765,6 +1740,28 @@ function requirePlayer(state: GameState, event: GameEvent, playerId: PlayerId): 
   const player = state.players[playerId];
   if (!player) throw new InvalidEventError(event, `unknown player ${playerId}`);
   return player;
+}
+
+// A Barber swap briefly has two copies of a single role. Count the tokens
+// before either moves, including the Drunk's apparent Townsfolk. A new
+// starting clue needs its own turn even if the last holder already got one.
+function needsOwnVisit(state: GameState, playerId: string, role: string, swap: boolean) {
+  const phase = state.phase;
+  if (
+    phase.kind === 'night' &&
+    state.completedSteps.some((s) => s.night === phase.night && s.stepId === role)
+  ) {
+    const sheet = gameScript(state);
+    if (startsWithVisit(role, masterNightOrder('first', sheet), masterNightOrder('other', sheet)))
+      return true;
+  }
+  const copies = Object.values(
+    swap ? (state.beforeStepPlayers ?? state.players) : state.players,
+  ).filter(
+    (p) =>
+      (swap || p.id !== playerId) && (p.characterId === role || p.believedCharacterId === role),
+  );
+  return copies.length > (swap ? 1 : 0);
 }
 
 function updatePlayer(

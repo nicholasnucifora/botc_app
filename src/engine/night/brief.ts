@@ -195,7 +195,9 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
           text:
             actor.characterId === 'lunatic'
               ? `${label(actor.id)} is the Lunatic and believes they are the ${name}. Their real team is ${alignmentOf(actor)}.`
-              : `${label(actor.id)}, ${how}.`,
+              : actor.characterId === 'drunk'
+                ? `${label(actor.id)} is the Drunk and believes they are the ${name}. Show only the Townsfolk token.`
+                : `${label(actor.id)}, ${how}.`,
         },
         ...(hasStorytellerCharacter(state, 'toymaker') && characterOf(actor)?.team === 'demon'
           ? [

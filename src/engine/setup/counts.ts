@@ -66,7 +66,7 @@ function countPlans(
   extras: readonly CharacterId[],
 ) {
   const ids = [...inPlay];
-  const roles = [...new Set(ids)].map(characterModule);
+  const roles = [...new Set(ids)].sort().map(characterModule);
   const add = (
     plan: CountPlan,
     id: string,
@@ -77,8 +77,13 @@ function countPlans(
     changes: [...plan.changes, { id, delta: counts.outsider - plan.counts.outsider, choices }],
   });
   let fixed: CountPlan = { counts: baseTeamCounts(playerCount), changes: [] };
+  // A zero base is special. The Vigormortis may remove an added token, or go
+  // first while the pile is empty. Tapping characters or seating in a different
+  // order must never make a prepared bag illegal.
+  const lateVigor = fixed.counts.outsider === 0 && roles.some((r) => r.id === 'vigormortis');
   for (const role of roles)
-    if (role.setupModifier) fixed = add(fixed, role.id, role.setupModifier(fixed.counts));
+    if (role.setupModifier && !(lateVigor && role.id === 'vigormortis'))
+      fixed = add(fixed, role.id, role.setupModifier(fixed.counts));
   let plans = [fixed];
   for (const { id, setupChoices } of roles)
     if (setupChoices)
@@ -89,6 +94,16 @@ function countPlans(
       plans = plans.flatMap((p) =>
         [p.counts, ...variants(p.counts)].map((c) => add(p, id, c, OPTIONAL)),
       );
+  }
+  if (lateVigor) {
+    const remove = characterModule('vigormortis').setupModifier!;
+    const alternatives = plans.some((p) => p.counts.outsider > 0) ? ([-1, 0] as const) : undefined;
+    plans = plans.flatMap((p) => {
+      const changed = add(p, 'vigormortis', remove(p.counts), alternatives);
+      return p.counts.outsider > 0
+        ? [changed, add(p, 'vigormortis', p.counts, alternatives)]
+        : [changed];
+    });
   }
   const extra = extraOutsiders(ids, extras);
   if (extra)
@@ -223,6 +238,10 @@ export function bagCountGuide(
       name,
       selected,
       options,
+      explanation:
+        id === 'vigormortis' && options
+          ? 'Starting with no Outsiders, apply the Vigormortis after additions to remove one (−1), or first to remove none (Same). Tell the group how you handle setup order without revealing the bag.'
+          : undefined,
       delta: selected ?? (!choices || unique.size === 1 ? change.delta : null),
     };
   });
@@ -246,7 +265,7 @@ export function sameCounts(a: TeamCounts, b: TeamCounts): boolean {
 
 export function expectedTeamCounts(playerCount: number, inPlay: Iterable<CharacterId>): TeamCounts {
   let counts = baseTeamCounts(playerCount);
-  for (const id of new Set(inPlay)) {
+  for (const id of [...new Set(inPlay)].sort()) {
     const modifier = characterModule(id).setupModifier;
     if (modifier) counts = modifier(counts);
   }

@@ -22,6 +22,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
     edge: [
       'It goes by type: a Townsfolk or Outsider is shown with any Minion or Demon, and the other way round.',
       'A Philosopher who gained an ability shows as the Philosopher.',
+      'A working Spy can register as a good character. A working Recluse can register as an evil one. For example, show the Spy as the Monk alongside the Witch. Decide that registration for this clue only.',
       'With the Vortox, neither is right.',
     ],
   },
@@ -219,6 +220,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
       'Each night after the first: they choose a player and a character. If that character isn’t in play, the player becomes it, keeping their alignment. Wake them to tell them.',
     ],
     edge: [
+      'On a mixed sheet, they can make the Drunk if nobody is the Drunk. Privately pick the Townsfolk the new Drunk believes they are. You can keep their previous Townsfolk token and let them sleep through the change. Their ability stops working.',
       'If they choose a Traveller, normally ask them to choose again before checking whether the token is in play. Only allow an experimental change if everyone agreed and the Traveller can stay.',
       'Give a new character their starting information tonight. A new Clockmaker gets a number.',
       'If they make a Demon, choose deaths one at a time. If a Sweetheart dies, choose who becomes drunk before the next death.',
@@ -241,7 +243,8 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
   vigormortis: {
     tip: 'Kills each night after the first. Minions it kills keep their ability and poison a Townsfolk neighbour. Removes 1 Outsider.',
     run: [
-      'Setup: 1 fewer Outsider (the app counts it).',
+      'Remove an Outsider at setup if there is one. With none to remove, leave the Townsfolk count alone.',
+      'At seven players the Baron adds two Outsiders. Counting the Vigormortis afterwards leaves one. Applying it first to the empty pile leaves two. Agree the order with the group without saying which characters were drawn.',
       'Each night after the first: they choose a player, who dies. A Minion it kills keeps their ability, and one of that Minion’s Townsfolk neighbours is poisoned (your call which side).',
     ],
     edge: [

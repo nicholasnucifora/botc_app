@@ -150,7 +150,7 @@ export const pithag: CharacterModule = {
     allowSelf: true,
     character: {
       prompt: 'Choose a character.',
-      choices: (ctx) => gameScript(ctx.state).characterIds.filter((id) => id !== 'drunk'),
+      choices: (ctx) => gameScript(ctx.state).characterIds,
     },
     decisions(ctx, [target], answers, characterId) {
       if (!ctx.sober || !characterId || inPlay(ctx.state, characterId)) return [];
@@ -179,8 +179,14 @@ export const pithag: CharacterModule = {
         { type: 'CharacterChanged', playerId: target.id, characterId, cause: 'pithag' },
         ...redHerringEvents(ctx.state, characterId, answers.redherring),
       ];
+      const instruction =
+        characterId === 'lunatic'
+          ? 'Choose a Demon token for them privately.'
+          : characterId === 'drunk'
+            ? 'Choose their Townsfolk token privately. If they already believe they are that Townsfolk, you can leave them asleep.'
+            : "They're told next.";
       const lines = [
-        `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}). ${changeInstructions(ctx.state, characterId === 'lunatic' ? 'Choose a Demon token for them privately.' : "They're told next.")}`,
+        `${ctx.label(target.id)}, the ${characterSummary(target)}, becomes the ${def.name} (still ${alignmentOf(target) ?? 'the same alignment'}). ${changeInstructions(ctx.state, instruction)}`,
       ];
       if (characterId === 'eviltwin') {
         events.push({

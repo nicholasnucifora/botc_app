@@ -132,6 +132,15 @@ describe('Cacklejack', () => {
       expect(new Set(steps.map((p) => p.id)).size).toBe(2);
     }
   });
+  it('keeps a new Drunk’s existing Chef token quiet without repeating the starting clue', () => {
+    const changed = change(night(mark(day(), 'cal')), {
+      target: 'alice',
+      role: 'drunk',
+      believes: 'chef',
+    });
+    expect(changed.players.alice?.characterId).toBe('drunk');
+    expect(plan(changed).filter((t) => t.actorIds.includes('alice'))).toEqual([]);
+  });
   it('can change a dead player, keeps Travellers separate and never shows the Drunk', () => {
     const s = night(mark(apply(day(), { type: 'PlayerDied', playerId: 'cal', cause: 'other' })));
     const roles = behaviour()

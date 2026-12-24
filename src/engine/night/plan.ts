@@ -339,6 +339,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
       slot = gainedSlot(order, firstOrder, night, player);
     } else if (
       player.newRole?.night === night &&
+      !keptTownsfolk(state, player) &&
       (firstOrder.includes(wakesAs) || order.includes(wakesAs))
     ) {
       const source = player.newRole.source;
@@ -702,6 +703,19 @@ function barberSteps(state: GameState, night: number): NightStep[] {
   return steps;
 }
 
+// Keeping the same token hides the change. Do not wake for a second
+// "you start knowing" clue, but continue ordinary pretend turns.
+function keptTownsfolk(state: GameState, player: GameState['players'][string]) {
+  if (
+    player.characterId !== 'drunk' ||
+    !player.believedCharacterId ||
+    (player.newRole?.source !== 'pithag' && player.newRole?.source !== 'cacklejack')
+  )
+    return false;
+  const change = state.characterChanges.findLast((c) => c.playerId === player.id);
+  return change?.from === player.believedCharacterId;
+}
+
 /** Steps for players told something tonight, and the steps each one could follow (first found). */
 function toldTonight(state: GameState, night: number): Array<{ after: string[]; step: NightStep }> {
   const tonight = { kind: 'night' as const, night };
@@ -725,6 +739,7 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
         state.characterChanges.findLast((c) => c.playerId === change.playerId) !== change
       )
         return;
+      if (keptTownsfolk(state, player)) return;
       const shown = disguise(player);
       steps.push({
         after,

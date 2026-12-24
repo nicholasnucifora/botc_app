@@ -225,7 +225,10 @@ export function randomGame(
               ? {
                   kind: 'pair',
                   playerIds: choices,
-                  characterIds: [pick(ofSide('good')), pick(ofSide('evil'))],
+                  characterIds: (['good', 'evil'] as const).map((side) => {
+                    const options = ofSide(side).filter((id) => !pair.avoid?.includes(id));
+                    return pair.truth && options.includes(pair.truth) ? pair.truth : pick(options);
+                  }),
                 }
               : number
                 ? { kind: 'number', playerIds: choices, value: told(number, [0, 1, 2]) }

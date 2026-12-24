@@ -29,8 +29,11 @@ export const chooseDisguise: NightBehaviour = {
   resolve(ctx, answers) {
     const id = answers.believes;
     if (!id) return { summary: '', events: [] };
+    const change = ctx.state.characterChanges.findLast((c) => c.playerId === ctx.actor.id);
+    const keeps =
+      ctx.actor.characterId === 'drunk' && change?.cause === 'pithag' && change.from === id;
     return {
-      summary: `${ctx.label(ctx.actor.id)} thinks they are the ${getCharacter(id).name}.`,
+      summary: `${ctx.label(ctx.actor.id)} thinks they are the ${getCharacter(id).name}.${keeps ? ' Keep the change secret. Continue their usual turns with no working ability.' : ''}`,
       events: [{ type: 'DrunkCharacterChosen', playerId: ctx.actor.id, believedCharacterId: id }],
     };
   },

@@ -7,4 +7,31 @@ The [official Script Tool guide](https://wiki.bloodontheclocktower.com/Script_To
 - A sheet belongs to one location. Save changes as a new named copy, keeping older bags usable. Archive to tidy the home screen. Games keep the public sheet in their creation event so reviews, stats and explicit game moves work without moving the library.
 - Open the player sheet and choose Print or save PDF. Print one per player, send the PDF to the group or copy the read-only player link. The link contains only the title and public list. It stays usable after archiving. The official Script Tool can also open the exported character list. Use for your group's personal games in line with the [community policy](https://bloodontheclocktower.com/pages/community-created-content-policy).
 
+The editor and saved sheet warn the Storyteller when a character cannot fit **any** standard bag. For instance, a [Drunk](https://wiki.bloodontheclocktower.com/Drunk) needs an unused Townsfolk separate from the bluffs. A sheet with a [Librarian](https://wiki.bloodontheclocktower.com/Librarian) and a [Vortox](https://wiki.bloodontheclocktower.com/Vortox) should list at least one Outsider. Otherwise, when zero is true, there is no on-sheet Outsider for the required false clue. These warnings leave the choice with the author and stay off player handouts.
+
+## Mixed sheet checks
+
+Run `npx tsx scripts/audit-sheets.ts` for 330 repeatable games on each of the [14 test sheets](../src/engine/testing/mixedSheets.ts). The sheets stay in the test suite. They are deliberately awkward examples, with no claim of balance.
+
+| Test sheet        | What it puts together                                           |
+| ----------------- | --------------------------------------------------------------- |
+| Night Shift       | Dreamer, Spy, Recluse, Vortox, Chambermaid and false clues      |
+| Changing Hands    | Pit-Hag, Barber, Drunk, Scarlet Woman and several Demon types   |
+| Stay of Execution | Survival, execution consequences, Mastermind and vote tracking  |
+| Head Count        | Baron, Godfather and opposing Demon setup changes               |
+| Second Chances    | Revival, death clues, succession and new characters             |
+| After Midnight    | Day claims, madness, nomination records and night kills         |
+| Borrowed Time     | Multiple protections, poison and Assassin                       |
+| The Last Vote     | Voting history, madness, twins and competing win conditions     |
+| One Witness       | A small pool with both registration exceptions and one Demon    |
+| No Outsiders      | Zero Outsider supply and a possible reduction                   |
+| Thin Ice          | A valid small sheet with no spare token for the Drunk           |
+| A Narrow Escape   | Restricted Minions and Demons that all change setup             |
+| False Dawn        | Small pool, poison, false clues and character changes           |
+| Hard Choices      | A small pool with forced Outsider changes, a Goon and a Zombuul |
+
+Each run cycles playable sizes, validates generated and partially pinned bags, checks the public link and automatic jinx announcements, deals all Travellers across the games on each sheet and exercises every selectable Fabled and Loric. It restores the log partway through, checks public dawn changes and compares the game result with the recap and statistics. Optional bag checks cover successful rolls with Sentinel, Pope, Tor, Toymaker and combinations. A rule can need more spare tokens than the sheet has. Optional rules in game simulations may be added to a deal for stress testing.
+
+A character appearing in a deal does not mean every branch of its ability ran. [Focused tests](../src/engine/setup/mixedSheets.test.ts) exercise actual choices, token order, repeated visits, mandatory false information and the difference between starting clues and recurring turns. For the Vigormortis setup convention and private registration decisions see the [mixed rulings](RULES_SECTS_AND_VIOLETS.md#2-setup). Use a real table for pacing, balance and judgement calls.
+
 Run `npx tsx scripts/audit-custom.ts` to stress-test all 72 characters together in addition to the three edition audits. A dealt pairing checks the two can share a game. Focused tests check specific interactions.

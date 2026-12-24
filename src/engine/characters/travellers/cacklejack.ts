@@ -91,7 +91,9 @@ function questions(ctx: NightContext, answers: Answers): Decision[] {
     decisions.push(
       tokens(
         'believes',
-        `Which ${team === 'townsfolk' ? 'Townsfolk' : 'Demon'} token will you show instead?`,
+        team === 'townsfolk'
+          ? 'Which Townsfolk do they believe they are? Keep their current token to leave them asleep.'
+          : 'Which Demon token will you show instead?',
         options.filter((id) => getCharacter(id).team === team),
       ),
     );

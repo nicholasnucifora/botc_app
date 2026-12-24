@@ -1,3 +1,4 @@
+import { SheetAdvice } from '../components/SheetSizes';
 import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigation } from '../../app/navigation';
@@ -18,6 +19,7 @@ export function SheetActions({ script, archived }: { script: Script; archived: b
   const [fallback, show] = useState(false);
   const [error, fail] = useState(false);
   const custom = script.id.startsWith('custom-');
+  const sizes = custom && !viewingOnly() ? sheetSizes(script) : [];
   const link = location.origin + location.pathname + '?player-sheet' + sheetFragment(script);
   const copy = async () => {
     try {
@@ -72,7 +74,10 @@ export function SheetActions({ script, archived }: { script: Script; archived: b
       {!viewingOnly() && (
         <section className="script-tools">
           {custom && (
-            <p>Standard bags for {sizeLabel(sheetSizes(script))} players, plus Travellers.</p>
+            <>
+              <p>Standard bags for {sizeLabel(sizes)} players, plus Travellers.</p>
+              <SheetAdvice script={script} sizes={sizes} />
+            </>
           )}
           <button
             className="link-button"

@@ -7,8 +7,8 @@ import { publicJinxes } from './jinxes';
 export const EMPTY_BOOTLEGGER: Bootlegger = { characterIds: [], rules: [] };
 
 /** Only offer characters the app can actually run. Every base character stays on the sheet. */
-export function supplementChoices(scriptId: string) {
-  const base = getScript(scriptId);
+export function supplementChoices(scriptId: string, snapshot?: Script) {
+  const base = getScript(scriptId, snapshot?.base ?? snapshot);
   return [
     ...new Set(
       SCRIPT_LISTINGS.flatMap((item) =>
@@ -18,9 +18,13 @@ export function supplementChoices(scriptId: string) {
   ].filter((id) => !base.characterIds.includes(id));
 }
 
-export function validSupplement(scriptId: string, extra: Bootlegger) {
-  if (!SCRIPT_LISTINGS.some((s) => s.id === scriptId && s.script)) return false;
-  const choices = new Set(supplementChoices(scriptId));
+export function validSupplement(scriptId: string, extra: Bootlegger, snapshot?: Script) {
+  if (
+    !SCRIPT_LISTINGS.some((s) => s.id === scriptId && s.script) &&
+    !(scriptId.startsWith('custom-') && snapshot?.id === scriptId)
+  )
+    return false;
+  const choices = new Set(supplementChoices(scriptId, snapshot));
   return (
     extra.characterIds.every((id) => choices.has(id)) &&
     new Set(extra.characterIds).size === extra.characterIds.length &&
@@ -32,11 +36,13 @@ export function validSupplement(scriptId: string, extra: Bootlegger) {
 export function withSupplement(base: Script, extra?: Bootlegger | null): Script {
   if (!extra?.characterIds.length) return base;
   const ids = extra.characterIds.filter((id) => !base.characterIds.includes(id));
-  return ids.length ? { ...base, characterIds: [...base.characterIds, ...ids] } : base;
+  return ids.length
+    ? { ...base, base: base.base ?? base, characterIds: [...base.characterIds, ...ids] }
+    : base;
 }
 
-export function gameScript(state: Pick<GameState, 'scriptId' | 'bootlegger'>) {
-  return withSupplement(getScript(state.scriptId), state.bootlegger);
+export function gameScript(state: Pick<GameState, 'scriptId' | 'bootlegger' | 'customScript'>) {
+  return withSupplement(getScript(state.scriptId, state.customScript), state.bootlegger);
 }
 
 export function extraAbilities(extra: Bootlegger) {

@@ -26,7 +26,10 @@ interface GameStore {
   /** Shown to the Storyteller if saving fails, so they never lose a game silently. */
   saveError: string | null;
   /** Creates and opens a new game (with any setup events, e.g. its seats). Returns its id. */
-  create: (scriptId: string, initial?: GameEvent[]) => string;
+  create: (
+    scriptId: string | import('../data/scripts/custom').CustomScript,
+    initial?: GameEvent[],
+  ) => string;
   /**
    * Opens a saved game: 'missing' if it isn't on this device, 'unreadable' if it can't be read
    * here (almost always saved by a newer version of the app on another phone).

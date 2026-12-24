@@ -1,6 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { z } from 'zod';
 import type { DocKind, SyncDoc } from '../../../server/protocol';
+import {
+  customScriptSchema,
+  librarySheetSchema,
+  matchesSheet,
+  type LibrarySheet,
+} from '../../data/scripts/custom';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
 import { stormChoices } from '../../engine/characters/storyteller/stormCatcher';
 import { withSupplement, validSupplement } from '../../engine/setup/bootlegger';
@@ -53,6 +59,7 @@ export const preparedBagSchema = z
     outsiderChoices: outsiderChoicesSchema.optional().catch(undefined),
     id: z.string().min(1),
     scriptId: z.string().min(1),
+    customScript: customScriptSchema.optional(),
     playerCount: z.number().int().min(1),
     characterIds: z.array(z.string().min(1)),
     drunkBelieves: z.string().min(1).nullable(),
@@ -71,15 +78,16 @@ export const preparedBagSchema = z
      */
     preparedBy: z.string().min(1).nullable().catch(null),
   })
+  .refine(matchesSheet)
   .refine(
     (bag) =>
       !bag.bootlegger ||
       (bag.storytellerCharacters.includes('bootlegger') &&
-        validSupplement(bag.scriptId, bag.bootlegger)),
+        validSupplement(bag.scriptId, bag.bootlegger, bag.customScript)),
   )
   .refine((bag) => {
     if (!bag.stormCatcher) return true;
-    const script = SCRIPT_LISTINGS.find((s) => s.id === bag.scriptId)?.script;
+    const script = bag.customScript ?? SCRIPT_LISTINGS.find((s) => s.id === bag.scriptId)?.script;
     return (
       !!script &&
       bag.storytellerCharacters.includes('stormcatcher') &&
@@ -320,6 +328,27 @@ export class LocalStore {
     this.onLocalChange?.(true);
   }
 
+  /** Independent documents so two Storytellers can add sheets offline without replacing one another's library. */
+  async listScripts(): Promise<LibrarySheet[]> {
+    const entries = await this.db.meta.where('key').startsWith('script:').toArray();
+    return entries
+      .flatMap(({ key, value }) => {
+        const parsed = librarySheetSchema.safeParse(value);
+        return parsed.success && key === docKey('script', parsed.data.id) ? [parsed.data] : [];
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async putScript(sheet: LibrarySheet): Promise<void> {
+    const value = librarySheetSchema.parse(sheet);
+    const { meta, outbox } = this.db;
+    await this.db.transaction('rw', meta, outbox, async () => {
+      await meta.put({ key: docKey('script', value.id), value });
+      await this.queue('script', value.id, new Date().toISOString(), false);
+    });
+    this.onLocalChange?.(true);
+  }
+
   async listPreparedBags(): Promise<PreparedBag[]> {
     const rows = await this.db.bags.toArray();
     return rows.flatMap((row) => {
@@ -439,7 +468,7 @@ export class LocalStore {
           ? await friends.get(id)
           : kind === 'bag'
             ? await bags.get(id)
-            : (await meta.get('settings'))?.value;
+            : (await meta.get(kind === 'script' ? docKey(kind, id) : 'settings'))?.value;
     return row === undefined ? null : JSON.stringify(row);
   }
 
@@ -505,6 +534,16 @@ export class LocalStore {
         if (row === null) await bags.delete(doc.id);
         else await bags.put({ ...(row as PreparedBag), id: doc.id });
         return;
+      case 'script': {
+        const key = docKey('script', doc.id);
+        if (row === null) await meta.delete(key);
+        else {
+          const parsed = librarySheetSchema.safeParse(row);
+          if (parsed.success && parsed.data.id === doc.id)
+            await meta.put({ key, value: parsed.data });
+        }
+        return;
+      }
       case 'settings':
         if (row !== null) {
           changes.settings = row;

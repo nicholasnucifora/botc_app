@@ -13,7 +13,7 @@ export function GameSummary({ game }: { game: PlayedGame }) {
   });
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <strong>{scriptName(game.scriptId)}</strong>
+      <strong>{game.customName ?? scriptName(game.scriptId)}</strong>
       <span className="muted" style={{ fontSize: '0.9rem' }}>
         {day}
         {game.duration !== null &&

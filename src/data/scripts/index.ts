@@ -5,6 +5,8 @@ import sectsAndVioletsJson from './sects-and-violets.json';
 import troubleBrewingJson from './trouble-brewing.json';
 
 export interface Script {
+  /** Original list before this game's Bootlegger additions. */
+  base?: Script;
   id: string;
   name: string;
   author?: string;
@@ -64,14 +66,16 @@ export interface ScriptListing {
 }
 
 /** A script the app can run. Throws for unknown or not-yet-supported scripts. */
-export function getScript(id: string): Script {
+export function getScript(id: string, snapshot?: Script): Script {
+  if (snapshot && snapshot.id === id && id.startsWith('custom-')) return snapshot;
   const script = SCRIPT_LISTINGS.find((l) => l.id === id)?.script;
   if (!script) throw new Error(`Script "${id}" is not available`);
   return script;
 }
 
 /** A script's name, or its id if the app doesn't know it. */
-export function scriptName(id: string): string {
+export function scriptName(id: string, snapshot?: Script): string {
+  if (snapshot && snapshot.id === id) return snapshot.name;
   return SCRIPT_LISTINGS.find((l) => l.id === id)?.name ?? id;
 }
 
@@ -84,5 +88,4 @@ export const SCRIPT_LISTINGS: readonly ScriptListing[] = [
     status: 'ready',
     script: SECTS_AND_VIOLETS,
   },
-  { id: 'custom', name: 'Custom script', status: 'coming-later' },
 ];

@@ -153,7 +153,7 @@ function EditBootlegger({
   const { characterIds, rules } = extra;
   const saved = [...new Set([...library, ...rules])];
   const text = draft.trim();
-  const choices = supplementChoices(script.id)
+  const choices = supplementChoices(script.id, script)
     .map(getCharacter)
     .filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()));
   const toggleRule = (rule: string) => change({ ...extra, rules: toggle(rules, rule) });

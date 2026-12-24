@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getScript } from '../../data/scripts';
 import { loggedEventSchema } from '../../engine/model/events';
 
 /**
@@ -19,11 +20,24 @@ export const savedGameSchema = z.object({
 
 export type SavedGame = z.infer<typeof savedGameSchema>;
 
+export function savedScript(game: SavedGame) {
+  const first = game.events[0]?.event;
+  return getScript(game.scriptId, first?.type === 'GameCreated' ? first.customScript : undefined);
+}
+
 /**
  * Reads a stored game of any format version, upgrading it to the current one. Throws if it's
  * unreadable. Future migrations go here, oldest first, e.g.
  * `if (raw.formatVersion === 1) raw = migrateV1toV2(raw)`.
  */
 export function readSavedGame(raw: unknown): SavedGame {
-  return savedGameSchema.parse(raw);
+  const game = savedGameSchema.parse(raw);
+  const first = game.events[0]?.event;
+  if (
+    (game.scriptId.startsWith('custom-') ||
+      (first?.type === 'GameCreated' && first.customScript)) &&
+    (first?.type !== 'GameCreated' || first.scriptId !== game.scriptId)
+  )
+    throw new Error('This game has a mismatched character sheet.');
+  return game;
 }

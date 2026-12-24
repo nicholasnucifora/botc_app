@@ -84,7 +84,7 @@ export function BagQuestion({
                 <BagTokens characterIds={b.characterIds} />
                 <BagExtras
                   storytellerCharacters={scriptExtras(
-                    withSupplement(getScript(b.scriptId), b.bootlegger),
+                    withSupplement(getScript(b.scriptId, b.customScript), b.bootlegger),
                     b.storytellerCharacters,
                   )}
                   bluffs={b.bluffs}

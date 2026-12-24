@@ -1,0 +1,258 @@
+.builder {
+  gap: 12px;
+}
+.script-name,
+.script-starters,
+.sheet-actions {
+  display: grid;
+  gap: 10px;
+}
+.script-name {
+  font-weight: 600;
+}
+.script-name input,
+.script-filters input,
+.script-filters select,
+.sheet-actions input {
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.builder-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+}
+.script-tabs,
+.script-actions,
+.script-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.script-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.script-tabs button {
+  padding: 7px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.script-tabs button span {
+  display: block;
+  font-size: clamp(11px, 3.45vw, 15px);
+  font-weight: 500;
+  color: var(--text);
+}
+.script-tabs button b {
+  font-size: 17px;
+  color: var(--good);
+}
+.script-tabs button:nth-child(n + 3) b {
+  color: var(--evil);
+}
+.script-tabs button[aria-pressed='true'],
+.script-actions button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.script-actions button {
+  padding: 8px 4px;
+  font-size: 15px;
+}
+.script-actions button:disabled {
+  opacity: 0.55;
+}
+.script-hint,
+.sheet-actions p,
+.script-tools p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.script-tools,
+.sheet-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.script-tools p {
+  width: 100%;
+}
+.sheet-links a {
+  color: var(--accent);
+  font-size: 14px;
+  padding: 4px 0;
+}
+.screen-header h1,
+.script-tools,
+.player-paper h1,
+.script-card,
+.sheet-actions {
+  overflow-wrap: anywhere;
+}
+.print-only {
+  display: none;
+}
+.public-handout {
+  max-width: 1050px;
+  margin: auto;
+  padding: 16px;
+}
+.public-handout > button {
+  margin-bottom: 16px;
+}
+.player-paper {
+  --art: 44px;
+  --ink: var(--good);
+  font-size: 16px;
+  line-height: 1.35;
+  max-width: 100%;
+}
+.player-paper header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 12px;
+  border-bottom: 2px solid var(--accent);
+  margin-bottom: 12px;
+}
+.player-paper header img {
+  width: 52px;
+}
+.player-paper h1 {
+  font:
+    bold 2em/1.15 Georgia,
+    serif;
+  margin-top: 0.1em;
+}
+.player-paper header small {
+  font-size: 0.7em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.player-paper h2 {
+  color: var(--ink);
+  font-size: 1.05em;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  border-bottom: 1px solid currentColor;
+  padding: 0.45em 0 0.22em;
+  break-after: avoid;
+}
+.player-paper h2 span {
+  float: right;
+}
+.paper-evil {
+  --ink: var(--evil);
+}
+.paper-role {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.45em 0;
+  break-inside: avoid;
+}
+.paper-role strong {
+  color: var(--ink);
+  font-size: 1.1em;
+}
+.paper-role p {
+  margin: 0;
+}
+.player-paper footer {
+  margin-top: 1em;
+  font-size: 0.8em;
+  color: var(--text-muted);
+  break-inside: avoid;
+}
+@media screen and (min-width: 760px) {
+  .paper-roles {
+    columns: 2;
+    column-gap: 2em;
+  }
+}
+@media print {
+  :root:has(.player-paper) {
+    color-scheme: light;
+    background: white;
+  }
+  @page {
+    background: white;
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  body:has(.print-only) > :not(.print-only),
+  .public-handout > button {
+    display: none !important;
+  }
+  html:has(.player-paper),
+  body:has(.player-paper),
+  body:has(.player-paper) #root,
+  .public-handout {
+    min-height: 0;
+    padding: 0;
+    background: white;
+    color: #171414;
+  }
+  .print-only {
+    display: block;
+  }
+  .player-paper {
+    --art: 10mm;
+    --ink: #184b79;
+    --text-muted: #544e47;
+    --evil: #88242b;
+    font:
+      9.5pt/1.22 Arial,
+      sans-serif;
+  }
+  .player-paper header {
+    padding-bottom: 2mm;
+    margin-bottom: 1mm;
+  }
+  .player-paper header img {
+    width: 12mm;
+  }
+  .paper-roles {
+    columns: 2;
+    column-gap: 7mm;
+    column-rule: 1px solid #d9ccba;
+  }
+  .paper-columns > section:nth-child(2) {
+    break-before: column;
+  }
+  .paper-role {
+    padding: 1.15mm 0;
+  }
+  .paper-role .token {
+    background: transparent;
+    border: 0;
+  }
+  .player-paper h1 {
+    font-size: 20pt;
+  }
+  .player-paper h2 {
+    font-size: 11pt;
+  }
+  .player-paper footer {
+    font-size: 7.5pt;
+  }
+}

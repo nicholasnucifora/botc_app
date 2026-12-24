@@ -1,4 +1,6 @@
-import { canCopy, copyIssue } from './pope';
+import { ordinarySetup } from './sheets';
+import { evilInfoWith } from '../selectors/storyteller';
+import { canCopy, copyIssue, bluffAvailable } from './pope';
 import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import { characterModule } from '../characters/registry';
@@ -60,6 +62,30 @@ export function randomDealAround(
     );
     if ('deal' in result) return result;
     first ??= result;
+  }
+  // A small custom pool may only work with one exact mix of setup modifiers.
+  // Try every relevant split before turning down a legal request.
+  if (script.id.startsWith('custom-')) {
+    const ids = shuffle(script.characterIds, random).sort(
+      (a, b) => Number(avoid.includes(a)) - Number(avoid.includes(b)),
+    );
+    const solution = ordinarySetup(
+      { ...script, characterIds: ids },
+      playerCount,
+      keep,
+      storytellerCharacters,
+      outsiderChoices,
+    );
+    if (solution)
+      return dealAround(
+        script,
+        playerCount,
+        solution,
+        storytellerCharacters,
+        random,
+        avoid,
+        outsiderChoices,
+      );
   }
   return first!;
 }
@@ -157,6 +183,32 @@ function dealAround(
       (id) => getCharacter(id).team === 'townsfolk' && !chosen.includes(id),
     ),
   );
+  if (script.id.startsWith('custom-')) {
+    const spare = script.characterIds.filter((id) =>
+      bluffAvailable(chosen, id, storytellerCharacters),
+    );
+    if (chosen.includes('drunk') && !unused.length) {
+      const duplicate = spare.find((id) => getCharacter(id).team === 'townsfolk');
+      if (!duplicate)
+        return {
+          problem:
+            'The Drunk needs a spare Townsfolk token. Try a different Outsider or add another Townsfolk to the sheet.',
+        };
+      unused.push(duplicate);
+    }
+    if (
+      evilInfoWith(playerCount, storytellerCharacters) &&
+      spare.filter(
+        (id) =>
+          (!chosen.includes('drunk') || id !== unused[0]) &&
+          ['townsfolk', 'outsider'].includes(getCharacter(id).team),
+      ).length < 3
+    )
+      return {
+        problem:
+          'Leave three good characters for Demon bluffs as well as any token for the Drunk. Try another bag or a larger sheet.',
+      };
+  }
   return {
     deal: shuffle(chosen, random).map((characterId) =>
       characterId === 'drunk' && unused[0]

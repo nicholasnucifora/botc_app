@@ -55,7 +55,8 @@ export function StatsScreen() {
     SCRIPT_LISTINGS.filter((s) => s.status === 'ready').map((s) => [s.id, s.name]),
   );
   for (const game of all ?? [])
-    if (!scripts.has(game.scriptId)) scripts.set(game.scriptId, scriptName(game.scriptId));
+    if (!scripts.has(game.scriptId))
+      scripts.set(game.scriptId, game.customName ?? scriptName(game.scriptId));
   const open = stats.players.find((p) => p.key === openKey);
 
   return (
@@ -111,7 +112,7 @@ export function StatsScreen() {
           </section>
           {stats.games.length === 0 ? (
             <p className="card muted" style={{ margin: 0 }}>
-              No {scriptId ? `${scriptName(scriptId)} ` : ''}games
+              No {scriptId ? `${scripts.get(scriptId) ?? scriptName(scriptId)} ` : ''}games
               {period === 'latest' ? ' on the latest game night' : ' yet'}.
             </p>
           ) : view === 'storytellers' ? (
@@ -275,7 +276,8 @@ function Overview({
             </span>
             : {ENDING_LABELS[game.ending]}
             <div className="muted" style={{ fontSize: '0.85rem' }}>
-              {dateLabel(game.endedAt)} · {scriptName(game.scriptId)} · {game.playerCount} players
+              {dateLabel(game.endedAt)} · {game.customName ?? scriptName(game.scriptId)} ·{' '}
+              {game.playerCount} players
               {game.duration !== null && ` · ${formatDuration(game.duration)}`}
             </div>
             {mvp && (
@@ -501,7 +503,8 @@ function FunFacts({ stats, person }: { stats: Stats; person: (player: PlayerStat
     return { best, who: joinNames(names) };
   };
   const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
-  const when = (g: PlayedGame) => `${dateLabel(g.endedAt)} · ${scriptName(g.scriptId)}`;
+  const when = (g: PlayedGame) =>
+    `${dateLabel(g.endedAt)} · ${g.customName ?? scriptName(g.scriptId)}`;
 
   const mvp = most((p) => p.mvps);
   if (mvp.best > 0) {

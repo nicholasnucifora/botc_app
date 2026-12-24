@@ -210,7 +210,7 @@ describe('looking without the password', () => {
       ],
     }),
   });
-  const other = (kind: 'bag' | 'settings', id: string): SyncDoc => ({
+  const other = (kind: 'bag' | 'settings' | 'script', id: string): SyncDoc => ({
     kind,
     id,
     updatedAt: at(1),
@@ -232,6 +232,7 @@ describe('looking without the password', () => {
         game('done', 1, true),
         game('playing', 1, false),
         other('bag', 'b1'),
+        other('script', 'sheet1'),
         other('settings', 'settings'),
       ],
     });

@@ -63,9 +63,17 @@ export function BagTips({
       <button
         className="link-button"
         style={{ alignSelf: 'flex-start' }}
-        onClick={() => navigate({ name: 'guide', open: scriptId })}
+        onClick={() =>
+          navigate(
+            scriptId.startsWith('custom-')
+              ? { name: 'guide', scriptId }
+              : { name: 'guide', open: scriptId },
+          )
+        }
       >
-        How to make a good bag, with example bags
+        {scriptId.startsWith('custom-')
+          ? 'Characters and storytelling guide'
+          : 'How to make a good bag, with example bags'}
       </button>
     </section>
   );

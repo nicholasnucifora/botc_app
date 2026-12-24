@@ -299,7 +299,10 @@ export function preparedBagProblem(
   }: PreparedBagContents,
 ): string | null {
   if (bootlegger) {
-    if (!storytellerCharacters.includes('bootlegger') || !validSupplement(script.id, bootlegger))
+    if (
+      !storytellerCharacters.includes('bootlegger') ||
+      !validSupplement(script.id, bootlegger, script)
+    )
       return 'Check the extra characters and house rules under Bootlegger.';
     script = withSupplement(script, bootlegger);
   }

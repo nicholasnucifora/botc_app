@@ -1,3 +1,4 @@
+import { customScriptSchema, matchesSheet } from '../../data/scripts/custom';
 import { z } from 'zod';
 
 /**
@@ -83,7 +84,14 @@ export const stepResultSchema = z.discriminatedUnion('kind', [
 export type StepResult = z.infer<typeof stepResultSchema>;
 
 export const gameEventSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('GameCreated'), gameId: id, scriptId: id }),
+  z
+    .object({
+      type: z.literal('GameCreated'),
+      gameId: id,
+      scriptId: id,
+      customScript: customScriptSchema.optional(),
+    })
+    .refine(matchesSheet),
   /**
    * Inserts a player at a seat index (0 = seat 1; clockwise), e.g. a Traveller joining mid-game,
    * optionally linked to the friends list.

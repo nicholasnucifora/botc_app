@@ -306,6 +306,7 @@ export interface PersonRef {
 export interface GameState {
   id: string;
   scriptId: string;
+  customScript?: import('../../data/scripts/custom').CustomScript;
   phase: Phase;
   /**
    * The circle as laid out, clockwise from seat 1 (the first seat clockwise from the

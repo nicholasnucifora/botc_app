@@ -28,6 +28,8 @@ import { backupMessage } from '../../app/sync';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
+import { useScriptLibrary } from '../../app/scriptLibrary';
+import { customScriptSchema } from '../../data/scripts/custom';
 import { seatEventsFor, type RememberedSeating } from '../../engine/setup/randomDeal';
 import type { PlayedGame } from '../../engine/history/stats';
 import type { GameState } from '../../engine/model/state';
@@ -51,6 +53,8 @@ const VIEWING = viewingOnly();
 
 export function Home() {
   const navigate = useNavigation((s) => s.navigate);
+  const library = useScriptLibrary();
+  const [archived, showArchived] = useState(false);
   const create = useGameStore((s) => s.create);
   const friends = useFriends((s) => s.friends);
   const storyteller = useStoryteller();
@@ -86,7 +90,9 @@ export function Home() {
       name: f.name,
       rosterId: f.id,
     }));
-    const gameId = create(scriptId, [
+    const custom = library?.find((s) => s.id === scriptId);
+    if (scriptId.startsWith('custom-') && !custom) return;
+    const gameId = create(custom ? customScriptSchema.parse(custom) : scriptId, [
       ...storytellerEvents(
         null,
         friends?.find((f) => f.id === storytellerId),
@@ -133,50 +139,80 @@ export function Home() {
       <section>
         <h2 className="section-title">New game</h2>
         <ul className="list">
-          {SCRIPT_LISTINGS.map((listing) => (
+          {[
+            ...SCRIPT_LISTINGS,
+            ...(library ?? [])
+              .filter((s) => !s.archived)
+              .map((script) => ({ ...script, status: 'ready' as const, script })),
+          ].map((listing) => (
             <li key={listing.id}>
-              {listing.status === 'ready' ? (
-                <div className="script-card">
+              <div className="script-card">
+                <button
+                  className="list-button primary"
+                  onClick={() => {
+                    if (storyteller) start(listing.id, storyteller.id);
+                    else if (friends !== null) setAskingFor(listing.id);
+                  }}
+                >
+                  <span style={{ overflowWrap: 'anywhere' }}>{listing.name}</span>
+                  <span>
+                    {tonight} seat{tonight === 1 ? '' : 's'} ›
+                  </span>
+                </button>
+                <div className="row">
                   <button
-                    className="list-button primary"
-                    onClick={() => {
-                      if (storyteller) start(listing.id, storyteller.id);
-                      else if (friends !== null) setAskingFor(listing.id);
-                    }}
+                    className="chip grow"
+                    onClick={() => navigate({ name: 'script', scriptId: listing.id })}
+                    aria-label={`${listing.name} characters`}
                   >
-                    <span>{listing.name}</span>
-                    <span>
-                      {tonight} seat{tonight === 1 ? '' : 's'} ›
-                    </span>
+                    {listing.id.startsWith('custom-') ? 'Player sheet' : 'Characters'}
                   </button>
-                  <div className="row">
-                    <button
-                      className="chip grow"
-                      onClick={() => navigate({ name: 'script', scriptId: listing.id })}
-                      aria-label={`${listing.name} characters`}
-                    >
-                      Characters
-                    </button>
-                    <button
-                      className="chip grow"
-                      onClick={() => navigate({ name: 'bags', scriptId: listing.id })}
-                      aria-label={`${listing.name} prepared bags`}
-                    >
-                      {bagsReady(bags, listing.id) > 0
-                        ? `Prepared bags (${bagsReady(bags, listing.id)})`
-                        : 'Prepared bags'}
-                    </button>
-                  </div>
+                  <button
+                    className="chip grow"
+                    onClick={() => navigate({ name: 'bags', scriptId: listing.id })}
+                    aria-label={`${listing.name} prepared bags`}
+                  >
+                    {bagsReady(bags, listing.id) > 0
+                      ? `Prepared bags (${bagsReady(bags, listing.id)})`
+                      : 'Prepared bags'}
+                  </button>
                 </div>
-              ) : (
-                <div className="list-button card muted">
-                  <span>{listing.name}</span>
-                  <span className="badge">Coming later</span>
-                </div>
-              )}
+              </div>
             </li>
           ))}
+          <li>
+            <button className="list-button" onClick={() => navigate({ name: 'scriptBuilder' })}>
+              <span className="action-text">
+                + Create custom script
+                <span className="action-hint">Mix characters from the three editions</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </li>
         </ul>
+        {library?.some((s) => s.archived) && (
+          <>
+            <button
+              className="link-button"
+              aria-expanded={archived}
+              onClick={() => showArchived(!archived)}
+            >
+              {archived ? 'Hide archived scripts' : 'Archived scripts'}
+            </button>
+            {archived &&
+              library
+                .filter((s) => s.archived)
+                .map((sheet) => (
+                  <button
+                    key={sheet.id}
+                    className="list-button"
+                    onClick={() => navigate({ name: 'script', scriptId: sheet.id })}
+                  >
+                    {sheet.name} ›
+                  </button>
+                ))}
+          </>
+        )}
       </section>
 
       <PastGames games={games} onDelete={remove} />
@@ -770,7 +806,9 @@ function phaseLabel({ state }: Saved): string {
 
 function describe({ listing, state }: Saved): string {
   const scriptName =
-    SCRIPT_LISTINGS.find((s) => s.id === listing.game!.scriptId)?.name ?? listing.game!.scriptId;
+    state?.customScript?.name ??
+    SCRIPT_LISTINGS.find((s) => s.id === listing.game!.scriptId)?.name ??
+    listing.game!.scriptId;
   if (!state) return `${scriptName} · damaged save`;
   const players = seatedPlayers(state);
   const names = players.slice(0, 3).map((p) => p.name);

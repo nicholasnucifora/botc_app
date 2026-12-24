@@ -158,15 +158,18 @@ export function auditGames(script: Script) {
   let seed = 0;
   while (seed < 2750) run(++seed);
   const expected = script.characterIds.length * travellerIds.size;
+  const mixed = script.id.startsWith('custom-');
+  if (mixed) while (pairs.size < expected && seed < 20000) run(++seed);
   assert.equal(pairs.size, expected);
+  const regularGames = seed;
   // Deal until each character has been in a game with each announced extra.
   for (const { id } of extras) {
     const complete = () => script.characterIds.every((role) => extraPairs.has(id + '/' + role));
-    for (let attempt = 0; attempt < 100 && !complete(); attempt++) run(++seed, id);
+    for (let attempt = 0; attempt < (mixed ? 500 : 100) && !complete(); attempt++) run(++seed, id);
     assert(complete(), id + ' coverage');
   }
   console.log(
-    `${seed - 2750} extra games, ${extraPairs.size} pairings across ${extras.length} Fabled and Loric.`,
+    `${seed - regularGames} extra games, ${extraPairs.size} pairings across ${extras.length} Fabled and Loric.`,
   );
   const missing = [...script.characterIds, ...TRAVELLERS.map((c) => c.id)].filter(
     (id) => !dealt.has(id),

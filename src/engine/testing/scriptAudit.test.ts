@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest';
 import { extras, options } from './scriptExtras';
 import { TROUBLE_BREWING, SECTS_AND_VIOLETS, BAD_MOON_RISING } from '../../data/scripts';
+import { playableIds } from '../../data/scripts/custom';
 import { randomGame } from './randomGame';
 import { loggedEventSchema } from '../model/events';
 import { replay } from '../reducer';
@@ -9,7 +10,12 @@ import { playedGame } from '../history/stats';
 import { openingAnnouncements } from '../setup/announcements';
 import { gameScript } from '../setup/bootlegger';
 
-for (const script of [TROUBLE_BREWING, SECTS_AND_VIOLETS, BAD_MOON_RISING]) {
+const mixed = {
+  id: 'custom-' + 'a'.repeat(32),
+  name: 'All three editions',
+  characterIds: playableIds,
+};
+for (const script of [TROUBLE_BREWING, SECTS_AND_VIOLETS, BAD_MOON_RISING, mixed]) {
   it.each(extras)(
     script.name + ' with $name can be announced, played, reopened and reviewed',
     ({ id }) => {

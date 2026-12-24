@@ -1,3 +1,4 @@
+import { SheetSizes } from '../components/SheetSizes';
 import { adjustCopies, bluffAvailable } from '../../engine/setup/pope';
 import { useEffect, useState } from 'react';
 import { checkForChanges } from '../../app/backgroundSync';
@@ -11,7 +12,7 @@ import type { CharacterDef } from '../../data/schema';
 import { BootleggerPanel } from '../components/Bootlegger';
 import { requiredExtras, withSupplement } from '../../engine/setup/bootlegger';
 import type { Bootlegger } from '../../engine/model/events';
-import { getScript } from '../../data/scripts';
+import type { Script } from '../../data/scripts';
 import { manualExtras, scriptExtras } from '../../engine/setup/jinxes';
 import {
   bagCountGuide,
@@ -51,9 +52,10 @@ import { BagTips } from './BagTips';
  * they've said who they are and held to confirm it, every time this screen opens. Everyone can see
  * who has bags ready for how many players, to spread the work out.
  */
-export function BagsScreen({ scriptId }: { scriptId: string }) {
+export function BagsScreen({ script }: { script: Script }) {
+  const scriptId = script.id;
   const back = useNavigation((s) => s.back);
-  const script = getScript(scriptId);
+
   const { bags, load } = usePreparedBags();
   const friends = useFriends((s) => s.friends);
   const next = useStoryteller();
@@ -129,7 +131,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
   if (editing !== null) {
     return (
       <BagEditor
-        scriptId={scriptId}
+        base={script}
         me={me}
         bag={typeof editing === 'number' ? null : editing}
         defaultCount={typeof editing === 'number' ? editing : editing.playerCount}
@@ -162,6 +164,7 @@ export function BagsScreen({ scriptId }: { scriptId: string }) {
             Everyone can see who has one, but never what's in it. Tap a number to prepare a bag.
           </p>
         </div>
+        <SheetSizes script={script} />
         {SIZES.map((size) => (
           <BagSizeRow
             key={size}
@@ -265,13 +268,13 @@ function BagSizeRow({
  * Loric, and the Demon's bluffs too if there'll be any (7 or more players, or the Toymaker).
  */
 function BagEditor({
-  scriptId,
+  base,
   me,
   bag,
   defaultCount,
   onDone,
 }: {
-  scriptId: string;
+  base: Script;
   /** Whose bag it is. */
   me: Friend;
   bag: PreparedBag | null;
@@ -280,7 +283,8 @@ function BagEditor({
 }) {
   const [bootlegger, setBootlegger] = useState<Bootlegger | null>(bag?.bootlegger ?? null);
   const [editingBootlegger, setEditingBootlegger] = useState(false);
-  const script = withSupplement(getScript(scriptId), bootlegger);
+  const scriptId = base.id;
+  const script = withSupplement(base, bootlegger);
   const save = usePreparedBags((s) => s.save);
   const remove = usePreparedBags((s) => s.remove);
   const [playerCount, setPlayerCount] = useState(bag?.playerCount ?? defaultCount);
@@ -378,7 +382,7 @@ function BagEditor({
         <div className="grow">
           <h1>{bag ? 'Change bag' : 'New bag'}</h1>
           <p className="muted" style={{ margin: 0 }}>
-            {me.name}'s bag
+            {me.name}'s bag{scriptId.startsWith('custom-') && ' · ' + base.name}
           </p>
         </div>
       </header>
@@ -401,6 +405,7 @@ function BagEditor({
           +
         </button>
       </div>
+      {!fabled.length && <SheetSizes script={script} count={playerCount} />}
       <div className="bag-counts-pinned">
         <div className="row">
           <p className="grow" style={{ margin: 0 }}>
@@ -543,7 +548,7 @@ function BagEditor({
           disabled={problem !== null}
           style={{ opacity: problem ? 0.5 : 1 }}
           onClick={() => {
-            save(scriptId, contents, me.id, bag?.id);
+            save(scriptId.startsWith('custom-') ? base : scriptId, contents, me.id, bag?.id);
             onDone();
           }}
         >

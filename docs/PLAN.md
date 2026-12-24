@@ -350,7 +350,8 @@ BOTC_App/
 | **4. Hardening**             | Phone end-to-end tests, offline checks, polish from your playtest feedback                                                          |                                  |
 | **5. Sects & Violets** ✅    | All 25 characters + the 5 S&V Travellers: alignment changes, ability lifetimes, madness, Vortox, multiple Demons                    | Run an S&V game                  |
 | **6. Bad Moon Rising** ✅    | All 25 characters + the 5 BMR Travellers: protection from death, Zombuul, Pukka, Shabaloth, Po, Lunatic, Goon, Exorcist, Mastermind | Run a BMR game                   |
-| Later                        | Nominations & votes beyond S&V, custom script builder                                                                               |                                  |
+| Live                         | [Custom scripts](CUSTOM_SCRIPTS.md) using the three editions, with printable and phone sheets                                       |                                  |
+| Later                        | Nominations & votes beyond S&V, additional characters                                                                               |                                  |
 
 ---
 

@@ -118,13 +118,15 @@ export function randomGame(
     ],
     random,
   );
+  if (script.id.startsWith('custom-'))
+    record({ type: 'GameCreated', gameId: 'test', scriptId: script.id, customScript: script });
   record(
     ...seatEvents(
       seats.map(([id, extra], i): SeatSpec =>
         extra === undefined ? [NAMES[i]!, id] : [NAMES[i]!, id, extra],
       ),
       script.id,
-    ),
+    ).slice(script.id.startsWith('custom-') ? 1 : 0),
   );
   const good = seatedPlayers(state).filter((p) => alignmentOf(p) === 'good');
   record(

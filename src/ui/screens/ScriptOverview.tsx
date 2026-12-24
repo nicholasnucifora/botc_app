@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigation } from '../../app/navigation';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
-import { getScript } from '../../data/scripts';
+import { SheetActions } from './PlayerSheet';
+import type { Script } from '../../data/scripts';
 import { publicJinxes } from '../../engine/setup/jinxes';
 import { JinxList } from '../components/JinxList';
 import { CharacterRow } from '../components/CharacterRow';
@@ -15,14 +16,14 @@ const TEAM_HEADINGS: ReadonlyArray<[Team, string]> = [
   ['townsfolk', 'Townsfolk'],
   ['outsider', 'Outsiders'],
   ['minion', 'Minions'],
-  ['demon', 'Demon'],
+  ['demon', 'Demons'],
 ];
 
 /** A script's characters and abilities, for reference: tap one for how to run it. */
-export function ScriptOverview({ scriptId }: { scriptId: string }) {
+export function ScriptOverview({ script, archived }: { script: Script; archived: boolean }) {
   const back = useNavigation((s) => s.back);
   const navigate = useNavigation((s) => s.navigate);
-  const script = getScript(scriptId);
+  const scriptId = script.id;
   const characters = script.characterIds.map(getCharacter);
   const pairs = publicJinxes(script);
   /** A character tapped for how to run it. */
@@ -37,6 +38,7 @@ export function ScriptOverview({ scriptId }: { scriptId: string }) {
         <h1>{script.name}</h1>
       </header>
 
+      <SheetActions script={script} archived={archived} />
       {SCRIPT_ADVICE.some((a) => a.scriptId === scriptId) && (
         <button className="list-button" onClick={() => navigate({ name: 'guide', open: scriptId })}>
           <span className="action-text">
@@ -53,23 +55,26 @@ export function ScriptOverview({ scriptId }: { scriptId: string }) {
           <JinxList pairs={pairs} />
         </section>
       )}
-      {TEAM_HEADINGS.map(([team, heading]) => (
-        <section key={team}>
-          <h2 className="section-title">{heading}</h2>
-          <div className="list">
-            {characters
-              .filter((c) => c.team === team)
-              .map((c) => (
-                <CharacterRow
-                  key={c.id}
-                  character={c}
-                  {...(CHARACTER_GUIDE[c.id] && { tip: CHARACTER_GUIDE[c.id]!.tip })}
-                  onClick={() => setReading(c.id)}
-                />
-              ))}
-          </div>
-        </section>
-      ))}
+      {TEAM_HEADINGS.map(
+        ([team, heading]) =>
+          characters.some((c) => c.team === team) && (
+            <section key={team}>
+              <h2 className="section-title">{heading}</h2>
+              <div className="list">
+                {characters
+                  .filter((c) => c.team === team)
+                  .map((c) => (
+                    <CharacterRow
+                      key={c.id}
+                      character={c}
+                      {...(CHARACTER_GUIDE[c.id] && { tip: CHARACTER_GUIDE[c.id]!.tip })}
+                      onClick={() => setReading(c.id)}
+                    />
+                  ))}
+              </div>
+            </section>
+          ),
+      )}
       {reading && (
         <Sheet label={getCharacter(reading).name} onClose={() => setReading(null)}>
           <CharacterDetails id={reading} />

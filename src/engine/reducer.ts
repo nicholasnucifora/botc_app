@@ -120,6 +120,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     return {
       id: event.gameId,
       scriptId: event.scriptId,
+      ...(event.customScript && { customScript: event.customScript }),
       phase: { kind: 'setup' },
       seats: [],
       seating: [],
@@ -1394,7 +1395,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       if (
         state.phase.kind !== 'setup' ||
         !state.storytellerCharacters.includes('bootlegger') ||
-        !validSupplement(state.scriptId, event.choices)
+        !validSupplement(state.scriptId, event.choices, state.customScript)
       )
         throw new InvalidEventError(event, 'Invalid Bootlegger choices');
       return {

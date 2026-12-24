@@ -84,6 +84,7 @@ export interface PlayerResult {
 export interface PlayedGame {
   id: string;
   scriptId: string;
+  customName?: string;
   /** Taken from this game, never from today's signup. */
   storyteller: PersonRef | null;
   secondStoryteller?: PersonRef;
@@ -188,6 +189,7 @@ export function playedGame({
   return {
     id,
     scriptId: state.scriptId,
+    ...(state.customScript && { customName: state.customScript.name }),
     endedAt,
     duration,
     storyteller: state.storyteller,
@@ -438,7 +440,7 @@ export interface StorytellerStats extends PersonRef {
   good: number;
   evil: number;
   averageDays: number;
-  scripts: Array<{ id: string; count: number }>;
+  scripts: Array<{ id: string; count: number; customName?: string | undefined }>;
 }
 
 /** Attribute games to the Storyteller recorded at play. Resolve older typed names
@@ -491,9 +493,13 @@ export function storytellerStats(
       goodFromThree: finalThree.filter((g) => g.winner === 'good').length,
       good,
       evil: hosted.length - good,
-      scripts: Array.from(scripts, ([id, count]) => ({ id, count })).sort(
-        (a, b) => b.count - a.count,
-      ),
+      scripts: Array.from(scripts, ([id, count]) => ({
+        id,
+        count,
+        ...(id.startsWith('custom-') && {
+          customName: hosted.find((g) => g.scriptId === id)?.customName,
+        }),
+      })).sort((a, b) => b.count - a.count),
     };
   });
   // A shared session counts once in the overview, and in full on each host's row.

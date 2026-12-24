@@ -16,6 +16,7 @@ import { CHARACTER_GUIDE, GUIDE_GROUPS, OTHER_CHARACTER_IDS } from '../../data/g
 import { searchGuide, type GuideHit } from '../../data/guide/search';
 import { TERMS } from '../../data/guide/terms';
 import type { Team } from '../../data/schema';
+import { useScriptLibrary } from '../../app/scriptLibrary';
 import { getScript } from '../../data/scripts';
 import { CharacterToken } from '../components/CharacterToken';
 import { InstallSteps } from '../components/InstallSteps';
@@ -102,6 +103,10 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
     game.scriptId === scriptId
       ? game
       : null;
+  const library = useScriptLibrary();
+  const custom = current?.customScript
+    ? gameScript(current)
+    : library?.find((s) => s.id === scriptId);
   const scriptBags = SCRIPT_ADVICE.some((a) => a.scriptId === open);
   // The game's script first, then the rest.
   const scripts = [
@@ -140,6 +145,11 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
         hint="Tap a token for a quick summary or open its full guide"
         startOpen={open === 'characters' || scriptId !== undefined}
       >
+        {custom && (
+          <Fold id={'characters-' + custom.id} title={custom.name} startOpen nested>
+            <CharactersByTeam ids={custom.characterIds} />
+          </Fold>
+        )}
         {scripts.map((advice) => (
           <Fold
             key={advice.scriptId}

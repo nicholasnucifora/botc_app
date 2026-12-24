@@ -186,7 +186,7 @@ function MissingGames({ games }: { games: PlayedGame[] }) {
             .map((game) => (
               <button key={game.id} className="list-button" onClick={() => review(game)}>
                 <span className="action-text">
-                  {scriptName(game.scriptId)}
+                  {game.customName ?? scriptName(game.scriptId)}
                   <span className="action-hint">
                     {new Date(game.endedAt).toLocaleString(undefined, {
                       dateStyle: 'medium',
@@ -265,7 +265,7 @@ function StorytellerSheet({
         <h3 className="section-title">Scripts hosted</h3>
         {row.scripts.map((s) => (
           <div key={s.id} className="row">
-            <span className="grow">{scriptName(s.id)}</span>
+            <span className="grow">{s.customName ?? scriptName(s.id)}</span>
             <strong>{gameCount(s.count)}</strong>
           </div>
         ))}

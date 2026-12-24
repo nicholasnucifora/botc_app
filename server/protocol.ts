@@ -1,7 +1,7 @@
 /** What the app and the server say to each other. Shared by both sides. */
 
-export type DocKind = 'game' | 'friend' | 'bag' | 'settings';
-export const DOC_KINDS: readonly DocKind[] = ['game', 'friend', 'bag', 'settings'];
+export type DocKind = 'game' | 'friend' | 'bag' | 'script' | 'settings';
+export const DOC_KINDS: readonly DocKind[] = ['game', 'friend', 'bag', 'script', 'settings'];
 
 /** A person or place running games. Anyone using the site can see these. */
 export interface HostInfo {

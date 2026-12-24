@@ -6,7 +6,7 @@ import { saveReviewedMvp, saveReviewedStoryteller, useGameStore } from '../../..
 import { useFriends } from '../../../app/friends';
 import { getGame, type Friend } from '../../../app/persistence/db';
 import type { SavedGame } from '../../../app/persistence/saveFormat';
-import { getScript } from '../../../data/scripts';
+import { savedScript } from '../../../app/persistence/saveFormat';
 import { gameRecap, type RecapEntry } from '../../../engine/history/recap';
 import type { MvpChoice } from '../../../engine/model/events';
 
@@ -44,10 +44,7 @@ export function useRecap(gameId: string): Recap {
   }, [open, gameId, revision]);
 
   const game = open ?? saved ?? null;
-  const entries = useMemo(
-    () => (game ? gameRecap(game.events, getScript(game.scriptId)) : []),
-    [game],
-  );
+  const entries = useMemo(() => (game ? gameRecap(game.events, savedScript(game)) : []), [game]);
   const ending = entries.at(-1)?.state;
   const refresh = (updated: SavedGame) => {
     if (!open) setSaved(updated);

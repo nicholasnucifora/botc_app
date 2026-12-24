@@ -4,6 +4,7 @@ import { getCharacter, NIGHT_SHEET } from '../../data/characters';
 import { CHARACTER_GUIDE } from '../../data/guide/characters';
 import { EXAMPLES } from '../../data/guide/characters/examples';
 import { characterWiki, guideEdition, matchingJinxes } from '../../data/guide/characters/reference';
+import { useScriptLibrary } from '../../app/scriptLibrary';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
 import { characterJinxes, publicJinxes } from '../../engine/setup/jinxes';
 import { JinxList } from '../components/JinxList';
@@ -141,10 +142,13 @@ function EditionPreview() {
 function JinxReference({ id, scriptId }: { id: string; scriptId: string | undefined }) {
   const [query, setQuery] = useState('');
   const [all, setAll] = useState(false);
+  const library = useScriptLibrary();
   const pairs = characterJinxes(id);
   if (!pairs.length) return null;
   const djinn = id === 'djinn';
-  const script = SCRIPT_LISTINGS.find((s) => s.id === scriptId)?.script;
+  const script =
+    SCRIPT_LISTINGS.find((s) => s.id === scriptId)?.script ??
+    library?.find((s) => s.id === scriptId);
   const current = script ? publicJinxes(script).filter((pair) => pairs.includes(pair)) : [];
   const matches = matchingJinxes(id, query);
   const visible = all ? matches : matches.slice(0, 4);

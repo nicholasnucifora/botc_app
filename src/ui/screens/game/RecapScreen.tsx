@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { useNavigation } from '../../../app/navigation';
-import { scriptName } from '../../../data/scripts';
+import { savedScript } from '../../../app/persistence/saveFormat';
 import { who } from '../../../engine/day/note';
 import type { RecapEntry } from '../../../engine/history/recap';
 import type { Phase } from '../../../engine/model/state';
@@ -36,7 +36,7 @@ export function RecapScreen({ gameId }: { gameId: string }) {
       {...(game && {
         under: (
           <>
-            {scriptName(game.scriptId)}
+            {savedScript(game).name}
             {winner && (
               <>
                 {' · '}

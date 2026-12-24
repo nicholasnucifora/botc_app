@@ -201,7 +201,7 @@ export async function hasDeviceData(): Promise<boolean> {
     const local = new LocalStore(LEGACY_DB_NAME);
     try {
       const { games, friends, bags } = await local.counts();
-      return games + friends + bags > 0;
+      return games + friends + bags > 0 || (await local.listScripts()).length > 0;
     } finally {
       local.close();
     }

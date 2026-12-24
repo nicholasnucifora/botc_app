@@ -125,6 +125,37 @@ describe('backing up and sharing between devices', () => {
     expect(laptop.applied).toBe(1);
   });
 
+  it('shares sheets and their bags with this host, preserving independent offline edits and old games', async () => {
+    const phone = device('phone'),
+      laptop = device('laptop');
+    const first = {
+      id: 'custom-' + '1'.repeat(32),
+      name: 'Moon',
+      characterIds: ['empath', 'sage', 'gambler', 'poisoner', 'imp'],
+    };
+    const second = { ...first, id: 'custom-' + '2'.repeat(32), name: 'Violet' };
+    await phone.store.putScript({ ...first, archived: false });
+    await phone.store.putGame(newGame('moon', first, '2026-11-01T10:00:00.000Z'));
+    await phone.store.putPreparedBag({
+      ...bag('moonbag'),
+      playerCount: 5,
+      characterIds: first.characterIds,
+      scriptId: first.id,
+      customScript: first,
+    });
+    await laptop.store.putScript({ ...second, archived: false });
+    await syncAll(phone, laptop, phone);
+    expect((await phone.store.listScripts()).map((s) => s.name)).toEqual(['Moon', 'Violet']);
+    expect((await laptop.store.listPreparedBags())[0]?.customScript).toEqual(first);
+    await laptop.store.putScript({ ...first, archived: true });
+    await syncAll(laptop, phone);
+    expect((await phone.store.listScripts())[0]?.archived).toBe(true);
+    expect((await laptop.store.listGames())[0]?.game?.events[0]?.event).toMatchObject({
+      customScript: first,
+    });
+    expect(await device('unconnected').store.listScripts()).toEqual([]);
+  });
+
   it('a prepared bag keeps who made it on other devices', async () => {
     const phone = device('phone');
     const laptop = device('laptop');

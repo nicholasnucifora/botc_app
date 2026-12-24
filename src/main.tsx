@@ -6,20 +6,22 @@ import { startAppUpdates } from './app/appUpdates';
 import { listenForInstallPrompt } from './app/install';
 import { installBackGestureHandler } from './app/navigation';
 import { adoptTypedStoryteller } from './app/storyteller';
+import { PublicHandout } from './ui/screens/PlayerSheet';
 import { App } from './ui/App';
 import './ui/theme.css';
 
-installBackGestureHandler();
-listenForInstallPrompt();
-startBackgroundSync();
-startAppUpdates();
-// If it doesn't work out, it's tried again next time the app opens.
-adoptTypedStoryteller().catch(() => undefined);
-// Browsers only allow sound after a tap; every tap keeps the timer alerts able to play.
-window.addEventListener('pointerdown', unlockAudio);
+const handout = new URLSearchParams(location.search).has('player-sheet');
+if (!handout) {
+  installBackGestureHandler();
+  listenForInstallPrompt();
+  startBackgroundSync();
+  startAppUpdates();
+  // If it doesn't work out, it's tried again next time the app opens.
+  adoptTypedStoryteller().catch(() => undefined);
+  // Browsers only allow sound after a tap; every tap keeps the timer alerts able to play.
+  window.addEventListener('pointerdown', unlockAudio);
+}
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+  <StrictMode>{handout ? <PublicHandout /> : <App />}</StrictMode>,
 );

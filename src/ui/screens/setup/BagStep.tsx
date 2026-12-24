@@ -1,3 +1,4 @@
+import { SheetSizes } from '../../components/SheetSizes';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { adjustCopies, bluffAvailable } from '../../../engine/setup/pope';
 import { KnavesSetup } from '../game/Knaves';
@@ -211,6 +212,12 @@ export function BagStep({ next }: { next: ReactNode }) {
         </p>
       )}
       <TravellersCard smallerBags={!using && !ready && empty ? smaller : []} />
+      {!asking &&
+        !using &&
+        counted >= 5 &&
+        !state.storytellerCharacters.some((id) => id !== 'djinn') && (
+          <SheetSizes script={script} count={counted} />
+        )}
       {asking ? (
         <BagQuestion
           playerCount={counted}

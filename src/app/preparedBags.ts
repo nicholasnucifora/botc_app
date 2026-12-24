@@ -147,7 +147,12 @@ interface PreparedBagsStore {
    * Saves a new bag for whoever made it, or changes an existing one (by id), which stays theirs.
    * If a game has started with it in the meantime (on another phone), the changes are a new bag.
    */
-  save: (scriptId: string, contents: PreparedBagContents, preparedBy: string, id?: string) => void;
+  save: (
+    scriptId: string | import('../data/scripts/custom').CustomScript,
+    contents: PreparedBagContents,
+    preparedBy: string,
+    id?: string,
+  ) => void;
   remove: (id: string) => void;
   /** Someone's come off the friends list: nobody could reach their bags any more. */
   removeAllBy: (storytellerId: string) => void;
@@ -195,7 +200,8 @@ export const usePreparedBags = create<PreparedBagsStore>((set, get) => {
       const existing = id ? get().bags?.find((b) => b.id === id && b.usedBy === null) : undefined;
       write({
         id: existing?.id ?? newId(),
-        scriptId,
+        scriptId: typeof scriptId === 'string' ? scriptId : scriptId.id,
+        ...(typeof scriptId !== 'string' && { customScript: scriptId }),
         playerCount: contents.playerCount,
         ...(contents.stormCatcher && { stormCatcher: contents.stormCatcher }),
         ...(contents.bootlegger && { bootlegger: contents.bootlegger }),

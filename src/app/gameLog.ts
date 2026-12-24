@@ -7,11 +7,20 @@ import { SAVE_FORMAT_VERSION, type SavedGame } from './persistence/saveFormat';
 /** A new game's log. `initial` events (e.g. laying out the seats) are part of creating it. */
 export function newGame(
   id: string,
-  scriptId: string,
+  selection: string | import('../data/scripts/custom').CustomScript,
   at: string,
   initial: readonly GameEvent[] = [],
 ): SavedGame {
-  const events: GameEvent[] = [{ type: 'GameCreated', gameId: id, scriptId }, ...initial];
+  const scriptId = typeof selection === 'string' ? selection : selection.id;
+  const events: GameEvent[] = [
+    {
+      type: 'GameCreated',
+      gameId: id,
+      scriptId,
+      ...(typeof selection !== 'string' && { customScript: selection }),
+    },
+    ...initial,
+  ];
   return {
     formatVersion: SAVE_FORMAT_VERSION,
     id,

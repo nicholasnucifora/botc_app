@@ -8,7 +8,11 @@ import { installBackGestureHandler } from './app/navigation';
 import { adoptTypedStoryteller } from './app/storyteller';
 import { PublicHandout } from './ui/screens/PlayerSheet';
 import { App } from './ui/App';
+import { applyTheme, readTheme } from './app/appearance';
 import './ui/theme.css';
+import './ui/appearance.css';
+
+applyTheme(readTheme());
 
 const handout = new URLSearchParams(location.search).has('player-sheet');
 if (!handout) {

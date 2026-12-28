@@ -1,11 +1,16 @@
 import { liveQuery } from 'dexie';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { store } from './persistence/db';
-import type { LibrarySheet } from '../data/scripts/custom';
+import { customScriptSchema, type LibrarySheet } from '../data/scripts/custom';
 import { viewingOnly } from './hostSession';
+import { sheetSizes } from '../engine/setup/sheets';
+
+export function playableSheet(sheet: LibrarySheet) {
+  return customScriptSchema.safeParse(sheet).success && sheetSizes(sheet).length > 0;
+}
 
 // The same query picks up writes made here, in another tab and during sync.
-export function useScriptLibrary() {
+export function useScriptLibrary(includeUnavailable = false) {
   const [sheets, setSheets] = useState<LibrarySheet[] | null>(null);
   useEffect(() => {
     if (viewingOnly()) return;
@@ -15,5 +20,8 @@ export function useScriptLibrary() {
     });
     return () => subscription.unsubscribe();
   }, []);
-  return sheets;
+  return useMemo(
+    () => (includeUnavailable ? sheets : (sheets?.filter(playableSheet) ?? null)),
+    [sheets, includeUnavailable],
+  );
 }

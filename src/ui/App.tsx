@@ -8,7 +8,7 @@ import { BagsScreen } from './screens/BagsScreen';
 import { Home } from './screens/Home';
 import { HostPicker } from './screens/HostPicker';
 import { PlayersScreen } from './screens/PlayersScreen';
-import { useScriptLibrary } from '../app/scriptLibrary';
+import { playableSheet, useScriptLibrary } from '../app/scriptLibrary';
 import { editions } from '../data/scripts/custom';
 import { ScriptBuilder } from './screens/ScriptBuilder';
 import { ScriptOverview } from './screens/ScriptOverview';
@@ -97,7 +97,7 @@ export function App() {
 }
 
 function ScriptRoute({ screen }: { screen: Extract<Screen, { name: 'script' | 'bags' }> }) {
-  const library = useScriptLibrary();
+  const library = useScriptLibrary(true);
   const back = useNavigation((s) => s.back);
   const sheet = library?.find((s) => s.id === screen.scriptId);
   const script = editions.find((s) => s.id === screen.scriptId) ?? sheet;
@@ -110,7 +110,7 @@ function ScriptRoute({ screen }: { screen: Extract<Screen, { name: 'script' | 'b
         <p>{library || viewingOnly() ? 'That script isn’t available here.' : 'Loading sheet…'}</p>
       </main>
     );
-  return screen.name === 'bags' ? (
+  return screen.name === 'bags' && (!sheet || playableSheet(sheet)) ? (
     <BagsScreen script={script} />
   ) : (
     <ScriptOverview script={script} archived={sheet?.archived ?? false} />
@@ -125,7 +125,7 @@ function screenFor(screen: Screen): ReactNode {
     case 'bags':
       return <ScriptRoute key={screen.name + screen.scriptId} screen={screen} />;
     case 'scriptBuilder':
-      return <ScriptBuilder from={screen.from} />;
+      return <ScriptBuilder from={screen.from} importing={!!screen.importing} />;
     case 'characterGuide':
       return <CharacterGuidePage characterId={screen.characterId} />;
 

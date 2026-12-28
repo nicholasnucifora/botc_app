@@ -1,5 +1,6 @@
 /* Dark by default: the app is used at night, in dim rooms, next to people with eyes closed. */
-:root {
+:root,
+.player-mode {
   color-scheme: dark;
   --bg: #14110f;
   --surface: #1e1915;
@@ -7,14 +8,19 @@
   --border: #3a302a;
   --text: #f1e9dc;
   --text-muted: #b3a796;
-  --accent: #c9a35a;
   --good: #8cbcff;
   --good-bg: #16263d;
   --evil: #ff8a7a;
   --evil-bg: #3b1714;
   --warn: #f0b44c;
   --warn-bg: #3a2a0f;
-  --radius: 12px;
+  --gold: #dfb874;
+  --accent: #e1bc7b;
+  --radius: 10px;
+  color: var(--text);
+}
+
+:root {
   --gutter: 16px;
   font-family:
     system-ui,
@@ -212,7 +218,7 @@ button:active {
 /* --- Shared controls ------------------------------------------------------------------ */
 
 .primary {
-  background: var(--accent);
+  background: var(--gold);
   border-color: var(--accent);
   color: #1a140c;
   font-weight: 600;
@@ -302,7 +308,7 @@ button:active {
 }
 
 .chip.selected {
-  background: var(--accent);
+  background: var(--gold);
   border-color: var(--accent);
   color: #1a140c;
 }
@@ -596,7 +602,7 @@ button:active {
 }
 
 .seat-badge.reroll {
-  background: var(--accent);
+  background: var(--gold);
   color: #1a140c;
 }
 
@@ -700,7 +706,7 @@ button:active {
   margin-top: 6px;
 }
 .count-picker [aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--gold);
   border-color: var(--accent);
   color: #1a140c;
 }
@@ -861,7 +867,7 @@ button:active {
 .hold-fill {
   position: absolute;
   inset: 0;
-  background: var(--accent);
+  background: var(--gold);
   opacity: 0.35;
   transform: scaleX(0);
   transform-origin: left center;
@@ -965,7 +971,7 @@ button:active {
 .progress-bar > span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--gold);
 }
 
 /* --- Seat circle: Storyteller marker, initials, dragging ------------------------------ */
@@ -1156,7 +1162,7 @@ button:active {
 }
 
 .switch[aria-checked='true'] {
-  background: var(--accent);
+  background: var(--gold);
   border-color: var(--accent);
 }
 
@@ -1183,7 +1189,7 @@ button:active {
   white-space: nowrap;
   font-weight: 700;
   font-size: 1rem;
-  background: var(--accent);
+  background: var(--gold);
   color: #1a140c;
   border-radius: 999px;
   padding: 6px 14px;
@@ -1209,7 +1215,7 @@ button:active {
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--gold);
   color: #1a140c;
   font-weight: 600;
 }
@@ -1972,7 +1978,7 @@ button.timer-clock {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--gold);
 }
 
 .wheel-slot .token {
@@ -2239,7 +2245,7 @@ button.timer-clock {
   right: -3px;
   bottom: -3px;
   color: var(--bg);
-  background: var(--accent);
+  background: var(--gold);
   font-size: 0.8rem;
   line-height: 1.15rem;
   width: 1.15rem;
@@ -2963,7 +2969,7 @@ button.timer-clock {
   font-weight: 700;
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--gold);
   color: #1a140c;
   white-space: nowrap;
 }
@@ -3002,7 +3008,7 @@ button.timer-clock {
   vertical-align: -1px;
 }
 .vote-token.available {
-  background: var(--accent);
+  background: var(--gold);
   border-color: #ffe1a0;
 }
 .vote-token:not(.available)::after {
@@ -4217,7 +4223,7 @@ button.guide-bag-token {
   transform: translateX(-50%);
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--gold);
   color: #1a140c;
   font-size: 0.55rem;
   font-weight: 700;
@@ -4292,7 +4298,7 @@ button.guide-bag-token {
 .match-ghost .match-name {
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--gold);
   color: #1a140c;
   font-weight: 700;
   font-size: 0.85rem;

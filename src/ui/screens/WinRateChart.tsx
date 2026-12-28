@@ -65,7 +65,7 @@ export function WinRateChart({
         games: player.games,
         points,
         missed,
-        color: palette.get(player.key) ?? 'var(--accent)',
+        color: `color-mix(in srgb, ${palette.get(player.key) ?? 'var(--accent)'} var(--trend-strength,100%), black)`,
       })),
     [stats, mode, person, palette],
   );

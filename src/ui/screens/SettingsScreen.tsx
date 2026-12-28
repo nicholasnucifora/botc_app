@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { readTheme, saveTheme } from '../../app/appearance';
 import { timeUpAlert, unlockAudio } from '../../app/alerts';
 import { currentHost, leaveHost, rememberHost, updateHost, type KnownHost } from '../../app/hosts';
 import { useNavigation } from '../../app/navigation';
@@ -7,6 +8,7 @@ import { problemWith } from '../../app/sync';
 import { discussionMs, formatClock, nominationsMs, type TimerSettings } from '../../app/timing';
 
 export function SettingsScreen() {
+  const [theme, select] = useState(readTheme);
   const back = useNavigation((s) => s.back);
   const timer = useSettings((s) => s.timer);
   const setTimer = useSettings((s) => s.setTimer);
@@ -26,6 +28,26 @@ export function SettingsScreen() {
         <h1>Settings</h1>
       </header>
 
+      <section className="card settings-group">
+        <h2>Appearance</h2>
+        <div className="segmented" role="group" aria-label="Appearance">
+          {(['dark', 'light'] as const).map((value) => (
+            <button
+              key={value}
+              aria-pressed={theme === value}
+              onClick={() => {
+                saveTheme(value);
+                select(value);
+              }}
+            >
+              {value === 'dark' ? 'Dark' : 'Light'}
+            </button>
+          ))}
+        </div>
+        <p className="script-hint">
+          For this location on this device. Private player screens stay dark.
+        </p>
+      </section>
       <HostSettings />
 
       <section className="card settings-group">

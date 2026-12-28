@@ -156,6 +156,26 @@ describe('backing up and sharing between devices', () => {
     expect(await device('unconnected').store.listScripts()).toEqual([]);
   });
 
+  it('syncs unavailable imports and the author to this host without changing the character list', async () => {
+    const phone = device('phone'),
+      laptop = device('laptop');
+    const draft = {
+      id: 'custom-' + 'b'.repeat(32),
+      name: 'Pending',
+      author: 'Storyteller',
+      characterIds: ['chef', 'imp', 'new-role'],
+      imported: true as const,
+      archived: false,
+    };
+    await phone.store.putScript(draft);
+    await syncAll(phone, laptop);
+    expect(await laptop.store.listScripts()).toEqual([draft]);
+    expect(await device('unconnected').store.listScripts()).toEqual([]);
+    await laptop.store.putScript({ ...draft, archived: true });
+    await syncAll(laptop, phone);
+    expect(await phone.store.listScripts()).toEqual([{ ...draft, archived: true }]);
+  });
+
   it('a prepared bag keeps who made it on other devices', async () => {
     const phone = device('phone');
     const laptop = device('laptop');

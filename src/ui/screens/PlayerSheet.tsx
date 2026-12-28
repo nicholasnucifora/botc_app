@@ -6,10 +6,12 @@ import { viewingOnly } from '../../app/hostSession';
 import { store } from '../../app/persistence/db';
 import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
-import { sheetFragment, readHandout, scriptFile } from '../../data/scripts/custom';
+import { sheetFragment, readHandout, unsupportedIds } from '../../data/scripts/custom';
 import { sheetTeams, sheetLabels, sheetSizes, sizeLabel } from '../../engine/setup/sheets';
 import { publicJinxes } from '../../engine/setup/jinxes';
 import { CharacterToken } from '../components/CharacterToken';
+import { RoleSections } from './RoleSections';
+import { ExportScript } from './ScriptTransfer';
 import './scripts.css';
 
 export function SheetActions({ script, archived }: { script: Script; archived: boolean }) {
@@ -19,7 +21,9 @@ export function SheetActions({ script, archived }: { script: Script; archived: b
   const [fallback, show] = useState(false);
   const [error, fail] = useState(false);
   const custom = script.id.startsWith('custom-');
-  const sizes = custom && !viewingOnly() ? sheetSizes(script) : [];
+  const missing = unsupportedIds(script).length > 0;
+  const sizes = custom && !missing ? sheetSizes(script) : [];
+  const playable = !custom || sizes.length > 0;
   const link = location.origin + location.pathname + '?player-sheet' + sheetFragment(script);
   const copy = async () => {
     try {
@@ -39,19 +43,18 @@ export function SheetActions({ script, archived }: { script: Script; archived: b
   };
   return (
     <>
-      <section className="card sheet-actions">
-        <h2 className="section-title">Player sheet</h2>
-        <p>
-          Print one per player, save a PDF or send the link. Everyone sees the possible characters
-          and any Djinn rules. The bag stays secret.
-        </p>
-        <div className="script-actions">
-          <button className="primary" onClick={() => window.print()}>
-            Print or save PDF
-          </button>
-          <button onClick={() => void copy()}>{copied ? 'Link copied' : 'Copy player link'}</button>
-        </div>
-        {fallback && (
+      <section className="sheet-actions">
+        {playable && (
+          <div className="script-actions">
+            <button className="primary" onClick={() => window.print()}>
+              Print or save PDF
+            </button>
+            <button onClick={() => void copy()}>
+              {copied ? 'Link copied' : 'Copy player link'}
+            </button>
+          </div>
+        )}
+        {fallback && playable && (
           <input
             aria-label="Player link"
             readOnly
@@ -60,20 +63,22 @@ export function SheetActions({ script, archived }: { script: Script; archived: b
           />
         )}
         <div className="sheet-links">
-          <a href={link} target="_blank" rel="noopener noreferrer">
-            Preview as a player ↗
-          </a>
-          <a
-            href={'data:application/json;charset=utf-8,' + encodeURIComponent(scriptFile(script))}
-            download={script.name + '.json'}
-          >
-            Download script JSON
-          </a>
+          {playable && (
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              Player view ↗
+            </a>
+          )}
+          <ExportScript script={script} />
         </div>
       </section>
       {!viewingOnly() && (
         <section className="script-tools">
-          {custom && (
+          {!playable && !missing && (
+            <p className="unavailable">
+              Unplayable · No standard bag fits. Edit a copy to add characters.
+            </p>
+          )}
+          {custom && playable && (
             <>
               <p>Standard bags for {sizeLabel(sizes)} players, plus Travellers.</p>
               <SheetAdvice script={script} sizes={sizes} />
@@ -93,12 +98,13 @@ export function SheetActions({ script, archived }: { script: Script; archived: b
           {error && <p role="alert">Couldn’t update this sheet. Try again.</p>}
         </section>
       )}
-      {createPortal(
-        <div className="print-only">
-          <PlayerSheet script={script} />
-        </div>,
-        document.body,
-      )}
+      {playable &&
+        createPortal(
+          <div className="print-only">
+            <PlayerSheet script={script} />
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
@@ -112,7 +118,7 @@ export function PublicHandout() {
   return script ? (
     <main className="public-handout">
       <button onClick={() => window.print()}>Print or save PDF</button>
-      <PlayerSheet script={script} />
+      <PlayerSheet script={script} publicView />
     </main>
   ) : (
     <main className="screen">
@@ -122,7 +128,7 @@ export function PublicHandout() {
   );
 }
 
-function PlayerSheet({ script }: { script: Script }) {
+function PlayerSheet({ script, publicView = false }: { script: Script; publicView?: boolean }) {
   const pairs = publicJinxes(script);
   const chars = script.characterIds.map(getCharacter);
   const good = chars.filter((c) => c.team === 'townsfolk').length;
@@ -134,9 +140,28 @@ function PlayerSheet({ script }: { script: Script }) {
         <div>
           <small>Blood on the Clocktower · Player sheet</small>
           <h1>{script.name}</h1>
+          {script.author && <em>by {script.author}</em>}
         </div>
         <img src={import.meta.env.BASE_URL + 'ccc-logo.png'} alt="Community Created Content" />
       </header>
+      {publicView && (
+        <div className="screen-roles">
+          <RoleSections script={script} />
+          {pairs.length > 0 && (
+            <section>
+              <h2>Djinn rules</h2>
+              {pairs.map(({ first, second, reason }) => (
+                <p key={first.id + second.id}>
+                  <strong>
+                    {first.name} + {second.name}
+                  </strong>{' '}
+                  {reason}
+                </p>
+              ))}
+            </section>
+          )}
+        </div>
+      )}
       <div className={split ? 'paper-roles paper-columns' : 'paper-roles'}>
         {sheetTeams.map((team) => {
           const roles = chars.filter((c) => c.team === team);
@@ -176,11 +201,11 @@ function PlayerSheet({ script }: { script: Script }) {
             ))}
           </section>
         )}
-        <footer>
-          * Except the first night. &nbsp; Characters and artwork © The Pandemonium Institute.
-          Unofficial fan sheet.
-        </footer>
       </div>
+      <footer>
+        * Except the first night. &nbsp; Characters and artwork © The Pandemonium Institute.
+        Unofficial fan sheet.
+      </footer>
     </article>
   );
 }

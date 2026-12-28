@@ -9,7 +9,7 @@ export interface Script {
   base?: Script;
   id: string;
   name: string;
-  author?: string;
+  author?: string | undefined;
   /** Characters on the script, in script order. Travellers are separate and always available. */
   characterIds: string[];
   /** Homebrew night orders from the script's `_meta`. Official characters use the master sheet. */

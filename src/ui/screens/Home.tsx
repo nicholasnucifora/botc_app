@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
 import {
@@ -28,7 +28,7 @@ import { backupMessage } from '../../app/sync';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
 import { SCRIPT_LISTINGS } from '../../data/scripts';
-import { useScriptLibrary } from '../../app/scriptLibrary';
+import { playableSheet, useScriptLibrary } from '../../app/scriptLibrary';
 import { customScriptSchema } from '../../data/scripts/custom';
 import { seatEventsFor, type RememberedSeating } from '../../engine/setup/randomDeal';
 import type { PlayedGame } from '../../engine/history/stats';
@@ -53,7 +53,8 @@ const VIEWING = viewingOnly();
 
 export function Home() {
   const navigate = useNavigation((s) => s.navigate);
-  const library = useScriptLibrary();
+  const library = useScriptLibrary(true);
+  const available = useMemo(() => new Set(library?.filter(playableSheet)), [library]);
   const [archived, showArchived] = useState(false);
   const create = useGameStore((s) => s.create);
   const friends = useFriends((s) => s.friends);
@@ -91,7 +92,7 @@ export function Home() {
       rosterId: f.id,
     }));
     const custom = library?.find((s) => s.id === scriptId);
-    if (scriptId.startsWith('custom-') && !custom) return;
+    if (scriptId.startsWith('custom-') && (!custom || !available.has(custom))) return;
     const gameId = create(custom ? customScriptSchema.parse(custom) : scriptId, [
       ...storytellerEvents(
         null,
@@ -129,7 +130,7 @@ export function Home() {
   }
 
   return (
-    <main className="screen">
+    <main className="screen home-screen">
       <HostHeader />
 
       <GamesInProgress games={games} remoteGames={remoteGames} onDelete={remove} />
@@ -142,7 +143,7 @@ export function Home() {
           {[
             ...SCRIPT_LISTINGS,
             ...(library ?? [])
-              .filter((s) => !s.archived)
+              .filter((s) => !s.archived && available.has(s))
               .map((script) => ({ ...script, status: 'ready' as const, script })),
           ].map((listing) => (
             <li key={listing.id}>
@@ -154,7 +155,22 @@ export function Home() {
                     else if (friends !== null) setAskingFor(listing.id);
                   }}
                 >
-                  <span style={{ overflowWrap: 'anywhere' }}>{listing.name}</span>
+                  <span className="edition-title">
+                    {listing.script && (
+                      <span aria-hidden="true">
+                        <CharacterToken
+                          size={46}
+                          tight
+                          character={getCharacter(
+                            listing.script.characterIds.find(
+                              (id) => getCharacter(id).team === 'demon',
+                            )!,
+                          )}
+                        />
+                      </span>
+                    )}
+                    {listing.name}
+                  </span>
                   <span>
                     {tonight} seat{tonight === 1 ? '' : 's'} ›
                   </span>
@@ -180,13 +196,26 @@ export function Home() {
               </div>
             </li>
           ))}
-          <li>
-            <button className="list-button" onClick={() => navigate({ name: 'scriptBuilder' })}>
-              <span className="action-text">
-                + Create custom script
-                <span className="action-hint">Mix characters from the three editions</span>
-              </span>
-              <span aria-hidden="true">›</span>
+          {library
+            ?.filter((s) => !s.archived && !available.has(s))
+            .map((s) => (
+              <li key={s.id}>
+                <button
+                  className="list-button"
+                  onClick={() => navigate({ name: 'script', scriptId: s.id })}
+                >
+                  <span className="action-text">
+                    {s.name}
+                    <span className="action-hint unavailable">Unplayable · Review sheet</span>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </li>
+            ))}
+          <li className="script-actions">
+            <button onClick={() => navigate({ name: 'scriptBuilder' })}>+ Create script</button>
+            <button onClick={() => navigate({ name: 'scriptBuilder', importing: true })}>
+              Import script
             </button>
           </li>
         </ul>

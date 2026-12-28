@@ -15,7 +15,7 @@ export type SetupStep = 'bag' | 'grimoire' | 'prep' | 'review';
 export type Screen =
   | { name: 'home' }
   | { name: 'script'; scriptId: string }
-  | { name: 'scriptBuilder'; from?: string }
+  | { name: 'scriptBuilder'; from?: string; importing?: boolean }
   /** Bags prepared ahead of time for a script. */
   | { name: 'bags'; scriptId: string }
   | { name: 'about' }
@@ -150,7 +150,10 @@ function isScreen(value: unknown): value is Screen {
     case 'stats':
       return true;
     case 'scriptBuilder':
-      return v.from === undefined || typeof v.from === 'string';
+      return (
+        (v.from === undefined || typeof v.from === 'string') &&
+        (v.importing === undefined || typeof v.importing === 'boolean')
+      );
     case 'script':
     case 'bags':
       return typeof v.scriptId === 'string';

@@ -103,7 +103,9 @@ Database: Cloudflare D1 (`wrangler.toml`), with separate databases for productio
 
 ## How the app should look and feel
 
-Use the separate `/preview/` page to try visual changes on a few core screens before applying them across the app. Keep it isolated from real games, locations and preferences. Check light and dark side by side on desktop and individually on narrow phones. Let the owner try independent presets for Home, Bag, Day and Night, mix the artwork with any Home layout and see phone widths at actual size on desktop. Keep sample interactions usable, with shrouds for deaths and private reminders only inside the grimoire.
+Use the separate `/preview/` page to try visual changes on a few core screens before applying them across the app. Keep it isolated from real games, locations and preferences. Check light and dark side by side on desktop and individually on narrow phones.
+
+- **Preview layouts** start with the phone. Stack scripts in one list with compact actions on the right. Open the whole bag sheet and allow each team to collapse independently. Keep private reminders distinct from the large character tokens and shrouds. Give night clues room without a card and keep the active wake visible as a long night order scrolls. Let the owner try independent presets for Home, Bag, Day and Night, mix the artwork with any Home layout and see phone widths at actual size on desktop. Keep sample interactions usable, with shrouds for deaths and private reminders only inside the grimoire.
 
 It's used at the table, on a phone, mid-game: every extra tap, list or bit of reading slows the game down.
 

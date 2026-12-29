@@ -13,9 +13,10 @@ import { readPreviewLink, previewLink } from './links';
 
 const { initial, number: initialNumber } = readPreviewLink(location);
 const wide = window.matchMedia('(min-width: 880px)');
-const defaultLooks = pages.map((_, i) =>
-  Math.max(0, letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '')),
-);
+const defaultLooks = pages.map((_, i) => {
+  const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
+  return chosen < 0 ? letters.indexOf('ABBC'[i]!) : chosen;
+});
 const width = Number(initial.get('mobile'));
 
 export function Preview() {
@@ -32,6 +33,7 @@ export function Preview() {
   const [tokens, mark] = useState(!initial.has('quiet'));
   const [absent, skip] = useState(initial.has('dead'));
   const [poisoned, poison] = useState(initial.has('poisoned'));
+  const [wake, setWake] = useState('empath');
   const [nightOpen, toggleOrder] = useState(false);
   const [invited, invite] = useState(players.map((p) => p.name));
   const [panelLight, panelTheme] = useState(false);
@@ -47,15 +49,14 @@ export function Preview() {
   );
   const [added, append] = useState(0);
   const [query, search] = useState<string | null>(null);
-  const [bagSearch, findRole] = useState('');
-  const [folds, fold] = useState<Team[]>(['minion', 'demon']);
+  const [preparing, prepare] = useState(true);
+  const [folds, fold] = useState<Team[]>([]);
   const [count, setCount] = useState(players.length);
   const [spent, spend] = useState([3]);
   const [script, setScript] = useState(TROUBLE_BREWING);
   const [bag, select] = useState(players.map((p) => p.role));
   const [pins, pin] = useState<string[]>([]);
   const [problem, warn] = useState('');
-  const [team, filter] = useState<Team>('townsfolk');
   const [abilities, expand] = useState(false);
   const [privateView, reveal] = useState(false);
   const [person, focus] = useState<number | null>(null);
@@ -138,11 +139,9 @@ export function Preview() {
     setPanel(null);
     mode(task);
     setScript(s);
-    filter('townsfolk');
     expand(false);
     setCount(total);
-    findRole('');
-    fold(['minion', 'demon']);
+    fold([]);
     if (resume && setup) {
       select(setup.bag);
       pin(setup.pins);
@@ -186,7 +185,7 @@ export function Preview() {
               else if (purpose === 'host') navigate('bag');
               else open(session.script, 'host', session.count, true);
             }}
-            {...{ layout, query, search, session, added }}
+            {...{ layout, query, search, session, added, preparing, prepare }}
             add={() => append(added + 1)}
             art={art < 0 ? layout : art}
             coming={invited}
@@ -203,8 +202,6 @@ export function Preview() {
               script,
               purpose,
               bag,
-              team,
-              filter,
               abilities,
               expand,
               problem,
@@ -215,8 +212,6 @@ export function Preview() {
               fold,
               folds,
             }}
-            query={bagSearch}
-            search={findRole}
             random={() => fill(script, pins)}
             back={() => navigate('home')}
           />
@@ -256,6 +251,12 @@ export function Preview() {
         return (
           <Night
             {...{ answer, pick, layout, poisoned }}
+            wake={wake}
+            go={(role) => {
+              setWake(role);
+              toggleOrder(false);
+              top();
+            }}
             expanded={nightOpen}
             open={toggleOrder}
             deadMonk={absent}
@@ -295,8 +296,14 @@ export function Preview() {
         }}
         mark={() => mark(!tokens)}
         deadMonk={absent}
-        skip={() => skip(!absent)}
+        skip={() => {
+          if (wake === 'monk') setWake('empath');
+          skip(!absent);
+        }}
         poison={() => {
+          setWake('empath');
+          toggleOrder(false);
+          top();
           poison(!poisoned);
           pick(poisoned ? 1 : null);
         }}

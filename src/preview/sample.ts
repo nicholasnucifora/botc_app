@@ -14,10 +14,10 @@ export const players = [
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const presets = {
-  home: ['Clocktower', 'Library', 'Gathering', 'Ledger'],
-  bag: ['Team tabs', 'Full sheet', 'Foldouts', 'Finder'],
-  day: ['Centre', 'Dial', 'Big clock', 'Dock'],
-  night: ['Order', 'Focus', 'Timeline', 'Steps'],
+  home: ['Stack', 'Pairs', 'Quick pick', 'Ledger'],
+  bag: ['Compact', 'Full sheet', 'Pairs', 'Medallions'],
+  day: ['Eclipse', 'Dial', 'Oval', 'Compass'],
+  night: ['Portraits', 'Focus', 'Timeline', 'Steps'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);

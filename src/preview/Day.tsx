@@ -12,7 +12,7 @@ const reminders = [
     label: 'Poisoned',
     text: 'The Soldier’s protection is off until dusk.',
   },
-  { name: 'Felix', icon: 'slayer', label: 'Slayer', text: 'Can still take a shot today.' },
+  { name: 'Felix', icon: 'slayer', label: 'Shot ready', text: 'Can still take a shot today.' },
 ];
 
 export function SeatInfo({
@@ -71,6 +71,75 @@ export function SeatInfo({
   );
 }
 
+// Three alternatives to the game's usual split-tail shroud.
+function Drape({ layout }: { layout: number }) {
+  if (layout === 1) return <Shroud />;
+  return (
+    <svg className="seat-shroud" viewBox="0 0 40 60" aria-hidden="true">
+      {layout === 0 ? (
+        <>
+          <path d="M2 2h36v42L20 58 2 44Z" />
+          <path className="seat-shroud-mark" d="M23 13a12 12 0 1 0 7 19A14 14 0 0 1 23 13Z" />
+        </>
+      ) : layout === 2 ? (
+        <>
+          <path d="M4 2h32v55L20 43 4 57Z" />
+          <path className="seat-shroud-mark" d="M11 12l18 18m0-18L11 30" />
+        </>
+      ) : (
+        <>
+          <path d="M2 2h36v47l-8-5-10 13-10-13-8 5Z" />
+          <path className="seat-shroud-mark" d="M20 10l9 14-9 13-9-13Z" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function Ornament({ layout }: { layout: number }) {
+  return (
+    <svg className="engraving" viewBox="0 0 400 400" aria-hidden="true">
+      <g transform="translate(200 200)" fill="none" stroke="currentColor">
+        {layout === 0 ? (
+          <>
+            {Array.from({ length: 5 }, (_, i) => (
+              <ellipse key={i} rx="150" ry="178" transform={'rotate(' + 36 * i + ')'} />
+            ))}
+            <circle r="113" strokeDasharray="2 7" strokeWidth="4" />
+          </>
+        ) : layout === 3 ? (
+          <>
+            <path
+              d="M0-172 49-66 165-53 80 25 102 139 0 82 -102 139 -80 25 -165-53 -49-66Z"
+              fill="currentColor"
+              fillOpacity=".22"
+            />
+            {Array.from({ length: 10 }, (_, i) => (
+              <path
+                key={i}
+                transform={'rotate(' + 36 * i + ')'}
+                d="M-36-110 0-178 36-110 0-132Z M0-92V-178"
+              />
+            ))}
+          </>
+        ) : (
+          <>
+            {Array.from({ length: 60 }, (_, i) => (
+              <path
+                key={i}
+                transform={'rotate(' + 6 * i + ')'}
+                strokeWidth={i % 5 ? 1.5 : 3}
+                d={i % 5 ? 'M0-110v4' : 'M0-110v10'}
+              />
+            ))}
+            <circle r="115" />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
+
 export function Day({
   privateView,
   person,
@@ -103,7 +172,7 @@ export function Day({
   spent: number[];
 }) {
   const timer = (
-    <div className={layout === 2 ? 'stage-timer' : 'dial'}>
+    <div className="dial">
       <Icon name="day" size={24} />
       <h2 className="eyebrow">{nominations ? 'Nominations' : 'Discussion'}</h2>
       {nominations ? (
@@ -146,7 +215,7 @@ export function Day({
   );
   const legend = (
     <div className="legend">
-      <Shroud />
+      <Drape layout={layout} />
       <span>Dead</span>
       <span className="vote-dot" />
       Vote left
@@ -157,25 +226,19 @@ export function Day({
   const circle = (
     <div className="table">
       <div className="circle">
-        {layout === 2 ? (
-          <div className="dial table-count">
-            <strong>8 alive</strong>
-            <span>2 dead</span>
-            <small>Tap a seat</small>
-          </div>
-        ) : (
-          timer
-        )}
+        {layout !== 2 && <Ornament layout={layout} />}
+        {timer}
         {players.map(({ name, dead, role }, i) => {
-          const angle = (2 * Math.PI * i) / players.length;
+          const angle = (2 * Math.PI * (i + (layout === 3 ? 0.5 : 0))) / players.length;
+          const radius = layout === 2 ? 39 : 41;
           const mark = privateView && tokens ? reminders.find((r) => r.name === name) : undefined;
           return (
             <button
               key={name}
               className={'seat' + (dead ? ' dead' : '')}
               style={{
-                left: 50 + 41.5 * Math.sin(angle) + '%',
-                top: 50 - 41.5 * Math.cos(angle) + '%',
+                left: 50 + radius * Math.sin(angle) + '%',
+                top: 50 - 42 * Math.cos(angle) + '%',
               }}
               onClick={() => focus(i)}
               aria-pressed={person === i}
@@ -190,27 +253,17 @@ export function Day({
                 .filter(Boolean)
                 .join(' ')}
             >
-              {(!privateView || layout === 3) && <Face name={name} />}
-              {privateView &&
-                (layout === 3 ? (
-                  <span className="seat-role">
-                    <Art id={role} />
-                  </span>
-                ) : (
-                  <Art id={role} />
-                ))}
-              {dead && (
-                <>
-                  <Shroud />
-                  <span className={'vote-dot' + (spent.includes(i) ? ' used' : '')} />
-                </>
-              )}
-              {mark && (
-                <span className="seat-mark">
-                  <Art id={mark.icon} />
-                </span>
-              )}
-              <span>{name}</span>
+              <span className="medal">
+                {privateView ? <Art id={role} /> : <Face name={name} />}
+                {dead && (
+                  <>
+                    <Drape layout={layout} />
+                    <span className={'vote-dot' + (spent.includes(i) ? ' used' : '')} />
+                  </>
+                )}
+              </span>
+              <span className="seat-name">{name}</span>
+              {mark && <span className={'seat-mark ' + mark.icon}>{mark.label}</span>}
             </button>
           );
         })}
@@ -249,40 +302,14 @@ export function Day({
         </button>
       </div>
       <div className="columns live">
-        {layout === 2 ? (
-          <>
-            <div className="controls">
-              {timer}
-              {actions}
-              {next}
-            </div>
-            {circle}
-          </>
-        ) : (
-          <>
-            {circle}
-            <div className="controls">
-              {layout !== 3 && <h2 className="rule">8 alive · 2 dead</h2>}
-              {layout === 3 ? (
-                <>
-                  <div className="dock">
-                    {actions}
-                    {next}
-                  </div>
-                  <h2 className="rule">8 alive · 2 dead</h2>
-                </>
-              ) : (
-                <>
-                  {actions}
-                  {next}
-                </>
-              )}
-              {notes}
-            </div>
-          </>
-        )}
+        {circle}
+        <div className="controls">
+          <h2 className="rule">8 alive · 2 dead</h2>
+          {actions}
+          {next}
+          {notes}
+        </div>
       </div>
-      {layout === 2 && notes}
     </div>
   );
 }

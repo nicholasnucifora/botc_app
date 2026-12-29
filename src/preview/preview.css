@@ -318,6 +318,7 @@ main {
   place-items: center;
 }
 .art {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: 54px;
   height: 54px;
   line-height: 0;
@@ -431,9 +432,7 @@ main {
   background: var(--mint);
   box-shadow: 0 0 0 4px #1765471a;
 }
-.home,
-.live,
-.evening {
+.live {
   margin-top: 30px;
 }
 .attendance {
@@ -672,8 +671,7 @@ main {
 .timer-actions button {
   padding: 10px 4px;
 }
-.controls .primary,
-.evening .primary {
+.controls .primary {
   width: 100%;
   margin-top: 15px;
 }
@@ -708,10 +706,6 @@ main {
   height: 40px;
 }
 /* Night */
-.wake,
-.order ol {
-  padding: 20px 24px;
-}
 .wake-title {
   gap: 18px;
 }
@@ -749,29 +743,6 @@ main {
 }
 .clue {
   margin: 22px 0 14px;
-}
-.order ol {
-  padding-block: 4px;
-}
-.order li {
-  gap: 14px;
-  padding: 12px 0;
-  font-weight: 600;
-}
-.order li + li {
-  border-top: 1px solid var(--line);
-}
-.order li > :last-child {
-  margin-left: auto;
-  color: var(--mint);
-}
-.order li[aria-current] > strong {
-  color: var(--gold);
-  font-size: 0.9rem;
-}
-.order .art {
-  width: 47px;
-  height: 47px;
 }
 .handoff {
   display: flex;
@@ -878,16 +849,9 @@ main {
   }
 }
 @container (min-width:800px) {
-  .home {
-    grid-template-columns: 1.18fr 1fr;
-  }
   .live {
     grid-template-columns: 1.3fr 1fr;
     gap: 50px;
-  }
-  .evening {
-    grid-template-columns: 1.3fr 1fr;
-    gap: 40px;
   }
   .role-list {
     grid-template-columns: repeat(2, 1fr);
@@ -903,17 +867,10 @@ main {
   .hero:after {
     background: linear-gradient(90deg, #1c1726 1%, #1c1726e8 30%, #1c172671 59%, transparent 77%);
   }
-  .home,
-  .live,
-  .evening {
+  .live {
     margin-top: 22px;
-  }
-  .live,
-  .evening {
     max-width: 520px;
     margin-inline: auto;
-  }
-  .live {
     gap: 22px;
   }
   .tools {
@@ -1037,13 +994,6 @@ main {
   .rule {
     font-size: 0.82rem;
   }
-  .wake,
-  .order ol {
-    padding: 16px;
-  }
-  .order ol {
-    padding-block: 3px;
-  }
   .wake .art {
     width: 62px;
     height: 62px;
@@ -1086,10 +1036,6 @@ main {
   .tools button {
     padding-inline: 0;
     font-size: 0.82rem;
-  }
-  .seat .face {
-    width: 36px !important;
-    height: 36px !important;
   }
 }
 @container (max-width: 21rem) {

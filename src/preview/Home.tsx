@@ -41,6 +41,8 @@ export function Attendance({
 }
 
 export function Home({
+  preparing,
+  prepare,
   host,
   resume,
   coming,
@@ -53,6 +55,8 @@ export function Home({
   added,
   add,
 }: {
+  preparing: boolean;
+  prepare: (value: boolean) => void;
   host: (s: Script) => void;
   resume: () => void;
   coming: string[];
@@ -107,6 +111,7 @@ export function Home({
       </button>
     </section>
   );
+  const bagMode = !!session || preparing;
   const sheets = (
     <section className="home-sheets">
       <div className="row section-head">
@@ -151,39 +156,72 @@ export function Home({
         <p className="host-hint">Host with tonight’s guests or prepare a bag for later.</p>
       )}
       {rows.length ? (
-        <ul className="script-choices">
-          {rows.map(({ script, icon, sizes }) => {
-            const canSeat = sizes.includes(coming.length);
-            return (
-              <li key={script.id}>
-                <div className="sheet-name">
+        <>
+          {layout === 2 && (
+            <div className="mode-pick">
+              <button disabled={!!session} aria-pressed={!bagMode} onClick={() => prepare(false)}>
+                <Icon name="play" size={15} /> Host game
+              </button>
+              <button aria-pressed={bagMode} onClick={() => prepare(true)}>
+                <Icon name="bag" size={17} /> Prepare bag
+              </button>
+            </div>
+          )}
+          {layout === 3 && (
+            <div className="action-key" aria-hidden="true">
+              <span>Host</span>
+              <span>Prepare</span>
+            </div>
+          )}
+          <ul className="script-choices">
+            {rows.map(({ script, icon, sizes }) => {
+              const canSeat = sizes.includes(coming.length);
+              const start = () => (canSeat ? host(script) : edit());
+              const chooseSize = () => showPanel({ kind: 'prepare', script, sizes });
+              const title = (
+                <>
                   <Art id={icon} />
                   <strong>{script.name}</strong>
-                </div>
-                <div className="sheet-actions">
-                  <button
-                    disabled={!!session}
-                    aria-label={'Host game · ' + script.name}
-                    onClick={() => (canSeat ? host(script) : edit())}
-                  >
-                    <Icon name="play" size={15} />
-                    {layout === 3 ? 'Host' : 'Host game'}
-                  </button>
-                  <button
-                    aria-label={'Prepare bag · ' + script.name}
-                    onClick={() => showPanel({ kind: 'prepare', script, sizes })}
-                  >
-                    <Icon name="bag" size={17} />
-                    {layout === 3 ? 'Prepare' : 'Prepare bag'}
-                  </button>
-                </div>
-                {!session && !canSeat && (
-                  <small>Choose a supported guest count to host · {sizes.join(', ')}</small>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </>
+              );
+              return (
+                <li key={script.id}>
+                  {layout === 2 ? (
+                    <button
+                      className="sheet-name"
+                      aria-label={(bagMode ? 'Prepare bag · ' : 'Host game · ') + script.name}
+                      onClick={bagMode ? chooseSize : start}
+                    >
+                      {title}
+                      <Icon name={bagMode ? 'bag' : 'play'} size={18} />
+                    </button>
+                  ) : (
+                    <>
+                      <div className="sheet-name">{title}</div>
+                      <div className="sheet-actions">
+                        <button
+                          disabled={!!session}
+                          aria-label={'Host game · ' + script.name}
+                          onClick={start}
+                        >
+                          <Icon name="play" size={15} />
+                          {layout !== 3 && 'Host'}
+                        </button>
+                        <button aria-label={'Prepare bag · ' + script.name} onClick={chooseSize}>
+                          <Icon name="bag" size={17} />
+                          {layout !== 3 && 'Prepare'}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {!session && !canSeat && (layout !== 2 || !bagMode) && (
+                    <small>Choose a supported guest count to host · {sizes.join(', ')}</small>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       ) : (
         <p className="subtle">No matching scripts.</p>
       )}
@@ -243,24 +281,14 @@ export function Home({
       {layout === 0 ? (
         <>
           {hero}
-          <div className="columns home">
-            {sheets}
-            {tonight}
-          </div>
+          {tonight}
+          {sheets}
         </>
-      ) : layout === 1 ? (
+      ) : layout !== 3 ? (
         <>
           <div className="columns spotlight">
             {hero}
             {tonight}
-          </div>
-          {sheets}
-        </>
-      ) : layout === 2 ? (
-        <>
-          <div className="columns gathering">
-            {tonight}
-            {hero}
           </div>
           {sheets}
         </>

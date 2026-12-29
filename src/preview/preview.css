@@ -436,35 +436,6 @@ main {
 .evening {
   margin-top: 30px;
 }
-.editions {
-  overflow: hidden;
-}
-.editions button {
-  display: flex;
-  justify-content: start;
-  width: 100%;
-  gap: 19px;
-  text-align: left;
-  padding: 14px 20px;
-  min-height: 88px;
-  border-radius: 0;
-  border: 0;
-}
-.editions button + button {
-  border-top: 1px solid var(--line);
-}
-.editions strong {
-  display: block;
-  font: 500 1.4rem/1.18 var(--title);
-  letter-spacing: -0.02em;
-}
-.editions small {
-  margin-top: 4px;
-}
-.editions svg {
-  margin-left: auto;
-  color: var(--gold);
-}
 .attendance {
   padding: 16px 20px;
 }
@@ -848,7 +819,6 @@ main {
   button:enabled:hover {
     filter: brightness(1.09);
   }
-  .editions button:hover,
   nav button[aria-pressed='false']:hover {
     background: var(--hover);
   }
@@ -1014,14 +984,6 @@ main {
     padding-inline: 14px;
     font-size: 0.94rem;
     gap: 10px;
-  }
-  .editions button {
-    gap: 13px;
-    padding: 12px 14px;
-    min-height: 78px;
-  }
-  .editions strong {
-    font-size: 1.22rem;
   }
   .attendance {
     padding: 14px;

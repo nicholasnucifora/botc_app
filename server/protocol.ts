@@ -13,6 +13,8 @@ export interface HostInfo {
 
 /** One saved thing, as JSON text that the server stores without looking inside. */
 export interface SyncDoc {
+  /** First save of a new setup. Only accept it if this location is free. */
+  starting?: boolean;
   kind: DocKind;
   id: string;
   /** When it last changed (ISO time). The latest change wins. */
@@ -54,6 +56,8 @@ export interface SyncResponse {
   /** There's more to fetch: sync again straight away. */
   hasMore: boolean;
   changes: SyncDoc[];
+  /** A different game was already running when a new setup arrived. */
+  blockedStarts?: string[];
   /** Too big to store. */
   rejected: Array<{ kind: DocKind; id: string }>;
 }

@@ -222,6 +222,7 @@ function readDoc(value: unknown): SyncDoc {
     (doc.deleted === true || (doc.deleted === false && typeof doc.data === 'string'));
   if (!valid) throw new ApiError(400, 'That made no sense.');
   return {
+    ...(doc.starting === true && doc.kind === 'game' && !doc.deleted && { starting: true }),
     kind: doc.kind as DocKind,
     id: doc.id as string,
     // The same format everywhere, because the latest is worked out by comparing these as text.
@@ -277,6 +278,20 @@ const SAVE_DOC = `
       OR ${recordedStoryteller('documents')} IS ${recordedStoryteller('excluded')}
     ELSE 1 END`;
 
+// Two Storytellers may both have an empty Home screen. Test and insert in
+// one statement, scoped to this host. Existing games (including old duplicates)
+// still need ordinary saves, finishes, moves and deletions.
+const START_GAME = `
+  INSERT OR IGNORE INTO documents (host_id, kind, id, updated_at, deleted, data, device, seq)
+  SELECT ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM documents WHERE host_id = ?)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM documents g WHERE g.host_id = ? AND g.kind = 'game' AND g.deleted = 0
+    AND CASE WHEN json_valid(g.data) THEN NOT EXISTS (
+      SELECT 1 FROM json_each(g.data, '$.events') e
+      WHERE e.type = 'object' AND json_extract(e.value, '$.event.type') = 'GameEnded'
+    ) ELSE 1 END
+  )`;
+
 const DOC_COLUMNS = `kind, id, updated_at, deleted,
   CASE WHEN deleted = 1 THEN NULL ELSE data END AS data, seq`;
 
@@ -292,13 +307,16 @@ async function syncHost(db: D1Like, hostId: string, request: Request): Promise<S
   await requireHost(db, hostId, request);
   const { device, since, changes } = readSyncRequest(await readBody(request));
   const tooBig = changes.filter((doc) => (doc.data?.length ?? 0) > MAX_DOC_CHARS);
-  const saving = changes.filter((doc) => !tooBig.includes(doc));
+  // Finish or delete the previous game in this batch before checking the next one.
+  const saving = changes
+    .filter((doc) => !tooBig.includes(doc))
+    .sort((a, b) => Number(!!a.starting) - Number(!!b.starting));
 
   // One transaction: saving what's sent, then reading the changes made by other devices.
   const results = await db.batch([
     ...saving.map((doc) =>
       db
-        .prepare(SAVE_DOC)
+        .prepare(doc.starting ? START_GAME : SAVE_DOC)
         .bind(
           hostId,
           doc.kind,
@@ -308,6 +326,7 @@ async function syncHost(db: D1Like, hostId: string, request: Request): Promise<S
           doc.data ?? '',
           device,
           hostId,
+          ...(doc.starting ? [hostId] : []),
         ),
     ),
     db
@@ -334,6 +353,8 @@ async function syncHost(db: D1Like, hostId: string, request: Request): Promise<S
         .first<DocRow>(),
     ),
   );
+  // A retry whose first response was lost will find its own id already saved.
+  const blockedStarts = lost.filter((doc, i) => doc.starting && !current[i]).map((doc) => doc.id);
   const extra = current.filter(
     (row): row is DocRow =>
       row !== null && !rows.some((r) => r.kind === row.kind && r.id === row.id),
@@ -343,6 +364,7 @@ async function syncHost(db: D1Like, hostId: string, request: Request): Promise<S
     cursor: hasMore ? rows[rows.length - 1]!.seq : latest,
     hasMore,
     changes: [...rows, ...extra].map(toSyncDoc),
+    ...(blockedStarts.length > 0 && { blockedStarts }),
     rejected: tooBig.map(({ kind, id }) => ({ kind, id })),
   };
 }

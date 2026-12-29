@@ -169,11 +169,119 @@ describe('backing up and sharing between devices', () => {
     };
     await phone.store.putScript(draft);
     await syncAll(phone, laptop);
-    expect(await laptop.store.listScripts()).toEqual([draft]);
+    const addedAt = (await phone.store.listScripts())[0]?.addedAt;
+    expect(addedAt).toBeTruthy();
+    expect(await laptop.store.listScripts()).toEqual([{ ...draft, addedAt }]);
     expect(await device('unconnected').store.listScripts()).toEqual([]);
     await laptop.store.putScript({ ...draft, archived: true });
     await syncAll(laptop, phone);
-    expect(await phone.store.listScripts()).toEqual([{ ...draft, archived: true }]);
+    expect(await phone.store.listScripts()).toEqual([{ ...draft, addedAt, archived: true }]);
+  });
+
+  it('shares the order sheets were added, including across archiving and restoring', async () => {
+    const phone = device('phone'),
+      laptop = device('laptop');
+    const base = {
+      id: 'custom-' + '1'.repeat(32),
+      name: 'Zulu',
+      archived: false,
+      characterIds: ['empath', 'sage', 'gambler', 'poisoner', 'imp'],
+    };
+    await phone.store.putScript(base);
+    await phone.store.putScript({ ...base, name: 'Alpha', id: 'custom-' + '2'.repeat(32) });
+    await syncAll(phone, laptop);
+    await laptop.store.putScript({ ...base, archived: true });
+    await laptop.store.putScript(base);
+    await syncAll(laptop, phone);
+    for (const d of [laptop, phone])
+      expect((await d.store.listScripts()).map((s) => s.name)).toEqual(['Zulu', 'Alpha']);
+  });
+
+  it('checks and creates atomically across tabs, including unfinished setup and legacy duplicates', async () => {
+    const dbName = 'tabs-' + ++run;
+    const a = attach(new LocalStore(dbName)),
+      b = attach(new LocalStore(dbName));
+    const results = await Promise.all([a.store.startGame(game('a')), b.store.startGame(game('b'))]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    const [id] = await gameIds(a);
+    await a.store.putGame(game('older'));
+    await b.store.deleteGame(id!);
+    expect(await a.store.startGame(game('tooSoon'))).toBe(false);
+    expect(await gameIds(a)).toEqual(['older']);
+    await b.store.deleteGame('older');
+    expect(await a.store.startGame(game('next'))).toBe(true);
+    await expect(b.store.putGame(game('older'), true)).rejects.toThrow('no longer here');
+    expect(await gameIds(b)).toEqual(['next']);
+    expect(await device('localOnly').store.startGame(game('elsewhere'))).toBe(true);
+  });
+  it('lets only one connected phone begin a new setup at a location and still accepts bags', async () => {
+    const phone = device('phone'),
+      laptop = device('laptop');
+    expect(await phone.store.startGame(game('first'))).toBe(true);
+    expect(await laptop.store.startGame(game('second'))).toBe(true);
+    await laptop.store.putPreparedBag(bag('later'));
+    const result = laptop.store.checkStart('second');
+    await syncAll(phone, laptop, phone);
+    expect(await result).toBe(false);
+    for (const d of [phone, laptop]) {
+      expect(await gameIds(d)).toEqual(['first']);
+      expect(await d.store.startGame(game('third'))).toBe(false);
+      expect(await d.store.pendingCount()).toBe(0);
+      expect(await d.store.listPreparedBags()).toHaveLength(1);
+    }
+    await phone.store.putGame(
+      appendAction(
+        game('first'),
+        [{ type: 'GameEnded', winner: 'good', reason: 'Over' }],
+        '2026-11-01T10:30:00.000Z',
+      ),
+    );
+    expect(await phone.store.startGame(game('next', '2026-11-01T10:31:00.000Z'))).toBe(true);
+    await syncAll(phone, laptop);
+    expect(await gameIds(laptop)).toEqual(['first', 'next']);
+    await phone.store.deleteGame('next');
+    expect(await phone.store.startGame(game('again'))).toBe(true);
+    await syncAll(phone, laptop);
+    expect(await gameIds(laptop)).toEqual(['again', 'first']);
+  });
+
+  it('recognises a repeated start request after a lost response', async () => {
+    const phone = device('phone');
+    await phone.store.startGame(game('retry'));
+    const changes = await phone.store.pending(20, 100000);
+    const request = () =>
+      handleApi(
+        new Request(`https://example.test/api/hosts/${hostId}/sync`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}` },
+          body: JSON.stringify({ device: 'phone', since: 0, changes }),
+        }),
+        server,
+      );
+    expect((await request()).ok).toBe(true);
+    const retry = await request();
+    expect(retry.ok).toBe(true);
+    expect(await retry.json()).not.toHaveProperty('blockedStarts');
+    await phone.syncer.run();
+    expect(await gameIds(phone)).toEqual(['retry']);
+    expect(await phone.store.pendingCount()).toEqual(0);
+  });
+
+  it('never discards play recorded after an offline start', async () => {
+    const phone = device('phone');
+    await phone.store.startGame(game('existing'));
+    const sent = await phone.store.pending(20, 100000);
+    await phone.store.putGame(
+      appendAction(
+        game('existing'),
+        [{ type: 'NightStarted', night: 1 }],
+        '2026-11-01T10:31:00.000Z',
+      ),
+    );
+    expect(await phone.store.rejectStarts(sent, ['existing'])).toEqual([]);
+    expect(await gameIds(phone)).toEqual(['existing']);
+    await phone.syncer.run();
+    expect(await gameIds(device('localOnly'))).toEqual([]);
   });
 
   it('a prepared bag keeps who made it on other devices', async () => {

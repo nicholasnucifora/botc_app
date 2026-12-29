@@ -14,6 +14,12 @@ interface BackgroundSync extends SyncStatus {
   revision: number;
 }
 
+export async function checkNewGame(id: string) {
+  if (!running || !navigator.onLine) return true;
+  running.request();
+  return store.checkStart(id);
+}
+
 export const useBackgroundSync = create<BackgroundSync>(() => ({
   state: 'syncing',
   lastSyncedAt: null,

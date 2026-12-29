@@ -87,6 +87,10 @@ export async function syncNow(
   while (more) {
     const changes = await store.pending(MAX_DOCS_PER_SYNC, MAX_CHARS_PER_SYNC);
     const response = await send({ device, since: await store.cursor(), changes });
+    if (response.blockedStarts?.length) {
+      for (const id of await store.rejectStarts(changes, response.blockedStarts))
+        applied.games.add(id);
+    }
     await store.markSent(changes, response.rejected);
     addChanges(applied, await store.applyRemote(response.changes, response.cursor));
     more = response.hasMore || (await store.pendingCount()) > 0;

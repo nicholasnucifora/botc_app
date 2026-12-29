@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useBackgroundSync } from '../../app/backgroundSync';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { liveQuery } from 'dexie';
+import { checkForChanges, checkNewGame, useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
 import {
   finishedGame,
@@ -67,6 +68,31 @@ export function Home() {
   const keepAwakeDone = useSettings((s) => s.keepAwakeDone);
   const markKeepAwakeDone = useSettings((s) => s.markKeepAwakeDone);
   const { games, remoteGames, loaded, remove } = useSavedGames();
+  const [query, search] = useState<string | null>(null);
+  const [starting, busy] = useState(false);
+  const [issue, report] = useState('');
+  const blocked = games.some((g) => !g.state?.result);
+  const locked = !loaded || starting || blocked;
+  // If another phone starts during a prompt, discard that pending choice
+  // so it won't pop back up when the other game finishes.
+  if (blocked && (askingFor || tip)) {
+    setAskingFor(null);
+    setTip(null);
+  }
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    checkForChanges();
+    return () => {
+      here.current = false;
+    };
+  }, []);
+  const scripts = [
+    ...SCRIPT_LISTINGS,
+    ...(library ?? [])
+      .filter((s) => !s.archived)
+      .map((s) => ({ id: s.id, name: s.name, script: available.has(s) ? s : undefined })),
+  ].filter((s) => s.name.toLowerCase().includes(query?.trim().toLowerCase() ?? ''));
   const { bags, load: loadBags, settle } = usePreparedBags();
   useEffect(() => {
     if (bags === null) void loadBags();
@@ -86,28 +112,47 @@ export function Home() {
    * A new game seats everyone playing tonight as they sat in the last game tonight (or at
    * random); next, the Storyteller picks the bag.
    */
-  const createGame = (scriptId: string, storytellerId: string) => {
+  const createGame = async (scriptId: string, storytellerId: string) => {
+    if (locked) return;
     const people = playingTonight(friends ?? [], storytellerId).map((f) => ({
       name: f.name,
       rosterId: f.id,
     }));
     const custom = library?.find((s) => s.id === scriptId);
     if (scriptId.startsWith('custom-') && (!custom || !available.has(custom))) return;
-    const gameId = create(custom ? customScriptSchema.parse(custom) : scriptId, [
-      ...storytellerEvents(
-        null,
-        friends?.find((f) => f.id === storytellerId),
-      ),
-      ...seatEventsFor(people, newId, Math.random, lastSeating(games)),
-      // An empty bag, so the Characters step asks for the right number from the start.
-      { type: 'BagChosen', characterIds: [], drunkBelieves: null },
-    ]);
-    navigate({ name: 'setup', gameId, step: 'bag' });
+    busy(true);
+    report('');
+    try {
+      const gameId = await create(
+        custom ? customScriptSchema.parse(custom) : scriptId,
+        [
+          ...storytellerEvents(
+            null,
+            friends?.find((f) => f.id === storytellerId),
+          ),
+          ...seatEventsFor(people, newId, Math.random, lastSeating(games)),
+          // An empty bag, so the Characters step asks for the right number from the start.
+          { type: 'BagChosen', characterIds: [], drunkBelieves: null },
+        ],
+        checkNewGame,
+      );
+      if (!here.current) return;
+      if (!gameId) {
+        checkForChanges();
+        return;
+      }
+      navigate({ name: 'setup', gameId, step: 'bag' });
+    } catch {
+      report('Couldn’t start a game on this device. Check the saved games and try again.');
+    } finally {
+      busy(false);
+    }
   };
   /** Before a Storyteller's first game, a tip about keeping the phone awake (until they've done it). */
   const start = (scriptId: string, storytellerId: string) => {
+    if (locked) return;
     if (needsKeepAwakeTip(games, storytellerId, keepAwakeDone)) setTip({ scriptId, storytellerId });
-    else createGame(scriptId, storytellerId);
+    else void createGame(scriptId, storytellerId);
   };
 
   // Just looking: past games and stats, and nothing that changes anything.
@@ -133,85 +178,122 @@ export function Home() {
     <main className="screen home-screen">
       <HostHeader />
 
-      <GamesInProgress games={games} remoteGames={remoteGames} onDelete={remove} />
+      {!starting && <GamesInProgress games={games} remoteGames={remoteGames} onDelete={remove} />}
+      {starting && <p role="status">Starting game…</p>}
+      {issue && !blocked && (
+        <p role="alert" className="notice warning">
+          {issue}
+        </p>
+      )}
 
       <TonightSummary />
 
       <section>
-        <h2 className="section-title">New game</h2>
+        <div className="row">
+          <h2 className="section-title grow">Scripts</h2>
+          <button
+            className="link-button"
+            aria-expanded={query !== null}
+            onClick={() => search(query === null ? '' : null)}
+          >
+            {query === null ? 'Search' : 'Close search'}
+          </button>
+        </div>
+        {query !== null && (
+          <input
+            type="search"
+            autoFocus
+            aria-label="Find a script"
+            placeholder="Find a script"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') search(null);
+            }}
+          />
+        )}
+        {blocked && !starting && (
+          <p className="muted">
+            Finish or delete all games in progress here before hosting another. You can still
+            prepare bags.
+          </p>
+        )}
+        {!scripts.length && <p className="muted">No matching scripts.</p>}
         <ul className="list">
-          {[
-            ...SCRIPT_LISTINGS,
-            ...(library ?? [])
-              .filter((s) => !s.archived && available.has(s))
-              .map((script) => ({ ...script, status: 'ready' as const, script })),
-          ].map((listing) => (
-            <li key={listing.id}>
-              <div className="script-card">
-                <button
-                  className="list-button primary"
-                  onClick={() => {
-                    if (storyteller) start(listing.id, storyteller.id);
-                    else if (friends !== null) setAskingFor(listing.id);
-                  }}
-                >
-                  <span className="edition-title">
-                    {listing.script && (
-                      <span aria-hidden="true">
-                        <CharacterToken
-                          size={46}
-                          tight
-                          character={getCharacter(
-                            listing.script.characterIds.find(
-                              (id) => getCharacter(id).team === 'demon',
-                            )!,
-                          )}
-                        />
-                      </span>
-                    )}
-                    {listing.name}
-                  </span>
-                  <span>
-                    {tonight} seat{tonight === 1 ? '' : 's'} ›
-                  </span>
-                </button>
-                <div className="row">
-                  <button
-                    className="chip grow"
-                    onClick={() => navigate({ name: 'script', scriptId: listing.id })}
-                    aria-label={`${listing.name} characters`}
-                  >
-                    {listing.id.startsWith('custom-') ? 'Player sheet' : 'Characters'}
-                  </button>
-                  <button
-                    className="chip grow"
-                    onClick={() => navigate({ name: 'bags', scriptId: listing.id })}
-                    aria-label={`${listing.name} prepared bags`}
-                  >
-                    {bagsReady(bags, listing.id) > 0
-                      ? `Prepared bags (${bagsReady(bags, listing.id)})`
-                      : 'Prepared bags'}
-                  </button>
-                </div>
-              </div>
-            </li>
-          ))}
-          {library
-            ?.filter((s) => !s.archived && !available.has(s))
-            .map((s) => (
-              <li key={s.id}>
+          {scripts.map((listing) =>
+            !listing.script ? (
+              <li key={listing.id}>
                 <button
                   className="list-button"
-                  onClick={() => navigate({ name: 'script', scriptId: s.id })}
+                  onClick={() => navigate({ name: 'script', scriptId: listing.id })}
                 >
                   <span className="action-text">
-                    {s.name}
+                    {listing.name}
                     <span className="action-hint unavailable">Unplayable · Review sheet</span>
                   </span>
                   <span aria-hidden="true">›</span>
                 </button>
               </li>
-            ))}
+            ) : (
+              <li key={listing.id}>
+                <div className="script-card">
+                  <button
+                    className={locked ? 'list-button' : 'list-button primary'}
+                    aria-label={'Host game · ' + listing.name}
+                    disabled={locked || friends === null}
+                    onClick={() => {
+                      if (storyteller) start(listing.id, storyteller.id);
+                      else if (friends !== null) setAskingFor(listing.id);
+                    }}
+                  >
+                    <span className="edition-title">
+                      {listing.script && (
+                        <span aria-hidden="true">
+                          <CharacterToken
+                            size={46}
+                            tight
+                            character={getCharacter(
+                              listing.script.characterIds.find(
+                                (id) => getCharacter(id).team === 'demon',
+                              )!,
+                            )}
+                          />
+                        </span>
+                      )}
+                      {listing.name}
+                    </span>
+                    <span>
+                      {locked ? (
+                        'Host game'
+                      ) : (
+                        <>
+                          Host · {tonight} seat{tonight === 1 ? '' : 's'} ›
+                        </>
+                      )}
+                    </span>
+                  </button>
+                  <div className="row">
+                    <button
+                      className="chip grow"
+                      onClick={() => navigate({ name: 'script', scriptId: listing.id })}
+                      aria-label={`${listing.name} characters`}
+                    >
+                      {listing.id.startsWith('custom-') ? 'Player sheet' : 'Characters'}
+                    </button>
+                    <button
+                      className="chip grow"
+                      onClick={() => navigate({ name: 'bags', scriptId: listing.id })}
+                      aria-label={`${listing.name} prepared bags`}
+                    >
+                      {bagsReady(bags, listing.id) > 0
+                        ? `Prepared bags (${bagsReady(bags, listing.id)})`
+                        : 'Prepared bags'}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ),
+          )}
           <li className="script-actions">
             <button onClick={() => navigate({ name: 'scriptBuilder' })}>+ Create script</button>
             <button onClick={() => navigate({ name: 'scriptBuilder', importing: true })}>
@@ -259,14 +341,14 @@ export function Home() {
       </div>
 
       <CheckForUpdates />
-      {tip && (
+      {tip && !locked && (
         <KeepAwakeSheet
           name={friends?.find((f) => f.id === tip.storytellerId)?.name ?? 'Storyteller'}
           phone={thisPhone()}
           onDone={(didIt) => {
             if (didIt) markKeepAwakeDone(tip.storytellerId);
             setTip(null);
-            createGame(tip.scriptId, tip.storytellerId);
+            void createGame(tip.scriptId, tip.storytellerId);
           }}
           onMore={() => {
             setTip(null);
@@ -275,7 +357,7 @@ export function Home() {
           onCancel={() => setTip(null)}
         />
       )}
-      {askingFor && (
+      {askingFor && !locked && (
         <StorytellerSheet
           onChosen={(id) => {
             setAskingFor(null);
@@ -456,28 +538,22 @@ function lastSeating(games: readonly Saved[]): RememberedSeating | null {
 }
 
 function useSavedGames() {
-  const revision = useBackgroundSync((s) => s.revision);
-  const [games, setGames] = useState<Saved[] | null>(null);
-  const [remoteGames, setRemoteGames] = useState<ReadonlySet<string>>(new Set());
-
+  const [snapshot, setSnapshot] = useState<{ games: Saved[]; remoteGames: Set<string> } | null>(
+    null,
+  );
   useEffect(() => {
-    let cancelled = false;
-    void Promise.all([listGames(), store.remoteGameIds()]).then(([list, remote]) => {
-      if (cancelled) return;
-      setGames(list.map((listing) => ({ listing, state: replayed(listing) })));
-      setRemoteGames(remote);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [revision]);
-
-  const remove = async (id: string) => {
-    await deleteSavedGame(id);
-    setGames((list) => list?.filter((g) => g.listing.id !== id) ?? null);
+    const watch = liveQuery(async () => {
+      const [list, remoteGames] = await Promise.all([listGames(), store.remoteGameIds()]);
+      return { games: list.map((listing) => ({ listing, state: replayed(listing) })), remoteGames };
+    }).subscribe(setSnapshot);
+    return () => watch.unsubscribe();
+  }, []);
+  return {
+    games: snapshot?.games ?? [],
+    remoteGames: snapshot?.remoteGames ?? new Set<string>(),
+    loaded: !!snapshot,
+    remove: deleteSavedGame,
   };
-
-  return { games: games ?? [], remoteGames, loaded: games !== null, remove };
 }
 
 function GamesInProgress({
@@ -526,7 +602,7 @@ function GamesInProgress({
                       : void resume(g.listing.id)
                   }
                 >
-                  Continue
+                  Resume
                 </button>
               )
             }
@@ -748,7 +824,8 @@ function GameRow({
   action: ReactNode;
   onDelete: () => void;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<'ask' | 'hold' | null>(null);
+  const cancel = saved.state?.phase.kind === 'setup' ? 'Cancel setup' : 'End game';
   const { listing } = saved;
   const host = gameStorytellerNames(saved.state);
   const verb = saved.state?.knaves ? 'are' : 'is';
@@ -777,37 +854,38 @@ function GameRow({
         </div>
         {action}
       </div>
-      {confirming && elsewhere ? (
-        // Someone might be in the middle of running it: one tap too many would end it on them.
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-          <p className="notice warning">
-            {host || 'Someone'} {verb} hosting this on another device. Deleting it ends it there
-            too, for good.
+      <button className="link-button danger-text" onClick={() => setConfirming('ask')}>
+        {cancel}
+      </button>
+      {confirming && (
+        <Sheet label={cancel} onClose={() => setConfirming(null)}>
+          <h2>{cancel} without a result?</h2>
+          <strong>{describe(saved)}</strong>
+          {elsewhere && (
+            <p className="notice warning">
+              {host || 'Someone'} {verb} hosting this on another device. This will end it there too.
+            </p>
+          )}
+          <p>
+            This permanently deletes the unfinished game for everyone here. It won’t count in stats.
+            To record a winner, keep it and finish the game in play.
           </p>
-          <button onClick={() => setConfirming(false)}>Keep it</button>
-          <HoldButton
-            className="danger"
-            label="Hold to delete it for everyone"
-            duration={2000}
-            onComplete={onDelete}
-          />
-        </div>
-      ) : confirming ? (
-        <div className="row" style={{ marginTop: 8 }}>
-          <span className="grow danger-text">Delete this game for good?</span>
-          <button onClick={() => setConfirming(false)}>Keep</button>
-          <button className="danger-text" onClick={onDelete}>
-            Delete
+          <button className="primary" onClick={() => setConfirming(null)}>
+            Keep this game
           </button>
-        </div>
-      ) : (
-        <button
-          className="danger-text"
-          style={{ marginTop: 8, minHeight: 36, padding: '4px 10px', fontSize: '0.85rem' }}
-          onClick={() => setConfirming(true)}
-        >
-          Delete
-        </button>
+          {confirming === 'ask' ? (
+            <button className="danger-text" onClick={() => setConfirming('hold')}>
+              Yes, delete it
+            </button>
+          ) : (
+            <HoldButton
+              className="danger"
+              label="Hold to delete for good"
+              duration={2000}
+              onComplete={onDelete}
+            />
+          )}
+        </Sheet>
       )}
     </li>
   );

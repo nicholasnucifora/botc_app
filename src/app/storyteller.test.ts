@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { preparedBagSchema, type Friend, type PreparedBag } from './persistence/db';
+import { store, preparedBagSchema, type Friend, type PreparedBag } from './persistence/db';
 import type { GameEvent } from '../engine/model/events';
 import { buildGame, type SeatSpec } from '../engine/testing/builders';
 import { useFriends } from './friends';
@@ -57,10 +57,12 @@ describe('several people at once', () => {
   const nick = friends[0]!;
   const josh = friends[1]!;
   const noted = () => useGameStore.getState().state!.storyteller?.rosterId;
-  beforeEach(() => {
+  beforeEach(async () => {
+    const previous = useGameStore.getState().game;
+    if (previous) await store.deleteGame(previous.id);
     useFriends.setState({ friends });
     useSettings.setState({ storyteller: 'nick' });
-    useGameStore
+    await useGameStore
       .getState()
       .create('trouble-brewing', [{ type: 'StorytellerSet', rosterId: 'nick', name: 'nick' }]);
   });

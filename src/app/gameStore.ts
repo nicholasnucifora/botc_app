@@ -8,7 +8,7 @@ import { viewingOnly } from './hostSession';
 import {
   deleteGame,
   getGame,
-  putGame,
+  updateGame,
   requestPersistentStorage,
   store,
   type Friend,
@@ -29,7 +29,8 @@ interface GameStore {
   create: (
     scriptId: string | import('../data/scripts/custom').CustomScript,
     initial?: GameEvent[],
-  ) => string;
+    checkStart?: (id: string) => Promise<boolean>,
+  ) => Promise<string | null>;
   /**
    * Opens a saved game: 'missing' if it isn't on this device, 'unreadable' if it can't be read
    * here (almost always saved by a newer version of the app on another phone).
@@ -52,10 +53,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
   state: null,
   saveError: null,
 
-  create: (scriptId, initial = []) => {
+  create: async (scriptId, initial = [], checkStart) => {
     const game = newGame(newId(), scriptId, new Date().toISOString(), initial);
-    set({ game, state: stateOf(game), saveError: null });
-    save(game);
+    const state = stateOf(game);
+    await saveQueue;
+    if (!(await store.startGame(game))) return null;
+    if (checkStart && !(await checkStart(game.id))) return null;
+    set({ game, state, saveError: null });
     void requestPersistentStorage();
     return game.id;
   },
@@ -129,6 +133,7 @@ export async function saveReviewedStoryteller(reviewed: SavedGame, choice: Frien
 
 /** Deletes a game for good. If it was using a prepared bag, that can be used again. */
 export async function deleteSavedGame(id: string): Promise<void> {
+  await saveQueue;
   await deleteGame(id);
   await usePreparedBags.getState().release(id);
   if (useGameStore.getState().game?.id === id) useGameStore.getState().close();
@@ -142,7 +147,7 @@ export function useCanUndo(): boolean {
 let saveQueue: Promise<void> = Promise.resolve();
 function save(game: SavedGame): void {
   saveQueue = saveQueue
-    .then(() => putGame(game))
+    .then(() => updateGame(game))
     .then(
       () => {
         if (useGameStore.getState().saveError) useGameStore.setState({ saveError: null });

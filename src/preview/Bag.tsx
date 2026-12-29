@@ -10,6 +10,7 @@ export type Team = (typeof sheetTeams)[number];
 
 export function Bag({
   script,
+  purpose,
   bag,
   team,
   filter,
@@ -28,6 +29,7 @@ export function Bag({
   fold,
 }: {
   script: Script;
+  purpose?: 'prepare' | 'host';
   bag: string[];
   team: Team;
   filter: (t: Team) => void;
@@ -132,7 +134,17 @@ export function Bag({
   return (
     <div className={'bag-layout bag-' + layout} ref={area}>
       <div className="row bag-heading">
-        <Heading title="Build a bag" sub={script.name + ' · ' + count + ' players'} back={back} />
+        <Heading
+          title={
+            purpose === 'prepare'
+              ? 'Prepare a bag'
+              : purpose === 'host'
+                ? 'Game setup'
+                : 'Build a bag'
+          }
+          sub={script.name + ' · ' + count + ' players'}
+          back={back}
+        />
         <button className="primary" onClick={random}>
           <Icon name="shuffle" />
           Random

@@ -35,20 +35,25 @@ it('keeps all three editions and the example library available with every Home l
       createElement(Home, {
         layout,
         art: layout,
-        open: ignore,
+        host: ignore,
+        session: { script: TROUBLE_BREWING, stage: 'day', count: 10 },
         resume: ignore,
         coming: players.map((p) => p.name),
-        edit: ignore,
-        query: '',
+        showPanel: ignore,
+        query: null,
         search: ignore,
-        expanded: true,
-        showAll: ignore,
+        added: 0,
+        add: ignore,
       }),
     );
     expect(home).toContain('Edit attendance, 10 players');
-    expect(home).toContain('Build a bag for Trouble Brewing');
-    expect(home).toContain('Build a bag for Night Shift');
-    expect(home.match(/Build a bag for /g)).toHaveLength(11);
+    expect(home).toContain('End game');
+    expect(home).not.toContain('type="search"');
+    expect(home.match(/Host game · /g)).toHaveLength(11);
+    expect(home.match(/disabled=""/g)).toHaveLength(11);
+    expect(home.match(/Prepare bag · /g)).toHaveLength(11);
+    expect(home.indexOf('Sects &amp; Violets')).toBeLessThan(home.indexOf('Night Shift'));
+    expect(home.indexOf('Night Shift')).toBeLessThan(home.indexOf('Changing Hands'));
     expect(home).not.toMatch(/\d+ characters/);
   }
 });

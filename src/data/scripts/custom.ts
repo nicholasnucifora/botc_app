@@ -45,7 +45,10 @@ export const importedId = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,64}$/)
   .refine((id) => id !== '_meta');
-const saved = customScriptSchema.extend({ archived: z.boolean().default(false) });
+const saved = customScriptSchema.extend({
+  archived: z.boolean().default(false),
+  addedAt: z.string().datetime().optional(),
+});
 export const librarySheetSchema = z.union([
   saved,
   saved.extend({

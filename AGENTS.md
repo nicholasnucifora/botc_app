@@ -107,6 +107,7 @@ Use the separate `/preview/` page to try visual changes on a few core screens be
 
 It's used at the table, on a phone, mid-game: every extra tap, list or bit of reading slows the game down.
 
+- **Home** lists Trouble Brewing, Bad Moon Rising and Sects & Violets first, then the location’s sheets in the order added. Give every script equal prominence, with search tucked behind a button. Make hosting now and preparing bags for later separate choices. Allow one unfinished game per location, including setup. Keep every existing game accessible to resume, finish or delete, and allow preparing bags during play. In the preview, put End game beside Resume.
 - **Fewest taps.** Setup mirrors the table: deal at random, then drag people and characters into place. Dragging beats picking from a list. No rotate or ± seat buttons, and no ✕ buttons (hold to edit instead).
 - **Players are picked on the circle**, never from a list of names, with anyone who can't be picked greyed out.
 - **Show the grimoire wherever it helps a decision**, with the players who matter outlined in colour (the woken player, neighbours, the Demon, the red herring).

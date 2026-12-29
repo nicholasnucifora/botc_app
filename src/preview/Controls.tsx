@@ -4,12 +4,14 @@ import { artStyles, letters, pages, presets, sizes, type Page } from './sample';
 
 export function Panel({
   title,
+  closeLabel = 'Done',
   children,
   done,
   width,
   light,
 }: {
   title: string;
+  closeLabel?: string;
   children: ReactNode;
   done: () => void;
   width: number;
@@ -37,7 +39,7 @@ export function Panel({
         <div className="row">
           <h2>{title}</h2>
           <button className="primary" onClick={done}>
-            Done
+            {closeLabel}
           </button>
         </div>
         {children}

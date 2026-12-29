@@ -2513,6 +2513,14 @@ button.timer-clock {
 }
 
 /* A script on the home screen: start a game, and below it the characters and prepared bags. */
+.script-card .list-button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+.script-card .list-button > :last-child {
+  flex: none;
+  font-size: 0.9rem;
+}
 .script-card {
   display: flex;
   flex-direction: column;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { TROUBLE_BREWING, type Script } from '../data/scripts';
 import { randomBag } from '../engine/setup/bag';
 import { HoldButton } from '../ui/components/HoldButton';
-import { Home, Attendance } from './Home';
+import { Home, Attendance, type Session, type HomeAction } from './Home';
 import { Bag, type Team } from './Bag';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
@@ -35,9 +35,18 @@ export function Preview() {
   const [nightOpen, toggleOrder] = useState(false);
   const [invited, invite] = useState(players.map((p) => p.name));
   const [panelLight, panelTheme] = useState(false);
-  const [editing, edit] = useState(false);
-  const [expanded, showAll] = useState(false);
-  const [query, search] = useState('');
+  const [panel, setPanel] = useState<HomeAction | null>(null);
+  const [session, setSession] = useState<Session | null>({
+    script: TROUBLE_BREWING,
+    stage: 'day',
+    count: players.length,
+  });
+  const [purpose, mode] = useState<'prepare' | 'host'>();
+  const [setup, remember] = useState<{ bag: string[]; pins: string[]; problem: string } | null>(
+    null,
+  );
+  const [added, append] = useState(0);
+  const [query, search] = useState<string | null>(null);
   const [bagSearch, findRole] = useState('');
   const [folds, fold] = useState<Team[]>(['minion', 'demon']);
   const [count, setCount] = useState(players.length);
@@ -121,15 +130,28 @@ export function Preview() {
       warn('');
     } else warn(result.problem);
   }
-  function open(s: Script) {
+  function open(s: Script, task: 'prepare' | 'host', total: number, resume = false) {
+    if (task === 'host' && !resume && session) return;
+    if (task === 'prepare' && purpose === 'host' && session?.stage === 'setup')
+      remember({ bag, pins, problem });
+    if (task === 'host' && !resume) setSession({ script: s, stage: 'setup', count: total });
+    setPanel(null);
+    mode(task);
     setScript(s);
     filter('townsfolk');
     expand(false);
-    setCount(invited.length);
+    setCount(total);
     findRole('');
     fold(['minion', 'demon']);
-    clear();
-    fill(s, [], invited.length);
+    if (resume && setup) {
+      select(setup.bag);
+      pin(setup.pins);
+      warn(setup.problem);
+      remember(null);
+    } else {
+      clear();
+      fill(s, [], total);
+    }
     navigate('bag');
   }
   function toggle(id: string) {
@@ -157,14 +179,20 @@ export function Preview() {
       case 'home':
         return (
           <Home
-            open={open}
-            resume={() => navigate('day')}
-            {...{ layout, query, search, expanded, showAll }}
+            host={(s) => open(s, 'host', invited.length)}
+            resume={() => {
+              if (!session) return;
+              if (session.stage === 'day') navigate('day');
+              else if (purpose === 'host') navigate('bag');
+              else open(session.script, 'host', session.count, true);
+            }}
+            {...{ layout, query, search, session, added }}
+            add={() => append(added + 1)}
             art={art < 0 ? layout : art}
             coming={invited}
-            edit={() => {
+            showPanel={(action) => {
               panelTheme(tone === 'light');
-              edit(true);
+              setPanel(action);
             }}
           />
         );
@@ -173,6 +201,7 @@ export function Preview() {
           <Bag
             {...{
               script,
+              purpose,
               bag,
               team,
               filter,
@@ -301,8 +330,54 @@ export function Preview() {
           </div>
         ))}
       </div>
-      {editing && (
-        <Panel title="Who’s coming?" width={phone} light={panelLight} done={() => edit(false)}>
+      {panel?.kind === 'end' && session && (
+        <Panel
+          title={session.stage === 'day' ? 'End this game?' : 'Cancel this setup?'}
+          closeLabel="Keep it"
+          width={phone}
+          light={panelLight}
+          done={() => setPanel(null)}
+        >
+          <p>{session.script.name} will close in this preview. No results will be saved.</p>
+          <button
+            className="secondary confirm-end"
+            onClick={() => {
+              setPanel(null);
+              setSession(null);
+              remember(null);
+              if (purpose === 'host') mode(undefined);
+            }}
+          >
+            {' '}
+            {session.stage === 'day' ? 'End game' : 'Cancel setup'}
+          </button>
+        </Panel>
+      )}
+      {panel?.kind === 'prepare' && (
+        <Panel
+          title="Prepare a bag"
+          closeLabel="Cancel"
+          width={phone}
+          light={panelLight}
+          done={() => setPanel(null)}
+        >
+          <strong>{panel.script.name}</strong>
+          <p className="subtle">How many players will this bag be for?</p>
+          <div className="sample-sizes">
+            {panel.sizes.map((n) => (
+              <button
+                className="secondary"
+                key={n}
+                onClick={() => open(panel.script, 'prepare', n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </Panel>
+      )}
+      {panel?.kind === 'guests' && (
+        <Panel title="Who’s coming?" width={phone} light={panelLight} done={() => setPanel(null)}>
           <Attendance
             coming={invited}
             toggle={(name) =>

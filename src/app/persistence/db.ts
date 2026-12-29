@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { liveQuery, type EntityTable } from 'dexie';
 import { z } from 'zod';
 import type { DocKind, SyncDoc } from '../../../server/protocol';
 import {
@@ -106,6 +106,7 @@ interface OutboxEntry {
   deleted: boolean;
   /** The server turned it down (too big), so it isn't sent again. */
   rejected?: boolean;
+  starting?: boolean;
 }
 
 interface MetaRow {
@@ -199,9 +200,60 @@ export class LocalStore {
     await this.db.outbox.put({ key: docKey(kind, id), kind, id, updatedAt, deleted });
   }
 
-  async putGame(game: SavedGame): Promise<void> {
+  /** Read and insert under the same write lock. This also covers two tabs and
+   * a game arriving between choosing a script and confirming the Storyteller. */
+  async startGame(game: SavedGame): Promise<boolean> {
+    if (viewingOnly()) return false;
+    const { games, outbox } = this.db;
+    const started = await this.db.transaction('rw', games, outbox, async () => {
+      const all = await this.listGames();
+      if (all.some((g) => !g.game || !g.game.events.some((e) => e.event.type === 'GameEnded')))
+        return false;
+      await games.add(game);
+      await outbox.put({
+        key: docKey('game', game.id),
+        kind: 'game',
+        id: game.id,
+        updatedAt: game.updatedAt,
+        deleted: false,
+        starting: true,
+      });
+      return true;
+    });
+    if (started) this.onLocalChange?.(true);
+    return started;
+  }
+
+  /** Give a connected host's first sync a chance to catch a simultaneous start
+   * before entering setup. No connection is required to play. */
+  async checkStart(id: string): Promise<boolean> {
+    const key = docKey('game', id);
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timeout);
+        subscription.unsubscribe();
+        resolve();
+      };
+      const timeout = setTimeout(finish, 2000);
+      const subscription = liveQuery(() => this.db.outbox.get(key)).subscribe({
+        next: (entry) => {
+          if (!entry?.starting) finish();
+        },
+        error: finish,
+      });
+    });
+    return !!(await this.db.games.get(id));
+  }
+
+  async putGame(game: SavedGame, existingOnly = false): Promise<void> {
     const { games, outbox, remoteGames } = this.db;
     await this.db.transaction('rw', games, outbox, remoteGames, async () => {
+      // A tab left on setup must not recreate it after another tab cancelled
+      // it and started a different game here.
+      if (existingOnly && !(await games.where('id').equals(game.id).count()))
+        throw new Error(
+          'This game is no longer here. Return to Home to check the game in progress.',
+        );
       await games.put(game);
       await remoteGames.delete(game.id);
       await this.queue('game', game.id, game.updatedAt, false);
@@ -336,14 +388,26 @@ export class LocalStore {
         const parsed = librarySheetSchema.safeParse(value);
         return parsed.success && key === docKey('script', parsed.data.id) ? [parsed.data] : [];
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort(
+        (a, b) => (a.addedAt ?? '').localeCompare(b.addedAt ?? '') || a.name.localeCompare(b.name),
+      );
   }
 
   async putScript(sheet: LibrarySheet): Promise<void> {
     const value = librarySheetSchema.parse(sheet);
     const { meta, outbox } = this.db;
     await this.db.transaction('rw', meta, outbox, async () => {
-      await meta.put({ key: docKey('script', value.id), value });
+      const key = docKey('script', value.id);
+      const old = librarySheetSchema.safeParse((await meta.get(key))?.value);
+      if (old.success) value.addedAt = old.data.addedAt;
+      else {
+        // Keep a strict order even on two quick saves with the same clock tick.
+        const last = (await this.listScripts()).at(-1)?.addedAt;
+        value.addedAt = new Date(
+          Math.max(Date.now(), last ? Date.parse(last) + 1 : 0),
+        ).toISOString();
+      }
+      await meta.put({ key, value });
       await this.queue('script', value.id, new Date().toISOString(), false);
     });
     this.onLocalChange?.(true);
@@ -445,7 +509,7 @@ export class LocalStore {
       .toArray();
     const docs: SyncDoc[] = [];
     let chars = 0;
-    for (const { key, kind, id, updatedAt, deleted } of entries) {
+    for (const { key, kind, id, updatedAt, deleted, starting } of entries) {
       const data = deleted ? null : await this.readDoc(kind, id);
       if (!deleted && data === null) {
         // It went from under us (another device deleted it): nothing to send.
@@ -454,7 +518,7 @@ export class LocalStore {
       }
       chars += data?.length ?? 0;
       if (docs.length > 0 && chars > maxChars) break;
-      docs.push({ kind, id, updatedAt, deleted, data });
+      docs.push({ kind, id, updatedAt, deleted, data, ...(starting && { starting: true }) });
     }
     return docs;
   }
@@ -470,6 +534,25 @@ export class LocalStore {
             ? await bags.get(id)
             : (await meta.get(kind === 'script' ? docKey(kind, id) : 'settings'))?.value;
     return row === undefined ? null : JSON.stringify(row);
+  }
+
+  /** Only discard a rejected, untouched first insert. An offline game with
+   * player actions is an ordinary save and must never be discarded. */
+  async rejectStarts(sent: readonly SyncDoc[], ids: readonly string[]): Promise<string[]> {
+    const { games, outbox } = this.db;
+    return this.db.transaction('rw', games, outbox, async () => {
+      const refused: string[] = [];
+      for (const doc of sent) {
+        if (!doc.starting || !ids.includes(doc.id)) continue;
+        const key = docKey('game', doc.id);
+        const entry = await outbox.get(key);
+        if (!entry?.starting || entry.updatedAt !== doc.updatedAt) continue;
+        await games.delete(doc.id);
+        await outbox.delete(key);
+        refused.push(doc.id);
+      }
+      return refused;
+    });
   }
 
   /** The server has these now, unless they've changed again since they were sent. */
@@ -566,7 +649,7 @@ function parseRow(doc: SyncDoc): Record<string, unknown> | null {
 /** The current host's things on this device. */
 export const store = new LocalStore(dbNameFor(currentHostId() ?? LOCAL_HOST, viewingOnly()));
 
-export const putGame = (game: SavedGame) => store.putGame(game);
+export const updateGame = (game: SavedGame) => store.putGame(game, true);
 export const getGame = (id: string) => store.getGame(id);
 export const deleteGame = (id: string) => store.deleteGame(id);
 export const listGames = () => store.listGames();

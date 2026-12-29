@@ -8,7 +8,7 @@ import { Bag } from './Bag';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { Panel, Toolbar } from './Controls';
-import { players, pages, letters, sizes, heights, type Page } from './sample';
+import { players, artKeys, defaultArt, pages, letters, sizes, heights, type Page } from './sample';
 
 import { readPreviewLink, previewLink } from './links';
 
@@ -16,7 +16,7 @@ const { initial, number: initialNumber } = readPreviewLink(location);
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((_, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 ? letters.indexOf('BABA'[i]!) : chosen;
+  return chosen < 0 ? letters.indexOf('BADA'[i]!) : chosen;
 });
 const width = Number(initial.get('mobile'));
 
@@ -35,14 +35,13 @@ export function Preview() {
   const both = compare && desktop;
   const [looks, setLooks] = useState(defaultLooks);
   const layout = looks[pages.indexOf(page)]!;
-  const [art, paint] = useState(letters.indexOf(initial.get('art') ?? ''));
+  const [art, paint] = useState(artKeys.indexOf(initial.get('art') ?? ''));
   const [size, device] = useState(sizes.includes(width) ? width : 0);
   const phone = desktop ? size : 0;
   const [tokens, mark] = useState(!initial.has('quiet'));
   const [absent, skip] = useState(initial.has('dead'));
   const [poisoned, poison] = useState(initial.has('poisoned'));
   const [wake, setWake] = useState('empath');
-  const [nightOpen, toggleOrder] = useState(false);
   const [invited, invite] = useState(players.map((p) => p.name));
   const [panelLight, panelTheme] = useState(false);
   const [panel, setPanel] = useState<HomeAction | { kind: 'guide' } | null>(null);
@@ -96,7 +95,6 @@ export function Preview() {
   }
   function rewind(role: string) {
     setWake(role);
-    toggleOrder(false);
     top();
   }
   function undoNight() {
@@ -133,7 +131,7 @@ export function Preview() {
     if (compare) params.set('compare', '1');
     params.set('looks', looks.map((i) => letters[i]).join(''));
     if (size) params.set('mobile', String(size));
-    if (art >= 0) params.set('art', letters[art]!);
+    if (art >= 0) params.set('art', artKeys[art]!);
     if (poisoned) params.set('poisoned', '1');
     if (absent) params.set('dead', '1');
     if (!tokens) params.set('quiet', '1');
@@ -259,7 +257,7 @@ export function Preview() {
             abilities={homeAbilities}
             expand={(id) => showAbilities(toggleId(homeAbilities, id))}
             add={() => append(added + 1)}
-            art={art < 0 ? layout : art}
+            art={art < 0 ? defaultArt[layout]! : art}
             coming={invited}
             showPanel={(action) => {
               panelTheme(tone === 'light');
@@ -341,8 +339,6 @@ export function Preview() {
               if (role !== wake) setWakes([...wakes, { wake, answer }]);
               rewind(role);
             }}
-            expanded={nightOpen}
-            open={toggleOrder}
             deadMonk={absent}
             share={() => {
               window.scrollTo(0, 0);
@@ -497,7 +493,12 @@ export function Preview() {
         </Panel>
       )}
       {panel?.kind === 'guests' && (
-        <Panel title="Who’s coming?" width={phone} light={panelLight} done={() => setPanel(null)}>
+        <Panel
+          title="Who’s playing next?"
+          width={phone}
+          light={panelLight}
+          done={() => setPanel(null)}
+        >
           <Attendance
             coming={invited}
             toggle={(name) =>
@@ -511,6 +512,7 @@ export function Preview() {
       {person !== null && (
         <Panel title="Seat details" width={phone} light={panelLight} done={() => focus(null)}>
           <SeatInfo
+            layout={layout}
             index={person}
             privateView={privateView}
             spent={spent.includes(person)}

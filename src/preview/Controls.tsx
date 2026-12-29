@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Art';
-import { artStyles, letters, pages, presets, sizes, type Page } from './sample';
+import { artStyles, defaultArt, letters, pages, presets, sizes, type Page } from './sample';
 
 export function Panel({
   title,
@@ -179,7 +179,7 @@ export function Toolbar({
               value={art}
               onChange={(e) => paint(Number(e.target.value))}
             >
-              <option value="-1">Auto · {artStyles[layout]}</option>
+              <option value="-1">Auto · {artStyles[defaultArt[layout]!]}</option>
               {artStyles.map((name, i) => (
                 <option key={name} value={i}>
                   {name}

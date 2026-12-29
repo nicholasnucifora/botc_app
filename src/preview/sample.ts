@@ -14,14 +14,16 @@ export const players = [
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const presets = {
-  home: ['Storyteller', 'Grimoire', 'Nightfall', 'Town Square'],
-  bag: ['Folio', 'Full rows', 'Pairs', 'Underline'],
-  day: ['Scroll', 'Quill', 'Drapery', 'Hourglass'],
-  night: ['Portraits', 'Byline', 'Spire', 'Vigil'],
+  home: ['Curfew', 'Lamplight', 'Vespers', 'Last Bell'],
+  bag: ['Wash', 'Inset', 'Pairs', 'Horizon'],
+  day: ['Ivory', 'Ink', 'Portraits', 'Bare'],
+  night: ['Portraits', 'Thread', 'Dusk', 'Compact'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const artStyles = ['Skyline', 'Raven', 'Celestial', 'Seal'];
+export const artStyles = ['Skyline', 'Raven', 'Celestial', 'Seal', 'Lantern'];
+export const artKeys = ['A', 'B', 'C', 'D', 'E'];
+export const defaultArt = [0, 4, 2, 3];
 export type Page = keyof typeof presets;
 export const pages = Object.keys(presets) as Page[];
 export const letters = ['A', 'B', 'C', 'D'];

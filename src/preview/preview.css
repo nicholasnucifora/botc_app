@@ -154,7 +154,6 @@ nav,
 .wake-title,
 .neighbours,
 .neighbours > div,
-.order li,
 .reminders > div {
   display: flex;
   align-items: center;
@@ -528,50 +527,37 @@ main {
 .circle {
   position: relative;
   width: 100%;
-  max-width: 500px;
-  margin: auto;
-  aspect-ratio: 1;
-}
-.circle:before,
-.circle:after {
-  pointer-events: none;
-  content: '';
-  position: absolute;
-  inset: 8.5%;
-  border-radius: 50%;
-  border: 1px solid var(--rule);
-}
-.circle:after {
-  inset: 11%;
-  border-style: dashed;
-  opacity: 0.55;
+  max-width: 440px;
+  margin: 6px auto 10px;
+  aspect-ratio: 1 / 1.12;
+  container-type: inline-size;
 }
 .dial {
   position: absolute;
-  inset: 21%;
-  border-radius: 100%;
+  width: 52%;
+  inset: 0;
+  margin: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--paper);
-  box-shadow:
-    var(--shadow),
-    0 0 0 5px var(--base),
-    0 0 0 6px var(--line);
-  border: 1px solid var(--rule);
+  border: 0;
+  padding: 0;
+  gap: 0;
+  line-height: 1.2;
   container-type: inline-size;
 }
-.dial svg,
 .good {
   color: var(--gold);
 }
 .dial .eyebrow {
-  margin: 9px 0 3px;
+  margin: 0 0 3px;
   font-size: clamp(0.73rem, 6.1cqw, 0.96rem);
 }
 .time {
-  font: 600 28cqw/1.12 system-ui;
+  font: 600 29cqw/1.12 system-ui;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
@@ -794,12 +780,7 @@ main {
     padding-inline: 6px;
   }
 }
-@container (min-width:800px) {
-  .live {
-    grid-template-columns: 1.3fr 1fr;
-    gap: 50px;
-  }
-}
+
 @container (max-width:799px) {
   .hero {
     padding: 28px;
@@ -809,12 +790,6 @@ main {
   }
   .hero:after {
     background: linear-gradient(90deg, #1c1726 1%, #1c1726e8 30%, #1c172671 59%, transparent 77%);
-  }
-  .live {
-    margin-top: 22px;
-    max-width: 520px;
-    margin-inline: auto;
-    gap: 22px;
   }
 }
 @container (max-width:575px) {
@@ -909,9 +884,7 @@ main {
     width: 39px;
     height: 39px;
   }
-  .dial svg {
-    height: 20px;
-  }
+
   .rule {
     font-size: 0.82rem;
   }

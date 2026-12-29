@@ -115,8 +115,6 @@ export function Night({
   layout,
   poisoned,
   deadMonk,
-  expanded,
-  open,
 }: {
   wake: string;
   go: (role: string) => void;
@@ -130,8 +128,6 @@ export function Night({
   layout: number;
   poisoned: boolean;
   deadMonk: boolean;
-  expanded: boolean;
-  open: (v: boolean) => void;
 }) {
   const steps = order.filter((p) => !deadMonk || p.role !== 'monk');
   const current = steps.findIndex((p) => p.role === wake);
@@ -143,63 +139,20 @@ export function Night({
   const progress = 'Wake ' + (current + 1) + ' of ' + steps.length;
   const track = (
     <div className="night-track">
-      <div className="row">
-        <span className="eyebrow">{progress}</span>
-        <button className="order-toggle" aria-expanded={expanded} onClick={() => open(!expanded)}>
-          {expanded ? 'Hide order' : 'Night order'}
-          <Icon name="down" size={16} />
-        </button>
-      </div>
-      <Timeline deadMonk={deadMonk} current={order.indexOf(active)} go={go} />
-      <div className="progress" aria-hidden="true">
+      <div
+        className="progress"
+        role="progressbar"
+        aria-label="Night progress"
+        aria-valuetext={progress}
+        aria-valuenow={current + 1}
+        aria-valuemin={1}
+        aria-valuemax={steps.length}
+      >
         {steps.map((s, i) => (
           <span key={s.role} className={i < current ? 'past' : i === current ? 'now' : ''} />
         ))}
       </div>
-      {expanded && (
-        <section className="order">
-          <ol>
-            {order.map(({ name, role }, index) => {
-              const skipped = deadMonk && role === 'monk';
-              const now = role === wake;
-              return (
-                <li key={role} className={skipped ? 'skip' : ''}>
-                  <button
-                    disabled={skipped}
-                    aria-current={now ? 'step' : undefined}
-                    onClick={() => go(role)}
-                  >
-                    <span className="wake-art">
-                      <Art id={role} />
-                      {skipped && <Drape />}
-                    </span>
-                    <span>
-                      {getCharacter(role).name}
-                      <small>
-                        <Face name={name} />
-                        {name}
-                      </small>
-                    </span>
-                    <strong>
-                      {skipped ? (
-                        'Dead · skipped'
-                      ) : now ? (
-                        'Now'
-                      ) : index < order.indexOf(active) ? (
-                        <Icon name="check" />
-                      ) : role === next?.role ? (
-                        'Next'
-                      ) : (
-                        ''
-                      )}
-                    </strong>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
+      <Timeline deadMonk={deadMonk} current={order.indexOf(active)} go={go} />
     </div>
   );
   const read = (
@@ -271,9 +224,8 @@ export function Night({
         info={info}
         undo={undo ?? (previous ? () => rewind(previous.role) : undefined)}
       />
-      {layout !== 3 && track}
+      {track}
       {read}
-      {layout === 3 && track}
       <div className="wake-nav">
         {next ? (
           <button onClick={() => go(next.role)}>

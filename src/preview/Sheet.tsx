@@ -41,7 +41,7 @@ export function Sheet({
         return (
           <section data-team={team} key={team}>
             <div className="team-rule">
-              <h3>
+              <h3 tabIndex={selection ? -1 : undefined}>
                 {sheetLabels[team]}{' '}
                 {selection ? selection.target(team) : <span>({roles.length})</span>}
               </h3>

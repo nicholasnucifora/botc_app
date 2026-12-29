@@ -29,7 +29,9 @@ export function Attendance({
 }) {
   return (
     <>
-      <p className="subtle">{coming.length} players · Storyteller stays the same</p>
+      <p className="subtle">
+        {coming.length} {coming.length === 1 ? 'player' : 'players'} · Storyteller stays the same
+      </p>
       <div className="guest-grid">
         {guests.map((name) => (
           <button key={name} aria-pressed={coming.includes(name)} onClick={() => toggle(name)}>
@@ -85,13 +87,13 @@ export function Home({
     script.name.toLowerCase().includes(query?.trim().toLowerCase() ?? ''),
   );
   const edit = () => showPanel({ kind: 'guests' });
-  const tonight = (
-    <section className="tonight">
+  const nextGame = (
+    <section className="next-game">
       <div className="row section-head">
-        <h2 className="rule">Tonight</h2>
+        <h2 className="rule">Next game</h2>
       </div>
       <button
-        className="card attendance"
+        className="attendance"
         onClick={edit}
         aria-label={'Edit attendance, ' + coming.length + ' players'}
       >
@@ -103,18 +105,20 @@ export function Home({
           </span>
           <span>
             <Icon name="people" size={17} />
-            {coming.length} players
+            {coming.length} {coming.length === 1 ? 'player' : 'players'}
             <Icon name="next" size={16} />
           </span>
         </span>
-        <span className="roster">
-          {coming.map((name) => (
-            <span key={name}>
-              <Face name={name} />
-              {name}
-            </span>
-          ))}
-        </span>
+        {coming.length > 0 && (
+          <span className="roster">
+            {coming.map((name) => (
+              <span key={name}>
+                <Face name={name} />
+                {name}
+              </span>
+            ))}
+          </span>
+        )}
       </button>
     </section>
   );
@@ -290,17 +294,10 @@ export function Home({
           Ravenswood House
         </span>
       </div>
-      {layout === 0 || layout === 3 ? (
-        <>
-          {hero}
-          {tonight}
-        </>
-      ) : (
-        <div className="columns spotlight">
-          {hero}
-          {tonight}
-        </div>
-      )}
+      <div className="columns spotlight">
+        {hero}
+        {nextGame}
+      </div>
       {shelf}
       {sheets}
     </div>

@@ -15,11 +15,13 @@ const reminders = [
 ];
 
 export function SeatInfo({
+  layout,
   index,
   privateView,
   spent,
   vote,
 }: {
+  layout: number;
   index: number;
   privateView: boolean;
   spent: boolean;
@@ -33,7 +35,10 @@ export function SeatInfo({
       <div className="row seat-summary">
         <Face name={player.name} />
         <strong>{player.name}</strong>
-        <span>{player.dead ? 'Dead' : 'Alive'}</span>
+        <span>
+          {player.dead && <Drape layout={layout} />}
+          {player.dead ? 'Dead' : 'Alive'}
+        </span>
       </div>
       {player.dead && (
         <button className="secondary vote-change" onClick={vote}>
@@ -125,7 +130,7 @@ export function Day({
       <small>{running ? 'Tap to pause' : 'Tap to start'}</small>
     </button>
   );
-  const actions = !nominations && (
+  const actions = !privateView && !nominations && (
     <div className="timer-actions">
       <button onClick={() => adjust(-60)}>−1 min</button>
       <button onClick={() => adjust(60)}>+1 min</button>
@@ -137,7 +142,7 @@ export function Day({
       <Icon name={nominations ? 'back' : 'arrow'} />
     </button>
   );
-  const legend = (
+  const legend = !privateView && (
     <div className="legend">
       <strong>8 alive · 2 dead</strong>
       <Drape layout={layout} />
@@ -152,9 +157,21 @@ export function Day({
     <div className="table">
       <div className="circle">
         {timer}
+        <div className="story-seat" role="img" aria-label="Robin, the Storyteller">
+          <span className="medal">
+            <Face name="Robin" />
+            <Icon name="book" size={16} />
+          </span>
+          <span className="seat-name">Robin</span>
+          <small>Storyteller</small>
+        </div>
         {players.map(({ name, dead, role }, i) => {
-          const angle = (2 * Math.PI * (i + (layout === 3 ? 0.5 : 0))) / players.length;
+          // Seat one is clockwise from Robin, who has a place but no vote.
+          const angle = Math.PI + (2 * Math.PI * (i + 1)) / (players.length + 1);
           const radius = 41;
+          // Leave space beneath the upper seats for their reminder ribbons.
+          const y = 50 - radius * Math.cos(angle);
+          const room = Math.max(0, 1 - Math.abs(y - 47) / 26) * 6;
           const mark = privateView && tokens ? reminders.find((r) => r.name === name) : undefined;
           return (
             <button
@@ -162,7 +179,7 @@ export function Day({
               className={'seat' + (dead ? ' dead' : '')}
               style={{
                 left: 50 + radius * Math.sin(angle) + '%',
-                top: 50 - 42 * Math.cos(angle) + '%',
+                top: y + room + '%',
               }}
               onClick={() => focus(i)}
               aria-pressed={person === i}
@@ -186,7 +203,10 @@ export function Day({
                   </>
                 )}
               </span>
-              <span className="seat-name">{name}</span>
+              <span className="seat-name">
+                {privateView && layout === 2 && <Face name={name} />}
+                {name}
+              </span>
               {mark && <span className={'seat-mark ' + mark.icon}>{mark.label}</span>}
             </button>
           );
@@ -220,12 +240,7 @@ export function Day({
     <div className={'day-layout day-' + layout}>
       <GameHeader title="Day 2" {...{ back, info, undo }} />
       <div className="row day-heading">
-        <div className="narrator">
-          <Face name="Robin" />
-          <span>
-            <small>Storyteller</small>Robin
-          </span>
-        </div>
+        <h2 className="rule">{privateView ? 'Grimoire' : 'Town Square'}</h2>
         <button className="secondary" aria-pressed={privateView} onClick={hide}>
           <Icon name={privateView ? 'hide' : 'eye'} />
           {privateView ? 'Hide' : 'Show'} grimoire
@@ -234,9 +249,10 @@ export function Day({
       <div className="columns live">
         {circle}
         <div className="controls">
+          {privateView && notes}
           {actions}
           {next}
-          {notes}
+          {!privateView && notes}
         </div>
       </div>
     </div>

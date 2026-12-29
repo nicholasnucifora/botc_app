@@ -38,8 +38,6 @@ it('keeps the selected wake and the next character clear at the far end of the t
         layout,
         wake: 'butler',
         go: ignore,
-        expanded: false,
-        open: ignore,
         answer: 2,
         pick: ignore,
         share: ignore,
@@ -55,6 +53,10 @@ it('keeps the selected wake and the next character clear at the far end of the t
     expect(html).not.toContain('Maya is poisoned');
     expect(html).toContain('class="timeline"');
     expect(html).toContain('class="progress"');
+    expect(html.indexOf('class="progress"')).toBeLessThan(html.indexOf('class="timeline"'));
+    expect(html).not.toContain('order-toggle');
+    expect(html).not.toContain('class="order"');
+    expect(html).not.toContain('>Wake 7 of 8<');
     expect(html).toContain('Back to Home');
     expect(html.match(/class="done-mark"/g)).toHaveLength(6);
     expect(html).not.toContain('Previous wake');
@@ -100,7 +102,10 @@ it('keeps all three editions and the example library available with every Home l
     expect(home.match(/data-team=/g)).toHaveLength(4);
     expect(home).toContain(getCharacter('empath').ability);
     expect(home).not.toContain('Remove Empath');
-    expect(home.indexOf('Tonight')).toBeLessThan(home.indexOf('Scripts'));
+    expect(home).not.toContain('Tonight');
+    expect(home).toContain('Next game');
+    expect(home.indexOf('Next game')).toBeLessThan(home.indexOf('Scripts'));
+    expect(home.match(/class="sheet-actions"/g)).toHaveLength(11);
     expect(home.match(/Prepare bag · /g)).toHaveLength(11);
     expect(home.indexOf('Sects &amp; Violets')).toBeLessThan(home.indexOf('Night Shift'));
     expect(home.indexOf('Night Shift')).toBeLessThan(home.indexOf('Changing Hands'));
@@ -134,6 +139,7 @@ it('keeps the four teams visible and offers a preview save with or without abili
       expect(view.match(/class="abilities"/g)).toHaveLength(1);
       expect(view).toMatch(/Townsfolk.*?<\/h3><button class="abilities"/);
       expect(view.match(/data-team=/g)).toHaveLength(4);
+      expect(view.match(/title="Jump to /g)).toHaveLength(4);
       expect(view).toContain('Remove Empath');
       expect(view).toContain('>Empath<');
       expect(view).toContain('>Imp<');
@@ -166,7 +172,7 @@ function day(privateView: boolean, nominations: boolean, layout: number) {
       }),
     ) +
     renderToStaticMarkup(
-      createElement(SeatInfo, { index: 0, privateView, spent: false, vote: ignore }),
+      createElement(SeatInfo, { layout, index: 0, privateView, spent: false, vote: ignore }),
     )
   );
 }
@@ -180,7 +186,12 @@ it('keeps roles, private notes and character art off the public timer even with 
       expect(hidden).toContain('Maya');
       expect(hidden).toContain('Info · Storyteller’s guide');
       expect(hidden).toContain('Undo');
-      expect(hidden).toContain('Storyteller</small>Robin');
+      expect(hidden).toContain('class="legend"');
+      expect(hidden.includes('class="timer-actions"')).toBe(!nominations);
+      expect(hidden).toContain('Robin, the Storyteller');
+      expect(hidden.indexOf('Robin, the Storyteller')).toBeGreaterThan(
+        hidden.indexOf('class="circle"'),
+      );
       expect(hidden.includes('<button class="dial"')).toBe(!nominations);
       expect(hidden.includes('Tap to start')).toBe(!nominations);
       expect(hidden).toContain('Back to Home');
@@ -192,8 +203,26 @@ it('keeps roles, private notes and character art off the public timer even with 
       expect(revealed).toContain('>Poisoned<');
       expect(revealed).toContain('>Shot ready<');
       expect(revealed).toContain('Things to watch');
+      expect(revealed).toContain('Robin, the Storyteller');
+      expect(revealed).not.toContain('class="timer-actions"');
+      expect(revealed).not.toContain('class="legend"');
+      expect(revealed.indexOf('Things to watch')).toBeLessThan(
+        revealed.indexOf(nominations ? 'Back to discussion' : 'Open nominations'),
+      );
       expect(revealed).toContain('Empath');
     }
+});
+
+it('matches the shroud and vote status in the public seat details', () => {
+  for (const spent of [false, true]) {
+    const info = renderToStaticMarkup(
+      createElement(SeatInfo, { layout: 3, index: 3, privateView: false, spent, vote: ignore }),
+    );
+    expect(info).toContain('seat-shroud');
+    expect(info).toContain('Dead');
+    expect(info).toContain(spent ? 'Vote spent · Restore' : 'Vote available · Use');
+    expect(info).not.toContain('Investigator');
+  }
 });
 
 it('presents the fictional night in official order with the answer chosen for the demonstration', () => {
@@ -211,8 +240,6 @@ it('presents the fictional night in official order with the answer chosen for th
       layout: 0,
       deadMonk: false,
       poisoned: false,
-      expanded: true,
-      open: ignore,
     }),
   );
   const names = players
@@ -242,16 +269,16 @@ it('excludes the dead Monk from the wake count and waits for a private choice fo
         deadMonk: true,
         poisoned: true,
         answer: null,
-        expanded: true,
         pick: ignore,
         share: ignore,
         back: ignore,
-        open: ignore,
       }),
     );
     expect(night).toContain('Isla · Monk · Dead, skipped');
     expect(night).toContain('Scroll to later wakes');
-    expect(night).toContain('Dead · skipped');
+    expect(night.match(/class="past"/g)).toHaveLength(2);
+    expect(night.match(/class="now"/g)).toHaveLength(1);
+    expect(night.match(/class="skipped"/g)).toHaveLength(1);
     expect(night).toContain('Wake 3 of 7');
     expect(night).toContain('Maya is poisoned');
     expect(night).toContain('Choose a number');

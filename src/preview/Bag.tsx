@@ -50,7 +50,21 @@ export function Bag({
     );
   }
   function jump(t: (typeof sheetTeams)[number]) {
-    area.current?.querySelector('[data-team="' + t + '"]')?.scrollIntoView({ block: 'start' });
+    const section = area.current?.querySelector<HTMLElement>('[data-team="' + t + '"]');
+    if (!section) return;
+    section.querySelector('h3')?.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start' });
+    // Even when we're already at the bottom, identify the group that was requested.
+    const heading = section.querySelector('.team-rule');
+    heading?.getAnimations().forEach((animation) => animation.cancel());
+    heading?.animate(
+      [
+        { backgroundColor: 'var(--highlight)' },
+        { backgroundColor: 'var(--highlight)', offset: 0.55 },
+        { backgroundColor: 'transparent' },
+      ],
+      { duration: 1250 },
+    );
   }
   const picked = (
     <div className="picked">
@@ -100,10 +114,15 @@ export function Bag({
       </div>
       <div className="counts">
         {sheetTeams.map((t) => (
-          <button key={t} onClick={() => jump(t)}>
+          <button
+            key={t}
+            title={'Jump to ' + sheetLabels[t]}
+            aria-description={'Jump to ' + sheetLabels[t]}
+            onClick={() => jump(t)}
+          >
             <span>
               {sheetLabels[t]}
-              <Icon name="down" size={14} />
+              <Icon name="jump" size={14} />
             </span>
             {target(t)}
           </button>

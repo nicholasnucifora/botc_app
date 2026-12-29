@@ -28,7 +28,6 @@
 .legend,
 .role-note,
 .poison,
-.order li small,
 .neighbours small,
 .find,
 .progress {
@@ -166,6 +165,9 @@
   font-size: 1.15rem;
 }
 .seat-summary span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   color: var(--muted);
   font-size: 0.97rem;
   margin-left: auto;
@@ -251,7 +253,6 @@
 }
 @media (hover: hover) {
   .bar button:hover,
-  .attendance:hover,
   .secondary:hover,
   .guest-grid button:hover,
   .seat:hover {
@@ -269,6 +270,14 @@
 }
 .hero.art-1:before {
   background-image: url(./raven.svg);
+}
+.hero.art-4:before {
+  background: url(./lantern.svg) right center / auto 100% no-repeat;
+}
+@container (max-width:400px) {
+  .hero.art-4:before {
+    background-position: right -15px center;
+  }
 }
 .hero.art-2:before {
   background-image: url(./celestial.svg);
@@ -305,23 +314,13 @@
   margin-bottom: 10px;
   min-height: 44px;
 }
-.attendance {
-  display: block;
-  width: 100%;
-  text-align: left;
-}
+
 .host > span:first-of-type {
   flex-direction: column;
   align-items: start;
   gap: 3px;
 }
-.roster > span {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  font-size: 0.86rem;
-  font-weight: 500;
-}
+
 .find {
   padding: 0 12px;
   border-radius: 10px;
@@ -466,8 +465,7 @@
   border-radius: 0;
   position: relative;
 }
-.sheet-actions button + button:before,
-.home-2 .sheet-actions button:first-child:before {
+.sheet-actions button + button:before {
   content: '';
   position: absolute;
   left: 0;
@@ -482,49 +480,6 @@
 }
 .open-search:hover {
   color: var(--ink);
-}
-.home-0 .sheet-actions button {
-  flex-direction: row;
-  gap: 5px;
-  padding-inline: 7px;
-  font-weight: 500;
-}
-.home-0 .sheet-actions svg {
-  width: 16px;
-}
-.home-0 .sheet-name .art {
-  width: 28px;
-}
-.home-2 .sheet-name strong {
-  font-variant: small-caps;
-  font-weight: 600;
-}
-.home-2 .sheet-actions button {
-  font-family: var(--title);
-  font-size: 1rem;
-  font-weight: 500;
-}
-.home-2 .sheet-actions button + button:before {
-  display: none;
-}
-.home-2 .sheet-actions button svg {
-  width: 16px;
-  height: 16px;
-}
-.home-3 .sheet-name .art {
-  width: 30px;
-}
-.home-3 .sheet-actions button {
-  font-size: 0.86rem;
-  flex-direction: row;
-  gap: 4px;
-  padding: 0 8px;
-}
-.home-3 .sheet-actions svg {
-  display: none;
-}
-.home-3 .sheet-name {
-  min-height: 51px;
 }
 .inspect-sheet {
   min-width: 0;
@@ -562,31 +517,124 @@
   margin: 8px auto 0;
   display: flex;
 }
-.home-layout .home-sheets,
-.hero + .tonight {
+/* Next game is the editable guest list. The session above it keeps its own players. */
+.home-layout .home-sheets {
   margin-top: 14px;
 }
 .spotlight {
-  gap: 14px;
+  gap: 18px;
   align-items: start;
 }
-.tonight .section-head {
+.next-game .section-head {
   min-height: 28px;
   margin-bottom: 6px;
 }
-.home-layout .roster {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
+.attendance {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
 }
-.roster > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.attendance:hover .host > span:last-child {
+  color: var(--gold);
 }
 .roster .face {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
+}
+.roster > span {
+  font-size: 0.86rem;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.home-0 .attendance {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 14px;
+}
+.home-0 .host > .face {
+  outline: 1px solid var(--rule);
+  outline-offset: 2px;
+  margin-left: 3px;
+}
+.home-1 .next-game {
+  padding: 12px 16px 16px;
+  position: relative;
+  border-block: 1px solid var(--rule);
+  background: linear-gradient(108deg, var(--highlight), transparent 83%), url(./grain.svg);
+  background-blend-mode: normal, soft-light;
+  background-color: var(--paper);
+}
+.home-1 .next-game:before,
+.home-1 .next-game:after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-inline: 1px solid var(--rule);
+  pointer-events: none;
+  mask: linear-gradient(
+    black,
+    black 8px,
+    transparent 8px,
+    transparent calc(100% - 8px),
+    black calc(100% - 8px)
+  );
+}
+.home-1 .next-game:after {
+  inset: 5px 3px;
+  border-inline: 0;
+  border-block: 1px solid var(--rule);
+  mask: linear-gradient(
+    90deg,
+    black 9px,
+    transparent 9px,
+    transparent calc(100% - 9px),
+    black calc(100% - 9px)
+  );
+}
+.home-1 .attendance {
+  padding: 0;
+}
+.home-1 .host > .face {
+  border: 1px solid var(--gold);
+}
+.home-1 .roster {
+  margin-top: 12px;
+}
+.home-2 .attendance {
+  border-left: 2px solid var(--rule);
+  padding: 10px 0 10px 14px;
+  background: linear-gradient(90deg, var(--highlight), transparent 85%);
+}
+.home-2 .host {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.home-3 .next-game {
+  padding: 10px 14px 14px;
+  background: linear-gradient(150deg, var(--paper), transparent);
+  border-top: 2px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.home-3 .attendance {
+  padding: 0;
+}
+.home-3 .roster {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 10px;
+  gap: 6px;
+}
+.home-3 .roster > span {
+  flex-direction: row;
+  gap: 7px;
+}
+.home-3 .roster .face {
+  width: 25px;
+  height: 25px;
 }
 @container (min-width:800px) {
   .spotlight {
@@ -604,34 +652,64 @@
     flex-direction: column;
     padding: 24px;
   }
-  .spotlight .roster {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px 4px;
+  .home-2 .roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
   }
-  .spotlight .roster > span {
-    flex-direction: column;
+  .home-2 .roster > span {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .home-2 .roster .face {
+    width: 26px;
+    height: 26px;
   }
   .sheet-actions button {
     min-width: 85px;
     font-size: 0.91rem;
   }
-  .home-0 .sheet-actions button {
-    flex-direction: row;
-    gap: 7px;
-    padding-inline: 14px;
-  }
 }
 @container (max-width:799px) {
-  .home-layout .roster {
-    display: none;
-  }
-  .home-layout .host {
+  .host {
     padding: 0;
     border: 0;
   }
-  .home-layout .attendance {
-    padding: 12px;
+  .home-0 .roster,
+  .home-2 .roster {
+    display: none;
+  }
+  .home-1 .roster {
+    display: flex;
+    align-items: center;
+    margin-left: 6px;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+  .home-1 .roster > span {
+    font-size: 0;
+    gap: 0;
+    margin-left: -6px;
+  }
+  .home-1 .roster .face {
+    border: 2px solid var(--paper);
+    width: clamp(24px, 7.6cqw, 36px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .home-3 .roster {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .home-3 .roster > span {
+    gap: 4px;
+    font-size: 0.76rem;
+  }
+  .home-3 .roster .face {
+    width: 21px;
+    height: 21px;
+  }
+  .home-1 .next-game,
+  .home-3 .next-game {
+    margin-top: 0;
   }
 }
 @container (max-width:360px) {
@@ -646,22 +724,8 @@
   .sheet-name .art {
     width: 28px;
   }
-  .home-0 .sheet-actions button {
-    gap: 4px;
-    padding-inline: 6px;
-  }
-  .home-0 .sheet-name strong {
-    font-size: 1rem;
-  }
-  .home-2 .sheet-actions button {
-    font-size: 0.9rem;
-  }
-}
-@container (max-width:347px) {
-  .home-0 .sheet-actions button {
-    flex-direction: column;
-    gap: 2px;
-    padding-inline: 4px;
+  .home-3 .roster {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @container (max-width:325px) {
@@ -1011,45 +1075,61 @@
 .save-bar small {
   font-size: 0.82rem;
 }
-/* Folio stretches sparse groups across the page, just like the earlier open sheet. */
-.bag-0 .team-rule h3 {
+/* The compact grids share the same number of columns. Only Pairs trades
+   density for horizontal labels. Always back up colour with a check. */
+.bag-layout .tokens {
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 30%), 1fr));
+}
+.bag-layout .team-rule h3 {
   font-size: 1.1rem;
   text-transform: none;
   letter-spacing: 0;
 }
-.bag-0 .sheet .tokens {
-  grid-template-columns: repeat(auto-fit, minmax(min(112px, 30%), 1fr));
+.bag-layout .team-rule h3:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
 }
-.bag-0 .sheet button[aria-pressed='true']:not(.abilities) {
-  border-radius: 7px;
-  box-shadow: inset 0 0 0 1px var(--rule);
+.counts button svg {
+  color: var(--gold);
+  flex: none;
 }
-/* Compare one continuous row per role with tighter paired columns. */
-.bag-1 .sheet :is(.tokens, .role-list) {
-  grid-template-columns: 1fr;
-  gap: 0;
+.counts button:enabled:hover {
+  color: var(--gold);
 }
-.bag-1 .sheet :is(.tokens, .role-list) button {
-  flex-direction: row;
-  justify-content: start;
-  text-align: left;
-  gap: 12px;
-  padding: 6px 38px 6px 10px;
-  font-size: 1rem;
+.selectable :is(.tokens, .role-list) button {
   border-radius: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
 }
-.bag-1 .sheet button[aria-pressed='true']:not(.abilities) {
-  box-shadow: inset 3px 0 var(--gold);
-  background: color-mix(in srgb, var(--gold) 13%, transparent);
+.selectable :is(.tokens, .role-list) button[aria-pressed='true'] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gold) 18%, transparent),
+    color-mix(in srgb, var(--gold) 3%, transparent)
+  );
+  box-shadow: inset 2px 0 var(--gold);
 }
-.bag-1 .sheet button i {
-  top: calc(50% - 9px);
-  right: 12px;
+.selectable button i {
+  color: var(--gold);
+  background: none;
 }
-.bag-1 .tokens .art {
-  width: 42px;
-  height: 42px;
+.selectable button i svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.6;
+}
+.bag-1 .selectable button[aria-pressed='true']:not(.abilities) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 13%, transparent), transparent);
+  box-shadow:
+    inset 3px 0 var(--gold),
+    inset 0 0 0 1px color-mix(in srgb, var(--rule) 48%, transparent);
+  border-radius: 5px;
+}
+.bag-1 .selectable button i {
+  background: var(--cta);
+  color: var(--on-cta);
+}
+.bag-1 .selectable button i svg {
+  width: 12px;
+  height: 12px;
 }
 .bag-2 .sheet .tokens {
   grid-template-columns: repeat(auto-fit, minmax(min(196px, 47%), 1fr));
@@ -1060,56 +1140,45 @@
   justify-content: start;
   text-align: left;
   gap: 8px;
-  padding: 4px 14px 4px 4px;
-}
-.bag-2 .sheet button[aria-pressed='true']:not(.abilities) {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 14%, transparent), transparent);
-  box-shadow: inset 2px 0 var(--gold);
-  border-radius: 0;
-}
-.bag-2 .sheet button i,
-.bag-3 .sheet button i {
-  background: none;
-  color: var(--gold);
+  padding: 4px 16px 4px 4px;
 }
 .bag-2 .sheet .art {
   width: clamp(36px, 10cqw, 58px);
   height: clamp(36px, 10cqw, 58px);
 }
-.bag-3 .sheet h3:before {
-  content: '';
-  height: 1px;
-  flex: 1;
-  background: var(--rule);
+.bag-2 .sheet button i svg {
+  width: 13px;
+  height: 13px;
 }
-.bag-3 .sheet button[aria-pressed='true']:not(.abilities) {
-  background: none;
-}
-.bag-3 .tokens button[aria-pressed='true'] > span:last-of-type {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: var(--gold);
-  text-underline-offset: 4px;
-}
-.bag-3 .sheet button i svg {
-  width: 17px;
-  height: 17px;
-}
-.bag-3 .role-list button[aria-pressed='true'] {
-  box-shadow: inset 0 -1px var(--rule);
+.bag-3 .selectable button[aria-pressed='true']:not(.abilities) {
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--gold) 18%, transparent),
+    transparent 92%
+  );
+  box-shadow: inset 0 -2px var(--gold);
 }
 @media (hover: hover) {
-  .sheet :is(.tokens, .role-list) button[aria-pressed='false']:hover,
-  .counts button:enabled:hover {
-    background-color: var(--hover);
+  .selectable :is(.tokens, .role-list) button[aria-pressed='false']:hover {
+    color: var(--gold);
+    background: linear-gradient(90deg, var(--highlight), transparent);
+    box-shadow: inset 2px 0 var(--rule);
   }
-  .sheet button:hover .art {
+  .bag-3 .selectable button[aria-pressed='false']:not(.abilities):hover {
+    box-shadow: inset 0 -2px var(--rule);
+    background: linear-gradient(0deg, var(--highlight), transparent);
+  }
+  .selectable button:hover .art {
     transform: translateY(-1px) scale(1.04);
   }
 }
 @container (max-width:420px) {
+  .counts button > span {
+    gap: 1px;
+  }
   .counts button svg {
-    display: none;
+    width: 12px;
+    height: 12px;
   }
   .bag-2 .sheet .tokens {
     gap: 4px;
@@ -1135,7 +1204,6 @@
     font-size: 0.76rem;
   }
 }
-
 /* Day */
 .seat-shroud {
   width: 18px;
@@ -1187,10 +1255,7 @@
   left: -15%;
   transform: rotate(-45deg);
 }
-.circle {
-  container-type: inline-size;
-  margin-top: 12px;
-}
+
 .circle .seat {
   padding: 0;
   border: none;
@@ -1205,7 +1270,7 @@
   background: var(--paper);
   border: 1px solid var(--rule);
   box-shadow: 0 2px 6px #09071333;
-  --diameter: clamp(42px, 14cqw, 63px);
+  --diameter: clamp(38px, 13.5cqw, 62px);
   width: var(--diameter);
   height: var(--diameter);
 }
@@ -1220,9 +1285,7 @@
 .seat-name {
   font-size: clamp(0.78rem, 3.9cqw, 0.98rem);
   line-height: 1.25;
-  padding: 2px 5px;
-  background: var(--base);
-  border-radius: 6px;
+  padding: 2px 3px;
   z-index: 1;
 }
 .seat .vote-dot {
@@ -1236,12 +1299,7 @@
 .seat.dead .medal {
   border-color: var(--muted);
 }
-.seat .seat-shroud {
-  height: 100%;
-  width: 75%;
-  top: -5%;
-  z-index: 0;
-}
+
 .seat-mark {
   position: absolute;
   top: 100%;
@@ -1260,15 +1318,6 @@
   background: #dcb0ff;
   color: #311346;
 }
-.seat:has(.seat-mark) .medal {
-  border: 2px solid #e6a742;
-}
-.seat:has(.poisoner) .medal {
-  border-color: #bf7fe8;
-}
-.table:has(.seat-mark) .legend {
-  margin-top: 40px;
-}
 .seat:active {
   transform: translate(-50%, -50%) scale(0.98);
 }
@@ -1278,24 +1327,13 @@
   border: 0;
   border-radius: 0;
 }
-.heading .back span {
-  display: none;
-}
-:is(.day-1, .night-1, .bag-1) .back {
-  flex-direction: column;
-  font-size: 0.72rem;
-  gap: 2px;
-}
-:is(.day-1, .night-1, .bag-1) .back span {
-  display: block;
-}
-:is(.day-2, .night-2, .bag-2) .back {
+.heading .back {
   border-right: 1px solid var(--rule);
   padding-right: 6px;
 }
-:is(.day-3, .night-3, .bag-3) .back {
-  border: 1px solid var(--line);
-  border-radius: 50%;
+:is(.day-0, .night-0, .bag-0) .back {
+  border-right: 0;
+  padding: 0;
 }
 .game-header > div:last-child {
   display: flex;
@@ -1324,23 +1362,6 @@
   gap: 14px;
 }
 
-.narrator {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 1.04rem;
-  font-weight: 600;
-}
-.narrator .face {
-  width: 36px;
-  height: 36px;
-}
-.narrator small {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 400;
-  margin-bottom: 1px;
-}
 .legend {
   flex-wrap: wrap;
   font-size: clamp(0.76rem, 3.48cqw, 0.9rem);
@@ -1355,135 +1376,146 @@
 .day-layout .timer-actions {
   grid-template-columns: 1fr 1fr;
 }
-.circle:after {
-  display: none;
-}
-.dial {
-  padding: 0;
-  box-shadow: none;
-  gap: 0;
-  inset: 23%;
-  line-height: 1.2;
-}
+
 button.dial {
   font-weight: 400;
 }
-.dial .eyebrow {
-  margin: 0 0 3px;
-}
+
 .dial small {
   font-size: clamp(0.8rem, 7cqw, 1.02rem);
   color: var(--gold);
 }
-.dial .time {
-  font-variant-numeric: tabular-nums;
-}
+
 .dial:hover small {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.day-0 .circle:before {
-  border-color: var(--rule);
+
+/* The ten player seats start clockwise from the Storyteller, at six o'clock. */
+.day-layout {
+  max-width: 570px;
+  margin-inline: auto;
 }
-.day-0 .dial {
-  border: 0;
+.day-layout .reminders {
+  margin: 0;
+  padding: 12px 0 3px;
   background: none;
+  box-shadow: none;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
 }
-.day-0 .medal {
-  background: radial-gradient(closest-side, #fff9e7, #ead5ac 92%, #a9895f 94%);
-  border: 2px solid var(--base);
+.day-layout .reminders h3 {
+  color: var(--gold);
+}
+.story-seat {
+  position: absolute;
+  top: 91%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  color: var(--gold);
+  font-weight: 650;
+  line-height: 1.18;
+}
+.story-seat .medal {
+  outline: 1px solid var(--rule);
+  outline-offset: 2px;
+  width: clamp(35px, 11.6cqw, 52px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: 3px;
+}
+.story-seat .face {
+  width: 100%;
+  height: auto;
+}
+.story-seat .medal svg:last-child {
+  position: absolute;
+  right: -7px;
+  bottom: -3px;
+  background: var(--base);
+  padding: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.story-seat small {
+  font-size: clamp(0.7rem, 3.4cqw, 0.83rem);
+  color: var(--muted);
+  margin: 0;
+  font-weight: 500;
+}
+.seat .seat-shroud {
+  width: 56%;
+  height: auto;
+  top: -9%;
+  filter: drop-shadow(1px 2px 1px #0009);
+}
+.dead .medal :is(.face, .art) {
+  filter: grayscale(1) brightness(0.74);
+}
+.day-0 .seat .medal {
+  background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
+  border: 1px solid var(--rule);
 }
 .day-0 .seat-name {
-  font-family: var(--title);
-  font-size: clamp(0.89rem, 4.2cqw, 1.08rem);
+  font: 500 clamp(0.88rem, 4.5cqw, 1.12rem)/1.15 var(--title);
 }
-.day-0 .seat-shroud {
-  filter: drop-shadow(0 2px 2px #0008);
+.day-0 .dial .time {
+  font: 500 33cqw/1.16 var(--title);
 }
-.day-0 .seat .seat-shroud {
-  height: 104%;
-  top: -7%;
-}
-.day-1 .circle:before {
-  border-color: var(--line);
-}
-.day-1 .dial {
-  background: none;
-  border: 1px solid var(--rule);
-}
-.day-1 .dial .time {
-  font-size: 26cqw;
-}
-.day-1 .medal {
-  outline: 2px solid var(--base);
-  background: var(--paper);
-}
-.day-1 .seat-name {
-  margin-top: -3px;
+.day-1 .seat .medal {
   border: 1px solid var(--line);
-  border-radius: 3px;
-  padding-inline: 7px;
+  background: none;
+  box-shadow: none;
 }
 .day-1 .seat .seat-shroud {
-  left: 14%;
-  height: 87%;
-  top: -7%;
-  transform: translateX(-50%) rotate(8deg);
+  left: 26%;
+  width: 53%;
+  top: -6%;
 }
-.day-1 .seat-mark {
-  top: calc(100% - 1px);
+.day-1 .seat-name {
+  padding: 2px 5px;
+  font-weight: 500;
 }
-.day-1 .live,
-.day-3 .live {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 490px;
-  margin: 16px auto 0;
+.day-1 .dial .time {
+  font-size: 27cqw;
+  letter-spacing: -0.02em;
 }
-.day-2 .circle {
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, #944461 10%, var(--base)),
-    color-mix(in srgb, #944461 18%, var(--base)) 81%,
-    transparent 83%
-  );
+.day-1 .dial {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 65%, transparent);
 }
-.day-2 .circle:before {
-  inset: 9%;
-  border: 1px solid var(--rule);
-}
-.day-2 .dial {
+.day-2 .seat .medal {
   border: 0;
+  box-shadow: none;
   background: none;
+}
+.day-2 .seat .seat-shroud {
+  width: 48%;
+  left: 51%;
+}
+.day-2 .seat .seat-name {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-weight: 500;
+}
+.seat-name .face {
+  height: 17px;
+  width: 17px;
 }
 .day-2 .dial .time {
   font: 500 31cqw/1.2 var(--title);
+  color: var(--gold);
 }
-.day-2 .medal {
-  border: 3px double var(--rule);
-  background: var(--base);
+.day-2 .dial .eyebrow {
+  color: var(--ink);
 }
-.day-2 .seat .seat-shroud {
-  height: 108%;
-  top: -10%;
-  left: 43%;
-}
-.day-2 .seat-name {
-  background: var(--base);
-  border-radius: 2px;
-}
-.day-2 .seat-mark {
-  background: #874522;
-  color: white;
-}
-.day-2 .seat-mark.poisoner {
-  background: #6c3783;
-}
-.day-3 .circle:before {
-  display: none;
-}
-.day-3 .dial {
-  background: none;
-  border: 0;
+.day-2 .dial small {
+  color: var(--muted);
 }
 .day-3 .dial .time {
   font-size: 30cqw;
@@ -1501,25 +1533,36 @@ button.dial {
   background: var(--rule);
   flex: 1;
 }
-.day-3 .medal {
-  background: var(--paper);
+.day-3 .seat .medal {
   border: 1px solid var(--line);
   box-shadow: none;
-  --diameter: clamp(42px, 15.5cqw, 70px);
-}
-.day-3 .seat-name {
-  background: none;
-  margin-top: 1px;
+  --diameter: clamp(39px, 14cqw, 65px);
 }
 .day-3 .seat .seat-shroud {
-  transform: translateX(-50%) rotate(-18deg);
+  width: 53%;
+  top: -5%;
   left: 34%;
-  top: -8%;
-  height: 88%;
 }
 .day-3 .seat-mark {
-  border-radius: 0;
   clip-path: polygon(6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%, 0 50%);
+}
+.circle .seat:has(.seat-mark) .medal {
+  border: 2px solid #e6a742;
+}
+.circle .seat:has(.poisoner) .medal {
+  border-color: #bf7fe8;
+}
+@container (max-width:360px) {
+  .circle {
+    aspect-ratio: 1/1.17;
+  }
+  .seat-name .face {
+    width: 14px;
+    height: 14px;
+  }
+  .day-2 .seat .seat-name {
+    font-size: 0.75rem;
+  }
 }
 @container (max-width:390px) {
   .game-header {
@@ -1594,18 +1637,12 @@ button.dial {
 .night-track {
   margin-top: 10px;
 }
-.night-track .row {
-  justify-content: space-between;
-}
-.order-toggle,
 .wake-nav button {
   padding-inline: 0;
   color: var(--gold);
   font-size: 0.92rem;
 }
-.order-toggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
+
 .wake-nav {
   display: flex;
   align-items: center;
@@ -1695,7 +1732,6 @@ button.dial {
 .timeline button[aria-current] {
   color: var(--gold);
 }
-.timeline .art,
 .timeline .face {
   width: clamp(36px, 11cqw, 56px);
   height: clamp(36px, 11cqw, 56px);
@@ -1706,84 +1742,29 @@ button.dial {
 .timeline .face {
   padding: 0;
 }
-.timeline [aria-current] :is(.art, .face) {
+.timeline [aria-current] .face {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
   background: var(--highlight);
 }
 .progress {
   gap: 4px;
-  margin: 12px 0 0;
+  margin: 16px 0 12px;
 }
 .progress span {
   height: 2px;
   flex: 1;
-  background: color-mix(in srgb, var(--muted) 50%, transparent);
-  position: relative;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
 }
 .progress .past {
   background: var(--mint);
 }
 .progress .now {
   background: var(--gold);
-}
-.progress .now:after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  transform: translate(-50%, -50%) rotate(45deg);
-  background: var(--gold);
-}
-.order ol {
-  padding: 0;
-  margin-top: 12px;
-}
-.order li button {
-  width: 100%;
-  text-align: left;
-  justify-content: start;
-  gap: 10px;
-  padding: 6px 0;
-}
-.order li + li {
-  border-top: 1px solid var(--line);
-}
-.order .art {
-  width: 44px;
-  height: 44px;
-}
-.order li strong {
-  margin-left: auto;
-  font-size: 0.85rem;
-  color: var(--mint);
-}
-.order [aria-current] strong {
-  color: var(--gold);
+  height: 3px;
 }
 .wake-art {
   position: relative;
-}
-.order .skip strong {
-  color: var(--muted);
-  text-align: right;
-}
-.order .skip .art {
-  filter: grayscale(1);
-}
-.order .skip button {
-  color: var(--muted);
-  opacity: 1;
-}
-.order small .face {
-  width: 22px;
-  height: 22px;
-}
-.order li small {
-  margin-top: 3px;
-  gap: 5px;
 }
 .timeline .visited .face {
   filter: grayscale(1);
@@ -1823,187 +1804,105 @@ button.dial {
   filter: grayscale(1) brightness(0.58);
 }
 
+/* All timelines put quiet progress above the portraits. */
 .night-1 .progress {
-  gap: 0;
+  gap: 2px;
 }
 .night-1 .progress span {
   height: 1px;
 }
-.night-1 .progress .past {
-  background: var(--gold);
-}
 .night-1 .progress .now {
-  background: linear-gradient(to right, var(--gold) 50%, var(--rule) 50%);
-}
-.night-2 .night-track {
-  display: flex;
-  flex-direction: column;
+  height: 3px;
 }
 .night-2 .progress {
-  order: -1;
-  margin: 8px 0 1px;
   gap: 7px;
-}
-.night-2 .progress span {
-  height: 2px;
-}
-.night-2 .progress .past {
-  background: var(--gold);
-}
-.night-2 .progress .now:after {
-  box-shadow:
-    0 0 0 2px var(--base),
-    0 0 0 3px var(--rule);
 }
 .night-2 .timeline .current .face {
   outline: 1px solid var(--gold);
   outline-offset: 3px;
 }
 .night-3 .timeline .face {
-  scale: 0.83;
+  width: clamp(35px, 9cqw, 44px);
+  height: auto;
 }
-.night-3 .timeline .current .face {
-  scale: 1;
+.night-3 .night-track {
+  margin-top: 10px;
 }
-.night-3 .progress {
-  gap: 0;
-}
-.night-3 .progress span {
-  height: 1px;
-}
-.night-3 .progress span:before {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  transform: rotate(45deg);
-  background: inherit;
-}
-.night-3 .progress .now:before {
-  display: none;
-}
-.night-3 .progress .now:after {
-  width: 9px;
-  height: 9px;
+.night-3 .reading {
+  margin-top: 12px;
 }
 .wake-title {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto auto auto;
   grid-template-areas: 'face who role' 'face character role';
-  gap: 1px 12px;
+  justify-content: center;
+  justify-items: center;
   align-items: center;
+  gap: 2px clamp(10px, 4cqw, 18px);
 }
 .wake-title .who {
   grid-area: who;
   font: 500 clamp(1.55rem, 8.2cqw, 2.3rem)/1.13 var(--title);
   margin: 0;
-  align-self: end;
 }
 .wake-title .face {
   grid-area: face;
-  width: 50px;
-  height: 50px;
 }
 .wake-title .art {
   grid-area: role;
-  width: 52px;
-  height: 52px;
+}
+.wake-title .face,
+.wake-title .art {
+  width: clamp(38px, 11.5cqw, 52px);
+  height: auto;
+  aspect-ratio: 1;
 }
 .wake-character {
   grid-area: character;
   color: var(--muted);
   font-size: 0.99rem;
   font-weight: 600;
-  align-self: start;
 }
-.night-1 .wake-title {
-  grid-template-columns: auto auto auto;
-  justify-content: center;
-  justify-items: center;
-  gap: 2px 16px;
-}
-.night-1 .wake-title .face,
-.night-1 .wake-title .art {
-  width: 42px;
-  height: 42px;
-}
-.night-1 .wake p,
-.night-2 .wake p {
+.wake p {
   text-align: center;
-}
-.night-1 .wake p {
   max-width: 34ch;
   margin: 12px auto 16px;
 }
-.night-2 .wake-title {
-  grid-template-columns: 1fr auto auto 1fr;
-  grid-template-areas: 'a who who b' '. role character .';
-  justify-items: center;
-  gap: 5px 8px;
-}
-.night-2 .wake-title .face {
-  grid-area: a;
-  justify-self: end;
-  width: 42px;
-  height: 42px;
+.night-1 .wake-title .face {
   outline: 1px solid var(--rule);
   outline-offset: 2px;
 }
-.night-2 .wake-title .art {
-  width: 29px;
-  height: 29px;
-  justify-self: end;
+.night-1 .wake-character {
+  font: 500 1.09rem var(--title);
+  color: var(--gold);
 }
 .night-2 .wake-title .who {
-  padding-left: 4px;
-  align-self: center;
-  justify-self: center;
   font-variant: small-caps;
   letter-spacing: 0.02em;
-  font-size: clamp(1.8rem, 9.25cqw, 2.6rem);
-}
-.night-2 .wake-title:after {
-  content: '';
-  grid-area: b;
-  height: 1px;
-  background: var(--rule);
-  width: 100%;
+  font-size: clamp(1.8rem, 9cqw, 2.6rem);
 }
 .night-2 .wake-character {
   font: 600 0.85rem var(--title);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--gold);
-  align-self: center;
-  justify-self: start;
-}
-.night-2 .wake p {
-  margin-top: 8px;
 }
 .night-3 .wake-title {
   grid-template-columns: auto auto 1fr;
   grid-template-areas: 'face who who' 'face role character';
-  gap: 4px 10px;
+  justify-items: start;
+  gap: 0 8px;
+  width: max-content;
+  margin: auto;
 }
 .night-3 .wake-title .face {
-  width: 72px;
-  height: 72px;
+  width: 54px;
 }
 .night-3 .wake-title .art {
-  width: 32px;
-  height: 32px;
+  width: 28px;
 }
-.night-3 .wake-character {
-  align-self: center;
-  color: var(--gold);
-}
-.night-3 .wake-title .who {
-  font-size: clamp(1.7rem, 9.5cqw, 2.6rem);
-}
-.night-3 .reading {
-  margin-top: 22px;
+.night-3 .wake p {
+  margin: 8px auto 10px;
 }
 @container (max-width:370px) {
   .neighbours .face {
@@ -2018,9 +1917,6 @@ button.dial {
     height: 17px;
   }
 
-  .order .skip strong {
-    max-width: 65px;
-  }
   .poison {
     padding-left: 9px;
     gap: 10px;

@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { getCharacter, NIGHT_SHEET } from '../data/characters';
-import { Art, Face, Heading } from './People';
-import { Shroud } from '../ui/components/SeatCircle';
-import { Icon } from './Art';
+import { Art, Face, GameHeader } from './People';
+import { Icon, Drape } from './Art';
 import { players } from './sample';
 
 // A longer, independent sample night. Only Maya's clue has a player handoff.
@@ -18,12 +17,10 @@ function Timeline({
   deadMonk,
   current,
   go,
-  portraits,
 }: {
   deadMonk: boolean;
   current: number;
   go: (role: string) => void;
-  portraits: boolean;
 }) {
   const rail = useRef<HTMLOListElement>(null);
   const [start, setStart] = useState(0);
@@ -57,18 +54,37 @@ function Timeline({
         {order.map(({ name, role }, i) => {
           const skipped = deadMonk && role === 'monk';
           return (
-            <li key={role}>
+            <li
+              key={role}
+              className={
+                skipped
+                  ? 'skipped'
+                  : i < current
+                    ? 'visited'
+                    : i === current
+                      ? 'current'
+                      : 'upcoming'
+              }
+            >
               <button
                 aria-label={
-                  name + ' · ' + getCharacter(role).name + (skipped ? ' · Dead, skipped' : '')
+                  name +
+                  ' · ' +
+                  getCharacter(role).name +
+                  (skipped ? ' · Dead, skipped' : i < current ? ' · Completed' : '')
                 }
                 aria-current={i === current ? 'step' : undefined}
                 disabled={skipped}
                 onClick={() => go(role)}
               >
                 <span className="wake-art">
-                  {portraits ? <Face name={name} /> : <Art id={role} />}
-                  {skipped && <Shroud />}
+                  <Face name={name} />
+                  {!skipped && i < current && (
+                    <span className="done-mark" aria-hidden="true">
+                      <Icon name="check" size={13} />
+                    </span>
+                  )}
+                  {skipped && <Drape />}
                 </span>
                 {name}
               </button>
@@ -93,6 +109,9 @@ export function Night({
   pick,
   share,
   back,
+  info,
+  undo,
+  rewind,
   layout,
   poisoned,
   deadMonk,
@@ -105,6 +124,9 @@ export function Night({
   pick: (n: number) => void;
   share: () => void;
   back: () => void;
+  info: () => void;
+  rewind: (role: string) => void;
+  undo: (() => void) | undefined;
   layout: number;
   poisoned: boolean;
   deadMonk: boolean;
@@ -128,14 +150,7 @@ export function Night({
           <Icon name="down" size={16} />
         </button>
       </div>
-      {layout === 0 || layout === 2 ? (
-        <Timeline
-          deadMonk={deadMonk}
-          current={order.indexOf(active)}
-          go={go}
-          portraits={layout === 0}
-        />
-      ) : null}
+      <Timeline deadMonk={deadMonk} current={order.indexOf(active)} go={go} />
       {layout !== 1 && (
         <div className="progress" aria-hidden="true">
           {steps.map((s, i) => (
@@ -158,7 +173,7 @@ export function Night({
                   >
                     <span className="wake-art">
                       <Art id={role} />
-                      {skipped && <Shroud />}
+                      {skipped && <Drape />}
                     </span>
                     <span>
                       {getCharacter(role).name}
@@ -195,10 +210,10 @@ export function Night({
         <div className="wake-title">
           <Art id={active.role} />
           <div>
-            <h2>{character.name}</h2>
-            <span className="who">
+            <h2 className="who">
               <Face name={active.name} /> Wake {active.name}
-            </span>
+            </h2>
+            <span className="wake-character">{character.name}</span>
           </div>
         </div>
         <p>{character.ability}</p>
@@ -255,19 +270,15 @@ export function Night({
   );
   return (
     <div className={'night-layout night-' + layout}>
-      <Heading title="Night 2" sub="Trouble Brewing" back={back} />
-      {layout !== 1 && track}
+      <GameHeader
+        title="Night 2"
+        back={back}
+        info={info}
+        undo={undo ?? (previous ? () => rewind(previous.role) : undefined)}
+      />
+      {track}
       {read}
-      {layout === 1 && track}
       <div className="wake-nav">
-        <button
-          disabled={!previous}
-          aria-label="Previous wake"
-          onClick={() => previous && go(previous.role)}
-        >
-          <Icon name="back" size={17} />
-          Back
-        </button>
         {next ? (
           <button onClick={() => go(next.role)}>
             Next · {getCharacter(next.role).name}

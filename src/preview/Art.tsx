@@ -1,5 +1,7 @@
 // Line art for the preview toolbar and the Storyteller's clock.
 const marks = {
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-5h-1m1-4v.4M10.8 16h2.4',
+  undo: 'm8 4-5 5 5 5M4 9h10a6 6 0 0 1 0 12H9',
   desktop: 'M2 4h20v13H2zM12 17v3m-4 0h8',
   down: 'm5 9 7 7 7-7',
   edit: 'm4 15 12-12 5 5L9 20l-6 1Z M13 6l5 5M4 15l5 5',
@@ -41,6 +43,29 @@ export function Icon({ name, size = 19 }: { name: Mark; size?: number }) {
       aria-hidden="true"
     >
       <path d={marks[name]} />
+    </svg>
+  );
+}
+// Small folded cloth banners. Each legend uses the same cut and embroidery as its seats.
+const cuts = [
+  'M3 3Q20 7 37 3L36 50 20 59 4 50Z',
+  'M3 3H37L35 59 20 48 5 59Z',
+  'M3 3H37L36 37Q34 52 20 59Q6 52 4 37Z',
+  'M3 3H37V52L29 48 20 59 11 48 3 52Z',
+];
+export function Drape({ layout = 1 }: { layout?: number }) {
+  return (
+    <svg className="seat-shroud" viewBox="0 0 40 62" aria-hidden="true">
+      <path d={cuts[layout]} fill="#110f15" stroke="#c1aa80" strokeWidth="1.35" />
+      <path d="M6 6 12 7 8 44ZM34 6 28 7 32 44Z" fill="#49424e" opacity=".76" />
+      <path d="M3 3H37M7 7H33" stroke="#dac59e" strokeWidth="1.4" />
+      <path d="M20 12Q22 24 29 26Q22 28 20 40Q18 28 11 26Q18 24 20 12" fill="#f5e4be" />
+      <path
+        d="m13 16 2.4 4m11.6-4-2.4 4M13 36l2.4-4M27 36l-2.4-4"
+        fill="none"
+        stroke="#c5b497"
+        strokeWidth="1.4"
+      />
     </svg>
   );
 }

@@ -32,6 +32,9 @@ it('keeps the selected wake and the next character clear at the far end of the t
   for (const layout of [0, 1, 2, 3]) {
     const html = renderToStaticMarkup(
       createElement(Night, {
+        info: ignore,
+        undo: ignore,
+        rewind: ignore,
         layout,
         wake: 'butler',
         go: ignore,
@@ -50,7 +53,11 @@ it('keeps the selected wake and the next character clear at the far end of the t
     expect(html).toContain('Next · Spy');
     expect(html).not.toContain('Show Maya');
     expect(html).not.toContain('Maya is poisoned');
-    expect(html.includes('class="timeline"')).toBe(layout === 0 || layout === 2);
+    expect(html).toContain('class="timeline"');
+    expect(html.match(/class="done-mark"/g)).toHaveLength(6);
+    expect(html).not.toContain('Previous wake');
+    expect(html).toContain('Info · Storyteller’s guide');
+    expect(html).toContain('Undo');
   }
 });
 
@@ -61,8 +68,12 @@ it('keeps all three editions and the example library available with every Home l
         layout,
         art: layout,
         host: ignore,
-        preparing: true,
-        prepare: ignore,
+        opened: [TROUBLE_BREWING.id],
+        inspect: ignore,
+        abilities: [TROUBLE_BREWING.id],
+        expand: ignore,
+        saved: [],
+        reopen: ignore,
         session: { script: TROUBLE_BREWING, stage: 'day', count: 10 },
         resume: ignore,
         coming: players.map((p) => p.name),
@@ -76,13 +87,13 @@ it('keeps all three editions and the example library available with every Home l
     expect(home).toContain('Edit attendance, 10 players');
     expect(home).toContain('End game');
     expect(home).not.toContain('type="search"');
-    if (layout === 2) {
-      expect(home).toContain('Host game</button>');
-      expect(home).not.toContain('Host game · ');
-    } else {
-      expect(home.match(/Host game · /g)).toHaveLength(11);
-    }
-    expect(home.match(/disabled=""/g)).toHaveLength(layout === 2 ? 1 : 11);
+    expect(home.match(/Host game · /g)).toHaveLength(11);
+    expect(home.match(/disabled=""/g)).toHaveLength(11);
+    expect(home).not.toContain('Edit guests');
+    expect(home.match(/aria-expanded="true"/g)).toHaveLength(1);
+    expect(home.match(/data-team=/g)).toHaveLength(4);
+    expect(home).toContain(getCharacter('empath').ability);
+    expect(home).not.toContain('Remove Empath');
     expect(home.indexOf('Tonight')).toBeLessThan(home.indexOf('Scripts'));
     expect(home.match(/Prepare bag · /g)).toHaveLength(11);
     expect(home.indexOf('Sects &amp; Violets')).toBeLessThan(home.indexOf('Night Shift'));
@@ -91,40 +102,44 @@ it('keeps all three editions and the example library available with every Home l
   }
 });
 
-it('opens the whole sheet in every preset and keeps selected roles when their team is folded', () => {
-  const bag = (layout: number, closed = false) =>
+it('keeps the four teams visible and offers a preview save with or without abilities', () => {
+  const bag = (layout: number, abilities = false) =>
     renderToStaticMarkup(
       createElement(Bag, {
         layout,
         script: TROUBLE_BREWING,
         bag: ['empath'],
         count: 10,
-        abilities: false,
+        abilities,
         expand: ignore,
         problem: '',
         toggle: ignore,
         clear: ignore,
         random: ignore,
         back: ignore,
-        folds: closed ? ['townsfolk'] : [],
-        fold: ignore,
+        save: ignore,
       }),
     );
   for (const layout of [0, 1, 2, 3]) {
-    expect(bag(layout).match(/aria-expanded="true"/g)).toHaveLength(4);
-    expect(bag(layout)).toContain('>Empath<');
-    const folded = bag(layout, true);
-    expect(folded).toContain('Remove Empath');
-    expect(folded).not.toContain('>Empath<');
-    expect(folded).toContain('>Imp<');
-    expect(folded).toContain('>Recluse<');
-    expect(folded.match(/aria-expanded="true"/g)).toHaveLength(3);
+    for (const abilities of [false, true]) {
+      const view = bag(layout, abilities);
+      expect(view).not.toContain('aria-expanded');
+      expect(view.match(/data-team=/g)).toHaveLength(4);
+      expect(view).toContain('Remove Empath');
+      expect(view).toContain('>Empath<');
+      expect(view).toContain('>Imp<');
+      expect(view).toContain('>Recluse<');
+      expect(view.includes(getCharacter('empath').ability)).toBe(abilities);
+      expect(view).toContain('Save draft');
+    }
   }
 });
 function day(privateView: boolean, nominations: boolean, layout: number) {
   return (
     renderToStaticMarkup(
       createElement(Day, {
+        info: ignore,
+        undo: ignore,
         privateView,
         layout,
         tokens: true,
@@ -154,6 +169,8 @@ it('keeps roles, private notes and character art off the public timer even with 
       expect(hidden).not.toContain('seat-mark');
       expect(hidden).toContain('seat-shroud');
       expect(hidden).toContain('Maya');
+      expect(hidden).toContain('Info · Storyteller’s guide');
+      expect(hidden).toContain('Undo');
       expect(hidden).not.toContain('Things to watch');
       expect(hidden).not.toContain('characters/');
       for (const p of players) expect(hidden).not.toContain(getCharacter(p.role).name);
@@ -169,6 +186,9 @@ it('keeps roles, private notes and character art off the public timer even with 
 it('presents the fictional night in official order with the answer chosen for the demonstration', () => {
   const night = renderToStaticMarkup(
     createElement(Night, {
+      info: ignore,
+      undo: ignore,
+      rewind: ignore,
       wake: 'empath',
       go: ignore,
       answer: 2,
@@ -200,6 +220,9 @@ it('excludes the dead Monk from the wake count and waits for a private choice fo
   for (const layout of [0, 1, 2, 3]) {
     const night = renderToStaticMarkup(
       createElement(Night, {
+        info: ignore,
+        undo: ignore,
+        rewind: ignore,
         wake: 'empath',
         go: ignore,
         layout,
@@ -213,10 +236,8 @@ it('excludes the dead Monk from the wake count and waits for a private choice fo
         open: ignore,
       }),
     );
-    if (layout === 0 || layout === 2) {
-      expect(night).toContain('Isla · Monk · Dead, skipped');
-      expect(night).toContain('Scroll to later wakes');
-    }
+    expect(night).toContain('Isla · Monk · Dead, skipped');
+    expect(night).toContain('Scroll to later wakes');
     expect(night).toContain('Dead · skipped');
     expect(night).toContain('Wake 3 of 7');
     expect(night).toContain('Maya is poisoned');

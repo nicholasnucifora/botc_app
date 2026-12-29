@@ -3,6 +3,7 @@ import { mixedSheets } from '../engine/testing/mixedSheets';
 import { sheetSizes } from '../engine/setup/sheets';
 import { Clock, Icon } from './Art';
 import { Art, Face } from './People';
+import { Abilities, Sheet } from './Sheet';
 import { guests } from './sample';
 
 const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSheets].map(
@@ -41,8 +42,12 @@ export function Attendance({
 }
 
 export function Home({
-  preparing,
-  prepare,
+  opened,
+  inspect,
+  abilities,
+  expand,
+  saved,
+  reopen,
   host,
   resume,
   coming,
@@ -55,8 +60,12 @@ export function Home({
   added,
   add,
 }: {
-  preparing: boolean;
-  prepare: (value: boolean) => void;
+  opened: string[];
+  inspect: (id: string) => void;
+  abilities: string[];
+  expand: (id: string) => void;
+  saved: { script: Script; count: number; draft: boolean }[];
+  reopen: (index: number) => void;
   host: (s: Script) => void;
   resume: () => void;
   coming: string[];
@@ -78,10 +87,6 @@ export function Home({
     <section className="tonight">
       <div className="row section-head">
         <h2 className="rule">Tonight</h2>
-        <button className="edit" onClick={edit}>
-          <Icon name="edit" size={15} />
-          Edit guests
-        </button>
       </div>
       <button
         className="card attendance"
@@ -111,7 +116,25 @@ export function Home({
       </button>
     </section>
   );
-  const bagMode = !!session || preparing;
+  const shelf = saved.length > 0 && (
+    <section className="shelf">
+      <h2 className="rule">Saved bags</h2>
+      <small>Preview only · Cleared on refresh</small>
+      {saved.map((item, i) => (
+        <button key={i} onClick={() => reopen(i)}>
+          <Icon name="bag" />
+          <span>
+            {item.script.name}
+            <small>
+              {item.count} players{item.draft ? ' · Draft' : ''}
+            </small>
+          </span>
+          <span>Reopen</span>
+          <Icon name="next" size={16} />
+        </button>
+      ))}
+    </section>
+  );
   const sheets = (
     <section className="home-sheets">
       <div className="row section-head">
@@ -156,72 +179,65 @@ export function Home({
         <p className="host-hint">Host with tonight’s guests or prepare a bag for later.</p>
       )}
       {rows.length ? (
-        <>
-          {layout === 2 && (
-            <div className="mode-pick">
-              <button disabled={!!session} aria-pressed={!bagMode} onClick={() => prepare(false)}>
-                <Icon name="play" size={15} /> Host game
-              </button>
-              <button aria-pressed={bagMode} onClick={() => prepare(true)}>
-                <Icon name="bag" size={17} /> Prepare bag
-              </button>
-            </div>
-          )}
-          {layout === 3 && (
-            <div className="action-key" aria-hidden="true">
-              <span>Host</span>
-              <span>Prepare</span>
-            </div>
-          )}
-          <ul className="script-choices">
-            {rows.map(({ script, icon, sizes }) => {
-              const canSeat = sizes.includes(coming.length);
-              const start = () => (canSeat ? host(script) : edit());
-              const chooseSize = () => showPanel({ kind: 'prepare', script, sizes });
-              const title = (
-                <>
+        <ul className="script-choices">
+          {rows.map(({ script, icon, sizes }) => {
+            const canSeat = sizes.includes(coming.length);
+            const start = () => (canSeat ? host(script) : edit());
+            const chooseSize = () => showPanel({ kind: 'prepare', script, sizes });
+            const isOpen = opened.includes(script.id);
+            const show = abilities.includes(script.id);
+            return (
+              <li key={script.id}>
+                <button
+                  className="sheet-name"
+                  aria-expanded={isOpen}
+                  onClick={() => inspect(script.id)}
+                >
                   <Art id={icon} />
                   <strong>{script.name}</strong>
-                </>
-              );
-              return (
-                <li key={script.id}>
-                  {layout === 2 ? (
+                  <Icon name="down" size={15} />
+                </button>
+                <div className="sheet-actions">
+                  <button
+                    disabled={!!session}
+                    aria-label={'Host game · ' + script.name}
+                    onClick={start}
+                  >
+                    <Icon name="play" size={18} />
+                    Host
+                  </button>
+                  <button aria-label={'Prepare bag · ' + script.name} onClick={chooseSize}>
+                    <Icon name="bag" size={20} />
+                    Prepare
+                  </button>
+                </div>
+                {!session && !canSeat && (
+                  <small>Choose a supported guest count to host · {sizes.join(', ')}</small>
+                )}
+                {isOpen && (
+                  <div className="inspect-sheet">
+                    <div className="row">
+                      <small>Character sheet</small>
+                      <Abilities show={show} change={() => expand(script.id)} />
+                    </div>
+                    <Sheet script={script} abilities={show} />
                     <button
-                      className="sheet-name"
-                      aria-label={(bagMode ? 'Prepare bag · ' : 'Host game · ') + script.name}
-                      onClick={bagMode ? chooseSize : start}
+                      className="close-sheet"
+                      onClick={(e) => {
+                        const header = e.currentTarget.closest('li')?.querySelector('button');
+                        inspect(script.id);
+                        header?.focus({ preventScroll: true });
+                        header?.scrollIntoView({ block: 'center' });
+                      }}
                     >
-                      {title}
-                      <Icon name={bagMode ? 'bag' : 'play'} size={18} />
+                      Close sheet <Icon name="down" size={15} />
                     </button>
-                  ) : (
-                    <>
-                      <div className="sheet-name">{title}</div>
-                      <div className="sheet-actions">
-                        <button
-                          disabled={!!session}
-                          aria-label={'Host game · ' + script.name}
-                          onClick={start}
-                        >
-                          <Icon name="play" size={15} />
-                          {layout !== 3 && 'Host'}
-                        </button>
-                        <button aria-label={'Prepare bag · ' + script.name} onClick={chooseSize}>
-                          <Icon name="bag" size={17} />
-                          {layout !== 3 && 'Prepare'}
-                        </button>
-                      </div>
-                    </>
-                  )}
-                  {!session && !canSeat && (layout !== 2 || !bagMode) && (
-                    <small>Choose a supported guest count to host · {sizes.join(', ')}</small>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <p className="subtle">No matching scripts.</p>
       )}
@@ -278,29 +294,19 @@ export function Home({
           Ravenswood House
         </span>
       </div>
-      {layout === 0 ? (
+      {layout === 0 || layout === 3 ? (
         <>
           {hero}
           {tonight}
-          {sheets}
-        </>
-      ) : layout !== 3 ? (
-        <>
-          <div className="columns spotlight">
-            {hero}
-            {tonight}
-          </div>
-          {sheets}
         </>
       ) : (
-        <div className="columns ledger">
-          <div>
-            {hero}
-            {tonight}
-          </div>
-          {sheets}
+        <div className="columns spotlight">
+          {hero}
+          {tonight}
         </div>
       )}
+      {shelf}
+      {sheets}
     </div>
   );
 }

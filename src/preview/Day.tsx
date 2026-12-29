@@ -1,8 +1,7 @@
 import { getCharacter } from '../data/characters';
 import { formatClock } from '../app/timing';
-import { Shroud } from '../ui/components/SeatCircle';
-import { Art, Face, Heading } from './People';
-import { Icon } from './Art';
+import { Art, Face, GameHeader } from './People';
+import { Icon, Drape } from './Art';
 import { players } from './sample';
 
 const reminders = [
@@ -71,75 +70,6 @@ export function SeatInfo({
   );
 }
 
-// Three alternatives to the game's usual split-tail shroud.
-function Drape({ layout }: { layout: number }) {
-  if (layout === 1) return <Shroud />;
-  return (
-    <svg className="seat-shroud" viewBox="0 0 40 60" aria-hidden="true">
-      {layout === 0 ? (
-        <>
-          <path d="M2 2h36v42L20 58 2 44Z" />
-          <path className="seat-shroud-mark" d="M23 13a12 12 0 1 0 7 19A14 14 0 0 1 23 13Z" />
-        </>
-      ) : layout === 2 ? (
-        <>
-          <path d="M4 2h32v55L20 43 4 57Z" />
-          <path className="seat-shroud-mark" d="M11 12l18 18m0-18L11 30" />
-        </>
-      ) : (
-        <>
-          <path d="M2 2h36v47l-8-5-10 13-10-13-8 5Z" />
-          <path className="seat-shroud-mark" d="M20 10l9 14-9 13-9-13Z" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-function Ornament({ layout }: { layout: number }) {
-  return (
-    <svg className="engraving" viewBox="0 0 400 400" aria-hidden="true">
-      <g transform="translate(200 200)" fill="none" stroke="currentColor">
-        {layout === 0 ? (
-          <>
-            {Array.from({ length: 5 }, (_, i) => (
-              <ellipse key={i} rx="150" ry="178" transform={'rotate(' + 36 * i + ')'} />
-            ))}
-            <circle r="113" strokeDasharray="2 7" strokeWidth="4" />
-          </>
-        ) : layout === 3 ? (
-          <>
-            <path
-              d="M0-172 49-66 165-53 80 25 102 139 0 82 -102 139 -80 25 -165-53 -49-66Z"
-              fill="currentColor"
-              fillOpacity=".22"
-            />
-            {Array.from({ length: 10 }, (_, i) => (
-              <path
-                key={i}
-                transform={'rotate(' + 36 * i + ')'}
-                d="M-36-110 0-178 36-110 0-132Z M0-92V-178"
-              />
-            ))}
-          </>
-        ) : (
-          <>
-            {Array.from({ length: 60 }, (_, i) => (
-              <path
-                key={i}
-                transform={'rotate(' + 6 * i + ')'}
-                strokeWidth={i % 5 ? 1.5 : 3}
-                d={i % 5 ? 'M0-110v4' : 'M0-110v10'}
-              />
-            ))}
-            <circle r="115" />
-          </>
-        )}
-      </g>
-    </svg>
-  );
-}
-
 export function Day({
   privateView,
   person,
@@ -152,6 +82,8 @@ export function Day({
   hide,
   switchStage,
   back,
+  info,
+  undo,
   layout,
   tokens,
   spent,
@@ -167,6 +99,8 @@ export function Day({
   hide: () => void;
   switchStage: () => void;
   back: () => void;
+  info: () => void;
+  undo: (() => void) | undefined;
   layout: number;
   tokens: boolean;
   spent: number[];
@@ -226,11 +160,11 @@ export function Day({
   const circle = (
     <div className="table">
       <div className="circle">
-        {layout !== 2 && <Ornament layout={layout} />}
+        {layout === 1 && <span className="hour-marks" aria-hidden="true" />}
         {timer}
         {players.map(({ name, dead, role }, i) => {
-          const angle = (2 * Math.PI * (i + (layout === 3 ? 0.5 : 0))) / players.length;
-          const radius = layout === 2 ? 39 : 41;
+          const angle = (2 * Math.PI * i) / players.length;
+          const radius = 41;
           const mark = privateView && tokens ? reminders.find((r) => r.name === name) : undefined;
           return (
             <button
@@ -294,8 +228,9 @@ export function Day({
   );
   return (
     <div className={'day-layout day-' + layout}>
+      <GameHeader title="Day 2" {...{ back, info, undo }} />
       <div className="row day-heading">
-        <Heading title="Day 2" sub="Trouble Brewing" back={back} />
+        <h2 className="rule">8 alive · 2 dead</h2>
         <button className="secondary" aria-pressed={privateView} onClick={hide}>
           <Icon name={privateView ? 'hide' : 'eye'} />
           {privateView ? 'Hide' : 'Show'} grimoire
@@ -304,7 +239,6 @@ export function Day({
       <div className="columns live">
         {circle}
         <div className="controls">
-          <h2 className="rule">8 alive · 2 dead</h2>
           {actions}
           {next}
           {notes}

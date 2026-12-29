@@ -11,6 +11,33 @@ export function Art({ id }: { id: string }) {
   );
 }
 
+export function GameHeader({
+  title,
+  back,
+  info,
+  undo,
+}: {
+  title: string;
+  back: () => void;
+  info: () => void;
+  undo: (() => void) | undefined;
+}) {
+  return (
+    <div className="row game-header">
+      <Heading title={title} sub="Trouble Brewing" back={back} />
+      <div>
+        <button aria-label="Info · Storyteller’s guide" onClick={info}>
+          <Icon name="info" size={21} />
+        </button>
+        <button disabled={!undo} onClick={undo}>
+          <Icon name="undo" size={17} />
+          Undo
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Heading({ title, sub, back }: { title: string; sub: string; back: () => void }) {
   return (
     <div className="heading">

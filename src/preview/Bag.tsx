@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import type { Script } from '../data/scripts';
 import { getCharacter } from '../data/characters';
-import { bagCountGuide, bagCounts } from '../engine/setup/counts';
+import { bagCountGuide, bagCounts, legalTeamCounts, sameCounts } from '../engine/setup/counts';
 import { sheetLabels, sheetTeams } from '../engine/setup/sheets';
 import { Icon } from './Art';
 import { Art, Heading } from './People';
 
-export type Team = (typeof sheetTeams)[number];
+import { Abilities, Sheet } from './Sheet';
 
 export function Bag({
   script,
@@ -21,8 +21,7 @@ export function Bag({
   back,
   layout,
   count,
-  folds,
-  fold,
+  save,
 }: {
   script: Script;
   purpose?: 'prepare' | 'host';
@@ -36,14 +35,13 @@ export function Bag({
   back: () => void;
   layout: number;
   count: number;
-  folds: Team[];
-  fold: (teams: Team[]) => void;
+  save: (draft: boolean) => void;
 }) {
   const counts = bagCounts(bag);
   const guide = bagCountGuide(script, count, bag, [], counts);
-  const chars = script.characterIds.map(getCharacter);
+  const draft = !legalTeamCounts(count, bag, [], script).some((plan) => sameCounts(plan, counts));
   const area = useRef<HTMLDivElement>(null);
-  function target(t: Team) {
+  function target(t: (typeof sheetTeams)[number]) {
     const wanted = guide?.expected?.[t];
     return (
       <strong className={wanted !== undefined && counts[t] > wanted ? 'evil' : ''}>
@@ -51,34 +49,11 @@ export function Bag({
       </strong>
     );
   }
-  function jump(t: Team) {
-    fold(folds.filter((x) => x !== t));
-    requestAnimationFrame(() =>
-      area.current?.querySelector('[data-team="' + t + '"]')?.scrollIntoView({ block: 'start' }),
-    );
-  }
-  function tokens(options: typeof chars) {
-    return (
-      <div className={abilities ? 'role-list' : 'tokens'}>
-        {options.map((c) => (
-          <button key={c.id} aria-pressed={bag.includes(c.id)} onClick={() => toggle(c.id)}>
-            <Art id={c.id} />
-            <span>
-              {c.name}
-              {abilities && <small>{c.ability}</small>}
-            </span>
-            {bag.includes(c.id) && (
-              <i>
-                <Icon name="check" size={13} />
-              </i>
-            )}
-          </button>
-        ))}
-      </div>
-    );
+  function jump(t: (typeof sheetTeams)[number]) {
+    area.current?.querySelector('[data-team="' + t + '"]')?.scrollIntoView({ block: 'start' });
   }
   const picked = (
-    <div className="card picked">
+    <div className="picked">
       <div className="row">
         <strong>
           In the bag · {bag.length} / {count}
@@ -147,38 +122,20 @@ export function Bag({
           {problem}
         </p>
       )}
-      <div className="bag-work">
-        <div>
-          <div className="row tools">
-            <button onClick={() => fold(folds.length ? [] : [...sheetTeams])}>
-              {folds.length ? 'Expand all' : 'Collapse all'}
-            </button>
-            <button aria-pressed={abilities} onClick={() => expand(!abilities)}>
-              <Icon name="book" size={17} />
-              {abilities ? 'Hide' : 'Show'} abilities
-            </button>
-          </div>
-          {sheetTeams.map((t) => {
-            const closed = folds.includes(t);
-            return (
-              <section key={t} data-team={t}>
-                <h3>
-                  <button
-                    aria-expanded={!closed}
-                    onClick={() => fold(closed ? folds.filter((x) => x !== t) : [...folds, t])}
-                  >
-                    {sheetLabels[t]}
-                    <span />
-                    {target(t)}
-                    <Icon name="down" size={17} />
-                  </button>
-                </h3>
-                {!closed && tokens(chars.filter((c) => c.team === t))}
-              </section>
-            );
-          })}
-        </div>
-        {picked}
+      <div className="row tools">
+        <span>
+          {bag.length} of {count} selected
+        </span>
+        <Abilities show={abilities} change={expand} />
+      </div>
+      <Sheet script={script} abilities={abilities} selection={{ bag, toggle, target }} />
+      {picked}
+      <div className="save-bar">
+        <small>Preview only · Clears on refresh</small>
+        <button className="primary" disabled={!bag.length} onClick={() => save(draft)}>
+          <Icon name="bag" size={18} />
+          {draft ? 'Save draft' : 'Save bag'}
+        </button>
       </div>
     </div>
   );

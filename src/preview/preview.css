@@ -313,8 +313,7 @@ main {
 }
 .art,
 .token,
-.face,
-.avatar {
+.face {
   display: inline-grid;
   place-items: center;
 }
@@ -340,22 +339,6 @@ main {
   background: #6b4156;
   color: white;
   box-shadow: inset 0 0 0 1px #ffffff29;
-}
-.face.hue-1 {
-  background: #366264;
-}
-.face.hue-2 {
-  background: #6d5032;
-}
-.face.hue-3 {
-  background: #58517b;
-}
-.face.hue-4 {
-  background: #3e5475;
-}
-.avatar {
-  font-family: var(--title);
-  font-weight: 600;
 }
 /* Home */
 .mast {
@@ -502,13 +485,6 @@ main {
   gap: 15px 4px;
   margin-top: 16px;
 }
-.roster > div {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  font-size: 0.86rem;
-  font-weight: 500;
-}
 /* Bag */
 .counts,
 .timer-actions,
@@ -640,6 +616,7 @@ main {
 }
 .circle:before,
 .circle:after {
+  pointer-events: none;
   content: '';
   position: absolute;
   inset: 8.5%;
@@ -713,17 +690,6 @@ main {
 .seat.dead .art {
   filter: grayscale(1);
 }
-.seat i {
-  position: absolute;
-  right: -2px;
-  top: -3px;
-  color: var(--base);
-  background: var(--gold);
-  border-radius: 50%;
-  line-height: 19px;
-  font: 700 16px/19px var(--title);
-  width: 19px;
-}
 .seat[aria-pressed='true'] {
   box-shadow: 0 0 0 2px var(--gold);
   border-radius: 12px;
@@ -747,16 +713,9 @@ main {
   color: var(--muted);
   font-size: 0.89rem;
 }
-.person,
 .reminders {
   margin-top: 14px;
   padding: 16px;
-}
-.person small {
-  margin-left: auto;
-}
-.person p {
-  margin-top: 10px;
 }
 .reminders h3 {
   font-size: 1.3rem;
@@ -1166,8 +1125,7 @@ main {
     padding-inline: 0;
     font-size: 0.82rem;
   }
-  .seat .face,
-  .seat .avatar {
+  .seat .face {
     width: 36px !important;
     height: 36px !important;
   }
@@ -1233,8 +1191,5 @@ main {
   }
   .clue h2 {
     flex-basis: auto;
-  }
-  .person .row {
-    flex-wrap: wrap;
   }
 }

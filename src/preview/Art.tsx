@@ -1,5 +1,11 @@
 // Line art for the preview toolbar and the Storyteller's clock.
 const marks = {
+  desktop: 'M2 4h20v13H2zM12 17v3m-4 0h8',
+  down: 'm5 9 7 7 7-7',
+  edit: 'm4 15 12-12 5 5L9 20l-6 1Z M13 6l5 5M4 15l5 5',
+  link: 'M9 10l5-5a4 4 0 0 1 6 6l-3 3M15 14l-5 5a4 4 0 0 1-6-6l3-3M8 16l8-8',
+  sheets: 'M5 3h12v15H5Zm4 18h11V6',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
   home: 'M3 10 12 3l9 7v11H3ZM9 21v-8h6v8',
   bag: 'M9 8 6 3h12l-3 5M8 8h8M9 8C1 15 1 21 8 21h8c7 0 7-6-1-13M8 11l-2 1M12 13v4m-2-2h4',
   day: 'M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
@@ -12,7 +18,6 @@ const marks = {
   people:
     'M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-1a8 6 0 0 1 16 0v1m-1-18a4 4 0 0 1 0 8m2 4q3 1 3 5',
   check: 'm4 12 5 5L20 6',
-  reset: 'M3 4v6h6M4 9a8.5 8.5 0 1 1 .6 7',
   play: 'M7 4v16l12-8Z',
   pause: 'M8 5v14m8-14v14',
   eye: 'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',

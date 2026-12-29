@@ -2,14 +2,19 @@ import { useEffect, useState } from 'react';
 import { TROUBLE_BREWING, type Script } from '../data/scripts';
 import { randomBag } from '../engine/setup/bag';
 import { HoldButton } from '../ui/components/HoldButton';
-import { Icon } from './Art';
-import { Home, Bag, Day, Night, type Team } from './Screens';
-import { players } from './sample';
+import { Home, Attendance } from './Home';
+import { Bag, type Team } from './Bag';
+import { Day, SeatInfo } from './Day';
+import { Night } from './Night';
+import { Panel, Toolbar } from './Controls';
+import { players, pages, letters, sizes, heights, type Page } from './sample';
 
-const pages = ['home', 'bag', 'day', 'night'] as const;
-type Page = (typeof pages)[number];
 const initial = new URLSearchParams(location.search);
 const wide = window.matchMedia('(min-width: 880px)');
+const defaultLooks = pages.map((_, i) =>
+  Math.max(0, letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '')),
+);
+const width = Number(initial.get('mobile'));
 
 export function Preview() {
   const [page, show] = useState<Page>(pages.find((p) => p === initial.get('page')) ?? 'home');
@@ -17,6 +22,24 @@ export function Preview() {
   const [compare, split] = useState(initial.has('compare'));
   const [desktop, resize] = useState(wide.matches);
   const both = compare && desktop;
+  const [looks, setLooks] = useState(defaultLooks);
+  const layout = looks[pages.indexOf(page)]!;
+  const [art, paint] = useState(letters.indexOf(initial.get('art') ?? ''));
+  const [size, device] = useState(sizes.includes(width) ? width : 0);
+  const phone = desktop ? size : 0;
+  const [tokens, mark] = useState(!initial.has('quiet'));
+  const [absent, skip] = useState(initial.has('dead'));
+  const [poisoned, poison] = useState(initial.has('poisoned'));
+  const [nightOpen, toggleOrder] = useState(false);
+  const [invited, invite] = useState(players.map((p) => p.name));
+  const [panelLight, panelTheme] = useState(false);
+  const [editing, edit] = useState(false);
+  const [expanded, showAll] = useState(false);
+  const [query, search] = useState('');
+  const [bagSearch, findRole] = useState('');
+  const [folds, fold] = useState<Team[]>(['minion', 'demon']);
+  const [count, setCount] = useState(players.length);
+  const [spent, spend] = useState([3]);
   const [script, setScript] = useState(TROUBLE_BREWING);
   const [bag, select] = useState(players.map((p) => p.role));
   const [pins, pin] = useState<string[]>([]);
@@ -28,7 +51,13 @@ export function Preview() {
   const [nominations, nominate] = useState(false);
   const [seconds, tick] = useState(272);
   const [running, run] = useState(false);
-  const [answer, pick] = useState(1);
+  const [answer, pick] = useState<number | null>(
+    ['0', '1', '2'].includes(location.hash.slice(1))
+      ? Number(location.hash.slice(1))
+      : poisoned
+        ? null
+        : 1,
+  );
   const [handoff, hand] = useState(
     ['0', '1', '2'].includes(location.hash.slice(1)) ? Number(location.hash.slice(1)) : null,
   );
@@ -53,6 +82,12 @@ export function Preview() {
     const params = new URLSearchParams({ page });
     if (light) params.set('theme', 'light');
     if (compare) params.set('compare', '1');
+    params.set('looks', looks.map((i) => letters[i]).join(''));
+    if (size) params.set('mobile', String(size));
+    if (art >= 0) params.set('art', letters[art]!);
+    if (poisoned) params.set('poisoned', '1');
+    if (absent) params.set('dead', '1');
+    if (!tokens) params.set('quiet', '1');
     history.replaceState(
       null,
       '',
@@ -61,7 +96,7 @@ export function Preview() {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', light && !both && handoff === null ? '#faf5e9' : '#16141b');
-  }, [page, light, compare, both, handoff]);
+  }, [page, light, compare, both, handoff, looks, size, art, poisoned, absent, tokens]);
 
   useEffect(() => {
     if (!running) return;
@@ -69,15 +104,23 @@ export function Preview() {
     return () => clearInterval(timer);
   }, [running]);
 
+  function top() {
+    window.scrollTo(0, 0);
+    document.querySelectorAll('.canvas').forEach((el) => el.scrollTo(0, 0));
+  }
+  function change(i: number) {
+    setLooks(looks.map((l, j) => (pages[j] === page ? i : l)));
+    top();
+  }
   function navigate(p: Page) {
     show(p);
     reveal(false);
     focus(null);
     run(false);
-    window.scrollTo(0, 0);
+    top();
   }
-  function fill(s: Script, keep: string[]) {
-    const result = randomBag(s, players.length, { keep });
+  function fill(s: Script, keep: string[], total = count) {
+    const result = randomBag(s, total, { keep });
     if ('bag' in result) {
       select(result.bag.characterIds);
       pin(keep);
@@ -88,7 +131,11 @@ export function Preview() {
     setScript(s);
     filter('townsfolk');
     expand(false);
-    fill(s, []);
+    setCount(invited.length);
+    findRole('');
+    fold(['minion', 'demon']);
+    clear();
+    fill(s, [], invited.length);
     navigate('bag');
   }
   function toggle(id: string) {
@@ -104,21 +151,49 @@ export function Preview() {
   }
   if (handoff !== null)
     return (
-      <main className="handoff">
+      <main className="handoff" style={phone ? { maxWidth: phone } : undefined}>
         <span className="eyebrow">Your number</span>
         <strong>{handoff}</strong>
         <HoldButton label="Return to Storyteller" onComplete={() => hand(null)} />
       </main>
     );
 
-  const showScreen = () => {
+  const showScreen = (tone: string) => {
     switch (page) {
       case 'home':
-        return <Home open={open} resume={() => navigate('day')} />;
+        return (
+          <Home
+            open={open}
+            resume={() => navigate('day')}
+            {...{ layout, query, search, expanded, showAll }}
+            art={art < 0 ? layout : art}
+            coming={invited}
+            edit={() => {
+              panelTheme(tone === 'light');
+              edit(true);
+            }}
+          />
+        );
       case 'bag':
         return (
           <Bag
-            {...{ script, bag, team, filter, abilities, expand, problem, toggle, clear }}
+            {...{
+              script,
+              bag,
+              team,
+              filter,
+              abilities,
+              expand,
+              problem,
+              toggle,
+              clear,
+              layout,
+              count,
+              fold,
+              folds,
+            }}
+            query={bagSearch}
+            search={findRole}
             random={() => fill(script, pins)}
             back={() => navigate('home')}
           />
@@ -126,7 +201,20 @@ export function Preview() {
       case 'day':
         return (
           <Day
-            {...{ privateView, person, focus, nominations, seconds, running }}
+            {...{
+              privateView,
+              person,
+              focus: (i: number) => {
+                panelTheme(tone === 'light');
+                focus(i);
+              },
+              nominations,
+              seconds,
+              running,
+              layout,
+              tokens,
+              spent,
+            }}
             adjust={(n) => tick((s) => s + n)}
             pause={() => run(!running)}
             hide={() => {
@@ -144,7 +232,10 @@ export function Preview() {
       case 'night':
         return (
           <Night
-            {...{ answer, pick }}
+            {...{ answer, pick, layout, poisoned }}
+            expanded={nightOpen}
+            open={toggleOrder}
+            deadMonk={absent}
             share={() => {
               window.scrollTo(0, 0);
               hand(answer);
@@ -156,59 +247,90 @@ export function Preview() {
   };
   return (
     <div className="studio" data-tone={light && !both ? 'light' : 'dark'}>
-      <header className="bar">
-        <div className="bar-inner">
-          <div className="brand">
-            <span className="star" aria-hidden="true">
-              ✦
-            </span>
-            Design preview<small>Sample data</small>
-          </div>
-          <nav aria-label="Preview screens">
-            {pages.map((p) => (
-              <button key={p} aria-pressed={page === p} onClick={() => navigate(p)}>
-                <Icon name={p} size={17} />
-                {p}
-              </button>
-            ))}
-          </nav>
-          <div className="options" role="group" aria-label="Appearance">
-            <button
-              aria-pressed={!light && !both}
-              onClick={() => {
-                theme(false);
-                split(false);
-              }}
-            >
-              <Icon name="night" size={17} />
-              Dark
-            </button>
-            <button
-              aria-pressed={light && !both}
-              onClick={() => {
-                theme(true);
-                split(false);
-              }}
-            >
-              <Icon name="day" size={17} />
-              Light
-            </button>
-            {desktop && (
-              <button aria-pressed={both} onClick={() => split(!compare)}>
-                <Icon name="split" size={17} />
-                Compare
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-      <div className={both ? 'panes compare' : 'panes'}>
+      <Toolbar
+        {...{
+          page,
+          navigate,
+          layout,
+          change,
+          desktop,
+          phone,
+          both,
+          light,
+          art,
+          paint,
+          tokens: privateView ? tokens : null,
+          poisoned,
+        }}
+        device={(v) => {
+          device(v);
+          top();
+        }}
+        setTone={(s) => {
+          split(s === 'compare');
+          if (s !== 'compare') theme(s === 'light');
+        }}
+        mark={() => mark(!tokens)}
+        deadMonk={absent}
+        skip={() => skip(!absent)}
+        poison={() => {
+          poison(!poisoned);
+          pick(poisoned ? 1 : null);
+        }}
+      />
+      <div
+        className={'panes' + (both ? ' compare' : '') + (phone ? ' mobile' : '')}
+        style={
+          phone
+            ? { gridTemplateColumns: 'repeat(' + (both ? 2 : 1) + ', ' + phone + 'px)' }
+            : undefined
+        }
+      >
         {(both ? ['dark', 'light'] : [light ? 'light' : 'dark']).map((tone) => (
-          <div key={tone} className="canvas" data-tone={tone}>
-            <main aria-label={tone + ' preview'}>{showScreen()}</main>
+          <div
+            key={tone}
+            className="canvas"
+            data-tone={tone}
+            style={phone ? { height: heights[phone] } : undefined}
+            onScroll={
+              phone && both
+                ? (event) => {
+                    const pane = event.currentTarget;
+                    const other = pane.nextElementSibling ?? pane.previousElementSibling;
+                    if (other && other.scrollTop !== pane.scrollTop)
+                      other.scrollTop = pane.scrollTop;
+                  }
+                : undefined
+            }
+          >
+            <main aria-label={tone + ' preview'}>{showScreen(tone)}</main>
           </div>
         ))}
       </div>
+      {editing && (
+        <Panel title="Who’s coming?" width={phone} light={panelLight} done={() => edit(false)}>
+          <Attendance
+            coming={invited}
+            toggle={(name) =>
+              invite(
+                invited.includes(name) ? invited.filter((n) => n !== name) : [...invited, name],
+              )
+            }
+          />
+        </Panel>
+      )}
+      {person !== null && (
+        <Panel title="Seat details" width={phone} light={panelLight} done={() => focus(null)}>
+          <SeatInfo
+            index={person}
+            privateView={privateView}
+            spent={spent.includes(person)}
+            vote={() =>
+              spend(spent.includes(person) ? spent.filter((i) => i !== person) : [...spent, person])
+            }
+          />
+        </Panel>
+      )}
     </div>
   );
 }

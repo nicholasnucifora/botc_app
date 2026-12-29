@@ -7,7 +7,21 @@ export const players = [
   { name: 'Ella', role: 'imp', woken: true },
   { name: 'Felix', role: 'slayer' },
   { name: 'Jade', role: 'soldier' },
-  { name: 'Owen', role: 'scarletwoman' },
+  { name: 'Owen', role: 'spy', woken: true },
   { name: 'Nina', role: 'chef', dead: true },
   { name: 'Sam', role: 'mayor' },
 ];
+
+export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
+export const presets = {
+  home: ['Clocktower', 'Library', 'Gathering', 'Ledger'],
+  bag: ['Team tabs', 'Full sheet', 'Foldouts', 'Finder'],
+  day: ['Centre', 'Dial', 'Big clock', 'Dock'],
+  night: ['Order', 'Focus', 'Timeline', 'Steps'],
+};
+export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
+export const sizes = Object.keys(heights).map(Number);
+export const artStyles = ['Skyline', 'Raven', 'Celestial', 'Seal'];
+export type Page = keyof typeof presets;
+export const pages = Object.keys(presets) as Page[];
+export const letters = ['A', 'B', 'C', 'D'];

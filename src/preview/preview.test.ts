@@ -1,45 +1,128 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { it, expect } from 'vitest';
-import { Day, Night } from './Screens';
+import { TROUBLE_BREWING } from '../data/scripts';
+import { Bag } from './Bag';
+import { Home } from './Home';
+import { Day, SeatInfo } from './Day';
+import { Night } from './Night';
 import { getCharacter, NIGHT_SHEET } from '../data/characters';
 import { players } from './sample';
 
 const ignore = () => undefined;
-function day(privateView: boolean, nominations: boolean) {
-  return renderToStaticMarkup(
-    createElement(Day, {
-      privateView,
-      nominations,
-      person: 0,
-      seconds: 272,
-      running: false,
-      adjust: ignore,
-      pause: ignore,
-      hide: ignore,
-      switchStage: ignore,
-      back: ignore,
-      focus: ignore,
-    }),
+
+it('keeps all three editions and the example library available with every Home layout', () => {
+  for (const layout of [0, 1, 2, 3]) {
+    const home = renderToStaticMarkup(
+      createElement(Home, {
+        layout,
+        art: layout,
+        open: ignore,
+        resume: ignore,
+        coming: players.map((p) => p.name),
+        edit: ignore,
+        query: '',
+        search: ignore,
+        expanded: true,
+        showAll: ignore,
+      }),
+    );
+    expect(home).toContain('Edit attendance, 10 players');
+    expect(home).toContain('Build a bag for Trouble Brewing');
+    expect(home).toContain('Build a bag for Night Shift');
+    expect(home.match(/Build a bag for /g)).toHaveLength(11);
+    expect(home).not.toMatch(/\d+ characters/);
+  }
+});
+
+it('offers team tabs, all teams, foldouts and filtered search for the same bag', () => {
+  const bag = (layout: number) =>
+    renderToStaticMarkup(
+      createElement(Bag, {
+        layout,
+        script: TROUBLE_BREWING,
+        bag: ['empath'],
+        count: 10,
+        team: 'outsider',
+        filter: ignore,
+        abilities: false,
+        expand: ignore,
+        problem: '',
+        toggle: ignore,
+        clear: ignore,
+        random: ignore,
+        back: ignore,
+        query: 'imp',
+        search: ignore,
+        folds: ['demon'],
+        fold: ignore,
+      }),
+    );
+  for (const layout of [0, 1, 2, 3]) expect(bag(layout)).toContain('Remove Empath');
+  expect(bag(0)).toContain('>Recluse<');
+  expect(bag(0)).not.toContain('>Imp<');
+  expect(bag(1).match(/data-team=/g)).toHaveLength(4);
+  expect(bag(2).match(/aria-expanded="true"/g)).toHaveLength(1);
+  expect(bag(2)).toContain('>Imp<');
+  expect(bag(3)).toContain('>Imp<');
+  expect(bag(3)).not.toContain('>Recluse<');
+});
+function day(privateView: boolean, nominations: boolean, layout: number) {
+  return (
+    renderToStaticMarkup(
+      createElement(Day, {
+        privateView,
+        layout,
+        tokens: true,
+        spent: [3],
+        nominations,
+        person: 0,
+        seconds: 272,
+        running: false,
+        adjust: ignore,
+        pause: ignore,
+        hide: ignore,
+        switchStage: ignore,
+        back: ignore,
+        focus: ignore,
+      }),
+    ) +
+    renderToStaticMarkup(
+      createElement(SeatInfo, { index: 0, privateView, spent: false, vote: ignore }),
+    )
   );
 }
 
 it('keeps roles, private notes and character art off the public timer even with a seat selected', () => {
-  for (const nominations of [true, false]) {
-    const hidden = day(false, nominations);
-    expect(hidden).toContain('Maya');
-    expect(hidden).not.toContain('Things to watch');
-    expect(hidden).not.toContain('characters/');
-    for (const p of players) expect(hidden).not.toContain(getCharacter(p.role).name);
-    const revealed = day(true, nominations);
-    expect(revealed).toContain('Things to watch');
-    expect(revealed).toContain('Empath');
-  }
+  for (const layout of [0, 1, 2, 3])
+    for (const nominations of [true, false]) {
+      const hidden = day(false, nominations, layout);
+      expect(hidden).not.toContain('seat-mark');
+      expect(hidden).toContain('seat-shroud');
+      expect(hidden).toContain('Maya');
+      expect(hidden).not.toContain('Things to watch');
+      expect(hidden).not.toContain('characters/');
+      for (const p of players) expect(hidden).not.toContain(getCharacter(p.role).name);
+      const revealed = day(true, nominations, layout);
+      expect(revealed).toContain('seat-mark');
+      expect(revealed).toContain('Things to watch');
+      expect(revealed).toContain('Empath');
+    }
 });
 
 it('presents the fictional night in official order with the answer chosen for the demonstration', () => {
   const night = renderToStaticMarkup(
-    createElement(Night, { answer: 2, pick: ignore, share: ignore, back: ignore }),
+    createElement(Night, {
+      answer: 2,
+      pick: ignore,
+      share: ignore,
+      back: ignore,
+      layout: 0,
+      deadMonk: false,
+      poisoned: false,
+      expanded: false,
+      open: ignore,
+    }),
   );
   const names = players
     .filter((p) => p.woken)
@@ -50,4 +133,28 @@ it('presents the fictional night in official order with the answer chosen for th
   expect(positions.every((i) => i >= 0)).toBe(true);
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
   expect(night).toContain('Show Maya 2');
+});
+
+it('excludes the dead Monk from the wake count and waits for a private choice for poisoned Maya', () => {
+  for (const layout of [0, 1, 2, 3]) {
+    const night = renderToStaticMarkup(
+      createElement(Night, {
+        layout,
+        deadMonk: true,
+        poisoned: true,
+        answer: null,
+        expanded: true,
+        pick: ignore,
+        share: ignore,
+        back: ignore,
+        open: ignore,
+      }),
+    );
+    expect(night).toContain('Dead · skipped');
+    expect(night).toContain('Wake 3 of 4');
+    expect(night).toContain('Maya is poisoned');
+    expect(night).toContain('Choose a number');
+    expect(night).not.toContain('aria-pressed="true"');
+    expect(night).not.toContain('Show Maya ');
+  }
 });

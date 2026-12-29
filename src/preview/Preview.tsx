@@ -8,7 +8,17 @@ import { Bag } from './Bag';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { Panel, Toolbar } from './Controls';
-import { players, artKeys, defaultArt, pages, letters, sizes, heights, type Page } from './sample';
+import {
+  players,
+  nightStep,
+  artKeys,
+  defaultArt,
+  pages,
+  letters,
+  sizes,
+  heights,
+  type Page,
+} from './sample';
 
 import { readPreviewLink, previewLink } from './links';
 
@@ -16,7 +26,7 @@ const { initial, number: initialNumber } = readPreviewLink(location);
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((_, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 ? letters.indexOf('BADA'[i]!) : chosen;
+  return chosen < 0 ? letters.indexOf('BDAA'[i]!) : chosen;
 });
 const width = Number(initial.get('mobile'));
 
@@ -96,6 +106,17 @@ export function Preview() {
   function rewind(role: string) {
     setWake(role);
     top();
+  }
+  function goToWake(role: string) {
+    if (role === wake) return;
+    setWakes([...wakes, { wake, answer }]);
+    rewind(role);
+  }
+  function finishHandoff() {
+    hand(null);
+    show('night');
+    const { next } = nightStep(wake, absent);
+    if (next) goToWake(next.role);
   }
   function undoNight() {
     const prior = wakes.at(-1);
@@ -237,7 +258,7 @@ export function Preview() {
       <main className="handoff" style={phone ? { maxWidth: phone } : undefined}>
         <span className="eyebrow">Your number</span>
         <strong>{handoff}</strong>
-        <HoldButton label="Return to Storyteller" onComplete={() => hand(null)} />
+        <HoldButton label="Return to Storyteller" onComplete={finishHandoff} />
       </main>
     );
 
@@ -335,10 +356,7 @@ export function Preview() {
               pick(n);
             }}
             wake={wake}
-            go={(role) => {
-              if (role !== wake) setWakes([...wakes, { wake, answer }]);
-              rewind(role);
-            }}
+            go={goToWake}
             deadMonk={absent}
             share={() => {
               window.scrollTo(0, 0);

@@ -142,17 +142,6 @@ export function Day({
       <Icon name={nominations ? 'back' : 'arrow'} />
     </button>
   );
-  const legend = !privateView && (
-    <div className="legend">
-      <strong>8 alive · 2 dead</strong>
-      <Drape layout={layout} />
-      <span>Dead</span>
-      <span className="vote-dot" />
-      Vote left
-      <span className="vote-dot used" />
-      Spent
-    </div>
-  );
   const circle = (
     <div className="table">
       <div className="circle">
@@ -212,7 +201,6 @@ export function Day({
           );
         })}
       </div>
-      {legend}
     </div>
   );
   const notes = privateView ? (

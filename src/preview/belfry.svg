@@ -1,0 +1,42 @@
+<svg viewBox="0 0 390 230" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="sky" cx=".77" cy=".38" r=".68">
+      <stop stop-color="#f1c181"/><stop offset=".28" stop-color="#916770"/>
+      <stop offset=".58" stop-color="#433856"/><stop offset="1" stop-color="#1c1726"/>
+    </radialGradient>
+    <linearGradient id="moon" x2="0" y2="1">
+      <stop stop-color="#fff4ce"/><stop offset="1" stop-color="#de965e"/>
+    </linearGradient>
+    <path id="roof" d="M0 0V-20L14-42 18-36V-44H22V-30L30-20V0Z"/>
+    <g id="house">
+      <use href="#roof"/><path d="M-2-18 14-42 31-18" fill="none" stroke="#946451"/>
+      <path d="M12-28h4v6h-4zM6-12h3v5H6zm15 0h3v5h-3z" fill="#c78857"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H390V230H0Z"/>
+  <g fill="#ffefb2">
+    <circle cx="240" cy="32" r="1.2"/><circle cx="227" cy="67" r="1"/><circle cx="283" cy="19" r="1.5"/>
+    <circle cx="369" cy="48" r="1"/><circle cx="196" cy="24" r=".9"/>
+    <path d="m255 52 1-5 1 5 4 1-4 1-1 5-1-5-4-1Zm96-29 1-6 1 6 5 1-5 1-1 6-1-6-5-1Z"/>
+  </g>
+  <circle cx="305" cy="95" r="55" fill="url(#moon)"/>
+  <circle cx="305" cy="95" r="60" fill="none" stroke="#ffe9a0" stroke-opacity=".5"/>
+  <path fill="#fff2c3" opacity=".27" d="M162 90q40-7 55-4 14-4 28 1l49 3Zm159 25 28-3q18-6 41 0v3ZM150 131q24-12 43-5 28-4 85 5Z"/>
+  <path fill="#382840" d="m160 178 77-33 23 8 41-18 39 8 50-14v101H160Z"/>
+  <path fill="#211829" d="M145 210v-39h37v-31l8-22 8 22v31h12v-25l6-11 7 11v25h38l11 22v37H145ZM333 194l14-30h9v-39l9-32 9 32v33l16-8v80h-57Z"/>
+  <g fill="#181321" stroke-linejoin="round">
+    <path d="M275 202V88l-6-6 9-4 12-18 13-39V9h3v12l13 39 12 18 9 4-6 6v114ZM278 82l-1-27-6 26zm54 0 1-27 6 26Z"/>
+    <path d="M274 86h60m-57 47h54m-54 4h54m-53-59 13-17 12-38" fill="none" stroke="#ca9565" stroke-width="1.6"/>
+    <path fill="url(#moon)" d="M287 125v-17q0-11 17-17 17 6 17 17v17Z"/>
+    <path d="M290 120q7-5 6-12t6-8v-4h4v4q7 1 6 8t6 12Z"/>
+    <circle cx="304" cy="121" r="2.8"/>
+    <path d="M303 143h3v36h-3zm-13 9h3v19h-3zm26 0h3v19h-3z" fill="#b27a4c"/>
+    <path d="m236 98 11 3 6-8-5 12Zm103-26 7 1 9-7-9 11ZM214 82l8 1 7-5-6 9Z"/>
+    <use href="#house" x="250" y="202"/><use href="#house" x="280" y="217"/><use href="#house" x="325" y="204"/><use href="#house" x="363" y="188"/>
+    <path d="M200 230v-30h90v13h33v-12h40v-15h27v44Z"/>
+  </g>
+  <g fill="#0f0c17">
+    <use href="#house" x="234" y="237"/><use href="#house" x="295" y="233"/>
+    <use href="#house" x="326" y="239"/><use href="#house" x="356" y="228"/>
+  </g>
+</svg>

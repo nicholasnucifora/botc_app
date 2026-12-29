@@ -1,3 +1,5 @@
+import { NIGHT_SHEET } from '../data/characters';
+
 // Fictional, independent snapshots. Nothing here is a saved game or a rule.
 export const players = [
   { name: 'Maya', role: 'empath', woken: true },
@@ -12,18 +14,49 @@ export const players = [
   { name: 'Sam', role: 'mayor' },
 ];
 
+// A longer, independent sample night. Only Maya's clue has a player handoff.
+const cast = [
+  ...players.filter((p) => p.woken),
+  { name: 'Finn', role: 'fortuneteller' },
+  { name: 'Zoe', role: 'undertaker' },
+  { name: 'Alex', role: 'butler' },
+];
+export const order = NIGHT_SHEET.otherNight.flatMap((id) => cast.filter((p) => p.role === id));
+
+// Both the in-person Skip and the return from showing a clue use this order.
+export function nightStep(wake: string, deadMonk: boolean) {
+  const steps = deadMonk ? order.filter((p) => p.role !== 'monk') : order;
+  const current = steps.findIndex((p) => p.role === wake);
+  return {
+    steps,
+    current,
+    active: steps[current]!,
+    previous: steps[current - 1],
+    next: steps[current + 1],
+  };
+}
+
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const presets = {
-  home: ['Curfew', 'Lamplight', 'Vespers', 'Last Bell'],
-  bag: ['Wash', 'Inset', 'Pairs', 'Horizon'],
-  day: ['Ivory', 'Ink', 'Portraits', 'Bare'],
-  night: ['Portraits', 'Thread', 'Dusk', 'Compact'],
+  home: ['Curfew', 'The Grim Hour', 'Grim O’Clock', 'Clock & Dagger'],
+  bag: ['Ivory', 'Brass', 'Shadow', 'Horizon'],
+  day: ['Ivory', 'Willow', 'Portraits', 'Pleats'],
+  night: ['Portraits', 'Thread', 'Dusk', 'Left'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const artStyles = ['Skyline', 'Raven', 'Celestial', 'Seal', 'Lantern'];
-export const artKeys = ['A', 'B', 'C', 'D', 'E'];
-export const defaultArt = [0, 4, 2, 3];
+export const artStyles = [
+  'Skyline',
+  'Raven',
+  'Celestial',
+  'Seal',
+  'Lantern',
+  'Belfry',
+  'Riverside',
+  'Rose window',
+];
+export const artKeys = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+export const defaultArt = [5, 0, 6, 7];
 export type Page = keyof typeof presets;
 export const pages = Object.keys(presets) as Page[];
 export const letters = ['A', 'B', 'C', 'D'];

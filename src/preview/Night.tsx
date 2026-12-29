@@ -1,17 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { getCharacter, NIGHT_SHEET } from '../data/characters';
+import { getCharacter } from '../data/characters';
 import { Art, Face, GameHeader } from './People';
 import { Icon, Drape } from './Art';
-import { players } from './sample';
-
-// A longer, independent sample night. Only Maya's clue has a player handoff.
-const cast = [
-  ...players.filter((p) => p.woken),
-  { name: 'Finn', role: 'fortuneteller' },
-  { name: 'Zoe', role: 'undertaker' },
-  { name: 'Alex', role: 'butler' },
-];
-const order = NIGHT_SHEET.otherNight.flatMap((id) => cast.filter((p) => p.role === id));
+import { order, nightStep } from './sample';
 
 function Timeline({
   deadMonk,
@@ -129,13 +120,9 @@ export function Night({
   poisoned: boolean;
   deadMonk: boolean;
 }) {
-  const steps = order.filter((p) => !deadMonk || p.role !== 'monk');
-  const current = steps.findIndex((p) => p.role === wake);
-  const active = steps[current]!;
+  const { steps, current, active, previous, next } = nightStep(wake, deadMonk);
   const character = getCharacter(active.role);
   const empath = active.role === 'empath';
-  const next = steps[current + 1];
-  const previous = steps[current - 1];
   const progress = 'Wake ' + (current + 1) + ' of ' + steps.length;
   const track = (
     <div className="night-track">
@@ -208,9 +195,7 @@ export function Night({
             ))}
           </div>
           <button className="primary" disabled={answer === null} onClick={share}>
-            <Icon name="phone" />
             {answer === null ? 'Choose a number' : 'Show Maya ' + answer}
-            <Icon name="arrow" />
           </button>
         </>
       )}
@@ -228,13 +213,16 @@ export function Night({
       {read}
       <div className="wake-nav">
         {next ? (
-          <button onClick={() => go(next.role)}>
-            Next · {getCharacter(next.role).name}
-            <Icon name="arrow" size={17} />
+          <button
+            className="secondary"
+            aria-description={'Next · ' + getCharacter(next.role).name}
+            onClick={() => go(next.role)}
+          >
+            Skip
           </button>
         ) : (
-          <button onClick={() => go('empath')}>
-            Back to Empath <Icon name="arrow" size={17} />
+          <button className="secondary" onClick={() => go('empath')}>
+            Back to Empath
           </button>
         )}
       </div>

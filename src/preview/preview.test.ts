@@ -7,7 +7,7 @@ import { Home } from './Home';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { getCharacter, NIGHT_SHEET } from '../data/characters';
-import { players } from './sample';
+import { players, nightStep } from './sample';
 import { previewLink, readPreviewLink } from './links';
 
 const ignore = () => undefined;
@@ -28,6 +28,16 @@ it('keeps saved combinations on the cached preview URL and recognises old player
     expect(restored.initial.get('page')).toBe('night');
   }
 });
+it('moves from Maya to Finn after handback or Skip, bypassing the Monk only when dead', () => {
+  for (const dead of [false, true]) {
+    const { next } = nightStep('empath', dead);
+    expect(next).toMatchObject({ name: 'Finn', role: 'fortuneteller' });
+    expect(nightStep(next!.role, dead).previous?.role).toBe('empath');
+    expect(nightStep('poisoner', dead).next?.role).toBe(dead ? 'imp' : 'monk');
+    expect(nightStep('spy', dead).next).toBeUndefined();
+  }
+});
+
 it('keeps the selected wake and the next character clear at the far end of the timeline', () => {
   for (const layout of [0, 1, 2, 3]) {
     const html = renderToStaticMarkup(
@@ -48,7 +58,8 @@ it('keeps the selected wake and the next character clear at the far end of the t
     );
     expect(html).toContain('Wake 7 of 8');
     expect(html).toContain('Wake Alex');
-    expect(html).toContain('Next · Spy');
+    expect(html).toContain('>Skip</button>');
+    expect(html).toContain('aria-description="Next · Spy"');
     expect(html).not.toContain('Show Maya');
     expect(html).not.toContain('Maya is poisoned');
     expect(html).toContain('class="timeline"');
@@ -186,7 +197,7 @@ it('keeps roles, private notes and character art off the public timer even with 
       expect(hidden).toContain('Maya');
       expect(hidden).toContain('Info · Storyteller’s guide');
       expect(hidden).toContain('Undo');
-      expect(hidden).toContain('class="legend"');
+      expect(hidden).not.toContain('class="legend"');
       expect(hidden.includes('class="timer-actions"')).toBe(!nominations);
       expect(hidden).toContain('Robin, the Storyteller');
       expect(hidden.indexOf('Robin, the Storyteller')).toBeGreaterThan(
@@ -253,7 +264,8 @@ it('presents the fictional night in official order with the answer chosen for th
   const positions = names.map((n) => order.indexOf(n));
   expect(positions.every((i) => i >= 0)).toBe(true);
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
-  expect(night).toContain('Show Maya 2');
+  expect(night).toContain('>Show Maya 2</button>');
+  expect(night).toContain('aria-description="Next · Fortune Teller"');
 });
 
 it('excludes the dead Monk from the wake count and waits for a private choice for poisoned Maya', () => {

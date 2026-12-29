@@ -25,7 +25,6 @@
 .layouts,
 .paint,
 .scenarios,
-.legend,
 .role-note,
 .poison,
 .neighbours small,
@@ -268,6 +267,23 @@
 .hero {
   container-type: inline-size;
 }
+.hero:is(.art-5, .art-6, .art-7):before {
+  background-position: right center;
+}
+@container (max-width:360px) {
+  .hero:is(.art-5, .art-6, .art-7):before {
+    background-position: right -20px center;
+  }
+}
+.hero.art-5:before {
+  background-image: url(./belfry.svg);
+}
+.hero.art-6:before {
+  background-image: url(./riverside.svg);
+}
+.hero.art-7:before {
+  background-image: url(./rose-window.svg);
+}
 .hero.art-1:before {
   background-image: url(./raven.svg);
 }
@@ -373,6 +389,18 @@
 }
 .home-3 .mast h1 {
   font-size: clamp(1.31rem, 6.2cqw, 1.85rem);
+}
+@container (max-width:370px) {
+  .mast {
+    gap: 8px;
+  }
+  .mast h1,
+  .home-3 .mast h1 {
+    font-size: clamp(1.13rem, 6.35cqw, 1.55rem);
+  }
+  .mast span {
+    font-size: 0.84rem;
+  }
 }
 .mast span {
   min-width: 0;
@@ -552,9 +580,14 @@
   align-items: center;
   gap: 5px;
 }
+.home-0 .next-game {
+  padding: 12px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: linear-gradient(120deg, var(--highlight), transparent), var(--paper);
+}
 .home-0 .attendance {
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 14px;
+  padding: 0;
 }
 .home-0 .host > .face {
   outline: 1px solid var(--rule);
@@ -605,10 +638,14 @@
 .home-1 .roster {
   margin-top: 12px;
 }
-.home-2 .attendance {
+.home-2 .next-game {
+  padding: 12px 15px;
+  border: 1px solid var(--line);
   border-left: 2px solid var(--rule);
-  padding: 10px 0 10px 14px;
-  background: linear-gradient(90deg, var(--highlight), transparent 85%);
+  background: linear-gradient(90deg, var(--highlight), transparent 85%), var(--paper);
+}
+.home-2 .attendance {
+  padding: 0;
 }
 .home-2 .host {
   border-bottom: 0;
@@ -616,7 +653,8 @@
 }
 .home-3 .next-game {
   padding: 10px 14px 14px;
-  background: linear-gradient(150deg, var(--paper), transparent);
+  background: linear-gradient(150deg, var(--highlight), transparent), var(--paper);
+  border-inline: 1px solid var(--line);
   border-top: 2px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
@@ -707,8 +745,7 @@
     width: 21px;
     height: 21px;
   }
-  .home-1 .next-game,
-  .home-3 .next-game {
+  .home-layout .next-game {
     margin-top: 0;
   }
 }
@@ -1075,10 +1112,31 @@
 .save-bar small {
   font-size: 0.82rem;
 }
-/* The compact grids share the same number of columns. Only Pairs trades
-   density for horizontal labels. Always back up colour with a check. */
+/* Keep the same grid and token diameter when a team has fewer than a row. */
 .bag-layout .tokens {
-  grid-template-columns: repeat(auto-fit, minmax(min(112px, 30%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(112px, 30%), 1fr));
+}
+.bag-layout .sheet :is(.tokens, .role-list) .art {
+  --diameter: clamp(46px, 14cqw, 64px);
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  transition: transform 150ms ease-out;
+}
+.bag-0 .sheet .art {
+  background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
+  box-shadow: 0 2px 4px #150c1230;
+}
+.bag-1 .sheet .art {
+  box-shadow: inset 0 0 0 1px var(--rule);
+  background: var(--paper);
+}
+.bag-2 .sheet .art {
+  background: radial-gradient(closest-side, var(--highlight), transparent);
+}
+.bag-3 .sheet .art {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 .bag-layout .team-rule h3 {
   font-size: 1.1rem;
@@ -1116,41 +1174,7 @@
   height: 16px;
   stroke-width: 2.6;
 }
-.bag-1 .selectable button[aria-pressed='true']:not(.abilities) {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 13%, transparent), transparent);
-  box-shadow:
-    inset 3px 0 var(--gold),
-    inset 0 0 0 1px color-mix(in srgb, var(--rule) 48%, transparent);
-  border-radius: 5px;
-}
-.bag-1 .selectable button i {
-  background: var(--cta);
-  color: var(--on-cta);
-}
-.bag-1 .selectable button i svg {
-  width: 12px;
-  height: 12px;
-}
-.bag-2 .sheet .tokens {
-  grid-template-columns: repeat(auto-fit, minmax(min(196px, 47%), 1fr));
-  gap: 4px 12px;
-}
-.bag-2 .tokens button {
-  flex-direction: row;
-  justify-content: start;
-  text-align: left;
-  gap: 8px;
-  padding: 4px 16px 4px 4px;
-}
-.bag-2 .sheet .art {
-  width: clamp(36px, 10cqw, 58px);
-  height: clamp(36px, 10cqw, 58px);
-}
-.bag-2 .sheet button i svg {
-  width: 13px;
-  height: 13px;
-}
-.bag-3 .selectable button[aria-pressed='true']:not(.abilities) {
+.selectable .tokens button[aria-pressed='true'] {
   background: linear-gradient(
     0deg,
     color-mix(in srgb, var(--gold) 18%, transparent),
@@ -1164,7 +1188,7 @@
     background: linear-gradient(90deg, var(--highlight), transparent);
     box-shadow: inset 2px 0 var(--rule);
   }
-  .bag-3 .selectable button[aria-pressed='false']:not(.abilities):hover {
+  .selectable .tokens button[aria-pressed='false']:hover {
     box-shadow: inset 0 -2px var(--rule);
     background: linear-gradient(0deg, var(--highlight), transparent);
   }
@@ -1180,28 +1204,8 @@
     width: 12px;
     height: 12px;
   }
-  .bag-2 .sheet .tokens {
-    gap: 4px;
-  }
-  .bag-2 .tokens button {
-    gap: 4px;
-    padding: 4px 4px 4px 2px;
-  }
-  .bag-2 .tokens button i {
-    right: 0;
-    top: -3px;
-  }
-  .bag-2 .tokens .art {
-    width: 32px;
-    height: 32px;
-  }
   .save-bar .primary {
     padding-inline: 12px;
-  }
-}
-@container (max-width:325px) {
-  .bag-2 .tokens button {
-    font-size: 0.76rem;
   }
 }
 /* Day */
@@ -1220,13 +1224,6 @@
   width: 24px;
   transform: translateX(-50%);
 }
-.legend {
-  justify-content: center;
-  gap: 6px;
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
 .vote-dot {
   display: inline-block;
   border-radius: 50%;
@@ -1236,9 +1233,6 @@
   border: 1px solid #8e5c17;
   box-shadow: inset 0 0 0 2px #ffde98;
   position: relative;
-}
-.legend .vote-dot {
-  margin-left: 9px;
 }
 .vote-dot.used {
   background: var(--base);
@@ -1322,18 +1316,23 @@
   transform: translate(-50%, -50%) scale(0.98);
 }
 .heading .back {
+  position: relative;
   box-shadow: none;
   background: none;
   border: 0;
-  border-radius: 0;
-}
-.heading .back {
-  border-right: 1px solid var(--rule);
-  padding-right: 6px;
-}
-:is(.day-0, .night-0, .bag-0) .back {
-  border-right: 0;
   padding: 0;
+  margin-right: 6px;
+}
+.heading .back:after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  width: 1px;
+  height: 80%;
+  background: var(--rule);
+}
+.heading .back:hover {
+  background: var(--hover);
 }
 .game-header > div:last-child {
   display: flex;
@@ -1362,17 +1361,6 @@
   gap: 14px;
 }
 
-.legend {
-  flex-wrap: wrap;
-  font-size: clamp(0.76rem, 3.48cqw, 0.9rem);
-}
-.legend strong {
-  color: var(--ink);
-  font-weight: 500;
-  border-right: 1px solid var(--line);
-  padding-right: 10px;
-  margin-right: 4px;
-}
 .day-layout .timer-actions {
   grid-template-columns: 1fr 1fr;
 }
@@ -1398,13 +1386,27 @@ button.dial {
 }
 .day-layout .reminders {
   margin: 0;
-  padding: 12px 0 3px;
-  background: none;
-  box-shadow: none;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  border-radius: 0;
+  padding: 14px clamp(12px, 4cqw, 22px) 16px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+  background: linear-gradient(110deg, var(--highlight), transparent), var(--paper);
 }
+.day-layout .reminders p {
+  color: var(--ink);
+}
+.day-layout .reminders h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.day-layout .reminders h3:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
 .day-layout .reminders h3 {
   color: var(--gold);
 }
@@ -1456,46 +1458,38 @@ button.dial {
 .dead .medal :is(.face, .art) {
   filter: grayscale(1) brightness(0.74);
 }
-.day-0 .seat .medal {
+.circle .seat .medal {
   background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
-  border: 1px solid var(--rule);
 }
-.day-0 .seat-name {
-  font: 500 clamp(0.88rem, 4.5cqw, 1.12rem)/1.15 var(--title);
+.day-layout {
+  --clock-font: 'Source Serif 4', var(--title);
 }
-.day-0 .dial .time {
-  font: 500 33cqw/1.16 var(--title);
+.day-1,
+.day-3 {
+  --clock-font: 'Bitter', var(--title);
 }
-.day-1 .seat .medal {
-  border: 1px solid var(--line);
-  background: none;
-  box-shadow: none;
+.day-layout .seat-name {
+  font: 500 clamp(0.86rem, 4.3cqw, 1.08rem)/1.2 var(--clock-font);
+}
+.day-layout .dial .time {
+  font: 500 31cqw/1.15 var(--clock-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.03em;
 }
 .day-1 .seat .seat-shroud {
-  left: 26%;
-  width: 53%;
-  top: -6%;
-}
-.day-1 .seat-name {
-  padding: 2px 5px;
-  font-weight: 500;
-}
-.day-1 .dial .time {
-  font-size: 27cqw;
-  letter-spacing: -0.02em;
+  width: 60%;
+  top: -12%;
 }
 .day-1 .dial {
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 65%, transparent);
 }
-.day-2 .seat .medal {
-  border: 0;
-  box-shadow: none;
-  background: none;
+.day-1 .reminders {
+  background: var(--paper);
+  border: 1px solid var(--gold);
 }
 .day-2 .seat .seat-shroud {
-  width: 48%;
-  left: 51%;
+  width: 53%;
 }
 .day-2 .seat .seat-name {
   display: flex;
@@ -1508,7 +1502,6 @@ button.dial {
   width: 17px;
 }
 .day-2 .dial .time {
-  font: 500 31cqw/1.2 var(--title);
   color: var(--gold);
 }
 .day-2 .dial .eyebrow {
@@ -1517,10 +1510,7 @@ button.dial {
 .day-2 .dial small {
   color: var(--muted);
 }
-.day-3 .dial .time {
-  font-size: 30cqw;
-  font-weight: 450;
-}
+
 .day-3 .dial .eyebrow {
   width: 94%;
   justify-content: center;
@@ -1533,18 +1523,14 @@ button.dial {
   background: var(--rule);
   flex: 1;
 }
-.day-3 .seat .medal {
-  border: 1px solid var(--line);
-  box-shadow: none;
-  --diameter: clamp(39px, 14cqw, 65px);
-}
 .day-3 .seat .seat-shroud {
-  width: 53%;
+  width: 59%;
   top: -5%;
-  left: 34%;
 }
-.day-3 .seat-mark {
-  clip-path: polygon(6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%, 0 50%);
+.day-3 .reminders {
+  border-inline: 1px solid var(--rule);
+  border-top: 2px solid var(--gold);
+  border-radius: 2px;
 }
 .circle .seat:has(.seat-mark) .medal {
   border: 2px solid #e6a742;
@@ -1580,13 +1566,9 @@ button.dial {
   .safe {
     font-size: 0.82rem;
   }
-  .legend .vote-dot {
-    margin-left: 4px;
-  }
 }
 @container (max-width:355px) {
-  .day-0 .seat-name,
-  .day-3 .seat-name {
+  .day-layout .seat-name {
     padding-inline: 2px;
     font-size: 0.8rem;
   }
@@ -1606,22 +1588,8 @@ button.dial {
     font-size: 0.7rem;
     padding-inline: 7px;
   }
-  .legend {
-    gap: 4px;
-  }
-  .legend strong {
-    margin: 0;
-    padding-right: 6px;
-  }
 }
-@container (max-width:330px) {
-  .legend strong {
-    border: 0;
-    padding: 0;
-    width: 100%;
-    text-align: center;
-  }
-}
+
 /* Night */
 .night-layout {
   max-width: 610px;
@@ -1638,19 +1606,16 @@ button.dial {
   margin-top: 10px;
 }
 .wake-nav button {
-  padding-inline: 0;
-  color: var(--gold);
-  font-size: 0.92rem;
-}
-
-.wake-nav {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
   margin-top: 10px;
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+  background: transparent;
+  box-shadow: none;
 }
-
+.wake-nav button:hover {
+  background: var(--hover);
+}
 .neighbours small {
   gap: 4px;
 }
@@ -1821,24 +1786,15 @@ button.dial {
   outline: 1px solid var(--gold);
   outline-offset: 3px;
 }
-.night-3 .timeline .face {
-  width: clamp(35px, 9cqw, 44px);
-  height: auto;
-}
-.night-3 .night-track {
-  margin-top: 10px;
-}
-.night-3 .reading {
-  margin-top: 12px;
-}
 .wake-title {
   display: grid;
-  grid-template-columns: auto auto auto;
-  grid-template-areas: 'face who role' 'face character role';
-  justify-content: center;
-  justify-items: center;
+  grid-template-columns: auto auto 1fr;
+  grid-template-areas: 'face who who' 'face role character';
   align-items: center;
-  gap: 2px clamp(10px, 4cqw, 18px);
+  justify-items: start;
+  gap: 0 8px;
+  width: max-content;
+  margin: auto;
 }
 .wake-title .who {
   grid-area: who;
@@ -1847,13 +1803,15 @@ button.dial {
 }
 .wake-title .face {
   grid-area: face;
+  width: 54px;
+  margin-right: 4px;
 }
 .wake-title .art {
   grid-area: role;
+  width: 28px;
 }
 .wake-title .face,
 .wake-title .art {
-  width: clamp(38px, 11.5cqw, 52px);
   height: auto;
   aspect-ratio: 1;
 }
@@ -1887,22 +1845,10 @@ button.dial {
   text-transform: uppercase;
   color: var(--gold);
 }
-.night-3 .wake-title {
-  grid-template-columns: auto auto 1fr;
-  grid-template-areas: 'face who who' 'face role character';
-  justify-items: start;
-  gap: 0 8px;
-  width: max-content;
-  margin: auto;
-}
-.night-3 .wake-title .face {
-  width: 54px;
-}
-.night-3 .wake-title .art {
-  width: 28px;
-}
+.night-3 .wake-title,
 .night-3 .wake p {
-  margin: 8px auto 10px;
+  margin-inline: 0;
+  text-align: left;
 }
 @container (max-width:370px) {
   .neighbours .face {

@@ -496,11 +496,9 @@ main {
   background: var(--highlight);
   color: var(--ink);
 }
-.tools,
 .clue {
   margin: 14px 0 8px;
 }
-.tools button,
 .picked button {
   font-size: 0.89rem;
   color: var(--gold);
@@ -818,9 +816,6 @@ main {
     margin-inline: auto;
     gap: 22px;
   }
-  .tools {
-    margin-top: 10px;
-  }
 }
 @container (max-width:575px) {
   h1 {
@@ -958,10 +953,6 @@ main {
   }
   .day-heading .secondary {
     max-width: 108px;
-  }
-  .tools button {
-    padding-inline: 0;
-    font-size: 0.82rem;
   }
 }
 @container (max-width: 21rem) {

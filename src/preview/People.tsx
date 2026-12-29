@@ -42,7 +42,8 @@ export function Heading({ title, sub, back }: { title: string; sub: string; back
   return (
     <div className="heading">
       <button className="back" aria-label="Back to Home" onClick={back}>
-        <Icon name="back" />
+        <Icon name="home" size={21} />
+        <span>Home</span>
       </button>
       <div>
         <h1>{title}</h1>

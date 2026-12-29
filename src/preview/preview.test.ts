@@ -54,6 +54,8 @@ it('keeps the selected wake and the next character clear at the far end of the t
     expect(html).not.toContain('Show Maya');
     expect(html).not.toContain('Maya is poisoned');
     expect(html).toContain('class="timeline"');
+    expect(html).toContain('class="progress"');
+    expect(html).toContain('Back to Home');
     expect(html.match(/class="done-mark"/g)).toHaveLength(6);
     expect(html).not.toContain('Previous wake');
     expect(html).toContain('Info · Storyteller’s guide');
@@ -88,7 +90,11 @@ it('keeps all three editions and the example library available with every Home l
     expect(home).toContain('End game');
     expect(home).not.toContain('type="search"');
     expect(home.match(/Host game · /g)).toHaveLength(11);
-    expect(home.match(/disabled=""/g)).toHaveLength(11);
+    expect(home).not.toContain('disabled=""');
+    expect(home.match(/aria-haspopup="dialog"/g)).toHaveLength(11);
+    expect(home).not.toMatch(/Character sheet|End the current game|Host with tonight/);
+    expect(home.match(/class="abilities"/g)).toHaveLength(1);
+    expect(home).toMatch(/Townsfolk.*?<\/h3><button class="abilities"/);
     expect(home).not.toContain('Edit guests');
     expect(home.match(/aria-expanded="true"/g)).toHaveLength(1);
     expect(home.match(/data-team=/g)).toHaveLength(4);
@@ -124,6 +130,9 @@ it('keeps the four teams visible and offers a preview save with or without abili
     for (const abilities of [false, true]) {
       const view = bag(layout, abilities);
       expect(view).not.toContain('aria-expanded');
+      expect(view).not.toContain('of 10 selected');
+      expect(view.match(/class="abilities"/g)).toHaveLength(1);
+      expect(view).toMatch(/Townsfolk.*?<\/h3><button class="abilities"/);
       expect(view.match(/data-team=/g)).toHaveLength(4);
       expect(view).toContain('Remove Empath');
       expect(view).toContain('>Empath<');
@@ -171,6 +180,10 @@ it('keeps roles, private notes and character art off the public timer even with 
       expect(hidden).toContain('Maya');
       expect(hidden).toContain('Info · Storyteller’s guide');
       expect(hidden).toContain('Undo');
+      expect(hidden).toContain('Storyteller</small>Robin');
+      expect(hidden.includes('<button class="dial"')).toBe(!nominations);
+      expect(hidden.includes('Tap to start')).toBe(!nominations);
+      expect(hidden).toContain('Back to Home');
       expect(hidden).not.toContain('Things to watch');
       expect(hidden).not.toContain('characters/');
       for (const p of players) expect(hidden).not.toContain(getCharacter(p.role).name);

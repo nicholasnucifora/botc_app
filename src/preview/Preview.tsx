@@ -207,6 +207,14 @@ export function Preview() {
     expand(false);
     navigate('bag');
   }
+  function resume() {
+    if (!session) return;
+    setPanel(null);
+    if (session.stage === 'day') navigate('day');
+    else if (purpose === 'host') navigate('bag');
+    else open(session.script, 'host', session.count, true);
+  }
+
   function save(draft: boolean) {
     const entry = { script, count, bag, pins, draft };
     setSaved(
@@ -245,12 +253,7 @@ export function Preview() {
         return (
           <Home
             host={(s) => open(s, 'host', invited.length)}
-            resume={() => {
-              if (!session) return;
-              if (session.stage === 'day') navigate('day');
-              else if (purpose === 'host') navigate('bag');
-              else open(session.script, 'host', session.count, true);
-            }}
+            resume={resume}
             {...{ layout, query, search, session, added, opened, saved, reopen }}
             inspect={(id) => setOpened(toggleId(opened, id))}
             abilities={homeAbilities}
@@ -421,6 +424,30 @@ export function Preview() {
       {panel?.kind === 'guide' && (
         <Panel title="Trouble Brewing" width={phone} light={panelLight} done={() => setPanel(null)}>
           <Sheet script={TROUBLE_BREWING} abilities={true} />
+        </Panel>
+      )}
+      {panel?.kind === 'busy' && session && (
+        <Panel
+          title={session.stage === 'day' ? 'Game in progress' : 'Setup in progress'}
+          width={phone}
+          light={panelLight}
+          done={() => setPanel(null)}
+          closeLabel="Close"
+        >
+          <p>
+            <strong>{session.script.name}</strong>
+            {session.stage === 'day'
+              ? ' needs to end before you can host another game here.'
+              : ' is still in setup. Cancel setup or finish that game before hosting another.'}
+          </p>
+          <div className="busy-actions">
+            <button className="secondary" onClick={resume}>
+              Resume {session.stage === 'day' ? 'game' : 'setup'}
+            </button>
+            <button className="secondary" onClick={() => setPanel({ ...panel, kind: 'prepare' })}>
+              Prepare a bag instead
+            </button>
+          </div>
         </Panel>
       )}
       {panel?.kind === 'end' && session && (

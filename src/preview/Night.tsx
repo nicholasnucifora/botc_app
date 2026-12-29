@@ -151,13 +151,11 @@ export function Night({
         </button>
       </div>
       <Timeline deadMonk={deadMonk} current={order.indexOf(active)} go={go} />
-      {layout !== 1 && (
-        <div className="progress" aria-hidden="true">
-          {steps.map((s, i) => (
-            <span key={s.role} className={i < current ? 'past' : i === current ? 'now' : ''} />
-          ))}
-        </div>
-      )}
+      <div className="progress" aria-hidden="true">
+        {steps.map((s, i) => (
+          <span key={s.role} className={i < current ? 'past' : i === current ? 'now' : ''} />
+        ))}
+      </div>
       {expanded && (
         <section className="order">
           <ol>
@@ -208,13 +206,10 @@ export function Night({
     <section className="reading">
       <div className="wake">
         <div className="wake-title">
+          <Face name={active.name} />
+          <h2 className="who">Wake {active.name}</h2>
           <Art id={active.role} />
-          <div>
-            <h2 className="who">
-              <Face name={active.name} /> Wake {active.name}
-            </h2>
-            <span className="wake-character">{character.name}</span>
-          </div>
+          <span className="wake-character">{character.name}</span>
         </div>
         <p>{character.ability}</p>
         {empath && (
@@ -276,8 +271,9 @@ export function Night({
         info={info}
         undo={undo ?? (previous ? () => rewind(previous.role) : undefined)}
       />
-      {track}
+      {layout !== 3 && track}
       {read}
+      {layout === 3 && track}
       <div className="wake-nav">
         {next ? (
           <button onClick={() => go(next.role)}>

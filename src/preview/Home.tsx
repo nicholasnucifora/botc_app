@@ -1,10 +1,10 @@
 import { TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, type Script } from '../data/scripts';
 import { mixedSheets } from '../engine/testing/mixedSheets';
 import { sheetSizes } from '../engine/setup/sheets';
-import { Clock, Icon } from './Art';
+import { Brand, Clock, Icon } from './Art';
 import { Art, Face } from './People';
-import { Abilities, Sheet } from './Sheet';
-import { guests } from './sample';
+import { Sheet } from './Sheet';
+import { guests, presets } from './sample';
 
 const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSheets].map(
   (script, i) => ({
@@ -16,7 +16,9 @@ const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSh
 
 export type Session = { script: Script; count: number; stage: 'day' | 'setup' };
 export type HomeAction =
-  { kind: 'prepare'; script: Script; sizes: number[] } | { kind: 'end' } | { kind: 'guests' };
+  | { kind: 'prepare' | 'busy'; script: Script; sizes: number[] }
+  | { kind: 'end' }
+  | { kind: 'guests' };
 
 export function Attendance({
   coming,
@@ -171,18 +173,16 @@ export function Home({
           />
         </label>
       )}
-      {session ? (
-        <p className="host-hint">
-          End the current game to host another. You can still prepare bags.
-        </p>
-      ) : (
-        <p className="host-hint">Host with tonight’s guests or prepare a bag for later.</p>
-      )}
       {rows.length ? (
         <ul className="script-choices">
           {rows.map(({ script, icon, sizes }) => {
             const canSeat = sizes.includes(coming.length);
-            const start = () => (canSeat ? host(script) : edit());
+            const start = () =>
+              session
+                ? showPanel({ kind: 'busy', script, sizes })
+                : canSeat
+                  ? host(script)
+                  : edit();
             const chooseSize = () => showPanel({ kind: 'prepare', script, sizes });
             const isOpen = opened.includes(script.id);
             const show = abilities.includes(script.id);
@@ -199,7 +199,7 @@ export function Home({
                 </button>
                 <div className="sheet-actions">
                   <button
-                    disabled={!!session}
+                    aria-haspopup={session ? 'dialog' : undefined}
                     aria-label={'Host game · ' + script.name}
                     onClick={start}
                   >
@@ -216,11 +216,7 @@ export function Home({
                 )}
                 {isOpen && (
                   <div className="inspect-sheet">
-                    <div className="row">
-                      <small>Character sheet</small>
-                      <Abilities show={show} change={() => expand(script.id)} />
-                    </div>
-                    <Sheet script={script} abilities={show} />
+                    <Sheet script={script} abilities={show} change={() => expand(script.id)} />
                     <button
                       className="close-sheet"
                       onClick={(e) => {
@@ -287,8 +283,8 @@ export function Home({
   return (
     <div className={'home-layout home-' + layout + (session ? '' : ' ready')}>
       <div className="mast">
-        <Clock />
-        <h1>Storyteller</h1>
+        <Brand layout={layout} />
+        <h1>{presets.home[layout]}</h1>
         <span>
           <Icon name="pin" size={16} />
           Ravenswood House

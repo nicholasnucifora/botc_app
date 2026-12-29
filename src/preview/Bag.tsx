@@ -6,7 +6,7 @@ import { sheetLabels, sheetTeams } from '../engine/setup/sheets';
 import { Icon } from './Art';
 import { Art, Heading } from './People';
 
-import { Abilities, Sheet } from './Sheet';
+import { Sheet } from './Sheet';
 
 export function Bag({
   script,
@@ -122,13 +122,12 @@ export function Bag({
           {problem}
         </p>
       )}
-      <div className="row tools">
-        <span>
-          {bag.length} of {count} selected
-        </span>
-        <Abilities show={abilities} change={expand} />
-      </div>
-      <Sheet script={script} abilities={abilities} selection={{ bag, toggle, target }} />
+      <Sheet
+        script={script}
+        change={expand}
+        abilities={abilities}
+        selection={{ bag, toggle, target }}
+      />
       {picked}
       <div className="save-bar">
         <small>Preview only · Clears on refresh</small>

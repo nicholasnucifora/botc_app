@@ -105,39 +105,29 @@ export function Day({
   tokens: boolean;
   spent: number[];
 }) {
-  const timer = (
+  const time = formatClock(seconds * 1000);
+  const timer = nominations ? (
     <div className="dial">
-      <Icon name="day" size={24} />
-      <h2 className="eyebrow">{nominations ? 'Nominations' : 'Discussion'}</h2>
-      {nominations ? (
-        <p className="votes">
-          <strong>4 votes</strong>to go on the block
-        </p>
-      ) : (
-        <>
-          <strong className={seconds <= 60 ? 'time low' : 'time'}>
-            {formatClock(seconds * 1000)}
-          </strong>
-          {layout !== 1 && <small>{running ? 'Time left' : 'Paused'}</small>}
-        </>
-      )}
-      {layout === 1 && !nominations && (
-        <button className="dial-start" onClick={pause}>
-          <Icon name={running ? 'pause' : 'play'} size={15} />
-          {running ? 'Pause' : 'Start'}
-        </button>
-      )}
+      <h2 className="eyebrow">Nominations</h2>
+      <p className="votes">
+        <strong>4 votes</strong>to go on the block
+      </p>
     </div>
+  ) : (
+    <button
+      className="dial"
+      onClick={pause}
+      aria-description={time}
+      aria-label={running ? 'Pause discussion' : 'Start discussion'}
+    >
+      <span className="eyebrow">Discussion</span>
+      <strong className={seconds <= 60 ? 'time low' : 'time'}>{time}</strong>
+      <small>{running ? 'Tap to pause' : 'Tap to start'}</small>
+    </button>
   );
   const actions = !nominations && (
     <div className="timer-actions">
       <button onClick={() => adjust(-60)}>−1 min</button>
-      {layout !== 1 && (
-        <button className="play" onClick={pause}>
-          <Icon name={running ? 'pause' : 'play'} size={16} />
-          {running ? 'Pause' : 'Start'}
-        </button>
-      )}
       <button onClick={() => adjust(60)}>+1 min</button>
     </div>
   );
@@ -149,6 +139,7 @@ export function Day({
   );
   const legend = (
     <div className="legend">
+      <strong>8 alive · 2 dead</strong>
       <Drape layout={layout} />
       <span>Dead</span>
       <span className="vote-dot" />
@@ -160,10 +151,9 @@ export function Day({
   const circle = (
     <div className="table">
       <div className="circle">
-        {layout === 1 && <span className="hour-marks" aria-hidden="true" />}
         {timer}
         {players.map(({ name, dead, role }, i) => {
-          const angle = (2 * Math.PI * i) / players.length;
+          const angle = (2 * Math.PI * (i + (layout === 3 ? 0.5 : 0))) / players.length;
           const radius = 41;
           const mark = privateView && tokens ? reminders.find((r) => r.name === name) : undefined;
           return (
@@ -230,7 +220,12 @@ export function Day({
     <div className={'day-layout day-' + layout}>
       <GameHeader title="Day 2" {...{ back, info, undo }} />
       <div className="row day-heading">
-        <h2 className="rule">8 alive · 2 dead</h2>
+        <div className="narrator">
+          <Face name="Robin" />
+          <span>
+            <small>Storyteller</small>Robin
+          </span>
+        </div>
         <button className="secondary" aria-pressed={privateView} onClick={hide}>
           <Icon name={privateView ? 'hide' : 'eye'} />
           {privateView ? 'Hide' : 'Show'} grimoire

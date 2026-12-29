@@ -8,8 +8,26 @@ import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { getCharacter, NIGHT_SHEET } from '../data/characters';
 import { players } from './sample';
+import { previewLink, readPreviewLink } from './links';
 
 const ignore = () => undefined;
+
+it('keeps saved combinations on the cached preview URL and recognises old player links', () => {
+  const base = 'https://example.org/preview/';
+  const { initial, number } = readPreviewLink(
+    new URL(base + '?page=night&mobile=360&looks=BCBD#0'),
+  );
+  expect(number).toBe(0);
+  for (const handoff of [null, 0, 1, 2]) {
+    const link = new URL(previewLink('/preview/', initial, handoff), base);
+    expect(link.pathname + link.search).toBe('/preview/');
+    const restored = readPreviewLink(link);
+    expect(restored.number).toBe(handoff);
+    expect(restored.initial.get('looks')).toBe('BCBD');
+    expect(restored.initial.get('mobile')).toBe('360');
+    expect(restored.initial.get('page')).toBe('night');
+  }
+});
 
 it('keeps all three editions and the example library available with every Home layout', () => {
   for (const layout of [0, 1, 2, 3]) {

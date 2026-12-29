@@ -9,7 +9,9 @@ import { Night } from './Night';
 import { Panel, Toolbar } from './Controls';
 import { players, pages, letters, sizes, heights, type Page } from './sample';
 
-const initial = new URLSearchParams(location.search);
+import { readPreviewLink, previewLink } from './links';
+
+const { initial, number: initialNumber } = readPreviewLink(location);
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((_, i) =>
   Math.max(0, letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '')),
@@ -51,18 +53,13 @@ export function Preview() {
   const [nominations, nominate] = useState(false);
   const [seconds, tick] = useState(272);
   const [running, run] = useState(false);
-  const [answer, pick] = useState<number | null>(
-    ['0', '1', '2'].includes(location.hash.slice(1))
-      ? Number(location.hash.slice(1))
-      : poisoned
-        ? null
-        : 1,
-  );
-  const [handoff, hand] = useState(
-    ['0', '1', '2'].includes(location.hash.slice(1)) ? Number(location.hash.slice(1)) : null,
-  );
+  const [answer, pick] = useState<number | null>(initialNumber ?? (poisoned ? null : 1));
+  const [handoff, hand] = useState(initialNumber);
 
   useEffect(() => {
+    // Pasting a different preset into the same tab only changes its fragment.
+    const reopen = () => location.reload();
+    window.addEventListener('hashchange', reopen);
     const adapt = () => resize(wide.matches);
     const hide = () => {
       if (document.hidden) {
@@ -73,6 +70,7 @@ export function Preview() {
     wide.addEventListener('change', adapt);
     document.addEventListener('visibilitychange', hide);
     return () => {
+      window.removeEventListener('hashchange', reopen);
       wide.removeEventListener('change', adapt);
       document.removeEventListener('visibilitychange', hide);
     };
@@ -88,11 +86,7 @@ export function Preview() {
     if (poisoned) params.set('poisoned', '1');
     if (absent) params.set('dead', '1');
     if (!tokens) params.set('quiet', '1');
-    history.replaceState(
-      null,
-      '',
-      '?' + params.toString() + (handoff === null ? '' : '#' + handoff),
-    );
+    history.replaceState(null, '', previewLink(location.pathname, params, handoff));
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', light && !both && handoff === null ? '#faf5e9' : '#16141b');

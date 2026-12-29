@@ -10,6 +10,8 @@ const buildId = (process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA)?.sli
 
 export default defineConfig({
   base,
+  // The visual mock-up has its own entry and never starts the real app or opens a host.
+  build: { rolldownOptions: { input: { index: 'index.html', preview: 'preview/index.html' } } },
   server: {
     port: Number(process.env.PORT) || 5173,
     // The API runs separately in development: npm run dev:api.
@@ -65,7 +67,7 @@ export default defineConfig({
         // Precache everything, including character icons, so a game never needs signal.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json,woff2}'],
         globIgnores: ['app-version.json'],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/preview(?:\/|$)/],
       },
     }),
   ],

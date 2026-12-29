@@ -103,6 +103,8 @@ Database: Cloudflare D1 (`wrangler.toml`), with separate databases for productio
 
 ## How the app should look and feel
 
+Use the separate `/preview/` page to try visual changes on a few core screens before applying them across the app. Keep it isolated from real games, locations and preferences. Check light and dark side by side on desktop and individually on narrow phones.
+
 It's used at the table, on a phone, mid-game: every extra tap, list or bit of reading slows the game down.
 
 - **Fewest taps.** Setup mirrors the table: deal at random, then drag people and characters into place. Dragging beats picking from a list. No rotate or ± seat buttons, and no ✕ buttons (hold to edit instead).

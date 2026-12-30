@@ -52,17 +52,19 @@ export function Sheet({
             ) : (
               <div className={abilities ? 'role-list' : 'tokens'}>
                 {roles.map((c) => {
+                  const quantity = selection?.bag.filter((id) => id === c.id).length ?? 0;
                   const content = (
                     <>
                       <Art id={c.id} />
                       <span>
                         {c.name}
+                        {quantity > 1 ? ' ×' + quantity : ''}
                         {abilities && <small>{c.ability}</small>}
                       </span>
                     </>
                   );
                   if (!selection) return <div key={c.id}>{content}</div>;
-                  const picked = selection.bag.includes(c.id);
+                  const picked = quantity > 0;
                   return (
                     <button key={c.id} aria-pressed={picked} onClick={() => selection.toggle(c.id)}>
                       {content}

@@ -24,11 +24,23 @@ const cast = [
 export const order = NIGHT_SHEET.otherNight.flatMap((id) => cast.filter((p) => p.role === id));
 
 // Both the in-person Skip and the return from showing a clue use this order.
-export function nightStep(wake: string, deadMonk: boolean) {
-  const steps = deadMonk ? order.filter((p) => p.role !== 'monk') : order;
+export function nightStep(wake: string, deadMonk: boolean, scene: Situations['night'] = 'current') {
+  const timeline = order
+    .map((p) => {
+      if (scene === 'spy' && (p.role === 'spy' || p.role === 'poisoner'))
+        return { ...p, name: p.role === 'spy' ? 'Theo' : 'Owen' };
+      if ((scene === 'vortox' || scene === 'both') && p.role === 'imp')
+        return { ...p, role: 'vortox' };
+      return p;
+    })
+    .sort(
+      (a, b) => NIGHT_SHEET.otherNight.indexOf(a.role) - NIGHT_SHEET.otherNight.indexOf(b.role),
+    );
+  const steps = deadMonk ? timeline.filter((p) => p.role !== 'monk') : timeline;
   const current = steps.findIndex((p) => p.role === wake);
   return {
     steps,
+    timeline,
     current,
     active: steps[current]!,
     previous: steps[current - 1],
@@ -40,7 +52,7 @@ export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Iv
 export const presets = {
   home: ['Canal', 'Skyline', 'Harvest', 'Bells'],
   bag: ['Classic'],
-  day: ['Swallowtail', 'Pennant', 'Flourish', 'Ribbon'],
+  day: ['Ribbon'],
   night: ['Dashes'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
@@ -52,6 +64,45 @@ export const defaultArt = [1, 0, 2, 3];
 export type Page = keyof typeof presets;
 // Links store the four choices in this order, independent of review status.
 export const pages = Object.keys(presets) as Page[];
-export const finished: Page[] = ['night'];
-export const inReview = pages.filter((p) => !finished.includes(p));
+export const maybe: Page[] = ['bag', 'day', 'night'];
+export const inReview: Page[] = ['home'];
+export const situations = {
+  bag: {
+    current: 'My bag',
+    fortune: 'Drunk & Fortune Teller',
+    baron: 'Baron & Sentinel',
+    pope: 'Pope & Storm Catcher',
+    tips: 'Bag tips',
+    small: 'Small game · Tor',
+    draft: 'Unfinished bag',
+  },
+  day: {
+    current: 'Discussion',
+    busy: 'Busy grimoire',
+    buddhist: 'Buddhist timer',
+    voudon: 'Voudon vote',
+    butcher: 'Butcher’s second vote',
+    tie: 'Tied vote',
+    final: 'Final three',
+  },
+  night: {
+    current: 'Empath',
+    drunk: 'The Drunk',
+    spy: 'Spy & Recluse',
+    fortune: 'Fortune Teller',
+    vortox: 'Vortox',
+    fibbin: 'Fibbin & Fiasco',
+    knaves: 'Knaves',
+    both: 'Knaves & Vortox',
+  },
+};
+export type Situations = { [K in keyof typeof situations]: keyof (typeof situations)[K] };
+export const defaults: Situations = { bag: 'current', day: 'current', night: 'current' };
+export function readSituations(params: URLSearchParams): Situations {
+  function read<K extends keyof Situations>(page: K) {
+    const value = params.get(page);
+    return (value && Object.hasOwn(situations[page], value) ? value : 'current') as Situations[K];
+  }
+  return { bag: read('bag'), day: read('day'), night: read('night') };
+}
 export const letters = ['A', 'B', 'C', 'D'];

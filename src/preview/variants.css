@@ -348,9 +348,7 @@
 .hero:not(.art-0):before {
   background-position: right center;
 }
-[data-tone='light'] .hero:not(.art-0):before {
-  filter: sepia(0.2) brightness(1.08);
-}
+
 @container (max-width:360px) {
   .hero:not(.art-0):before {
     background-position: right -16px center;
@@ -549,23 +547,6 @@
   font-size: 0.9rem;
   padding: 5px 0;
 }
-.shelf {
-  margin-top: 18px;
-}
-.shelf .rule {
-  margin-bottom: 4px;
-}
-.shelf button {
-  width: 100%;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  padding: 8px 0;
-  color: var(--gold);
-}
-.shelf button > span:first-of-type {
-  margin-right: auto;
-  color: var(--ink);
-}
 .add-sample {
   margin: 8px auto 0;
   display: flex;
@@ -670,59 +651,47 @@
 .next-game[data-panel='0'] .rule:after {
   transform: rotate(180deg);
 }
-/* Harvest. The heading sits on a wine-coloured book ribbon. */
-.next-game[data-panel='2'] {
-  background: linear-gradient(105deg, #ae3f3929, transparent), url(./grain.svg), var(--paper);
+.next-game[data-panel='1'] {
+  background:
+    linear-gradient(120deg, #6492b216, transparent 44%, var(--glow)), url(./grain.svg), var(--paper);
   background-blend-mode: normal, soft-light;
-  border: 0;
-  border-left: 4px double var(--rule);
 }
-.next-game[data-panel='2'] .rule {
-  flex: none;
-  padding: 5px 30px 5px 20px;
-  margin-left: -20px;
-  background: linear-gradient(110deg, #612533, #953a3f);
-  color: #fff5d4;
-  clip-path: polygon(0 0, 100% 0, 93% 50%, 100% 100%, 0 100%);
+.next-game[data-panel='2'] {
+  border: 1px solid var(--rule);
+  outline: 1px solid var(--rule);
+  outline-offset: -5px;
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px),
+    0 10px
+  );
+  background: linear-gradient(150deg, #d7874e2b, transparent 78%), url(./grain.svg), var(--paper);
+  background-blend-mode: normal, soft-light;
 }
 .next-game[data-panel='2'] .rule:after {
-  display: none;
+  height: 12px;
+  background:
+    url(./flourish.svg) right center no-repeat,
+    linear-gradient(var(--rule), var(--rule)) left center/calc(100% - 28px) 1px no-repeat;
 }
-.next-game[data-panel='2'] .section-head:after {
-  content: '';
-  flex: 1;
-  border-top: 3px double var(--rule);
-}
-/* Bells. An inset title breaks the top rule like a printed place card. */
 .next-game[data-panel='3'] {
-  border: 1px solid var(--rule);
-  border-bottom: 4px double var(--rule);
-  margin-top: 12px;
-  padding-top: 0;
-  background: linear-gradient(0deg, #8975cc21, transparent 90%);
+  border-block: 3px double var(--rule);
+  background: linear-gradient(115deg, #6078a42b, transparent 96%), url(./grain.svg), var(--paper);
+  background-blend-mode: normal, soft-light;
 }
-.next-game[data-panel='3'] .section-head {
-  margin-top: -15px;
-  justify-content: center;
-}
-.next-game[data-panel='3'] .rule {
-  flex: none;
-  font:
-    500 1.16rem 'Source Serif 4',
-    var(--title);
-  text-transform: none;
-  letter-spacing: 0.02em;
-  padding-inline: 13px;
-  background: var(--base);
-}
-.next-game[data-panel='3'] .rule:before,
-.next-game[data-panel='3'] .rule:after {
+.next-game[data-panel='3'] .rule:before {
   content: '';
-  flex: none;
-  width: 6px;
   height: 6px;
-  background: var(--gold);
-  transform: rotate(45deg);
+  flex: 1;
+  transform: scaleX(-1);
+  background:
+    linear-gradient(var(--rule), var(--rule)) left center/calc(100% - 6px) 1px no-repeat,
+    radial-gradient(closest-side, var(--rule) 70%, transparent 80%) right center/6px 6px no-repeat;
 }
 .home-layout .attendance {
   padding: 0;
@@ -737,9 +706,6 @@
   .spotlight {
     grid-template-columns: 1fr 1fr;
     gap: 28px;
-  }
-  .ready .spotlight {
-    grid-template-columns: 1fr;
   }
   .spotlight .hero {
     align-self: stretch;
@@ -1496,79 +1462,6 @@ button.dial {
 .reminders > div + div {
   border-top: 1px solid var(--line);
   padding-top: 9px;
-}
-/* Three alternatives to the original ribbon. No change to the seat art
-   or timing controls when comparing the private reminders. */
-.day-0 .reminders {
-  margin-top: 14px;
-  padding-top: 0;
-  border-block: 1px solid var(--rule);
-  border-inline: 0;
-}
-.day-0 .reminders h3 {
-  margin: -18px auto 12px;
-  width: max-content;
-  padding: 5px 15px;
-  position: relative;
-  isolation: isolate;
-  color: #fff6e3;
-  border-block: 1px solid #ce9b61;
-  background: linear-gradient(100deg, #772837, #963b44, #772837);
-  box-shadow: 0 3px 4px #12080740;
-}
-.day-0 .reminders h3:before,
-.day-0 .reminders h3:after {
-  position: absolute;
-  content: '';
-  top: 6px;
-  right: 100%;
-  width: 25px;
-  height: 100%;
-  background: linear-gradient(145deg, #722436 60%, #3f1323);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%);
-}
-.day-0 .reminders h3:after {
-  left: 100%;
-  transform: scaleX(-1);
-}
-.day-1 .reminders {
-  border: 0;
-  border-block: 3px double var(--rule);
-}
-.day-1 .reminders h3 {
-  margin-left: clamp(-22px, -4cqw, -12px);
-  padding: 5px 28px 5px 14px;
-  width: max-content;
-  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%);
-  background: #354357;
-  color: #fff7de;
-}
-.day-1 .reminders h3 svg {
-  color: #efc580;
-}
-.day-2 .reminders {
-  border-inline: 0;
-  padding-top: 0;
-  margin-top: 10px;
-}
-.day-2 .reminders h3 {
-  margin: -10px 0 12px;
-  color: #fff4da;
-  padding: 5px 10px;
-  background: linear-gradient(100deg, #6d273c, #8e3a4f, #6d273c);
-  border-block: 1px solid #c09357;
-  justify-content: center;
-  position: relative;
-}
-.day-2 .reminders h3:before,
-.day-2 .reminders h3:after {
-  content: '';
-  width: 24px;
-  height: 24px;
-  background: url(./flourish.svg) right center no-repeat;
-}
-.day-2 .reminders h3:after {
-  transform: rotate(180deg);
 }
 .day-3 .reminders {
   margin-top: 14px;

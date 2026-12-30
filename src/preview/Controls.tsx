@@ -3,7 +3,10 @@ import { Icon } from './Art';
 import { published, watchReleases } from '../app/releases';
 import {
   artStyles,
-  finished,
+  maybe,
+  defaults,
+  situations,
+  type Situations,
   defaultArt,
   letters,
   inReview,
@@ -126,6 +129,8 @@ export function Toolbar({
   skip,
   tokens,
   mark,
+  examples = defaults,
+  choose,
 }: {
   page: Page;
   navigate: (p: Page) => void;
@@ -145,9 +150,11 @@ export function Toolbar({
   skip: () => void;
   tokens: boolean | null;
   mark: () => void;
+  examples?: Situations;
+  choose?: (example: Situations[keyof Situations]) => void;
 }) {
   const options = presets[page];
-  const canCompare = options.length > 1;
+  const canCompare = page === 'home';
   const group = (name: string, items: Page[]) => (
     <div className="page-group" role="group" aria-label={name}>
       <span>{name}</span>
@@ -164,7 +171,7 @@ export function Toolbar({
       <div className="bar-inner">
         <PreviewVersion />
         <nav aria-label="Preview screens">
-          {group('Finished', finished)}
+          {group('Maybe', maybe)}
           {group('In review', inReview)}
         </nav>
         {desktop && (
@@ -212,67 +219,82 @@ export function Toolbar({
           )}
         </div>
       </div>
-      {(canCompare || page === 'night') && (
-        <div className="tuning">
-          {canCompare && (
-            <>
-              <div className="layouts" role="group" aria-label="Layout preset">
-                <span>{page === 'home' ? 'Preset' : 'Reminders'}</span>
-                {options.map((name, i) => (
-                  <button key={name} aria-pressed={layout === i} onClick={() => change(i)}>
-                    <b>{letters[i]}</b>
-                    {name}
-                  </button>
-                ))}
-              </div>
-              <select
-                className="pick-layout"
-                aria-label="Layout preset"
-                value={layout}
-                onChange={(e) => change(Number(e.target.value))}
-              >
-                {options.map((name, i) => (
-                  <option key={name} value={i}>
-                    {letters[i]} · {name}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          {page === 'home' && (
-            <label className="paint">
-              Art
-              <select
-                aria-label="Home artwork"
-                value={art}
-                onChange={(e) => paint(Number(e.target.value))}
-              >
-                <option value="-1">Auto · {artStyles[defaultArt[layout]!]}</option>
-                {artStyles.map((name, i) => (
-                  <option key={name} value={i}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {page === 'day' && tokens !== null && (
-            <button aria-pressed={tokens} className="example" onClick={mark}>
-              Reminders {tokens ? 'on' : 'off'}
-            </button>
-          )}
-          {page === 'night' && (
-            <div className="scenarios">
-              <button aria-pressed={deadMonk} className="example" onClick={skip}>
-                Monk dead
-              </button>
-              <button aria-pressed={poisoned} className="example" onClick={poison}>
-                Poisoned
-              </button>
+
+      <div className={'tuning tuning-' + page}>
+        {page !== 'home' && (
+          <label className="situation">
+            <span>Situation</span>
+            <select
+              aria-label="Preview situation"
+              value={examples[page]}
+              onChange={(e) => choose?.(e.target.value as Situations[keyof Situations])}
+            >
+              {Object.entries(situations[page]).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {canCompare && (
+          <>
+            <div className="layouts" role="group" aria-label="Layout preset">
+              <span>Preset</span>
+              {options.map((name, i) => (
+                <button key={name} aria-pressed={layout === i} onClick={() => change(i)}>
+                  <b>{letters[i]}</b>
+                  {name}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
-      )}
+            <select
+              className="pick-layout"
+              aria-label="Layout preset"
+              value={layout}
+              onChange={(e) => change(Number(e.target.value))}
+            >
+              {options.map((name, i) => (
+                <option key={name} value={i}>
+                  {letters[i]} · {name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {page === 'home' && (
+          <label className="paint">
+            Art
+            <select
+              aria-label="Home artwork"
+              value={art}
+              onChange={(e) => paint(Number(e.target.value))}
+            >
+              <option value="-1">Auto · {artStyles[defaultArt[layout]!]}</option>
+              {artStyles.map((name, i) => (
+                <option key={name} value={i}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {page === 'day' && tokens !== null && (
+          <button aria-pressed={tokens} className="example" onClick={mark}>
+            Reminders {tokens ? 'on' : 'off'}
+          </button>
+        )}
+        {page === 'night' && (
+          <div className="scenarios">
+            <button aria-pressed={deadMonk} className="example" onClick={skip}>
+              Monk dead
+            </button>
+            <button aria-pressed={poisoned} className="example" onClick={poison}>
+              Poisoned
+            </button>
+          </div>
+        )}
+      </div>
     </header>
   );
 }

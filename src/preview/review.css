@@ -1,0 +1,593 @@
+.situation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.situation select {
+  cursor: pointer;
+}
+.scenarios {
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .situation span {
+    display: none;
+  }
+  .situation,
+  .situation select {
+    flex: 1;
+  }
+  .tuning-night .example {
+    font-size: 0.76rem;
+  }
+}
+@media (max-width: 359px) {
+  .tuning-night .example {
+    padding-inline: 4px;
+  }
+  .tuning-night .example:before {
+    display: none;
+  }
+}
+/* A pair throughout, including between games. The small scene sits above
+   its title to keep the skyline and the controls out of each other's way. */
+.home-layout {
+  container: reviews / inline-size;
+}
+.home-sheets {
+  scroll-margin-top: 180px;
+}
+.spotlight .rule {
+  white-space: nowrap;
+}
+.spotlight .hero .hero-actions:has(:only-child) svg {
+  display: block;
+}
+.spotlight .hero h2 {
+  max-width: 70%;
+  overflow-wrap: anywhere;
+}
+@container reviews (min-width:800px) {
+  .spotlight .hero .hero-actions {
+    gap: 10px;
+  }
+  .spotlight .hero .hero-actions button {
+    padding-inline: 14px;
+  }
+  .spotlight .hero h2 {
+    max-width: 66%;
+    font-size: clamp(1.8rem, 7cqw, 2.45rem);
+  }
+  .spotlight .hero p span {
+    display: inline;
+  }
+  .spotlight .hero p span b {
+    display: inline;
+  }
+}
+
+.spotlight {
+  align-items: stretch;
+}
+.spotlight .hero {
+  --sky: #1c1726;
+  background: var(--sky);
+  min-height: 244px;
+}
+.hero.art-1 {
+  --sky: #101e31;
+}
+.hero.art-2 {
+  --sky: #29162d;
+}
+.hero.art-3 {
+  --sky: #1a1430;
+}
+.spotlight .hero:before {
+  mask-image: linear-gradient(90deg, transparent, black 68%);
+}
+.spotlight .hero:after {
+  background: linear-gradient(90deg, var(--sky), transparent 79%);
+}
+.hero .hero-actions {
+  flex-wrap: wrap;
+}
+.hero .hero-actions .primary {
+  gap: 5px;
+}
+.spotlight .next-game {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.spotlight .next-game .attendance {
+  flex: 1;
+}
+@container reviews (max-width:799px) {
+  .columns.spotlight {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .home-layout .spotlight .hero {
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 80px 12px 10px;
+    min-height: 254px;
+  }
+  .spotlight .hero:before {
+    mask-image: linear-gradient(black 48%, transparent);
+    inset: 0 0 auto;
+    height: 134px;
+    background-position: right top;
+    background-size: cover;
+  }
+  .spotlight .hero.art-0:before {
+    background-position: 79% top;
+  }
+  .spotlight .hero:after {
+    background: linear-gradient(115deg, var(--sky), transparent 45%);
+  }
+  .spotlight .hero .eyebrow {
+    position: absolute;
+    left: 13px;
+    top: 11px;
+    letter-spacing: 0.07em;
+    font-size: 0.66rem;
+    gap: 6px;
+    text-shadow: 0 1px 5px #110f1a;
+  }
+  .spotlight .hero i {
+    height: 6px;
+    width: 6px;
+    box-shadow: 0 0 0 2px #8aedb61f;
+  }
+  .spotlight .hero h2 {
+    font-size: clamp(1.12rem, 12cqw, 1.65rem);
+    max-width: 100%;
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+    line-height: 1.06;
+    text-shadow: 0 1px 6px #151121;
+  }
+  .spotlight .hero p {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    min-height: 2.7em;
+    color: #f9ede2;
+  }
+  .hero .hero-actions {
+    gap: 2px;
+    margin: 10px 0 0;
+  }
+  .hero .hero-actions button {
+    padding: 8px 2px;
+    flex: auto;
+    min-height: 42px;
+    font-size: 0.9rem;
+  }
+  .home-layout .next-game {
+    padding: 13px 10px;
+  }
+  .spotlight .rule {
+    font-size: 0.8rem;
+    letter-spacing: 0.065em;
+    gap: 6px;
+  }
+  .spotlight .host {
+    flex-direction: column;
+    text-align: center;
+    gap: 6px;
+  }
+  .spotlight .host > .face {
+    width: 44px;
+    height: 44px;
+  }
+  .spotlight .host > span:first-of-type {
+    align-items: center;
+    gap: 0;
+  }
+  .spotlight .host > span:last-child {
+    margin-left: 0;
+    font-size: 0.86rem;
+    gap: 3px;
+  }
+  .spotlight .host small {
+    font-size: 0.8rem;
+  }
+  .spotlight .roster {
+    justify-content: center;
+    margin: 12px auto 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: 184px;
+    gap: 3px 0;
+  }
+  .spotlight .roster > span {
+    margin: 0;
+  }
+  .spotlight .roster .face {
+    width: min(118%, 36px);
+  }
+}
+@container reviews (max-width:510px) {
+  .columns.spotlight {
+    gap: 8px;
+  }
+  .hero .hero-actions button {
+    flex-basis: 100%;
+  }
+  .hero .hero-actions .end-sample {
+    background: transparent;
+    border: 0;
+    color: #ffe0b6;
+    min-height: 38px;
+    font-size: 0.8rem;
+  }
+  .spotlight .hero .hero-actions .primary {
+    margin-top: 0;
+  }
+  .spotlight .next-game .rule {
+    justify-content: center;
+  }
+  .next-game[data-panel='1'] .rule:after,
+  .next-game[data-panel='2'] .rule:after {
+    display: none;
+  }
+  .home-layout .spotlight .hero {
+    padding: 86px 9px 4px;
+  }
+  .spotlight .hero:before {
+    height: 111px;
+  }
+  .spotlight .hero.art-0:before {
+    background-position: 86% top;
+  }
+  .spotlight .hero .eyebrow {
+    letter-spacing: 0.035em;
+    font-size: 0.6rem;
+  }
+  .spotlight .hero .hero-actions:has(:only-child) {
+    padding-bottom: 10px;
+  }
+  .spotlight .next-game .host > span:last-child svg:first-child {
+    display: none;
+  }
+}
+@container reviews (max-width:344px) {
+  .spotlight .host > span:last-child {
+    font-size: 0.78rem;
+  }
+  .spotlight .rule {
+    font-size: 0.72rem;
+    gap: 2px;
+  }
+  .spotlight .hero .hero-actions .primary span {
+    display: none;
+  }
+  .spotlight .hero p {
+    font-size: 0.76rem;
+  }
+}
+.ready-line {
+  grid-column: 1/-1;
+  justify-self: start;
+  min-height: 36px;
+  padding: 2px 0 8px;
+  margin: -6px 0 3px 5px;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: start;
+  font-size: 0.83rem;
+  font-weight: 500;
+}
+.ready-line span,
+.size-line span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ready-line span:first-child {
+  color: var(--mint);
+}
+.ready-line .face,
+.size-line .face {
+  width: 22px;
+  height: 22px;
+}
+.ready-line:hover,
+.switch-maker {
+  color: var(--gold);
+}
+.sample-library {
+  display: grid;
+  gap: 12px;
+}
+.sample-library h3 {
+  font-size: 1.15rem;
+}
+.size-line,
+.library-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+  min-height: 46px;
+  font-size: 0.88rem;
+}
+.library-line {
+  justify-content: space-between;
+  text-align: left;
+  flex-wrap: nowrap;
+  padding: 8px 6px;
+}
+.library-line .face {
+  width: 32px;
+  height: 32px;
+}
+.library-line span:first-of-type {
+  flex: 1;
+}
+.library-tokens {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.library-tokens .art {
+  width: 30px;
+  height: 30px;
+}
+.sample-library .hold-button {
+  position: relative;
+  bottom: auto;
+  width: 100%;
+  border-color: var(--rule);
+  min-height: 61px;
+  color: var(--gold);
+}
+.sample-library .hold-fill {
+  background: var(--highlight);
+}
+.sample-library .secondary {
+  min-height: 44px;
+}
+.sample-library .sample-sizes {
+  margin: 0;
+}
+.sample-library p,
+.sample-library small {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.speaker {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.speaker button {
+  flex: 1;
+  padding: 6px 8px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  font-size: 0.89rem;
+  gap: 5px;
+}
+.speaker .face {
+  width: 26px;
+  height: 26px;
+}
+.speaker [aria-pressed='true'],
+.library-line[aria-pressed='true'],
+.rule-tray button[aria-pressed='true'],
+.situation-note [aria-pressed='true'],
+.option-tokens [aria-pressed='true'],
+.change-note [aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--highlight);
+  color: var(--gold);
+}
+/* Situational prompts use the same available line width as the regular controls. */
+.situation-note,
+.public-cue,
+.bag-tips,
+.check-note {
+  background: var(--paper);
+  border-block: 1px solid var(--rule);
+  padding: 12px 14px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.situation-note,
+.public-cue {
+  margin-block: 10px;
+}
+.situation-note > strong,
+.public-cue strong,
+.bag-tips summary,
+.check-note,
+.bag-option summary small {
+  color: var(--gold);
+}
+.situation-note .secondary {
+  width: 100%;
+  margin-block: 5px;
+}
+.situation-note .speaker,
+.situation-note p {
+  margin-top: 6px;
+}
+.situation-note summary,
+.bag-option summary,
+.bag-tips summary {
+  cursor: pointer;
+}
+.numbers button:disabled {
+  opacity: 0.6;
+  text-decoration: line-through;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.rule-tray {
+  margin-bottom: 28px;
+}
+.rule-tray h3 {
+  margin: 0 0 6px;
+}
+.rule-tray > div,
+.option-tokens,
+.change-note,
+.change-note > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.rule-tray button {
+  width: 46px;
+  min-height: 46px;
+  border: 1px solid transparent;
+  padding: 1px;
+}
+.rule-tray .art,
+.option-tokens .art {
+  width: 36px;
+  height: 36px;
+}
+.rule-tray > div {
+  padding-inline: 3px;
+  justify-content: flex-start;
+}
+.rule-tray .token img,
+.option-tokens .token img {
+  width: 115%;
+  height: 115%;
+}
+.home-layout[data-design='0'] .ready-line {
+  margin-left: 0;
+  padding-inline: 8px;
+  background: linear-gradient(90deg, #6aabc420, transparent);
+  border-radius: 0;
+}
+.home-layout[data-design='0'] .ready-line span:first-child {
+  color: var(--good);
+}
+.home-layout[data-design='2'] .ready-line {
+  flex-direction: row-reverse;
+  justify-self: end;
+  margin-inline-end: 8px;
+}
+.home-layout[data-design='2'] .ready-line span:first-child {
+  color: var(--gold);
+}
+.home-layout[data-design='3'] .ready-line {
+  border-left: 2px solid var(--rule);
+  padding: 3px 8px;
+  margin: 0 0 9px 6px;
+  border-radius: 0;
+}
+.home-layout[data-design='3'] .ready-line span:first-child {
+  color: var(--ink);
+}
+.answer-key {
+  color: var(--mint);
+}
+.rule-tray p,
+.bag-option p,
+.bag-tips p {
+  margin: 6px 0;
+  font-size: 0.91rem;
+  line-height: 1.45;
+}
+.more-notes {
+  padding: 7px 0 0;
+  color: var(--gold);
+  min-height: 40px;
+  font-size: 0.88rem;
+}
+.more-notes[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.day-layout .reminders > div {
+  align-items: start;
+  line-height: 1.45;
+}
+.bag-layout .counts em,
+.team-rule em {
+  font: 600 0.79rem system-ui;
+  margin-left: 4px;
+  color: var(--gold);
+}
+.change-note {
+  padding-block: 6px;
+  font-size: 0.9rem;
+}
+.change-note .art {
+  width: 32px;
+  height: 32px;
+}
+.change-note > div {
+  margin-left: auto;
+}
+.change-note button {
+  border: 1px solid var(--line);
+  min-width: 42px;
+  min-height: 42px;
+  padding: 6px;
+}
+.bag-tips {
+  margin-top: 10px;
+}
+.bag-options {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.bag-option {
+  border-bottom: 1px solid var(--line);
+}
+.bag-option summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  gap: 7px;
+  color: var(--gold);
+}
+.bag-option summary > span:first-child {
+  flex: 1;
+  color: var(--ink);
+  font: 500 1.15rem var(--title);
+}
+.bag-option[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.bag-option summary .art {
+  width: 30px;
+  height: 30px;
+}
+.option-tokens {
+  padding-bottom: 12px;
+}
+.option-tokens button {
+  align-self: stretch;
+  justify-content: center;
+  flex-direction: column;
+  width: calc(25% - 5px);
+  max-width: 105px;
+  min-height: 77px;
+  font-size: 0.79rem;
+  font-weight: 500;
+  padding: 4px 1px;
+  border: 1px solid transparent;
+  gap: 4px;
+}
+.check-note {
+  margin: 8px 0;
+}
+@container (max-width:370px) {
+  .option-tokens button {
+    width: calc(33% - 4px);
+  }
+}

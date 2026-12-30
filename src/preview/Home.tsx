@@ -5,6 +5,7 @@ import { Brand, Icon } from './Art';
 import { Art, Face } from './People';
 import { Sheet } from './Sheet';
 import { guests } from './sample';
+import { readyFor, type Saved } from './bagExamples';
 
 const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSheets].map(
   (script, i) => ({
@@ -16,7 +17,7 @@ const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSh
 
 export type Session = { script: Script; count: number; stage: 'day' | 'setup' };
 export type HomeAction =
-  | { kind: 'prepare' | 'busy'; script: Script; sizes: number[] }
+  | { kind: 'prepare' | 'busy' | 'host'; script: Script; sizes: number[] }
   | { kind: 'end' }
   | { kind: 'guests' };
 
@@ -51,7 +52,6 @@ export function Home({
   abilities,
   expand,
   saved,
-  reopen,
   host,
   resume,
   coming,
@@ -68,8 +68,7 @@ export function Home({
   inspect: (id: string) => void;
   abilities: string[];
   expand: (id: string) => void;
-  saved: { script: Script; count: number; draft: boolean }[];
-  reopen: (index: number) => void;
+  saved: Saved[];
   host: (s: Script) => void;
   resume: () => void;
   coming: string[];
@@ -122,25 +121,6 @@ export function Home({
       </button>
     </section>
   );
-  const shelf = saved.length > 0 && (
-    <section className="shelf">
-      <h2 className="rule">Saved bags</h2>
-      <small>Preview only · Cleared on refresh</small>
-      {saved.map((item, i) => (
-        <button key={i} onClick={() => reopen(i)}>
-          <Icon name="bag" />
-          <span>
-            {item.script.name}
-            <small>
-              {item.count} players{item.draft ? ' · Draft' : ''}
-            </small>
-          </span>
-          <span>Reopen</span>
-          <Icon name="next" size={16} />
-        </button>
-      ))}
-    </section>
-  );
   const sheets = (
     <section className="home-sheets">
       <div className="row section-head">
@@ -180,12 +160,17 @@ export function Home({
       {rows.length ? (
         <ul className="script-choices">
           {rows.map(({ script, icon, sizes }) => {
+            const ready = readyFor(saved, script, coming.length);
+            const total = ready.reduce((sum, m) => sum + m.total, 0);
+            const word = total === 1 ? 'bag' : 'bags';
             const canSeat = sizes.includes(coming.length);
             const start = () =>
               session
                 ? showPanel({ kind: 'busy', script, sizes })
                 : canSeat
-                  ? host(script)
+                  ? ready.length
+                    ? showPanel({ kind: 'host', script, sizes })
+                    : host(script)
                   : edit();
             const chooseSize = () => showPanel({ kind: 'prepare', script, sizes });
             const isOpen = opened.includes(script.id);
@@ -215,6 +200,40 @@ export function Home({
                     Prepare
                   </button>
                 </div>
+                {ready.length > 0 && (
+                  <button
+                    className="ready-line"
+                    onClick={chooseSize}
+                    aria-label={
+                      'Bags for ' +
+                      script.name +
+                      ' · ' +
+                      coming.length +
+                      ' players · ' +
+                      ready.map((r) => r.name + ' ' + r.total).join(', ')
+                    }
+                  >
+                    <span>
+                      <Icon name="bag" size={15} />
+                      {layout === 2
+                        ? total + ' ' + word + ' · ' + coming.length + ' players'
+                        : layout === 3
+                          ? coming.length + ' players · ' + total + ' ' + word + ' ready'
+                          : layout === 0
+                            ? 'Ready for ' + coming.length
+                            : (total === 1 ? 'Bag ready' : total + ' bags ready') +
+                              ' for ' +
+                              coming.length}
+                    </span>
+                    {ready.map((r) => (
+                      <span key={r.name}>
+                        <Face name={r.name} />
+                        {r.name}
+                        {r.total > 1 ? ' ×' + r.total : ''}
+                      </span>
+                    ))}
+                  </button>
+                )}
                 {!session && !canSeat && (
                   <small>Choose a supported guest count to host · {sizes.join(', ')}</small>
                 )}
@@ -257,30 +276,55 @@ export function Home({
       )}
     </section>
   );
-  const hero = session && (
+  const hero = (
     <section className={'hero art-' + art}>
-      <div className="eyebrow">
-        <i /> In progress
-      </div>
-      <h2>{session.script.name}</h2>
-      <p>
-        {session.stage === 'day' ? 'Day 2 · Discussion' : 'Game setup'}{' '}
-        <span>
-          <b>·</b> {session.count} players
-        </span>
-      </p>
-      <div className="hero-actions">
-        <button className="primary" onClick={resume}>
-          Resume {session.stage === 'setup' ? 'setup' : 'game'} <Icon name="arrow" />
-        </button>
-        <button className="end-sample" onClick={() => showPanel({ kind: 'end' })}>
-          {session.stage === 'setup' ? 'Cancel setup' : 'End game'}
-        </button>
-      </div>
+      {session ? (
+        <>
+          <div className="eyebrow">
+            <i /> In progress
+          </div>
+          <h2>{session.script.name}</h2>
+          <p>
+            {session.stage === 'day' ? 'Day 2 · Discussion' : 'Game setup'}{' '}
+            <span>
+              <b>·</b> {session.count} players
+            </span>
+          </p>
+          <div className="hero-actions">
+            <button className="primary" onClick={resume}>
+              Resume <span>{session.stage === 'setup' ? 'setup' : 'game'}</span>{' '}
+              <Icon name="arrow" />
+            </button>
+            <button className="end-sample" onClick={() => showPanel({ kind: 'end' })}>
+              {session.stage === 'setup' ? 'Cancel setup' : 'End game'}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="eyebrow">Ready to host</div>
+          <h2>Start a game</h2>
+          <p>Choose Host beside a script.</p>
+          <div className="hero-actions">
+            <button
+              className="primary"
+              onClick={(e) => {
+                const section = e.currentTarget
+                  .closest('.home-layout')
+                  ?.querySelector('.home-sheets');
+                section?.scrollIntoView({ block: 'start' });
+                section?.querySelector('button')?.focus({ preventScroll: true });
+              }}
+            >
+              Scripts <Icon name="jump" />
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
   return (
-    <div className={'home-layout' + (session ? '' : ' ready')}>
+    <div className="home-layout" data-design={layout}>
       <div className="mast">
         <Brand layout={layout} />
         <h1>The Grim Hour</h1>
@@ -293,7 +337,6 @@ export function Home({
         {hero}
         {nextGame}
       </div>
-      {shelf}
       {sheets}
     </div>
   );

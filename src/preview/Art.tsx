@@ -50,45 +50,44 @@ export function Icon({ name, size = 19 }: { name: Mark; size?: number }) {
   );
 }
 // Small masthead marks, independent of the artwork on the game in progress.
+// Silhouettes cut out of the same ink as the title. The gaps stay open at phone size.
+const crow = (
+  <path
+    fillRule="evenodd"
+    fill="currentColor"
+    stroke="none"
+    d="M0 26 8 14C12 7 15 9 19 4Q23-1 28 4L35 7 27 7Q24 15 19 16L15 16 8 24l1-3-7 8 3-8ZM23 4a1 1 0 1 0 2 0 1 1 0 1 0-2 0M8 17Q14 9 19 9L14 13 17 12Z"
+  />
+);
+const townBell = (
+  <g>
+    <path d="M6 26Q11 24 11 17C11 7 25 7 25 17Q25 24 30 26Z" fill="currentColor" stroke="none" />
+    <path d="M6 28h24M16 30q2 4 4 0M18 10V6" />
+    <path d="M13 22q1-8 3-9" stroke="var(--base)" strokeWidth="1.3" />
+    <circle cx="18" cy="4" r="2.4" />
+  </g>
+);
 const hourMarks = [
-  <g key="fleeting">
-    <path d="M10 4h16M10 32h16M12 7c0 7 4 8 5 11-1 3-5 4-5 11m12-22c0 7-4 8-5 11 1 3 5 4 5 11" />
-    <path
-      fill="currentColor"
-      stroke="none"
-      d="M14 11h8l-4 6Zm0 18 4-5 4 5ZM10 13 1 8q0 11 11 14l1-2-6-5 5 2Zm16 0 9-5q0 11-11 14l-1-2 6-5-5 2Z"
-    />
-    <path d="M18 20v1" />
+  <g key="moon-crow">
+    <path fill="currentColor" stroke="none" d="M20 1C1 8 5 35 29 29A16.5 16.5 0 1 1 20 1" />
+    <g transform="translate(7 3) scale(.82)">{crow}</g>
+    <path d="m21 16-1 5m-9 3 19-6m-6 2 4 2" strokeWidth="1.35" />
   </g>,
-  <g key="waning">
-    <path
-      fill="currentColor"
-      stroke="none"
-      d="M24 2A16.5 16.5 0 1 0 34 23C26 34 8 29 8 16 8 8 14 3 24 2Z"
-    />
-    <circle cx="21.5" cy="15.8" r="11" />
-    <path d="M21.5 8v8l6 3" />
-    <circle cx="21.5" cy="15.8" r="1.7" stroke="none" fill="currentColor" />
-    <path strokeWidth="1.3" d="M13 16h1m15 0h1m-8.5 8v1" />
+  <g key="midnight">
+    <circle cx="21.5" cy="23.5" r="10.7" />
+    <circle cx="21.5" cy="23.5" r="8" strokeDasharray="1 3.18" strokeWidth="1" />
+    <path d="M21.5 17.5v6l-4 2.5" />
+    <g transform="translate(-.5 -1) scale(.98 .85)">{crow}</g>
+    <path d="m16 12 1 2m4-4 1 3" strokeWidth="1.25" />
   </g>,
-  <g key="raven">
-    <circle cx="20" cy="23" r="10" />
-    <path d="M20 17v6l-4 3M28 23h-1M20 30v1" />
-    <path
-      fill="currentColor"
-      stroke="none"
-      d="M1 23 9 11Q12 6 18 6L21 3Q26-1 28 5l6 3-7-1-2 5-3 2-1-2q-7 1-9 4L4 25l3-8Zm10-10 8-5q-6 1-8 5"
-      fillRule="evenodd"
-    />
-    <circle cx="25" cy="4.5" r=".85" stroke="none" fill="var(--base)" />
+  <g key="town-crier">
+    <g transform="rotate(19 18 19)">{townBell}</g>
+    <path d="M3 15q0-6 5-10M6 15q0-4 3-6m23 6q3 5 0 10m-2-8q2 3 0 6" strokeWidth="1.4" />
   </g>,
-  <g key="curfew">
-    <path
-      fill="currentColor"
-      stroke="none"
-      d="M18 0Q16 11 4 15h28Q20 11 18 0ZM12 26c4-2-1-9 6-9s2 7 6 9Zm4 1h4a2 2 0 0 1-4 0"
-    />
-    <path d="M9 31V15M27 31V15M5 32h26M14 5h8M4 20v5m28-5v5" />
+  <g key="watcher">
+    <g transform="translate(3 9) scale(.78)">{townBell}</g>
+    <g transform="translate(-1 -.5) scale(.99 .84)">{crow}</g>
+    <path d="M3 32q3-1 5-6m20 0q2 5 5 6" strokeWidth="1.4" />
   </g>,
 ];
 

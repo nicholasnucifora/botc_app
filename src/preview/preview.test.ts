@@ -38,7 +38,7 @@ it('keeps the fresh preview URL across artwork changes and handoff reloads', () 
   expect(initial.get('art')).toBe('O');
   expect(initial.get('looks')).toBe('BADA');
 });
-it('separates finished Night and keeps only the remaining designs adjustable', () => {
+it('groups the three fixed designs under Maybe and keeps Home adjustable', () => {
   const controls = (page: Page) =>
     renderToStaticMarkup(
       createElement(Toolbar, {
@@ -64,13 +64,15 @@ it('separates finished Night and keeps only the remaining designs adjustable', (
     );
   const night = controls('night');
   expect(night).toMatch(
-    /aria-label="Finished".*?>night<\/button>.*?aria-label="In review".*?>home<\/button>.*?>bag<\/button>.*?>day<\/button>/,
+    /aria-label="Maybe".*?>bag<\/button>.*?>day<\/button>.*?>night<\/button>.*?aria-label="In review".*?>home<\/button>/,
   );
   expect(night).toContain('Monk dead');
   expect(night).toContain('Poisoned');
-  for (const page of ['night', 'bag'] as const)
+  for (const page of ['night', 'bag', 'day'] as const)
     expect(controls(page)).not.toContain('Layout preset');
-  for (const page of ['home', 'day'] as const) expect(controls(page)).toContain('Layout preset');
+  for (const page of ['home'] as const) expect(controls(page)).toContain('Layout preset');
+  for (const page of ['bag', 'day', 'night'] as const)
+    expect(controls(page)).toContain('Preview situation');
   expect(controls('home')).not.toContain('Background');
   expect(defaultArt[1]).toBe(0);
   expect(new Set(defaultArt).size).toBe(4);
@@ -133,7 +135,6 @@ it('keeps all three editions and the example library available with every Home l
         abilities: [TROUBLE_BREWING.id],
         expand: ignore,
         saved: [],
-        reopen: ignore,
         session: { script: TROUBLE_BREWING, stage: 'day', count: 10 },
         resume: ignore,
         coming: players.map((p) => p.name),

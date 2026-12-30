@@ -3,5 +3,6 @@ import { Preview } from './Preview';
 import '@fontsource/source-serif-4/latin-500.css';
 import './preview.css';
 import './variants.css';
+import './review.css';
 
 createRoot(document.getElementById('root')!).render(<Preview />);

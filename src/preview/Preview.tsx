@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react';
 import { TROUBLE_BREWING, type Script } from '../data/scripts';
-import { randomBag } from '../engine/setup/bag';
+import { adjustCopies } from '../engine/setup/pope';
+import { NO_EXTRAS, randomReadyBag } from '../engine/setup/preparedBags';
+import {
+  initialBags,
+  makeExample,
+  emptyDetails,
+  cleanDetails,
+  type SampleBag,
+  type Details,
+} from './bagExamples';
+import { Library } from './Library';
+import { dayTable, nightReading, vortoxSheet, type Speaker } from './situations';
 import { HoldButton } from '../ui/components/HoldButton';
 import { Home, Attendance, type Session, type HomeAction } from './Home';
 import { Sheet } from './Sheet';
@@ -12,7 +23,8 @@ import {
   players,
   nightStep,
   artKeys,
-  presets,
+  readSituations,
+  type Situations,
   defaultArt,
   pages,
   letters,
@@ -28,8 +40,22 @@ const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BADA'[i]!) : chosen;
+  return p !== 'home' || chosen < 0 ? letters.indexOf('BADA'[i]!) : chosen;
 });
+const firstExamples = readSituations(initial);
+function openingDay(scene: Situations['day']) {
+  const nominations = scene === 'tie' || scene === 'voudon' || scene === 'butcher';
+  const returning = dayTable(scene, nominations).returning;
+  return {
+    nominations,
+    spent: returning.length
+      ? players.flatMap((p, i) => (returning.includes(p.name) ? [i] : []))
+      : [3],
+    seconds: scene === 'buddhist' ? 480 : 272,
+  };
+}
+const firstDay = openingDay(firstExamples.day);
+const firstFinal = openingDay('final').spent;
 const width = Number(initial.get('mobile'));
 
 type DayChange =
@@ -53,7 +79,13 @@ export function Preview() {
   const [tokens, mark] = useState(!initial.has('quiet'));
   const [absent, skip] = useState(initial.has('dead'));
   const [poisoned, poison] = useState(initial.has('poisoned'));
-  const [wake, setWake] = useState('empath');
+  const [examples, example] = useState(firstExamples);
+  const [speaker, speak] = useState<Speaker>(null);
+  const [fibbin, setFibbin] = useState(false);
+  const [elapsed, elapse] = useState(firstExamples.day === 'busy' ? 208 : 0);
+  const [wake, setWake] = useState(
+    firstExamples.night === 'fortune' && initialNumber === null ? 'fortuneteller' : 'empath',
+  );
   const [invited, invite] = useState(players.map((p) => p.name));
   const [panelLight, panelTheme] = useState(false);
   const [panel, setPanel] = useState<HomeAction | { kind: 'guide' | 'clear' } | null>(null);
@@ -62,31 +94,34 @@ export function Preview() {
     stage: 'day',
     count: players.length,
   });
-  const [purpose, mode] = useState<'prepare' | 'host'>();
-  const [setup, remember] = useState<{ bag: string[]; pins: string[]; problem: string } | null>(
-    null,
-  );
+  type Editor = SampleBag & { maker: string; editing: number | null; purpose?: 'prepare' | 'host' };
+  const fresh = (type: Situations['bag']): Editor => ({
+    ...makeExample(type),
+    maker: 'Robin',
+    editing: null,
+  });
+  const [current, edit] = useState<Editor>(() => fresh('current'));
+  const [demo, simulate] = useState<Editor>(() => fresh(firstExamples.bag));
+  const [setup, remember] = useState<Editor | null>(null);
+  const editor = examples.bag === 'current' ? current : demo;
+  const update = examples.bag === 'current' ? edit : simulate;
+  const { bag, count, script, details, purpose, maker } = editor;
   const [added, append] = useState(0);
   const [query, search] = useState<string | null>(null);
   const [opened, setOpened] = useState<string[]>([]);
   const [homeAbilities, showAbilities] = useState<string[]>([]);
-  const [saved, setSaved] = useState<
-    { script: Script; count: number; bag: string[]; pins: string[]; draft: boolean }[]
-  >([]);
-  const [editing, editSaved] = useState<number | null>(null);
-  const [count, setCount] = useState(players.length);
-  const [spent, spend] = useState([3]);
-  const [script, setScript] = useState(TROUBLE_BREWING);
-  const [bag, select] = useState(players.map((p) => p.role));
-  const [pins, pin] = useState<string[]>([]);
+  const [saved, setSaved] = useState(initialBags);
+  const [spent, spend] = useState(firstDay.spent);
   const [problem, warn] = useState('');
   const [abilities, expand] = useState(false);
   const [privateView, reveal] = useState(false);
   const [person, focus] = useState<number | null>(null);
-  const [nominations, nominate] = useState(false);
-  const [seconds, tick] = useState(272);
+  const [nominations, nominate] = useState(firstDay.nominations);
+  const [seconds, tick] = useState(firstDay.seconds);
   const [running, run] = useState(false);
-  const [answer, pick] = useState<number | null>(initialNumber ?? (poisoned ? null : 1));
+  const [answer, pick] = useState<number | null>(
+    initialNumber ?? nightReading(firstExamples.night, poisoned, null, false).result.truth,
+  );
   const [handoff, hand] = useState(initialNumber);
   const [days, setDays] = useState<DayChange[]>([]);
   const [wakes, setWakes] = useState<{ wake: string; answer: number | null }[]>([]);
@@ -117,7 +152,7 @@ export function Preview() {
   function finishHandoff() {
     hand(null);
     show('night');
-    const { next } = nightStep(wake, absent);
+    const { next } = nightStep(wake, absent, examples.night);
     if (next) goToWake(next.role);
   }
   function undoNight() {
@@ -135,6 +170,7 @@ export function Preview() {
     const adapt = () => resize(wide.matches);
     const hide = () => {
       if (document.hidden) {
+        setPanel(null);
         reveal(false);
         focus(null);
       }
@@ -153,6 +189,8 @@ export function Preview() {
     if (light) params.set('theme', 'light');
     if (compare) params.set('compare', '1');
     params.set('looks', looks.map((i) => letters[i]).join(''));
+    for (const [key, scene] of Object.entries(examples))
+      if (scene !== 'current') params.set(key, scene);
     if (size) params.set('mobile', String(size));
     if (art >= 0) params.set('art', artKeys[art]!);
     if (poisoned) params.set('poisoned', '1');
@@ -162,11 +200,14 @@ export function Preview() {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', light && !both && handoff === null ? '#faf5e9' : '#16141b');
-  }, [page, light, compare, both, handoff, looks, size, art, poisoned, absent, tokens]);
+  }, [page, light, compare, both, handoff, looks, size, art, poisoned, absent, tokens, examples]);
 
   useEffect(() => {
     if (!running) return;
-    const timer = setInterval(() => tick((n) => n - 1), 1000);
+    const timer = setInterval(() => {
+      tick((n) => n - 1);
+      elapse((t) => t + 1);
+    }, 1000);
     return () => clearInterval(timer);
   }, [running]);
 
@@ -180,81 +221,160 @@ export function Preview() {
     setLooks(looks.map((l, j) => (pages[j] === page ? i : l)));
   }
   function navigate(p: Page) {
+    // Leaving a saved bag should never turn the Bag tab into a shortcut past the maker check.
+    if (page === 'bag' && p !== 'bag' && current.editing !== null) {
+      edit(fresh('current'));
+      warn('');
+    }
     show(p);
     reveal(false);
     focus(null);
     run(false);
     top();
   }
-  function fill(s: Script, keep: string[], total = count) {
-    const result = randomBag(s, total, { keep });
-    if ('bag' in result) {
-      select(result.bag.characterIds);
-      pin(keep);
-      warn('');
-    } else warn(result.problem);
-  }
-  function open(s: Script, task: 'prepare' | 'host', total: number, resume = false) {
-    if (task === 'host' && !resume && session) return;
-    if (task === 'prepare' && purpose === 'host' && session?.stage === 'setup')
-      remember({ bag, pins, problem });
-    if (task === 'host' && !resume) setSession({ script: s, stage: 'setup', count: total });
-    setPanel(null);
-    mode(task);
-    setScript(s);
-    expand(false);
-    setCount(total);
-    editSaved(null);
-    if (resume && setup) {
-      select(setup.bag);
-      pin(setup.pins);
-      warn(setup.problem);
-      remember(null);
-    } else {
-      clear();
-      fill(s, [], total);
+  function randomise(b: SampleBag) {
+    const result = randomReadyBag(b.script, b.count, {
+      keep: b.pins,
+      storytellerCharacters: b.details.storytellerCharacters,
+      outsiderChoices: b.details.outsiderChoices,
+      drunkBelieves: b.details.drunkBelieves,
+      now: b.details,
+      picked: b.picked,
+    });
+    if ('problem' in result) {
+      warn(result.problem);
+      return b;
     }
-    navigate('bag');
-  }
-  function reopen(index: number) {
-    const entry = saved[index]!;
-    if (purpose === 'host' && session?.stage === 'setup') remember({ bag, pins, problem });
-    mode('prepare');
-    editSaved(index);
-    setScript(entry.script);
-    setCount(entry.count);
-    select(entry.bag);
-    pin(entry.pins);
     warn('');
+    return {
+      ...b,
+      bag: result.bag.characterIds,
+      picked: result.picked,
+      details: { ...b.details, drunkBelieves: result.bag.drunkBelieves, ...result.extras },
+    };
+  }
+  function open(
+    s: Script,
+    task: 'prepare' | 'host',
+    total: number,
+    owner = 'Robin',
+    index?: number,
+  ) {
+    if (task === 'host' && session) return;
+    if (task === 'prepare' && current.purpose === 'host' && session?.stage === 'setup')
+      remember(current);
+    if (task === 'host') {
+      setSession({ script: s, stage: 'setup', count: total });
+      if (index !== undefined)
+        setSaved(saved.map((b, i) => (i === index ? { ...b, inUse: true } : b)));
+    }
+    const row = index !== undefined ? saved[index] : null;
+    const start =
+      row ??
+      randomise({
+        script: s,
+        count: total,
+        details: emptyDetails,
+        picked: NO_EXTRAS,
+        pins: [],
+        bag: [],
+      });
+    edit({
+      ...start,
+      purpose: task,
+      maker: task === 'host' ? 'Robin' : owner,
+      editing: task === 'prepare' ? (index ?? null) : null,
+    });
+    example({ ...examples, bag: 'current' });
+    setPanel(null);
     expand(false);
+    if (row) warn('');
     navigate('bag');
   }
   function resume() {
     if (!session) return;
     setPanel(null);
-    if (session.stage === 'day') navigate('day');
-    else if (purpose === 'host') navigate('bag');
-    else open(session.script, 'host', session.count, true);
+    if (session.stage === 'day') {
+      chooseDay('current');
+      navigate('day');
+      return;
+    }
+    if (setup) {
+      edit(setup);
+      remember(null);
+    }
+    example({ ...examples, bag: 'current' });
+    warn('');
+    navigate('bag');
   }
-
   function save(draft: boolean) {
-    const entry = { script, count, bag, pins, draft };
-    setSaved(
-      editing === null ? [...saved, entry] : saved.map((s, i) => (i === editing ? entry : s)),
-    );
-    editSaved(editing ?? saved.length);
+    if (purpose !== 'host') {
+      const entry = { ...editor, draft };
+      const index = editor.editing;
+      setSaved(index === null ? [...saved, entry] : saved.map((s, i) => (i === index ? entry : s)));
+      if (examples.bag === 'current') edit(fresh('current'));
+      else simulate(fresh(examples.bag));
+    }
     navigate('home');
   }
-  function toggle(id: string) {
-    const remove = bag.includes(id);
-    select(remove ? bag.filter((i) => i !== id) : [...bag, id]);
-    pin(remove ? pins.filter((i) => i !== id) : [...pins, id]);
+  function changeDetails(patch: Partial<Details>) {
+    update({
+      ...editor,
+      details: cleanDetails(script, count, bag, { ...details, ...patch }),
+      picked: {
+        bluffs: patch.bluffs ? [] : editor.picked.bluffs,
+        redHerring: patch.redHerring ? null : editor.picked.redHerring,
+      },
+    });
+    warn('');
+  }
+  function toggle(id: string, delta: 1 | -1 = bag.includes(id) ? -1 : 1) {
+    const { characterIds: next, pinned } = adjustCopies(bag, editor.pins, id, delta);
+    update({
+      ...editor,
+      bag: next,
+      pins: pinned,
+      details: cleanDetails(script, count, next, details),
+    });
     warn('');
   }
   function clear() {
-    pin([]);
-    select([]);
+    update({
+      ...editor,
+      pins: [],
+      bag: [],
+      details: { ...details, ...NO_EXTRAS, drunkBelieves: null },
+      picked: NO_EXTRAS,
+    });
     warn('');
+  }
+  function chooseDay(scene: Situations['day']) {
+    const start = openingDay(scene);
+    example({ ...examples, day: scene });
+    nominate(start.nominations);
+    spend(start.spent);
+    tick(start.seconds);
+    run(false);
+    elapse(scene === 'busy' ? 208 : 0);
+    setDays([]);
+    focus(null);
+    reveal(scene === 'busy' || scene === 'final');
+    mark(true);
+    top();
+  }
+  function chooseNight(
+    scene: Situations['night'],
+    toxic = false,
+    who: Speaker = null,
+    falseClue = false,
+  ) {
+    example({ ...examples, night: scene });
+    speak(who);
+    setFibbin(falseClue);
+    poison(toxic);
+    setWakes([]);
+    rewind(scene === 'fortune' ? 'fortuneteller' : 'empath');
+    pick(nightReading(scene, toxic, who, falseClue).result.truth);
   }
   if (handoff !== null)
     return (
@@ -265,6 +385,10 @@ export function Preview() {
       </main>
     );
 
+  const guide =
+    page === 'night' && (examples.night === 'both' || examples.night === 'vortox')
+      ? vortoxSheet
+      : TROUBLE_BREWING;
   const showScreen = (tone: string) => {
     const info = () => {
       panelTheme(tone === 'light');
@@ -276,7 +400,7 @@ export function Preview() {
           <Home
             host={(s) => open(s, 'host', invited.length)}
             resume={resume}
-            {...{ layout, query, search, session, added, opened, saved, reopen }}
+            {...{ layout, query, search, session, added, opened, saved }}
             inspect={(id) => setOpened(toggleId(opened, id))}
             abilities={homeAbilities}
             expand={(id) => showAbilities(toggleId(homeAbilities, id))}
@@ -292,9 +416,13 @@ export function Preview() {
       case 'bag':
         return (
           <Bag
+            key={examples.bag}
             {...{
               script,
               purpose,
+              maker,
+              details,
+              changeDetails,
               bag,
               abilities,
               expand,
@@ -307,13 +435,20 @@ export function Preview() {
               count,
               save,
             }}
-            random={() => fill(script, pins)}
+            random={() => update({ ...editor, ...randomise(editor) })}
             back={() => navigate('home')}
           />
         );
       case 'day':
         return (
           <Day
+            key={examples.day}
+            elapsed={elapsed}
+            scene={examples.day}
+            restore={() => {
+              rememberDay({ spent });
+              spend(spent.filter((i) => !firstFinal.includes(i)));
+            }}
             {...{
               privateView,
               person,
@@ -354,6 +489,11 @@ export function Preview() {
       case 'night':
         return (
           <Night
+            scene={examples.night}
+            speaker={speaker}
+            speak={(s) => chooseNight(examples.night, poisoned, s)}
+            fibbin={fibbin}
+            changeFibbin={() => chooseNight(examples.night, poisoned, null, !fibbin)}
             {...{ answer, poisoned, info, rewind }}
             undo={wakes.length ? undoNight : undefined}
             pick={(n) => {
@@ -375,6 +515,18 @@ export function Preview() {
   return (
     <div className="studio" data-tone={light && !both ? 'light' : 'dark'}>
       <Toolbar
+        examples={examples}
+        choose={(value) => {
+          if (page === 'bag') {
+            const selected = value as Situations['bag'];
+            if (selected !== 'current') simulate(fresh(selected));
+            warn('');
+            expand(false);
+            example({ ...examples, bag: selected });
+            top();
+          } else if (page === 'day') chooseDay(value as Situations['day']);
+          else chooseNight(value as Situations['night']);
+        }}
         {...{
           page,
           navigate,
@@ -404,12 +556,9 @@ export function Preview() {
           setWakes([]);
           skip(!absent);
         }}
-        poison={() => {
-          setWakes([]);
-          rewind('empath');
-          poison(!poisoned);
-          pick(poisoned ? 1 : null);
-        }}
+        poison={() =>
+          chooseNight(examples.night === 'fortune' ? 'current' : examples.night, !poisoned)
+        }
       />
       <div
         className={'panes' + (both ? ' compare' : '') + (phone ? ' mobile' : '')}
@@ -441,8 +590,8 @@ export function Preview() {
         ))}
       </div>
       {panel?.kind === 'guide' && (
-        <Panel title="Trouble Brewing" width={phone} light={panelLight} done={() => setPanel(null)}>
-          <Sheet script={TROUBLE_BREWING} abilities={true} />
+        <Panel title={guide.name} width={phone} light={panelLight} done={() => setPanel(null)}>
+          <Sheet script={guide} abilities={true} />
         </Panel>
       )}
       {panel?.kind === 'busy' && session && (
@@ -509,8 +658,9 @@ export function Preview() {
             onClick={() => {
               setPanel(null);
               setSession(null);
+              setSaved(saved.map((b) => (b.inUse ? { ...b, inUse: false } : b)));
               remember(null);
-              if (purpose === 'host') mode(undefined);
+              if (current.purpose === 'host') edit(fresh('current'));
             }}
           >
             {' '}
@@ -518,28 +668,30 @@ export function Preview() {
           </button>
         </Panel>
       )}
-      {panel?.kind === 'prepare' && (
-        <Panel
-          title="Prepare a bag"
-          closeLabel="Cancel"
+      {(panel?.kind === 'prepare' || panel?.kind === 'host') && (
+        <Library
+          script={panel.script}
+          sizes={panel.sizes}
+          host={panel.kind === 'host'}
+          saved={saved}
+          count={invited.length}
+          coming={invited}
           width={phone}
           light={panelLight}
-          done={() => setPanel(null)}
-        >
-          <strong>{panel.script.name}</strong>
-          <p className="subtle">How many players will this bag be for?</p>
-          <div className="sample-sizes">
-            {panel.sizes.map((n) => (
-              <button
-                className="secondary"
-                key={n}
-                onClick={() => open(panel.script, 'prepare', n)}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </Panel>
+          close={() => setPanel(null)}
+          create={(n, owner) =>
+            open(panel.script, panel.kind === 'host' ? 'host' : 'prepare', n, owner)
+          }
+          reopen={(i) =>
+            open(
+              panel.script,
+              panel.kind === 'host' ? 'host' : 'prepare',
+              saved[i]!.count,
+              saved[i]!.maker,
+              i,
+            )
+          }
+        />
       )}
       {panel?.kind === 'guests' && (
         <Panel
@@ -561,6 +713,7 @@ export function Preview() {
       {person !== null && (
         <Panel title="Seat details" width={phone} light={panelLight} done={() => focus(null)}>
           <SeatInfo
+            scene={examples.day}
             index={person}
             privateView={privateView}
             spent={spent.includes(person)}

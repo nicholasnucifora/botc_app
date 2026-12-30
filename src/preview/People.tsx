@@ -13,18 +13,20 @@ export function Art({ id }: { id: string }) {
 
 export function GameHeader({
   title,
+  script = 'Trouble Brewing',
   back,
   info,
   undo,
 }: {
   title: string;
+  script?: string;
   back: () => void;
   info: () => void;
   undo: (() => void) | undefined;
 }) {
   return (
     <div className="row game-header">
-      <Heading title={title} sub="Trouble Brewing" back={back} />
+      <Heading title={title} sub={script} back={back} />
       <div>
         <button aria-label="Info · Storyteller’s guide" onClick={info}>
           <Icon name="info" size={21} />
@@ -71,7 +73,7 @@ const portraits = [
   ['#938097', '#e3a16b', '#37252b', '#51304a'],
 ];
 export function Face({ name }: { name: string }) {
-  const i = guests.indexOf(name);
+  const i = name === 'Iris' ? 12 : guests.indexOf(name);
   const [bg, skin, hair, shirt] = portraits[i] ?? portraits[14]!;
   const long = i % 2 === 0;
   const curly = [1, 4, 7, 10, 12].includes(i);

@@ -2,7 +2,9 @@ import { getCharacter } from '../data/characters';
 import { formatClock } from '../app/timing';
 import { Art, Face, GameHeader } from './People';
 import { Icon, Drape } from './Art';
-import { players } from './sample';
+import { useMemo, useState } from 'react';
+import { type Situations } from './sample';
+import { dayTable } from './situations';
 
 const reminders = [
   {
@@ -19,15 +21,17 @@ export function SeatInfo({
   privateView,
   spent,
   vote,
+  scene = 'current',
 }: {
+  scene?: Situations['day'];
   index: number;
   privateView: boolean;
   spent: boolean;
   vote: () => void;
 }) {
-  const player = players[index]!;
+  const player = dayTable(scene, false).seats[index]!;
   const role = getCharacter(player.role);
-  const mark = reminders.find((r) => r.name === player.name);
+  const mark = !player.dead && reminders.find((r) => r.name === player.name);
   return (
     <>
       <div className="row seat-summary">
@@ -38,7 +42,10 @@ export function SeatInfo({
           {player.dead ? 'Dead' : 'Alive'}
         </span>
       </div>
-      {player.dead && (
+      {player.dead && scene === 'voudon' && (
+        <p>Voting does not spend a token while the Voudon is active.</p>
+      )}
+      {player.dead && scene !== 'voudon' && (
         <button className="secondary vote-change" onClick={vote}>
           <span className={'vote-dot' + (spent ? ' used' : '')} />
           {spent ? 'Vote spent · Restore' : 'Vote available · Use'}
@@ -87,7 +94,9 @@ export function Day({
   back,
   info,
   undo,
-  layout,
+  scene = 'current',
+  elapsed = 0,
+  restore,
   tokens,
   spent,
 }: {
@@ -104,16 +113,46 @@ export function Day({
   back: () => void;
   info: () => void;
   undo: (() => void) | undefined;
-  layout: number;
+  layout?: number;
+  scene?: Situations['day'];
+  elapsed?: number;
+  restore?: () => void;
   tokens: boolean;
   spent: number[];
 }) {
+  const { seats, rules, notices, targets, block, returning, butcher, silence } = useMemo(
+    () => dayTable(scene, nominations),
+    [scene, nominations],
+  );
+  const [expanded, more] = useState(false);
+  const [shownRule, inspect] = useState<string | null>(null);
+  const marks = reminders.filter((r) => seats.some((p) => p.name === r.name && !p.dead));
+  const extra = notices.filter((n) => !marks.some((r) => r.icon === n.icon));
+  const lead = extra.slice(0, Math.max(0, 3 - marks.length));
+  const remaining = extra.length - lead.length;
   const time = formatClock(seconds * 1000);
   const timer = nominations ? (
     <div className="dial">
       <h2 className="eyebrow">Nominations</h2>
       <p className="votes">
-        <strong>4 votes</strong>to go on the block
+        {butcher ? (
+          <>
+            <strong>Executed</strong>Isla
+          </>
+        ) : !targets ? (
+          <>
+            <strong>Voudon</strong>Dead players + Voudon
+          </>
+        ) : block ? (
+          <>
+            <strong>Tied at {block.votes}</strong>
+            {targets.needed} to lead
+          </>
+        ) : (
+          <>
+            <strong>{targets.needed} votes</strong>to go on the block
+          </>
+        )}
       </p>
     </div>
   ) : (
@@ -152,14 +191,14 @@ export function Day({
           <span className="seat-name">Robin</span>
           <small>Storyteller</small>
         </div>
-        {players.map(({ name, dead, role }, i) => {
+        {seats.map(({ name, dead, role }, i) => {
           // Seat one is clockwise from Robin, who has a place but no vote.
-          const angle = Math.PI + (2 * Math.PI * (i + 1)) / (players.length + 1);
+          const angle = Math.PI + (2 * Math.PI * (i + 1)) / (seats.length + 1);
           const radius = 41;
           // Leave space beneath the upper seats for their reminder ribbons.
           const y = 50 - radius * Math.cos(angle);
           const room = Math.max(0, 1 - Math.abs(y - 47) / 26) * 6;
-          const mark = privateView && tokens ? reminders.find((r) => r.name === name) : undefined;
+          const mark = privateView && tokens ? marks.find((r) => r.name === name) : undefined;
           return (
             <button
               key={name}
@@ -200,8 +239,8 @@ export function Day({
   );
   const notes = privateView ? (
     <section className="reminders">
-      <h3>{layout === 1 && <Icon name="bell" />}Things to watch</h3>
-      {reminders.map((r) => (
+      <h3>Things to watch{remaining > 0 ? ' · ' + (marks.length + extra.length) : ''}</h3>
+      {marks.map((r) => (
         <div key={r.name}>
           <Art id={r.icon} />
           <p>
@@ -212,6 +251,18 @@ export function Day({
           </p>
         </div>
       ))}
+      {(expanded ? extra : lead).map((n, i) => (
+        <div key={n.icon + i}>
+          <Art id={n.icon} />
+          <p>{n.text}</p>
+        </div>
+      ))}
+      {remaining > 0 && (
+        <button className="more-notes" aria-expanded={expanded} onClick={() => more(!expanded)}>
+          {expanded ? 'Show fewer reminders' : 'Show ' + remaining + ' more reminders'}
+          <Icon name="down" size={15} />
+        </button>
+      )}
     </section>
   ) : (
     <p className="safe">
@@ -220,7 +271,7 @@ export function Day({
     </p>
   );
   return (
-    <div className={'day-layout day-' + layout}>
+    <div className="day-layout day-3">
       <GameHeader title="Day 2" {...{ back, info, undo }} />
       <div className="row day-heading">
         <h2 className="rule">{privateView ? 'Grimoire' : 'Town Square'}</h2>
@@ -232,7 +283,76 @@ export function Day({
       <div className="columns live">
         {circle}
         <div className="controls">
+          {silence > 0 && (
+            <div className="public-cue">
+              <strong>Buddhist</strong> ·{' '}
+              {elapsed < silence
+                ? 'Veterans listen for ' + formatClock((silence - elapsed) * 1000) + ' more'
+                : 'Everyone may speak'}
+            </div>
+          )}
+          {nominations && !targets && (
+            <p className="public-cue">
+              Only the Voudon and dead players vote. No tokens needed. A tie means no execution.
+            </p>
+          )}
+          {nominations && block && (
+            <p className="public-cue">Theo and Sam tied. Nobody is on the block.</p>
+          )}
+          {privateView && rules.length > 0 && (
+            <section className="rule-tray">
+              <h3 className="rule">Fabled &amp; Loric</h3>
+              <div>
+                {rules.map((id) => (
+                  <button
+                    key={id}
+                    aria-label={getCharacter(id).name}
+                    aria-pressed={shownRule === id}
+                    onClick={() => inspect(shownRule === id ? null : id)}
+                  >
+                    <Art id={id} />
+                  </button>
+                ))}
+              </div>
+              {shownRule && (
+                <p>
+                  <strong>{getCharacter(shownRule).name} · </strong>
+                  {getCharacter(shownRule).ability}
+                </p>
+              )}
+            </section>
+          )}
+          {privateView && returning.length > 0 && (
+            <div className="situation-note">
+              <strong>Ferryman · Final three</strong>
+              {returning.some((name) => spent.includes(seats.findIndex((p) => p.name === name))) ? (
+                <>
+                  <p>
+                    If this is the final day, announce that{' '}
+                    {returning
+                      .filter((name) => spent.includes(seats.findIndex((p) => p.name === name)))
+                      .join(', ')}{' '}
+                    regain their votes.
+                  </p>
+                  <button className="secondary" onClick={restore}>
+                    Return spent tokens
+                  </button>
+                </>
+              ) : (
+                <p>Dead vote tokens returned.</p>
+              )}
+            </div>
+          )}
           {privateView && notes}
+          {privateView && butcher && (
+            <div className="situation-note">
+              <strong>{butcher} · Butcher</strong>
+              <p>
+                Did {butcher} nominate after Isla’s execution? Check for a second vote before ending
+                the day.
+              </p>
+            </div>
+          )}
           {actions}
           {next}
           {!privateView && notes}

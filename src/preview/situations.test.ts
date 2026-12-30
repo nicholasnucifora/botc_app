@@ -51,6 +51,44 @@ describe('sample situations', () => {
       dayTable('final', true, [{ type: 'FerrymanDecided', finalDay: true }]).spent,
     ).toHaveLength(0);
   });
+  it('applies only the first Virgin nomination and leaves Spy registration open', () => {
+    const initial = dayTable('virgin', true);
+    const resolve = (nominatorId: string) =>
+      proposeDayAction(
+        initial.state,
+        { kind: 'virgin', virginId: 'isla', nominatorId },
+        {},
+        () => 'spent',
+      );
+    for (const id of ['maya', 'jade']) {
+      const result = resolve(id);
+      const after = dayTable('virgin', true, result.events);
+      expect(after.marks.filter((m) => m.icon === 'virgin').map((m) => m.label)).toEqual(['Spent']);
+      expect(after.notices.some((n) => n.act?.kind === 'virgin')).toBe(false);
+      expect(after.state.executions.map((e) => e.playerId)).toEqual(id === 'maya' ? ['maya'] : []);
+    }
+    expect(resolve('owen').decisions).toHaveLength(1);
+  });
+  it('uses the attack order in the Shabaloth example and keeps both deaths off the next public circle', () => {
+    const { state, script } = nightReading('shabaloth', false, null, false);
+    expect(script.id).not.toBe(TROUBLE_BREWING.id);
+    expect(nightStep('shabaloth', false, 'shabaloth').active.name).toBe('Ella');
+    const behaviour = nightBehaviour('shabaloth', 2);
+    if (behaviour?.kind !== 'choose') throw Error('Expected a player choice');
+    for (const ids of [
+      ['maya', 'theo'],
+      ['theo', 'maya'],
+    ]) {
+      const events = behaviour.resolve(
+        nightContext(state, 2, state.players.ella!, () => 'sample'),
+        ids,
+        {},
+      ).events;
+      expect(events.flatMap((e) => (e.type === 'PlayerDied' ? [e.playerId] : []))).toEqual(ids);
+      const next = nightReading('shabaloth', false, null, false, [], null, false, events);
+      expect(next.circle.filter((p) => ids.includes(p.id)).every((p) => p.alive)).toBe(true);
+    }
+  });
   it('carries protection and poison through real wake choices while keeping new deaths off Finn’s circle', () => {
     const log: GameEvent[] = [];
     const read = () => nightReading('start', false, null, false, [], null, false, log);

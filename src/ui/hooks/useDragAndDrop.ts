@@ -11,7 +11,7 @@ import { swallowReleaseClick } from '../releaseClick';
 /** How far a finger goes before it's dragging, not tapping. */
 const DRAG_THRESHOLD = 10;
 /** Where a swipe could be scrolling, holding still this long picks the thing up, in milliseconds. */
-const PICK_UP = 250;
+const PICK_UP = 180;
 /** How much further along than across a swipe has to go to be scrolling: within 30° or so. */
 const ALONG = 1.7;
 /** This close to the edge of what's on screen, dragging scrolls the page. */

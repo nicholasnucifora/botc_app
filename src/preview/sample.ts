@@ -40,6 +40,7 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
     .map((p) => {
       if (scene === 'spy' && (p.role === 'spy' || p.role === 'poisoner'))
         return { ...p, name: p.role === 'spy' ? 'Theo' : 'Owen' };
+      if (scene === 'shabaloth' && p.role === 'imp') return { ...p, role: 'shabaloth' };
       if ((scene === 'vortox' || scene === 'both') && p.role === 'imp')
         return { ...p, role: 'vortox' };
       return p;
@@ -62,10 +63,11 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const presets = {
   home: ['Moonrise', 'Skyline', 'North Gate', 'Sundown'],
-  bag: ['Classic'],
+  bag: ['Brass', 'Ledger', 'Pennant', 'Etched'],
   day: ['Ribbon'],
   night: ['Dashes'],
   info: ['Index'],
+  popups: ['Classic', 'Folio', 'Emblem'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
@@ -76,8 +78,8 @@ export const defaultArt = [1, 0, 2, 3];
 export type Page = keyof typeof presets;
 // Links store the choices in this order, independent of review status.
 export const pages = Object.keys(presets) as Page[];
-export const maybe: Page[] = ['home', 'bag', 'day', 'night'];
-export const inReview: Page[] = ['info'];
+export const maybe: Page[] = ['home', 'bag', 'day', 'night', 'info'];
+export const inReview: Page[] = ['popups'];
 export const situations = {
   bag: {
     current: 'My bag',
@@ -91,6 +93,7 @@ export const situations = {
   day: {
     current: 'Discussion',
     busy: 'Busy grimoire',
+    virgin: 'Virgin · First nomination',
     heir: 'Scarlet Woman',
     buddhist: 'Buddhist timer',
     cue: 'Buddhist · 5s to cue',
@@ -108,6 +111,7 @@ export const situations = {
     drunk: 'The Drunk',
     spy: 'Spy & Recluse',
     fortune: 'Fortune Teller',
+    shabaloth: 'Shabaloth · Ordered attacks',
     vortox: 'Vortox',
     fibbin: 'Fibbin & Fiasco',
     knaves: 'Knaves',

@@ -1064,23 +1064,12 @@
   border-radius: 50%;
   transition: transform 150ms ease-out;
 }
-:is(
-    .bag-layout :is(.sheet, .picked-roles),
-    .home-layout:is([data-design='0'], [data-design='3']) .sheet-name,
-    .reference
-  )
-  .art {
+:is(.bag-layout :is(.sheet, .picked-roles), .reference) .art {
   background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
   box-shadow: 0 2px 4px #150c1230;
   border-radius: 50%;
 }
-:is(
-    .bag-layout :is(.sheet, .picked-roles),
-    .home-layout:is([data-design='0'], [data-design='3']) .sheet-name,
-    .reference
-  )
-  .art
-  img {
+:is(.bag-layout :is(.sheet, .picked-roles), .reference) .art img {
   filter: drop-shadow(0 1px 1px #46270c44);
 }
 .picked-roles > button {

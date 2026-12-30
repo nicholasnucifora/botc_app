@@ -4,7 +4,7 @@ import { useRef, type MouseEvent, type PointerEvent } from 'react';
  * Tap does one thing, press-and-hold another. Moving the finger (e.g. to scroll) cancels the
  * hold. Android's own long-press menu is suppressed.
  */
-export function useLongPress(onTap: () => void, onLongPress: () => void, ms = 500) {
+export function useLongPress(onTap: () => void, onLongPress: () => void, ms = 400) {
   const timer = useRef<number | undefined>(undefined);
   const fired = useRef(false);
   const start = useRef<{ x: number; y: number } | null>(null);

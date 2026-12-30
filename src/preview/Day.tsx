@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { deadVoteChange, workingVoudon } from '../engine/day/nominations';
 import { dayActors, dayIsOver } from '../engine/day/actions';
 import type { ActionStart } from '../ui/screens/day/dayActions';
+import { Panel } from './Controls';
 import { DayActions, Resolution, type Table, type RecordEvents } from './DayActions';
 
 import { wins, type NotePart } from '../engine/day/note';
@@ -98,6 +99,11 @@ export function SeatInfo({
           </div>
           {!state.result && state.phase.kind === 'day' && (
             <div className="tool-grid">
+              {state.nominationsOpen && actors.virgins.some((p) => p.id === player.id) && (
+                <button onClick={() => begin({ kind: 'virgin', actorId: player.id })}>
+                  Virgin nominated
+                </button>
+              )}
               {actors.slayers.some((p) => p.id === player.id) && (
                 <button onClick={() => begin({ kind: 'slayer', actorId: player.id })}>
                   Slayer shot
@@ -236,7 +242,10 @@ export function Day({
   } = table;
   const [expanded, more] = useState(false);
   const [shownRule, inspect] = useState<string | null>(null);
-  const extra = notices.filter((n) => n.icon !== 'poisoner');
+  const [action, begin] = useState<ActionStart | null>(null);
+  const extra = notices
+    .filter((n) => n.icon !== 'poisoner')
+    .sort((a, b) => Number(b.act?.kind === 'virgin') - Number(a.act?.kind === 'virgin'));
   const poisoned = marks.filter((m) => m.icon === 'poisoner');
   const lead = extra.slice(0, Math.max(0, 3 - poisoned.length));
   const remaining = extra.length - lead.length;
@@ -311,13 +320,10 @@ export function Day({
       <button onClick={() => adjust(60)}>+1 min</button>
     </div>
   );
-  const next = (
-    <button
-      className={nominations && privateView ? 'secondary back-discuss' : 'primary'}
-      onClick={switchStage}
-    >
-      {nominations ? 'Back to discussion' : 'Open nominations'}
-      <Icon name={nominations ? 'back' : 'arrow'} />
+  const next = !nominations && (
+    <button className="primary" onClick={switchStage}>
+      Open nominations
+      <Icon name="arrow" />
     </button>
   );
   const crowded = seats.length > 10;
@@ -419,12 +425,26 @@ export function Day({
             </p>
           </div>
         ))}
-        {(expanded ? extra : lead).map((n, i) => (
-          <div key={n.icon + i}>
-            <Art id={n.icon} />
-            <p>{draw(n.parts, state)}</p>
-          </div>
-        ))}
+        {(expanded ? extra : lead).map(({ icon, act, parts }, i) => {
+          const start: ActionStart | null =
+            act?.actorId && (act.kind === 'virgin' || act.kind === 'slayer')
+              ? { kind: act.kind, actorId: act.actorId }
+              : null;
+          return (
+            <div key={icon + i}>
+              <Art id={icon} />
+              <div>
+                <p>{draw(parts, state)}</p>
+                {start && (
+                  <button className="note-action" onClick={() => begin(start)}>
+                    {act?.label}
+                    <Icon name="arrow" size={16} />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
         {remaining > 0 && (
           <button className="more-notes" aria-expanded={expanded} onClick={() => more(!expanded)}>
             {expanded ? 'Show fewer reminders' : 'Show ' + remaining + ' more reminders'}
@@ -516,6 +536,26 @@ export function Day({
                 ending the day.
               </p>
             </div>
+          )}
+          {privateView && action && (
+            <Panel
+              width={width}
+              light={light}
+              title={action.kind === 'virgin' ? 'Virgin nominated' : 'Slayer shot'}
+              done={() => begin(null)}
+              closeLabel="Cancel"
+            >
+              <div className="tool-content">
+                <Resolution
+                  start={action}
+                  state={state}
+                  record={(events) => {
+                    begin(null);
+                    record(events);
+                  }}
+                />
+              </div>
+            </Panel>
           )}
           {actions}
           {nominations && !state.result && state.phase.kind === 'day' && <SpeechClock />}

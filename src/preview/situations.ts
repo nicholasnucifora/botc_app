@@ -9,6 +9,7 @@ import { empath } from '../engine/characters/tb/empath';
 import { canUseFibbin } from '../engine/characters/storyteller/fibbin';
 import { knavesInstruction, knavesPair } from '../engine/characters/storyteller/knaves';
 import type { GameEvent } from '../engine/model/events';
+import { abilityUsed } from '../engine/selectors/status';
 import { dayNotices } from '../engine/day/notices';
 import { noteText } from '../engine/day/note';
 import { remindersFor } from '../ui/components/grimoireSeat';
@@ -30,9 +31,22 @@ const extras = (ids: string[]): GameEvent[] =>
   ids.map((characterId) => ({ type: 'StorytellerCharacterAdded', characterId }));
 export const vortoxSheet = {
   ...TROUBLE_BREWING,
+  id: 'preview-trouble-brewing-vortox',
   name: 'Trouble Brewing + Vortox',
   characterIds: [...TROUBLE_BREWING.characterIds, 'vortox'],
 };
+export const shabalothSheet = {
+  ...TROUBLE_BREWING,
+  id: 'preview-trouble-brewing-shabaloth',
+  name: 'Trouble Brewing + Shabaloth',
+  characterIds: [...TROUBLE_BREWING.characterIds, 'shabaloth'],
+};
+export const nightScript = (scene: Situations['night']) =>
+  scene === 'shabaloth'
+    ? shabalothSheet
+    : scene === 'vortox' || scene === 'both'
+      ? vortoxSheet
+      : TROUBLE_BREWING;
 export type Speaker = 'first' | 'second' | null;
 export interface FortuneChoice {
   pair: string[];
@@ -65,7 +79,7 @@ export function nightReading(
     scene === 'drunk' ? ['Maya', 'drunk', 'empath'] : ['Maya', 'empath'],
     ['Theo', spy ? 'spy' : 'poisoner'],
     ['Isla', 'monk'],
-    ['Ella', vortox ? 'vortox' : 'imp'],
+    ['Ella', scene === 'shabaloth' ? 'shabaloth' : vortox ? 'vortox' : 'imp'],
     ['Finn', 'fortuneteller'],
     ['Zoe', 'undertaker'],
     ['Alex', 'butler'],
@@ -136,13 +150,14 @@ export function nightReading(
     hosts,
     instruction,
     available,
-    script: vortox ? vortoxSheet : TROUBLE_BREWING,
+    script: nightScript(scene),
     neighbours: effect.highlights!(ctx).map((h) => state.players[h.playerId]!),
   };
 }
 
 const dayRules: Record<Situations['day'], string[]> = {
   current: [],
+  virgin: [],
   heir: [],
   busy: [
     'duchess',
@@ -216,6 +231,12 @@ export function dayTable(
     seated[2]!.role = 'virgin';
     seated[9]!.role = 'fortuneteller';
   }
+  if (scene === 'virgin') {
+    seated[1]!.role = 'baron';
+    seated[2]!.role = 'virgin';
+    seated[6]!.role = 'butler';
+    seated[9]!.role = 'saint';
+  }
   if (scene === 'heir') seated[7]!.role = 'scarletwoman';
   if (scene === 'voudon' || scene === 'butcher') {
     seated[7]!.role = scene;
@@ -232,7 +253,7 @@ export function dayTable(
     if (!final && scene !== 'voudon')
       events.push({ type: 'DeadVoteSet', playerId: 'leo', spent: true });
     events.push({ type: 'NightStarted', night: 2 });
-    if (!final) events.push(poison('jade'));
+    if (!final && scene !== 'virgin') events.push(poison('jade'));
     if (scene === 'busy') events.push({ type: 'RedHerringSet', playerId: 'felix' });
     events.push({ type: 'DawnReached', night: 2 });
   }
@@ -277,19 +298,34 @@ export function dayTable(
   const ferryman = ferrymanOffer(state);
   const notes = state.phase.kind === 'day' && !state.result ? dayNotices(state) : [];
   const marks = seatedPlayers(state).flatMap((p) =>
-    remindersFor(p, state).map((r) => ({
-      key: r.key,
-      name: p.name,
-      icon: r.characterId!,
-      label: r.label,
-      text:
-        r.characterId === 'poisoner'
-          ? 'The Soldier’s protection is off until dusk.'
-          : r.key === 'red-herring'
-            ? 'Registers as a Demon to the Fortune Teller.'
-            : '',
-    })),
+    remindersFor(p, state)
+      .filter((r) => r.characterId !== 'virgin' || r.label !== 'No Ability')
+      .map((r) => ({
+        key: r.key,
+        name: p.name,
+        icon: r.characterId!,
+        label: r.label,
+        text:
+          r.characterId === 'poisoner'
+            ? 'The Soldier’s protection is off until dusk.'
+            : r.key === 'red-herring'
+              ? 'Registers as a Demon to the Fortune Teller.'
+              : '',
+      })),
   );
+  for (const seat of seats) {
+    if (seat.role !== 'virgin') continue;
+    const spent = abilityUsed(state, seat.id, 'virgin');
+    marks.unshift({
+      key: 'virgin-status',
+      name: seat.name,
+      icon: 'virgin',
+      label: spent ? 'Spent' : 'Unused',
+      text: spent
+        ? 'The first nomination has already happened.'
+        : 'Record the first nomination in Things to watch when nominations open.',
+    });
+  }
   const shot = notes.find((n) => n.act?.kind === 'slayer')?.act?.actorId;
   if (shot)
     marks.unshift({
@@ -313,6 +349,7 @@ export function dayTable(
     silence: veteranSilenceMs(state) / 1000,
     returning: ferryman?.prompt ? ferryman.ids.map((id) => state.players[id]!.name) : [],
     notices: notes.map((n) => ({
+      act: n.act,
       parts: n.parts,
       icon: n.characterId,
       text: noteText(n.parts, state),

@@ -17,9 +17,10 @@ import {
   type SampleBag,
   type Details,
 } from './bagExamples';
+import { Popups } from './Popups';
 import { Library } from './Library';
 import type { GameEvent } from '../engine/model/events';
-import { dayScript, dayTable, nightReading, vortoxSheet, type Speaker } from './situations';
+import { dayScript, dayTable, nightReading, nightScript, type Speaker } from './situations';
 import { HoldButton } from '../ui/components/HoldButton';
 import { Home, Attendance, type Session, type HomeAction } from './Home';
 import { browse } from './sample';
@@ -38,6 +39,7 @@ import {
   readSituations,
   type Situations,
   defaultArt,
+  presets,
   pages,
   letters,
   sizes,
@@ -53,11 +55,17 @@ const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return p !== 'home' || chosen < 0 ? letters.indexOf('BADAA'[i]!) : chosen;
+  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BADAAA'[i]!) : chosen;
 });
 const firstExamples = readSituations(initial);
 function startsInNominations(scene: Situations['day']) {
-  return scene === 'final' || scene === 'tie' || scene === 'voudon' || scene === 'butcher';
+  return (
+    scene === 'virgin' ||
+    scene === 'final' ||
+    scene === 'tie' ||
+    scene === 'voudon' ||
+    scene === 'butcher'
+  );
 }
 function openingDay(scene: Situations['day']) {
   const nominations = startsInNominations(scene);
@@ -101,9 +109,11 @@ export function Preview() {
   const [wake, setWake] = useState(
     (initialPass || firstExamples.night === 'fortune') && initialNumber === null
       ? 'fortuneteller'
-      : firstExamples.night === 'start'
-        ? 'poisoner'
-        : 'empath',
+      : firstExamples.night === 'shabaloth'
+        ? 'shabaloth'
+        : firstExamples.night === 'start'
+          ? 'poisoner'
+          : 'empath',
   );
   const [invited, invite] = useState(players.map((p) => p.name));
   const [panelLight, panelTheme] = useState(false);
@@ -135,7 +145,9 @@ export function Preview() {
   const [log, setLog] = useState<GameEvent[]>([]);
   const [problem, warn] = useState('');
   const [abilities, expand] = useState(false);
-  const [privateView, reveal] = useState(false);
+  const [privateView, reveal] = useState(
+    firstExamples.day === 'virgin' && initial.get('page') === 'day',
+  );
   const [person, focus] = useState<number | null>(null);
 
   const [seconds, tick] = useState(firstDay.seconds);
@@ -151,7 +163,7 @@ export function Preview() {
   }));
   const [handoff, hand] = useState(initialNumber);
   const [days, setDays] = useState<DayChange[]>([]);
-  const [target, selectTarget] = useState('');
+  const [targets, selectTargets] = useState<string[]>([]);
   const [other, setOther] = useState<Handoff | null>(() =>
     initial.has('private') ? { kind: 'locked' } : null,
   );
@@ -164,7 +176,7 @@ export function Preview() {
     const updated = [...nightLog, ...events];
     changeNight(updated);
     if (advance) {
-      selectTarget('');
+      selectTargets([]);
       changeChoice(freshChoice);
     }
     const r = nightReading(examples.night, poisoned, speaker, fibbin, [], null, absent, updated);
@@ -197,7 +209,7 @@ export function Preview() {
     setDays(days.slice(0, -1));
   }
   function rewind(role: string) {
-    selectTarget('');
+    selectTargets([]);
     setWake(role);
     top();
   }
@@ -463,7 +475,8 @@ export function Preview() {
     setDays([]);
     focus(null);
     reveal(
-      scene === 'busy' ||
+      scene === 'virgin' ||
+        scene === 'busy' ||
         scene === 'heir' ||
         scene === 'violets' ||
         scene === 'moon' ||
@@ -487,7 +500,15 @@ export function Preview() {
     const sameReading = scene === examples.night && toxic === poisoned;
     const remaining = sameReading ? nightLog : [];
     changeNight(remaining);
-    rewind(scene === 'start' ? 'poisoner' : scene === 'fortune' ? 'fortuneteller' : 'empath');
+    rewind(
+      scene === 'shabaloth'
+        ? 'shabaloth'
+        : scene === 'start'
+          ? 'poisoner'
+          : scene === 'fortune'
+            ? 'fortuneteller'
+            : 'empath',
+    );
     pick(nightReading(scene, toxic, who, falseClue, [], null, absent, remaining).result.truth);
   }
   if (other)
@@ -559,14 +580,16 @@ export function Preview() {
   const guide =
     from === 'bag'
       ? script
-      : from === 'night' && (examples.night === 'both' || examples.night === 'vortox')
-        ? vortoxSheet
+      : from === 'night'
+        ? nightScript(examples.night)
         : from === 'day'
           ? dayScript(examples.day)
           : TROUBLE_BREWING;
   const showScreen = (tone: string) => {
     const info = () => navigate('info');
     switch (page) {
+      case 'popups':
+        return <Popups width={phone} light={tone === 'light'} layout={layout} />;
       case 'info':
         return (
           <Info
@@ -606,6 +629,7 @@ export function Preview() {
         return (
           <Bag
             key={examples.bag}
+            layout={layout}
             {...{
               script,
               purpose,
@@ -668,7 +692,7 @@ export function Preview() {
             }}
             switchStage={() => {
               rememberDay({ running, log });
-              setLog([...log, { type: nominations ? 'NominationsClosed' : 'NominationsOpened' }]);
+              setLog([...log, { type: 'NominationsOpened' }]);
               run(false);
               focus(null);
             }}
@@ -683,8 +707,8 @@ export function Preview() {
               log: nightLog,
               light: tone === 'light',
               width: phone,
-              target,
-              pick: selectTarget,
+              targets,
+              pick: selectTargets,
               share: setOther,
               record: (events) => applyNight(events, false),
               resolve: (events) => applyNight(events, true),
@@ -767,7 +791,7 @@ export function Preview() {
           if (wake === 'monk') rewind('empath');
           setWakes([]);
           changeNight([]);
-          selectTarget('');
+          selectTargets([]);
           changeChoice(freshChoice);
           pick(nightReading(examples.night, poisoned, speaker, fibbin).result.truth);
           skip(!absent);

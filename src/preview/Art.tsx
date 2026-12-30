@@ -62,62 +62,108 @@ const bell = (
     <path d="M4 29h28m-17 2q3 6 6 0" />
   </g>
 );
-const hourMarks = [
-  <g key="peal">
+const peal = (
+  <g>
     <g transform="rotate(-18 18 18) translate(2 1) scale(.9)">
       {bell}
       <circle cx="18" cy="5" r="3" />
     </g>
     <path d="M7 8Q3 12 4 18M4 5Q-1 11 1 19M29 6Q33 9 32 14M32 3Q36 7 35 15" strokeWidth="1.6" />
-  </g>,
-  <g key="blood-clock">
-    <circle cx="18" cy="15" r="13.4" strokeWidth="2.4" />
-    <path d="M18 5v2m0 16v2M8 15h2m16 0h2M13 9l5 6 4-8" strokeWidth="2.3" />
-    <circle cx="18" cy="15" r="1.5" fill="currentColor" />
-    <path
-      fill="#d94247"
-      stroke="none"
-      d="M6 22C13 28 18 24 23 26L22 32Q20 38 18 32V30Q17 27 15 30Q13 34 12 29L11 27Z"
-    />
-  </g>,
-  <g key="hourglass">
-    <path d="M7 3H29M7 33H29" strokeWidth="3.5" />
-    <path
-      d="M10 4C10 18 16 13 16 18S10 19 10 32M26 4C26 18 20 13 20 18S26 19 26 32"
-      strokeWidth="2.2"
-    />
-    <path
-      fill="#e44950"
-      stroke="none"
-      d="M12.4 8Q16 10 23.6 8Q23 12 18 15Q13 12 12.4 8M18 18Q22 24 18 24Q14 24 18 18M12 30Q13 25 18 27Q23 25 24 30Z"
-    />
-  </g>,
-  <g key="midnight">
-    <path d="M6 25A15 15 0 1 1 30 25M18 2V6M8 7l2 2m18-2-2 2M3 17h4m22 0h4" strokeWidth="2.3" />
-    <path d="M18 17V8M18 17L11 13" strokeWidth="2.4" />
-    <path
-      fill="#d33f47"
-      stroke="none"
-      d="M18 15C18 19 11 23 11 28A7 7 0 0 0 25 28C25 23 18 19 18 15Z"
-    />
-    <path stroke="#ffd4a0" d="M14 27Q14 30 16 31" />
-  </g>,
-];
+  </g>
+);
 
-export function Brand({ layout }: { layout: number }) {
+// The rim and hands are cut a little heavier than scale to stay legible at phone size.
+function ClockFace({ dark = false }: { dark?: boolean }) {
+  const ink = dark ? '#ffe6ab' : '#311c24';
   return (
-    <svg
-      width="34"
-      height="34"
-      viewBox="0 0 36 36"
-      aria-hidden="true"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
+    <g fill={ink}>
+      <circle r="32" fill="#311b22" stroke="#986034" strokeWidth="2" />
+      <circle r="30.5" fill={dark ? '#211b2b' : '#fff0c9'} stroke="#f8c876" strokeWidth="3" />
+      <circle r="26.5" fill="none" stroke={ink} strokeWidth=".9" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <path
+          key={i}
+          d={i % 3 === 0 ? 'M-2 -25H2V-17H-2Z' : 'M-1.35 -25H1.35V-20H-1.35Z'}
+          transform={'rotate(' + i * 30 + ')'}
+        />
+      ))}
+      <path
+        d="M-12 -7L0 0 9 -15"
+        fill="none"
+        stroke={ink}
+        strokeWidth="4.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle r="4" fill={ink} />
+      <circle r="1.6" fill="#d59148" />
+      <path fill="#fff1be" opacity=".82" d="M-29-13A32 32 0 0 1 20-25Q-5-40-29-13Z" />
+    </g>
+  );
+}
+const drops = (
+  <g>
+    <path
+      fill="#9f1631"
+      d="M-29 14Q-23 22-17 21C-8 19-10 27 1 24S9 27 17 24Q25 22 29 14Q26 24 18 28C13 31 18 38 13 39C8 39 13 32 8 32C1 32 10 47 2 48C-6 48 2 30-7 31Q-12 31-11 38C-10 44-18 44-17 38Q-15 29-20 27Q-26 24-29 14Z"
+    />
+    <path
+      fill="#ef3946"
+      d="M-25 20Q-21 24-14 23C-6 22-8 29 4 26Q13 25 15 28C4 28-3 29-1 40Q-1 47 3 45C-3 51-5 45-4 38C-3 26-14 28-15 35Q-14 28-21 26Z"
+    />
+    <path
+      stroke="#ffac91"
       strokeLinecap="round"
+      strokeWidth="1.8"
       fill="none"
-    >
-      {hourMarks[layout]}
+      d="M-17 24l4 .6M-2 39q-1 5 1 6M-16 38v2M12 35v2"
+    />
+  </g>
+);
+export function Brand({ layout }: { layout: number }) {
+  if (layout === 0)
+    return (
+      <svg
+        width="34"
+        height="34"
+        viewBox="0 0 36 36"
+        aria-hidden="true"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        fill="none"
+      >
+        {peal}
+      </svg>
+    );
+  return (
+    <svg className="timepiece" width="44" height="49" viewBox="-41 -42 82 92" aria-hidden="true">
+      {layout === 2 && (
+        <g fill="#382531" stroke="currentColor" strokeWidth="2">
+          <path d="M-33 30V-16L-40-21H-30V-34L-25-24L0-40L25-24L30-34V-21H40L33-16V30L27 25Q0 37-27 25Z" />
+          <path d="M-32-15 0-36 32-15M-37 20H37" fill="none" />
+        </g>
+      )}
+      {layout === 3 && (
+        <g stroke="currentColor" strokeWidth="3" fill="#382531">
+          <circle cy="-32" r="8" />
+          <path d="M-6-30H6V-22H-6Z" />
+          <path d="M-24-18-31-25-36-20-29-12M24-18 31-25 36-20 29-12" />
+        </g>
+      )}
+      <g
+        transform={
+          layout === 3
+            ? 'translate(0 4) scale(.94)'
+            : layout === 2
+              ? 'scale(.94)'
+              : 'translate(0 -3) scale(1.08)'
+        }
+      >
+        <ClockFace dark={layout === 3} />
+        {drops}
+      </g>
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getCharacter } from '../data/characters';
-import { seatedPlayers } from '../engine/selectors/players';
+import { alignmentOf, seatedPlayers } from '../engine/selectors/players';
 import { savantIdeas, savantRule } from '../engine/day/savant';
 import { duchessGroup, changeVolunteers } from '../engine/characters/storyteller/duchess';
 import { apply } from '../engine/testing/builders';
@@ -104,27 +104,77 @@ export function Visit({ table, kind, record }: Props & { kind: 'savant' | 'juggl
             </ChoiceCircle>
           )}
           <button
-            className="primary"
+            className={guesses.length === 5 ? 'primary' : 'early-guesses'}
             disabled={!guesses.length}
             onClick={() => record([{ type: 'JugglerGuessed', jugglerId: person, guesses }])}
           >
-            Record guesses
+            {guesses.length === 5
+              ? 'Record all 5 guesses'
+              : guesses.length
+                ? 'Finish with ' + guesses.length + (guesses.length === 1 ? ' guess' : ' guesses')
+                : 'Record guesses'}
           </button>
         </>
       )}
     </>
   );
 }
+
+const bluffTopics = [
+  'How close two characters might be sitting to each other.',
+  'How many different character types might be in a group of neighbours.',
+  'Whether someone who spoke up today might be a Minion.',
+  'Whether a particular ability might have worked last night.',
+  'Whether two players on opposite sides might be on the same team.',
+  'What the players who voted yesterday might have in common.',
+];
+function Bluff({ evil }: { evil: boolean }) {
+  const [topic, choose] = useState<number | null>(null);
+  return (
+    <>
+      <strong>Bluff visit</strong>
+      <p>Keep the visit private. Give no game information.</p>
+      {evil &&
+        (topic === null ? (
+          <button
+            className="secondary"
+            onClick={() => choose(Math.floor(Math.random() * bluffTopics.length))}
+          >
+            They asked for bluff ideas
+          </button>
+        ) : (
+          <>
+            <p>Suggest a topic only. Let them invent both claims.</p>
+            <strong>{bluffTopics[topic]}</strong>
+            <button
+              className="secondary"
+              onClick={() =>
+                choose(
+                  (topic + 1 + Math.floor(Math.random() * (bluffTopics.length - 1))) %
+                    bluffTopics.length,
+                )
+              }
+            >
+              Another topic
+            </button>
+          </>
+        ))}
+    </>
+  );
+}
 function Savant({ table: { state, day }, id, record }: Props & { id: string }) {
-  const [ideas, refresh] = useState(() => savantIdeas(state, id));
+  const person = state.players[id]!;
+  const real = isRealUser(state, 'savant', id);
+  const [ideas, refresh] = useState(() => (real ? savantIdeas(state, id) : []));
   const [lines, write] = useState(['', '']);
-  const [first, reverse] = useState(true);
+  const rule = savantRule(state, id);
+  const [truths, setTruths] = useState([rule !== 'both-false', false]);
   const previous = state.savantVisits.find((v) => v.savantId === id && v.day === day);
-  if (!isRealUser(state, 'savant', id))
-    return <p>This is a bluff. Keep the visit private and give no information.</p>;
+  if (!real) return <Bluff evil={alignmentOf(person) === 'evil'} />;
   if (previous)
     return (
       <>
+        <strong>Already told {person.name} today</strong>
         {previous.statements.map((s, i) => (
           <p key={i}>
             {s.truth ? 'True' : 'False'} · {s.text}
@@ -132,48 +182,66 @@ function Savant({ table: { state, day }, id, record }: Props & { id: string }) {
         ))}
       </>
     );
-  const rule = savantRule(state, id);
-  const truths = rule === 'both-false' ? [false, false] : [first, !first];
+  const update = (index: number, text: string) =>
+    write(lines.map((v, j) => (j === index ? text : v)));
+  const clean = lines.map((s) => s.trim());
   return (
     <>
-      <strong>{state.players[id]!.name} · Give both statements privately</strong>
+      <strong>Speak privately with {person.name}</strong>
+      <p>
+        {rule === 'both-false'
+          ? 'Vortox · Both statements must be false.'
+          : rule === 'any'
+            ? 'Their information can be unreliable. Choose the truth of each statement.'
+            : 'Say these in either order. Vary which one you say first.'}
+      </p>
       {truths.map((truth, i) => (
         <div className="ideas" key={i}>
+          {rule === 'any' && (
+            <button
+              onClick={() => {
+                setTruths(truths.map((v, j) => (j === i ? !v : v)));
+                update(i, '');
+              }}
+            >
+              Switch to {truth ? 'false' : 'true'}
+            </button>
+          )}
           <label>
             {truth ? 'True' : 'False'}
             <textarea
               value={lines[i]}
-              placeholder="Write a statement or tap an idea"
-              onChange={(e) => write(lines.map((v, j) => (j === i ? e.target.value : v)))}
+              placeholder="Write your own or tap an idea"
+              onChange={(e) => update(i, e.target.value)}
             />
           </label>
-          {ideas
-            .filter((s) => s.truth === truth)
-            .slice(i * 2, i * 2 + 2)
-            .map((s, k) => (
-              <button key={k} onClick={() => write(lines.map((v, j) => (j === i ? s.text : v)))}>
-                {s.text}
-              </button>
-            ))}
+          {lines[i] ? (
+            <button className="rethink" onClick={() => update(i, '')}>
+              Choose another
+            </button>
+          ) : (
+            ideas
+              .filter((s) => s.truth === truth && !clean.includes(s.text))
+              .slice(i && truth === truths[0] ? 2 : 0, i && truth === truths[0] ? 4 : 2)
+              .map((s, k) => (
+                <button key={k} onClick={() => update(i, s.text)}>
+                  {s.text}
+                </button>
+              ))
+          )}
         </div>
       ))}
-      <div className="tool-grid">
-        <button onClick={() => refresh(savantIdeas(state, id))}>More ideas</button>
-        <button
-          onClick={() => {
-            reverse(!first);
-            write([...lines].reverse());
-          }}
-        >
-          Swap order
+      {lines.some((l) => !l) && (
+        <button className="secondary" onClick={() => refresh(savantIdeas(state, id))}>
+          More ideas
         </button>
-      </div>
+      )}
       <button
         className="primary"
-        disabled={lines.some((l) => !l.trim()) || lines[0] === lines[1]}
-        onClick={() => record([{ type: 'SavantTold', savantId: id, statements: lines, truths }])}
+        disabled={clean.some((l) => !l) || clean[0] === clean[1]}
+        onClick={() => record([{ type: 'SavantTold', savantId: id, statements: clean, truths }])}
       >
-        Record what I told them
+        Told {person.name} in person
       </button>
     </>
   );

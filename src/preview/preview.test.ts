@@ -3,8 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { it, expect } from 'vitest';
 import { TROUBLE_BREWING } from '../data/scripts';
 import { makeExample } from './bagExamples';
-import { nightReading } from './situations';
-import { PickTwo } from './Fortune';
+import { nightReading, vortoxSheet } from './situations';
+import { ChoiceCircle } from './ChoiceCircle';
+import { PickTwo, PassBack } from './Fortune';
 import { Info } from './Info';
 import type { Situations } from './sample';
 import { Bag } from './Bag';
@@ -70,13 +71,15 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
     );
   const night = controls('night');
   expect(night).toMatch(
-    /aria-label="Maybe".*?>home<\/button>.*?>bag<\/button>.*?>day<\/button>.*?>night<\/button>.*?aria-label="In review".*?>info<\/button>/,
+    /aria-label="Maybe".*?>home<\/button>.*?>bag<\/button>.*?>day<\/button>.*?>night<\/button>.*?>info<\/button>/,
   );
   expect(night).toContain('Monk dead');
   expect(night).toContain('Poisoned');
-  for (const page of ['night', 'bag', 'day'] as const)
+  for (const page of ['night', 'day'] as const)
     expect(controls(page)).not.toContain('Layout preset');
   expect(controls('home')).toContain('Layout preset');
+  expect(controls('popups')).toContain('Layout preset');
+  expect(controls('bag')).toContain('Layout preset');
   expect(controls('info')).not.toContain('Layout preset');
   for (const page of ['bag', 'day', 'night'] as const)
     expect(controls(page)).toContain('Preview situation');
@@ -340,12 +343,62 @@ it('keeps roles, private notes and character art off the public timer even with 
       expect(revealed).not.toContain('class="timer-actions"');
       expect(revealed).not.toContain('class="legend"');
       expect(revealed.indexOf('Things to watch')).toBeLessThan(
-        revealed.indexOf(nominations ? 'Back to discussion' : 'Open nominations'),
+        revealed.indexOf(nominations ? 'End the day' : 'Open nominations'),
       );
       expect(revealed).toContain('Empath');
     }
 });
 
+it('keeps the core sheet when a game uses the Vortox variant', () => {
+  const html = renderToStaticMarkup(
+    createElement(Info, {
+      layout: 0,
+      script: vortoxSheet,
+      origin: 'Night',
+      back: ignore,
+      change: ignore,
+      state: { group: 'script', query: '', scriptId: TROUBLE_BREWING.id },
+    }),
+  );
+  expect(html).toContain('Choose script · Trouble Brewing"');
+  expect(html).not.toContain('aria-label="Vortox"');
+});
+it('numbers ordered attacks on the circle and keeps the Fortune Teller pair unnumbered', () => {
+  const view = (ordered: boolean) =>
+    renderToStaticMarkup(
+      createElement(ChoiceCircle, {
+        players: nightReading('shabaloth', false, null, false).circle,
+        picked: ['theo', 'maya'],
+        ordered,
+        choose: ignore,
+      }),
+    );
+  expect(view(true)).toMatch(
+    /aria-label="Maya" aria-description="Choice 2".*aria-label="Theo" aria-description="Choice 1"/,
+  );
+  expect(view(false)).not.toContain('aria-description="Choice');
+});
+it('keeps private Virgin status out of the public view even after a nomination', () => {
+  const shown = day(true, true, 3, 'virgin');
+  expect(shown).toContain('Virgin nominated');
+  expect(day(false, true, 3, 'virgin')).not.toMatch(/Unused|Virgin nominated/);
+});
+it('keeps a handback neutral', () => {
+  const view = renderToStaticMarkup(createElement(PassBack, { finish: ignore }));
+  expect(view).toContain('Hand back to the Storyteller');
+  expect(view).not.toMatch(/Robin|Choices locked|return-seal/);
+});
+it('connects the private Virgin reminder to the first nomination only', () => {
+  const discussion = day(true, false, 3, 'busy');
+  expect(discussion).toContain('Unused');
+  expect(discussion).not.toContain('Virgin nominated');
+  const nom = day(true, true, 3, 'busy');
+  expect(nom).not.toContain('Back to discussion');
+  expect(nom.slice(nom.indexOf('Things to watch'), nom.indexOf('Day actions'))).toContain(
+    'Virgin nominated',
+  );
+  expect(day(false, true, 3, 'busy')).not.toMatch(/Virgin|Unused/);
+});
 it('keeps optional daytime tools private and shows script-specific voting controls', () => {
   const town = day(false, false, 3, 'violets');
   expect(town).toContain('Juggler guesses');

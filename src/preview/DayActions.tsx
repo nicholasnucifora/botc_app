@@ -38,7 +38,7 @@ import { Visit, Duchess } from './Visits';
 export type Table = ReturnType<typeof dayTable>;
 export type RecordEvents = (events: GameEvent[]) => void;
 type Props = { table: Table; record: RecordEvents };
-type Tool =
+export type Tool =
   | ActionStart
   | 'vote'
   | 'join'
@@ -389,8 +389,6 @@ export function DayActions({
   const nominations = state.nominationsOpen;
   const voting = nominations && (tracksNominations(state) || !!actors.butcher);
   const votes = nominationsOn(state, day);
-  const win = duskWin(state, day);
-  const tool = panel?.tool;
   const props = {
     table,
     record: (events: GameEvent[]) => {
@@ -575,43 +573,48 @@ export function DayActions({
           light={light}
           closeLabel="Cancel"
         >
-          <div className="tool-content">
-            {typeof tool === 'object' ? (
-              <Resolution state={state} record={props.record} start={tool} />
-            ) : tool === 'contest' ? (
-              <Contest state={state} record={props.record} />
-            ) : tool === 'silence' || tool === 'goal' ? (
-              <NoteTool state={state} record={props.record} goal={tool === 'goal'} />
-            ) : tool === 'vote' ? (
-              <Vote {...props} />
-            ) : tool === 'join' ? (
-              <Join {...props} />
-            ) : tool === 'rules' ? (
-              <Rules state={state} record={props.record} />
-            ) : tool === 'duchess' ? (
-              <Duchess {...props} />
-            ) : tool === 'dusk' ? (
-              <>
-                <p>{win?.reason ?? 'Finish nominations and put the town to sleep?'}</p>
-                <button
-                  className="primary"
-                  onClick={() =>
-                    props.record([
-                      win
-                        ? { type: 'GameEnded', ...win }
-                        : { type: 'NightStarted', night: day + 1 },
-                    ])
-                  }
-                >
-                  {win ? 'Confirm · ' + win.winner + ' wins' : 'Start night ' + (day + 1)}
-                </button>
-              </>
-            ) : (
-              tool && <Visit {...props} kind={tool} />
-            )}
-          </div>
+          <DayTool tool={panel.tool} {...props} />
         </Panel>
       )}
     </>
+  );
+}
+export function DayTool({ tool, ...props }: Props & { tool: Tool }) {
+  const { state, day } = props.table;
+  const win = tool === 'dusk' ? duskWin(state, day) : null;
+  return (
+    <div className="tool-content">
+      {typeof tool === 'object' ? (
+        <Resolution state={state} record={props.record} start={tool} />
+      ) : tool === 'contest' ? (
+        <Contest state={state} record={props.record} />
+      ) : tool === 'silence' || tool === 'goal' ? (
+        <NoteTool state={state} record={props.record} goal={tool === 'goal'} />
+      ) : tool === 'vote' ? (
+        <Vote {...props} />
+      ) : tool === 'join' ? (
+        <Join {...props} />
+      ) : tool === 'rules' ? (
+        <Rules state={state} record={props.record} />
+      ) : tool === 'duchess' ? (
+        <Duchess {...props} />
+      ) : tool === 'dusk' ? (
+        <>
+          <p>{win?.reason ?? 'Finish nominations and put the town to sleep?'}</p>
+          <button
+            className="primary"
+            onClick={() =>
+              props.record([
+                win ? { type: 'GameEnded', ...win } : { type: 'NightStarted', night: day + 1 },
+              ])
+            }
+          >
+            {win ? 'Confirm · ' + win.winner + ' wins' : 'Start night ' + (day + 1)}
+          </button>
+        </>
+      ) : (
+        tool && <Visit {...props} kind={tool} />
+      )}
+    </div>
   );
 }

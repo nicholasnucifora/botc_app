@@ -28,6 +28,7 @@ import {
 import { contents, drunkChoices, emptyDetails, type Details } from './bagExamples';
 
 export function Bag({
+  layout = 0,
   script,
   purpose,
   details = emptyDetails,
@@ -45,6 +46,7 @@ export function Bag({
   count,
   save,
 }: {
+  layout?: number;
   script: Script;
   purpose?: 'prepare' | 'host';
   details?: Details;
@@ -71,7 +73,19 @@ export function Bag({
   const [travellerText, showTravellers] = useState(abilities);
   const [purposes, showPurposes] = useState(false);
   const [filter, setFilter] = useState('');
-  const groups = storytellerGroups();
+  const [family, familyChange] = useState('');
+  const groups = storytellerGroups()
+    .map((g) => ({ ...g, items: g.items.filter((c) => !family || c.character.team === family) }))
+    .filter((g) => g.items.length);
+  const selectFamily = (next: string) => {
+    familyChange(next);
+    if (
+      !storytellerGroups()
+        .find((g) => g.title === filter)
+        ?.items.some((i) => !next || i.character.team === next)
+    )
+      setFilter('');
+  };
   const filtered = groups.filter((g) => !filter || filter === g.title).flatMap((g) => g.items);
   const missing = count - bag.length;
   const fixes = sheetTeams.flatMap((team) => {
@@ -185,6 +199,23 @@ export function Bag({
   const jinxes = publicJinxes(script);
   const toggleExtra = (ids: string[], id: string) =>
     ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id];
+  const stackTools = layout === 1 || layout === 3;
+  const purposeChoice = (
+    <button
+      className="purpose-button"
+      aria-expanded={purposes}
+      onClick={() => showPurposes(!purposes)}
+    >
+      <span>{filter || 'Purpose'}</span>
+      <Icon name="down" size={14} />
+    </button>
+  );
+  const randomRule = drawOne(
+    'Fabled & Loric',
+    filtered.map((c) => c.character.id).filter((id) => !extra.includes(id)),
+    (id) => changeDetails?.({ storytellerCharacters: [...extra, id] }),
+    'Add random',
+  );
   const optional = (title: string, ids: string[], body: React.ReactNode) => (
     <details className="optional-rules">
       <summary>
@@ -273,7 +304,7 @@ export function Bag({
     </div>
   );
   return (
-    <div className="bag-layout" ref={area}>
+    <div className="bag-layout" data-style={layout} ref={area}>
       <div className="row bag-heading">
         <Heading
           title={
@@ -459,23 +490,16 @@ export function Bag({
             'Fabled & Loric',
             extra,
             <>
-              <div className="optional-tools">
-                <Abilities show={rulesText} change={showRules} scope="Fabled and Loric" />
-                {drawOne(
-                  'Fabled & Loric',
-                  filtered.map((c) => c.character.id).filter((id) => !extra.includes(id)),
-                  (id) => changeDetails({ storytellerCharacters: [...extra, id] }),
-                  'Add random',
-                )}
+              <div className="optional-filter">
+                <div className="family" role="group" aria-label="Character type">
+                  {['', 'fabled', 'loric'].map((v) => (
+                    <button key={v} aria-pressed={family === v} onClick={() => selectFamily(v)}>
+                      {v ? (v === 'fabled' ? 'Fabled' : 'Loric') : 'All'}
+                    </button>
+                  ))}
+                </div>
+                {stackTools ? randomRule : purposeChoice}
               </div>
-              <button
-                className="purpose-button"
-                aria-expanded={purposes}
-                onClick={() => showPurposes(!purposes)}
-              >
-                Purpose <strong>{filter || 'All'}</strong>
-                <Icon name="down" size={15} />
-              </button>
               {purposes && (
                 <div className="tool-grid purposes">
                   {['', ...groups.map((g) => g.title)].map((title) => (
@@ -487,11 +511,23 @@ export function Bag({
                         showPurposes(false);
                       }}
                     >
-                      {title || 'All'}
+                      {title || 'All purposes'}
                     </button>
                   ))}
                 </div>
               )}
+              <p className="rule-hint">
+                {family === 'loric'
+                  ? 'Loric change how the game works. Try Knaves to give clues with a second Storyteller.'
+                  : family === 'fabled'
+                    ? 'Fabled help the table. Try Buddhist to give new players time to speak.'
+                    : 'Fabled help the table run smoothly. Loric introduce a rule twist.'}
+              </p>
+              <div className="optional-tools">
+                {stackTools && layout === 1 && purposeChoice}
+                <Abilities show={rulesText} change={showRules} scope="Fabled and Loric" />
+                {stackTools ? layout === 3 && purposeChoice : randomRule}
+              </div>
               <div className={rulesText ? 'role-list' : 'tokens'}>
                 {filtered.map(({ character: { id }, hint }) => {
                   const locked = id === 'pope' && bag.some((b) => repeated(bag, b));

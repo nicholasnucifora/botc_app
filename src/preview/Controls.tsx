@@ -18,6 +18,8 @@ import {
 export function Panel({
   title,
   closeLabel = 'Done',
+  variant = 0,
+  emblem,
   children,
   done,
   width,
@@ -25,6 +27,8 @@ export function Panel({
 }: {
   title: string;
   closeLabel?: string;
+  variant?: number;
+  emblem?: ReactNode;
   children: ReactNode;
   done: () => void;
   width: number;
@@ -40,6 +44,7 @@ export function Panel({
     <dialog
       ref={modal}
       className="inspector"
+      data-variant={variant}
       data-tone={light ? 'light' : 'dark'}
       style={{ width: width ? width - 16 : 460 }}
       aria-label={title}
@@ -50,7 +55,10 @@ export function Panel({
     >
       <div>
         <div className="row">
-          <h2>{title}</h2>
+          <h2>
+            {emblem}
+            {title}
+          </h2>
           <button className="primary" onClick={done}>
             {closeLabel}
           </button>
@@ -155,17 +163,18 @@ export function Toolbar({
 }) {
   const options = presets[page];
   const canCompare = options.length > 1;
-  const group = (name: string, items: Page[]) => (
-    <div className="page-group" role="group" aria-label={name}>
-      <span>{name}</span>
-      {items.map((p) => (
-        <button key={p} aria-pressed={page === p} onClick={() => navigate(p)}>
-          <Icon name={p} size={17} />
-          {p}
-        </button>
-      ))}
-    </div>
-  );
+  const group = (name: string, items: Page[]) =>
+    !items.length ? null : (
+      <div className="page-group" role="group" aria-label={name}>
+        <span>{name}</span>
+        {items.map((p) => (
+          <button key={p} aria-pressed={page === p} onClick={() => navigate(p)}>
+            <Icon name={p === 'popups' ? 'sheets' : p} size={17} />
+            {p === 'popups' ? 'Pop-ups' : p}
+          </button>
+        ))}
+      </div>
+    );
   return (
     <header className="bar">
       <div className="bar-inner">
@@ -221,7 +230,7 @@ export function Toolbar({
       </div>
 
       <div className={'tuning tuning-' + page}>
-        {page !== 'home' && page !== 'info' && (
+        {page !== 'home' && page !== 'info' && page !== 'popups' && (
           <label className="situation">
             <span>Situation</span>
             <select

@@ -5,12 +5,14 @@ import { Drape, Icon } from './Art';
 export function ChoiceCircle({
   players,
   picked = [],
+  ordered = false,
   allowed = () => true,
   choose,
   children,
 }: {
   players: { id: string; name: string; alive: boolean }[];
   picked?: string[];
+  ordered?: boolean;
   allowed?: (id: string) => boolean;
   choose: (id: string) => void;
   children?: ReactNode;
@@ -25,6 +27,9 @@ export function ChoiceCircle({
             key={id}
             aria-pressed={selected}
             aria-label={name}
+            aria-description={
+              selected && ordered ? 'Choice ' + (picked.indexOf(id) + 1) : undefined
+            }
             style={{
               left: 50 + 42 * Math.sin(angle) + '%',
               top: 50 - 42 * Math.cos(angle) + '%',
@@ -36,9 +41,7 @@ export function ChoiceCircle({
               <Face name={name} />
               {!alive && <Drape />}
               {selected && (
-                <i>
-                  <Icon name="check" size={12} />
-                </i>
+                <i>{ordered ? picked.indexOf(id) + 1 : <Icon name="check" size={12} />}</i>
               )}
             </span>
             {name}

@@ -42,8 +42,28 @@
   margin: 0 0 10px;
   align-items: center;
   gap: 10px;
-  border-radius: 9px;
-  padding-inline: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--gold);
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--gold) 5%, transparent),
+    transparent 75%
+  );
+  border-radius: 0;
+  padding-inline: 6px;
+}
+.reference .find:focus-within {
+  border-color: var(--gold);
+}
+.reference .find input::placeholder {
+  font-family: 'Source Serif 4', serif;
+  font-style: italic;
+  color: var(--muted);
+}
+.reference .abilities[aria-pressed='true'] {
+  border-color: transparent;
+  background: transparent;
 }
 .reference input,
 .reference select {
@@ -79,7 +99,7 @@
   flex: 1;
   font-size: 0.87rem;
 }
-.reference [aria-pressed='true'] {
+.reference :is(.shelves, .chapters) [aria-pressed='true'] {
   border-bottom: 2px solid var(--gold);
   color: var(--gold);
 }

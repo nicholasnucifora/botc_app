@@ -1,6 +1,5 @@
 import { HoldButton } from '../ui/components/HoldButton';
 import { ChoiceCircle } from './ChoiceCircle';
-import { Icon } from './Art';
 import { Face, Art } from './People';
 import { type nightReading, type Speaker } from './situations';
 
@@ -38,23 +37,10 @@ export function PickTwo({
     </div>
   );
 }
-export function PassBack({
-  finish,
-  caption = 'Choices locked in',
-}: {
-  finish: () => void;
-  caption?: string;
-}) {
+export function PassBack({ finish }: { finish: () => void }) {
   return (
     <>
-      <div className="return-seal">
-        <Icon name="book" size={34} />
-      </div>
-      <p className="return-caption">{caption}</p>
       <h2>Hand back to the Storyteller</h2>
-      <p className="return-host">
-        <Face name="Robin" /> Robin, hold below to continue
-      </p>
       <HoldButton label="Return to Storyteller" onComplete={finish} />
     </>
   );

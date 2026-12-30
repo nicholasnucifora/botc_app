@@ -2,6 +2,7 @@ import type { GameEvent } from '../engine/model/events';
 import { useEffect, useState } from 'react';
 import { getCharacter } from '../data/characters';
 import { nightBehaviour } from '../engine/characters/registry';
+import { chooseCount, choosePrompt } from '../engine/night/behaviour';
 import { nightContext } from '../engine/night/brief';
 import { asSeenBy } from '../engine/selectors/life';
 import { seatedPlayers } from '../engine/selectors/players';
@@ -25,15 +26,17 @@ type Hand =
       players: Reading['circle'];
       prompt: string;
       allowed: (id: string) => boolean;
-      done: (id: string) => void;
+      count: number;
+      ordered: boolean;
+      done: (ids: string[]) => void;
     }
   | { kind: 'token'; id: string; done: () => void }
   | { kind: 'spy'; state: State; done: () => void };
 export type Handoff = Hand | { kind: 'locked' };
 export type NightControls = {
   log: GameEvent[];
-  target: string;
-  pick: (id: string) => void;
+  targets: string[];
+  pick: (ids: string[]) => void;
   record: RecordEvents;
   resolve: RecordEvents;
   share: (h: Hand) => void;
@@ -78,6 +81,29 @@ function Book({
     </div>
   );
 }
+function selectPlayers(picked: string[], id: string, count: number) {
+  return picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id].slice(-count);
+}
+function Selection({
+  players,
+  ids,
+  ordered,
+}: {
+  players: Reading['circle'];
+  ids: string[];
+  ordered: boolean;
+}) {
+  return (
+    <>
+      {ids.map((id, i) => (
+        <strong key={id}>
+          {ordered ? i + 1 + '. ' : ''}
+          {players.find((p) => p.id === id)?.name}
+        </strong>
+      ))}
+    </>
+  );
+}
 export function OtherPass({
   hand,
   width,
@@ -87,18 +113,18 @@ export function OtherPass({
   width: number;
   close: () => void;
 }) {
-  const [id, select] = useState('');
+  const [ids, select] = useState<string[]>([]);
   const [back, lock] = useState(false);
   return (
     <main className="handoff fortune-pass" style={width ? { maxWidth: width } : undefined}>
       {hand.kind === 'locked' ? (
-        <PassBack caption="Preview reloaded" finish={close} />
+        <PassBack finish={close} />
       ) : hand.kind === 'pick' ? (
         back ? (
           <PassBack
             finish={() => {
               close();
-              hand.done(id);
+              hand.done(ids);
             }}
           />
         ) : (
@@ -106,14 +132,23 @@ export function OtherPass({
             <h1>{hand.prompt}</h1>
             <ChoiceCircle
               players={hand.players}
-              picked={id ? [id] : []}
-              choose={select}
-              allowed={hand.allowed}
+              picked={ids}
+              ordered={hand.ordered}
+              choose={(id) => select(selectPlayers(ids, id, hand.count))}
+              allowed={(id) =>
+                hand.allowed(id) &&
+                (hand.count === 1 || ids.length < hand.count || ids.includes(id))
+              }
             >
-              <strong>{hand.players.find((p) => p.id === id)?.name}</strong>
+              {hand.ordered && <small>In this order</small>}
+              <Selection players={hand.players} ids={ids} ordered={hand.ordered} />
             </ChoiceCircle>
-            <button className="primary" disabled={!id} onClick={() => lock(true)}>
-              Confirm choice
+            <button
+              className="primary"
+              disabled={ids.length !== hand.count}
+              onClick={() => lock(true)}
+            >
+              {hand.count === 1 ? 'Confirm choice' : 'Confirm choices'}
             </button>
           </div>
         )
@@ -152,7 +187,8 @@ export function OtherWake({
 }: Props & { role: string; name: string; advance: () => void }) {
   const { state } = reading;
   const [inPerson, show] = useState(false);
-  const { target, pick } = controls;
+  const { targets, pick } = controls;
+  const target = targets[0] ?? '';
   const [answers, answer] = useState<Answers>({});
   const actor = state.players[name.toLowerCase()]!;
   const behaviour = nightBehaviour(role, 2);
@@ -201,7 +237,7 @@ export function OtherWake({
             ids={reading.script.characterIds.filter((v) => !clue.avoid?.includes(v))}
             selected={target}
             choose={(v) => {
-              pick(v);
+              pick([v]);
               show(false);
             }}
           />
@@ -220,23 +256,36 @@ export function OtherWake({
     );
   }
   if (behaviour?.kind !== 'choose') return null;
-  const players = seatedPlayers(asSeenBy(state, actor.id));
+  const seen = asSeenBy(state, actor.id);
+  const players = seatedPlayers(seen);
   const allowed = (id: string) =>
     (behaviour.allowSelf || id !== actor.id) &&
-    (!behaviour.canChoose || behaviour.canChoose(ctx, id));
-  const select = (id: string) => {
-    pick(id);
+    (!behaviour.canChoose || behaviour.canChoose({ ...ctx, state: seen }, id));
+  const count = chooseCount(behaviour, ctx);
+  const ordered = count > 1 && !!behaviour.sequential;
+  const select = (ids: string[]) => {
+    pick(ids);
     answer({});
     show(false);
   };
-  if (!target)
+  if (targets.length !== count)
     return (
       <>
         {!ctx.sober && <p className="override">Impaired · The choice will have no effect.</p>}
         {inPerson ? (
           <div className="tool-content">
-            <ChoiceCircle players={players} allowed={allowed} choose={select}>
-              Who did {name} choose?
+            <ChoiceCircle
+              players={players}
+              ordered={ordered}
+              picked={targets}
+              allowed={allowed}
+              choose={(id) => controls.pick(selectPlayers(targets, id, count))}
+            >
+              {targets.length ? (
+                <Selection players={players} ids={targets} ordered={ordered} />
+              ) : (
+                'Who did ' + name + ' choose?'
+              )}
             </ChoiceCircle>
           </div>
         ) : (
@@ -246,8 +295,9 @@ export function OtherWake({
               controls.share({
                 kind: 'pick',
                 players: players.map(({ id, name, alive }) => ({ id, name, alive })),
-                prompt:
-                  typeof behaviour.prompt === 'string' ? behaviour.prompt : behaviour.prompt(ctx),
+                prompt: choosePrompt(behaviour, ctx),
+                count,
+                ordered,
                 allowed,
                 done: select,
               })
@@ -261,15 +311,16 @@ export function OtherWake({
         </button>
       </>
     );
-  const decisions = behaviour.decisions?.(ctx, [target], answers) ?? [];
-  const result = allAnswered(decisions, answers) ? behaviour.resolve(ctx, [target], answers) : null;
+  const decisions = behaviour.decisions?.(ctx, targets, answers) ?? [];
+  const result = allAnswered(decisions, answers) ? behaviour.resolve(ctx, targets, answers) : null;
   return (
     <>
-      <div className="situation-note">
+      <div className="situation-note choice-summary">
         <strong>
-          {name} chose {state.players[target]!.name}
+          {name} chose{' '}
+          {targets.map((id) => state.players[id]!.name).join(ordered ? ' → ' : ' and ')}
         </strong>
-        <button className="repeat-picks" onClick={() => select('')}>
+        <button className="repeat-picks" onClick={() => select([])}>
           Choose again
         </button>
       </div>

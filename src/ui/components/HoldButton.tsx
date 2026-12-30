@@ -19,7 +19,7 @@ interface Props {
  * isn't something people expect, it says "Press and hold", and a click that's too short says to
  * keep holding.
  */
-export function HoldButton({ label, onComplete, duration = 1200, className }: Props) {
+export function HoldButton({ label, onComplete, duration = 800, className }: Props) {
   const [holding, setHolding] = useState(false);
   /** Let go too soon with a mouse: say to keep holding. */
   const [tooShort, setTooShort] = useState(false);

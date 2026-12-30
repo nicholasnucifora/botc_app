@@ -37,33 +37,21 @@ export function nightStep(wake: string, deadMonk: boolean) {
 }
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
-export const backgrounds = ['Clean', 'Cotton', 'Parchment', 'Margins'] as const;
 export const presets = {
-  home: ['Hourglass', 'Belfry', 'Eclipse', 'Wings'],
-  bag: ['Classic', 'Book', 'Bitter', 'Folio'],
-  day: ['Gilt', 'Bell', 'Bookmark', 'Ribbon'],
-  night: ['Dashes', 'Bare', 'Recess', 'Dials'],
+  home: ['Canal', 'Skyline', 'Harvest', 'Bells'],
+  bag: ['Classic'],
+  day: ['Swallowtail', 'Pennant', 'Flourish', 'Ribbon'],
+  night: ['Dashes'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const artStyles = [
-  'Skyline',
-  'Raven',
-  'Celestial',
-  'Seal',
-  'Lantern',
-  'Belfry',
-  'Riverside',
-  'Rose window',
-  'Blue hour',
-  'High town',
-  'Midnight',
-  'Mist',
-  'Embers',
-  'Moonrise',
-];
-export const artKeys = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];
-export const defaultArt = 0; // Skyline stays put while comparing masthead icons.
+export const artStyles = ['Skyline', 'Canal', 'Harvest', 'Bells'];
+// Keep Skyline's original link. Retired artwork links fall back to the preset.
+export const artKeys = ['A', 'O', 'P', 'Q'];
+export const defaultArt = [1, 0, 2, 3];
 export type Page = keyof typeof presets;
+// Links store the four choices in this order, independent of review status.
 export const pages = Object.keys(presets) as Page[];
+export const finished: Page[] = ['night'];
+export const inReview = pages.filter((p) => !finished.includes(p));
 export const letters = ['A', 'B', 'C', 'D'];

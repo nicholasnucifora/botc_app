@@ -1,7 +1,7 @@
 import { TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, type Script } from '../data/scripts';
 import { mixedSheets } from '../engine/testing/mixedSheets';
 import { sheetSizes } from '../engine/setup/sheets';
-import { Brand, Clock, Icon } from './Art';
+import { Brand, Icon } from './Art';
 import { Art, Face } from './People';
 import { Sheet } from './Sheet';
 import { guests } from './sample';
@@ -88,7 +88,7 @@ export function Home({
   );
   const edit = () => showPanel({ kind: 'guests' });
   const nextGame = (
-    <section className="next-game">
+    <section className="next-game" data-panel={layout}>
       <div className="row section-head">
         <h2 className="rule">Next game</h2>
       </div>
@@ -277,11 +277,6 @@ export function Home({
           {session.stage === 'setup' ? 'Cancel setup' : 'End game'}
         </button>
       </div>
-      {art === 3 && (
-        <div className="seal">
-          <Clock />
-        </div>
-      )}
     </section>
   );
   return (

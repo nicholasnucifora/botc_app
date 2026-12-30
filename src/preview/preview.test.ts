@@ -7,7 +7,8 @@ import { Home } from './Home';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { getCharacter, NIGHT_SHEET } from '../data/characters';
-import { players, nightStep } from './sample';
+import { players, nightStep, defaultArt, type Page } from './sample';
+import { Toolbar } from './Controls';
 import { previewLink, readPreviewLink } from './links';
 
 const ignore = () => undefined;
@@ -28,15 +29,53 @@ it('keeps saved combinations on the cached preview URL and recognises old player
     expect(restored.initial.get('page')).toBe('night');
   }
 });
-it('keeps the fresh preview URL across background changes and handoff reloads', () => {
-  const params = new URLSearchParams({ page: 'night', looks: 'BADA', paper: 'Cotton' });
+it('keeps the fresh preview URL across artwork changes and handoff reloads', () => {
+  const params = new URLSearchParams({ page: 'night', looks: 'BADA', art: 'O' });
   const link = new URL(previewLink('/preview/', params, 0, 'new-build'), 'https://example.org');
   expect(link.search).toBe('?release=new-build');
   const { initial, number } = readPreviewLink(link);
   expect(number).toBe(0);
-  expect(initial.get('paper')).toBe('Cotton');
+  expect(initial.get('art')).toBe('O');
   expect(initial.get('looks')).toBe('BADA');
 });
+it('separates finished Night and keeps only the remaining designs adjustable', () => {
+  const controls = (page: Page) =>
+    renderToStaticMarkup(
+      createElement(Toolbar, {
+        page,
+        navigate: ignore,
+        layout: 0,
+        change: ignore,
+        desktop: true,
+        phone: 390,
+        device: ignore,
+        both: false,
+        light: false,
+        setTone: ignore,
+        art: -1,
+        paint: ignore,
+        poisoned: false,
+        poison: ignore,
+        deadMonk: false,
+        skip: ignore,
+        tokens: true,
+        mark: ignore,
+      }),
+    );
+  const night = controls('night');
+  expect(night).toMatch(
+    /aria-label="Finished".*?>night<\/button>.*?aria-label="In review".*?>home<\/button>.*?>bag<\/button>.*?>day<\/button>/,
+  );
+  expect(night).toContain('Monk dead');
+  expect(night).toContain('Poisoned');
+  for (const page of ['night', 'bag'] as const)
+    expect(controls(page)).not.toContain('Layout preset');
+  for (const page of ['home', 'day'] as const) expect(controls(page)).toContain('Layout preset');
+  expect(controls('home')).not.toContain('Background');
+  expect(defaultArt[1]).toBe(0);
+  expect(new Set(defaultArt).size).toBe(4);
+});
+
 it('moves from Maya to Finn after handback or Skip, bypassing the Monk only when dead', () => {
   for (const dead of [false, true]) {
     const { next } = nightStep('empath', dead);
@@ -48,41 +87,38 @@ it('moves from Maya to Finn after handback or Skip, bypassing the Monk only when
 });
 
 it('keeps the selected wake and the next character clear at the far end of the timeline', () => {
-  for (const layout of [0, 1, 2, 3]) {
-    const html = renderToStaticMarkup(
-      createElement(Night, {
-        info: ignore,
-        undo: ignore,
-        rewind: ignore,
-        layout,
-        wake: 'butler',
-        go: ignore,
-        answer: 2,
-        pick: ignore,
-        share: ignore,
-        back: ignore,
-        deadMonk: false,
-        poisoned: true,
-      }),
-    );
-    expect(html).toContain('Wake 7 of 8');
-    expect(html).toContain('Wake Alex');
-    expect(html).toContain('>Skip</button>');
-    expect(html).toContain('aria-description="Next · Spy"');
-    expect(html).not.toContain('Show Maya');
-    expect(html).not.toContain('Maya is poisoned');
-    expect(html).toContain('class="timeline"');
-    expect(html).toContain('class="progress"');
-    expect(html.indexOf('class="progress"')).toBeLessThan(html.indexOf('class="timeline"'));
-    expect(html).not.toContain('order-toggle');
-    expect(html).not.toContain('class="order"');
-    expect(html).not.toContain('>Wake 7 of 8<');
-    expect(html).toContain('Back to Home');
-    expect(html.match(/class="done-mark"/g)).toHaveLength(6);
-    expect(html).not.toContain('Previous wake');
-    expect(html).toContain('Info · Storyteller’s guide');
-    expect(html).toContain('Undo');
-  }
+  const html = renderToStaticMarkup(
+    createElement(Night, {
+      info: ignore,
+      undo: ignore,
+      rewind: ignore,
+      wake: 'butler',
+      go: ignore,
+      answer: 2,
+      pick: ignore,
+      share: ignore,
+      back: ignore,
+      deadMonk: false,
+      poisoned: true,
+    }),
+  );
+  expect(html).toContain('Wake 7 of 8');
+  expect(html).toContain('Wake Alex');
+  expect(html).toContain('>Skip</button>');
+  expect(html).toContain('aria-description="Next · Spy"');
+  expect(html).not.toContain('Show Maya');
+  expect(html).not.toContain('Maya is poisoned');
+  expect(html).toContain('class="timeline"');
+  expect(html).toContain('class="progress"');
+  expect(html.indexOf('class="progress"')).toBeLessThan(html.indexOf('class="timeline"'));
+  expect(html).not.toContain('order-toggle');
+  expect(html).not.toContain('class="order"');
+  expect(html).not.toContain('>Wake 7 of 8<');
+  expect(html).toContain('Back to Home');
+  expect(html.match(/class="done-mark"/g)).toHaveLength(6);
+  expect(html).not.toContain('Previous wake');
+  expect(html).toContain('Info · Storyteller’s guide');
+  expect(html).toContain('Undo');
 });
 
 it('keeps all three editions and the example library available with every Home layout', () => {
@@ -90,7 +126,7 @@ it('keeps all three editions and the example library available with every Home l
     const home = renderToStaticMarkup(
       createElement(Home, {
         layout,
-        art: layout,
+        art: defaultArt[layout]!,
         host: ignore,
         opened: [TROUBLE_BREWING.id],
         inspect: ignore,
@@ -125,6 +161,8 @@ it('keeps all three editions and the example library available with every Home l
     expect(home).not.toContain('Remove Empath');
     expect(home).not.toContain('Tonight');
     expect(home).toContain('Next game');
+    expect(home).toContain('data-panel="' + layout + '"');
+    expect(home).toContain('hero art-' + defaultArt[layout]);
     expect(home.indexOf('Next game')).toBeLessThan(home.indexOf('Scripts'));
     expect(home.match(/class="sheet-actions"/g)).toHaveLength(11);
     expect(home.match(/Prepare bag · /g)).toHaveLength(11);
@@ -151,7 +189,6 @@ it('displays picks in team and printed sheet order without changing how the bag 
     createElement(Bag, {
       script: { ...TROUBLE_BREWING, characterIds },
       bag,
-      layout: 0,
       count: 10,
       abilities: false,
       expand: ignore,
@@ -176,10 +213,9 @@ it('displays picks in team and printed sheet order without changing how the bag 
 });
 
 it('keeps the four teams visible and offers a preview save with or without abilities', () => {
-  const bag = (layout: number, abilities = false) =>
+  const bag = (abilities = false) =>
     renderToStaticMarkup(
       createElement(Bag, {
-        layout,
         script: TROUBLE_BREWING,
         bag: ['empath'],
         count: 10,
@@ -193,26 +229,27 @@ it('keeps the four teams visible and offers a preview save with or without abili
         save: ignore,
       }),
     );
-  for (const layout of [0, 1, 2, 3]) {
-    for (const abilities of [false, true]) {
-      const view = bag(layout, abilities);
-      expect(view).not.toContain('aria-expanded');
-      expect(view).not.toContain('of 10 selected');
-      expect(view.match(/class="abilities"/g)).toHaveLength(1);
-      expect(view).toMatch(/Townsfolk.*?<\/h3><button class="abilities"/);
-      expect(view.match(/data-team=/g)).toHaveLength(4);
-      expect(view.match(/title="Jump to /g)).toHaveLength(4);
-      expect(view).toContain('Remove Empath');
-      expect(view).toContain('>Empath<');
-      expect(view).toContain('>Imp<');
-      expect(view).toContain('>Recluse<');
-      expect(view.includes(getCharacter('empath').ability)).toBe(abilities);
-      expect(view).toContain('Save draft');
-      const controls = view.slice(view.indexOf('In the bag'), view.indexOf('class="picked-roles"'));
-      expect(controls).toContain('aria-haspopup="dialog"');
-      expect(controls.indexOf('Clear bag')).toBeGreaterThan(0);
-      expect(controls.indexOf('Save draft')).toBeGreaterThan(controls.indexOf('Clear bag'));
-    }
+  for (const abilities of [false, true]) {
+    const view = bag(abilities);
+    expect(view).not.toContain('aria-expanded');
+    expect(view).not.toContain('of 10 selected');
+    expect(view.match(/class="abilities"/g)).toHaveLength(1);
+    expect(view).toMatch(/Townsfolk.*?<\/h3><button class="abilities"/);
+    expect(view.match(/data-team=/g)).toHaveLength(4);
+    expect(view.match(/title="Jump to /g)).toHaveLength(4);
+    expect(view).toContain('Remove Empath');
+    expect(view).toContain('>Empath<');
+    expect(view).toContain('>Imp<');
+    expect(view).toContain('>Recluse<');
+    expect(view.includes(getCharacter('empath').ability)).toBe(abilities);
+    expect(view).toContain('Save draft');
+    const controls = view.slice(view.indexOf('class="picked-roles"'));
+    expect(controls.indexOf('class="bag-actions"')).toBeGreaterThan(
+      controls.indexOf('Remove Empath'),
+    );
+    expect(controls).toContain('aria-haspopup="dialog"');
+    expect(controls.indexOf('Clear bag')).toBeGreaterThan(0);
+    expect(controls.indexOf('Save draft')).toBeGreaterThan(controls.indexOf('Clear bag'));
   }
 });
 function day(privateView: boolean, nominations: boolean, layout: number) {
@@ -296,7 +333,7 @@ it('matches the shroud and vote status in the public seat details', () => {
 });
 
 it('labels the required number for two unambiguous neighbours and keeps the official night order', () => {
-  const showCount = (answer: number, layout = 0) =>
+  const showCount = (answer: number) =>
     renderToStaticMarkup(
       createElement(Night, {
         info: ignore,
@@ -308,18 +345,12 @@ it('labels the required number for two unambiguous neighbours and keeps the offi
         pick: ignore,
         share: ignore,
         back: ignore,
-        layout,
         deadMonk: false,
         poisoned: false,
       }),
     );
   const night = showCount(1);
-  // Each trial changes only how the two manual overrides look.
-  for (const layout of [0, 1, 2, 3]) {
-    const comparison = showCount(1, layout);
-    expect(comparison).toContain('class="numbers" data-overrides="' + layout + '"');
-    expect(comparison.replace('data-overrides="' + layout + '"', 'data-overrides="0"')).toBe(night);
-  }
+  expect(night).not.toContain('data-overrides');
   expect(night).not.toContain('class="override"');
   for (const choice of [0, 2]) {
     const override = showCount(choice);
@@ -347,37 +378,34 @@ it('labels the required number for two unambiguous neighbours and keeps the offi
 });
 
 it('excludes the dead Monk from the wake count and waits for a private choice for poisoned Maya', () => {
-  for (const layout of [0, 1, 2, 3]) {
-    const night = renderToStaticMarkup(
-      createElement(Night, {
-        info: ignore,
-        undo: ignore,
-        rewind: ignore,
-        wake: 'empath',
-        go: ignore,
-        layout,
-        deadMonk: true,
-        poisoned: true,
-        answer: null,
-        pick: ignore,
-        share: ignore,
-        back: ignore,
-      }),
-    );
-    expect(night).toContain('Isla · Monk · Dead, skipped');
-    expect(night).toContain('Scroll to later wakes');
-    expect(night.match(/class="past"/g)).toHaveLength(2);
-    expect(night.match(/class="now"/g)).toHaveLength(1);
-    expect(night.match(/class="skipped"/g)).toHaveLength(1);
-    expect(night).toContain('Wake 3 of 7');
-    expect(night).toContain('Maya is poisoned');
-    expect(night).toContain('Your choice');
-    expect(night).not.toContain('class="alternative"');
-    expect(night).not.toContain('data-overrides');
-    expect(night).not.toContain('Required · 1');
-    expect(night).toContain('seat-shroud');
-    expect(night).toContain('Choose a number');
-    expect(night).not.toContain('aria-pressed="true"');
-    expect(night).not.toContain('Show Maya ');
-  }
+  const night = renderToStaticMarkup(
+    createElement(Night, {
+      info: ignore,
+      undo: ignore,
+      rewind: ignore,
+      wake: 'empath',
+      go: ignore,
+      deadMonk: true,
+      poisoned: true,
+      answer: null,
+      pick: ignore,
+      share: ignore,
+      back: ignore,
+    }),
+  );
+  expect(night).toContain('Isla · Monk · Dead, skipped');
+  expect(night).toContain('Scroll to later wakes');
+  expect(night.match(/class="past"/g)).toHaveLength(2);
+  expect(night.match(/class="now"/g)).toHaveLength(1);
+  expect(night.match(/class="skipped"/g)).toHaveLength(1);
+  expect(night).toContain('Wake 3 of 7');
+  expect(night).toContain('Maya is poisoned');
+  expect(night).toContain('Your choice');
+  expect(night).not.toContain('class="alternative"');
+  expect(night).not.toContain('data-overrides');
+  expect(night).not.toContain('Required · 1');
+  expect(night).toContain('seat-shroud');
+  expect(night).toContain('Choose a number');
+  expect(night).not.toContain('aria-pressed="true"');
+  expect(night).not.toContain('Show Maya ');
 });

@@ -24,7 +24,6 @@
     "generate-pwa-assets": "pwa-assets-generator"
   },
   "dependencies": {
-    "@fontsource/bitter": "^6.0.1",
     "@fontsource/source-serif-4": "^6.0.2",
     "dexie": "^4.4.6",
     "react": "^19.3.0",

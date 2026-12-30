@@ -492,10 +492,11 @@ main {
 }
 .picked-roles {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 4px;
 }
-.picked-roles button {
+.picked-roles > button {
   padding: 0;
   min-width: 44px;
 }
@@ -724,7 +725,7 @@ main {
   nav {
     grid-column: 1/-1;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
     gap: 4px;
   }
   .bar button {

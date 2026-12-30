@@ -103,7 +103,6 @@ export function Night({
   info,
   undo,
   rewind,
-  layout,
   poisoned,
   deadMonk,
 }: {
@@ -116,7 +115,6 @@ export function Night({
   info: () => void;
   rewind: (role: string) => void;
   undo: (() => void) | undefined;
-  layout: number;
   poisoned: boolean;
   deadMonk: boolean;
 }) {
@@ -187,7 +185,7 @@ export function Night({
             <h2 className="rule">Give a number</h2>
             <small>{poisoned ? 'Your choice' : 'Required · 1'}</small>
           </div>
-          <div className="numbers" data-overrides={poisoned ? undefined : layout}>
+          <div className="numbers">
             {[0, 1, 2].map((n) => (
               <button
                 key={n}

@@ -12,7 +12,7 @@ import {
   players,
   nightStep,
   artKeys,
-  backgrounds,
+  presets,
   defaultArt,
   pages,
   letters,
@@ -26,9 +26,9 @@ import { readPreviewLink, previewLink } from './links';
 const { initial, number: initialNumber } = readPreviewLink(location);
 const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
-const defaultLooks = pages.map((_, i) => {
+const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 ? letters.indexOf('BADA'[i]!) : chosen;
+  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BADA'[i]!) : chosen;
 });
 const width = Number(initial.get('mobile'));
 
@@ -47,9 +47,6 @@ export function Preview() {
   const both = compare && desktop;
   const [looks, setLooks] = useState(defaultLooks);
   const layout = looks[pages.indexOf(page)]!;
-  const [background, setBackground] = useState(
-    backgrounds.find((b) => b === initial.get('paper')) ?? backgrounds[0],
-  );
   const [art, paint] = useState(artKeys.indexOf(initial.get('art') ?? ''));
   const [size, device] = useState(sizes.includes(width) ? width : 0);
   const phone = desktop ? size : 0;
@@ -157,7 +154,6 @@ export function Preview() {
     if (compare) params.set('compare', '1');
     params.set('looks', looks.map((i) => letters[i]).join(''));
     if (size) params.set('mobile', String(size));
-    if (background !== backgrounds[0]) params.set('paper', background);
     if (art >= 0) params.set('art', artKeys[art]!);
     if (poisoned) params.set('poisoned', '1');
     if (absent) params.set('dead', '1');
@@ -166,7 +162,7 @@ export function Preview() {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', light && !both && handoff === null ? '#faf5e9' : '#16141b');
-  }, [page, light, compare, both, handoff, looks, size, art, background, poisoned, absent, tokens]);
+  }, [page, light, compare, both, handoff, looks, size, art, poisoned, absent, tokens]);
 
   useEffect(() => {
     if (!running) return;
@@ -179,7 +175,8 @@ export function Preview() {
     document.querySelectorAll('.canvas').forEach((el) => el.scrollTo(0, 0));
   }
   function change(i: number) {
-    // Leave the same characters, reminder or number choices in view for comparison.
+    // A new Home concept includes its illustration. Art can then override it.
+    if (page === 'home') paint(-1);
     setLooks(looks.map((l, j) => (pages[j] === page ? i : l)));
   }
   function navigate(p: Page) {
@@ -284,7 +281,7 @@ export function Preview() {
             abilities={homeAbilities}
             expand={(id) => showAbilities(toggleId(homeAbilities, id))}
             add={() => append(added + 1)}
-            art={art < 0 ? defaultArt : art}
+            art={art < 0 ? defaultArt[layout]! : art}
             coming={invited}
             showPanel={(action) => {
               panelTheme(tone === 'light');
@@ -307,7 +304,6 @@ export function Preview() {
                 panelTheme(tone === 'light');
                 setPanel({ kind: 'clear' });
               },
-              layout,
               count,
               save,
             }}
@@ -358,7 +354,7 @@ export function Preview() {
       case 'night':
         return (
           <Night
-            {...{ answer, layout, poisoned, info, rewind }}
+            {...{ answer, poisoned, info, rewind }}
             undo={wakes.length ? undoNight : undefined}
             pick={(n) => {
               if (n !== answer) setWakes([...wakes, { wake, answer }]);
@@ -390,8 +386,6 @@ export function Preview() {
           light,
           art,
           paint,
-          background,
-          setBackground,
           tokens: privateView ? tokens : null,
           poisoned,
         }}
@@ -429,7 +423,6 @@ export function Preview() {
           <div
             key={tone}
             className="canvas"
-            data-paper={background}
             data-tone={tone}
             style={phone ? { height: heights[phone] } : undefined}
             onScroll={

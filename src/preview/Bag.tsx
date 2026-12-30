@@ -19,7 +19,6 @@ export function Bag({
   clear,
   random,
   back,
-  layout,
   count,
   save,
 }: {
@@ -33,7 +32,6 @@ export function Bag({
   clear: () => void;
   random: () => void;
   back: () => void;
-  layout: number;
   count: number;
   save: (draft: boolean) => void;
 }) {
@@ -74,39 +72,41 @@ export function Bag({
   );
   const picked = (
     <div className="picked">
-      <div className="bag-actions">
-        <strong>
-          In the bag{' '}
-          <small>
-            {bag.length} / {count}
-          </small>
-        </strong>
-        <button className="clear-bag" aria-haspopup="dialog" onClick={clear} disabled={!bag.length}>
-          Clear bag
-        </button>
-        <button className="primary" disabled={!bag.length} onClick={() => save(draft)}>
-          {draft ? 'Save draft' : 'Save bag'}
-        </button>
-      </div>
-      {bag.length ? (
-        <div className="picked-roles">
-          {inSheetOrder.map((id) => (
-            <button
-              key={id}
-              onClick={() => toggle(id)}
-              aria-label={'Remove ' + getCharacter(id).name}
-            >
-              <Art id={id} />
-            </button>
-          ))}
+      <strong>
+        In the bag{' '}
+        <small>
+          {bag.length} / {count}
+        </small>
+      </strong>
+      <div className="picked-roles">
+        {!bag.length && <p>Pick characters or tap Random.</p>}
+        {inSheetOrder.map((id) => (
+          <button
+            key={id}
+            onClick={() => toggle(id)}
+            aria-label={'Remove ' + getCharacter(id).name}
+          >
+            <Art id={id} />
+          </button>
+        ))}
+        <div className="bag-actions">
+          <button
+            className="clear-bag"
+            aria-haspopup="dialog"
+            onClick={clear}
+            disabled={!bag.length}
+          >
+            Clear bag
+          </button>
+          <button className="primary" disabled={!bag.length} onClick={() => save(draft)}>
+            {draft ? 'Save draft' : 'Save bag'}
+          </button>
         </div>
-      ) : (
-        <p>Pick characters or tap Random.</p>
-      )}
+      </div>
     </div>
   );
   return (
-    <div className={'bag-layout bag-' + layout} ref={area}>
+    <div className="bag-layout" ref={area}>
       <div className="row bag-heading">
         <Heading
           title={

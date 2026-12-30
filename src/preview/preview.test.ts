@@ -9,6 +9,7 @@ import { Info } from './Info';
 import type { Situations } from './sample';
 import { Bag } from './Bag';
 import { Home } from './Home';
+import { dayTable } from './situations';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { CHARACTERS, getCharacter, NIGHT_SHEET } from '../data/characters';
@@ -43,7 +44,7 @@ it('keeps the fresh preview URL across artwork changes and handoff reloads', () 
   expect(initial.get('art')).toBe('O');
   expect(initial.get('looks')).toBe('BADA');
 });
-it('groups the three fixed designs under Maybe and keeps Home adjustable', () => {
+it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () => {
   const controls = (page: Page) =>
     renderToStaticMarkup(
       createElement(Toolbar, {
@@ -69,13 +70,14 @@ it('groups the three fixed designs under Maybe and keeps Home adjustable', () =>
     );
   const night = controls('night');
   expect(night).toMatch(
-    /aria-label="Maybe".*?>bag<\/button>.*?>day<\/button>.*?>night<\/button>.*?aria-label="In review".*?>home<\/button>/,
+    /aria-label="Maybe".*?>home<\/button>.*?>bag<\/button>.*?>day<\/button>.*?>night<\/button>.*?aria-label="In review".*?>info<\/button>/,
   );
   expect(night).toContain('Monk dead');
   expect(night).toContain('Poisoned');
   for (const page of ['night', 'bag', 'day'] as const)
     expect(controls(page)).not.toContain('Layout preset');
-  for (const page of ['home', 'info'] as const) expect(controls(page)).toContain('Layout preset');
+  expect(controls('home')).toContain('Layout preset');
+  expect(controls('info')).not.toContain('Layout preset');
   for (const page of ['bag', 'day', 'night'] as const)
     expect(controls(page)).toContain('Preview situation');
   expect(controls('home')).not.toContain('Background');
@@ -269,14 +271,17 @@ function day(
   return (
     renderToStaticMarkup(
       createElement(Day, {
-        scene,
+        table: dayTable(scene, nominations),
+        record: ignore,
+        width: 390,
+        light: false,
         elapsed,
         info: ignore,
         undo: ignore,
         privateView,
         layout,
         tokens: true,
-        spent: [3],
+
         nominations,
         person: 0,
         seconds: 272,
@@ -291,12 +296,10 @@ function day(
     ) +
     renderToStaticMarkup(
       createElement(SeatInfo, {
-        scene,
-        nominations,
+        table: dayTable(scene, nominations),
+        record: ignore,
         index: 0,
         privateView,
-        spent: false,
-        vote: ignore,
       }),
     )
   );
@@ -342,10 +345,50 @@ it('keeps roles, private notes and character art off the public timer even with 
     }
 });
 
+it('keeps optional daytime tools private and shows script-specific voting controls', () => {
+  const town = day(false, false, 3, 'violets');
+  expect(town).toContain('Juggler guesses');
+  expect(town).not.toMatch(/Demon voted|Minion nominated|Day actions|Savant visit|Execution/);
+  expect(day(true, false, 3, 'violets')).toContain('Savant visit');
+  const vote = day(true, true, 3, 'violets');
+  for (const label of [
+    'Timed nomination',
+    'Demon voted',
+    'Minion nominated',
+    'Record nomination',
+    'Execution',
+    'End the day',
+  ])
+    expect(vote).toContain(label);
+  expect(day(true, true, 3)).not.toContain('Record nomination');
+  expect(day(true, false, 3, 'moon')).toContain('Gossip was true');
+  const busy = day(true, false, 3, 'busy');
+  for (const label of [
+    'Day actions',
+    'Someone died',
+    'Someone left',
+    'Add Traveller',
+    'Duchess visitors',
+    'Slayer shot',
+    'Broke silence',
+    'Private goal',
+    'Call Fiddler',
+  ])
+    expect(busy).toContain(label);
+});
 it('matches the shroud and vote status in the public seat details', () => {
   for (const spent of [false, true]) {
     const info = renderToStaticMarkup(
-      createElement(SeatInfo, { index: 3, privateView: false, spent, vote: ignore }),
+      createElement(SeatInfo, {
+        index: 3,
+        privateView: false,
+        table: dayTable(
+          'current',
+          false,
+          spent ? [] : [{ type: 'DeadVoteSet', playerId: 'leo', spent }],
+        ),
+        record: ignore,
+      }),
     );
     expect(info).toContain('seat-shroud');
     expect(info).toContain('Dead');
@@ -453,7 +496,8 @@ it('makes required bag decisions open token grids and leaves both optional picke
     expect(view).toContain('Travellers');
     expect(view).toContain('Gnome');
     expect(view).toContain('Storm Catcher');
-    expect(view).toContain('Welcome new players');
+    expect(view).toContain('Purpose');
+    expect(view.match(/class="abilities"/g)).toHaveLength(3);
     if (scene === 'fortune')
       for (const label of ['Drunk thinks they are', 'Red herring', 'Demon bluffs'])
         expect(view).toContain('Random · ' + label);
@@ -552,6 +596,14 @@ it('opens the full guide in one tap and separates the script from all seven cate
     expect(guide).toContain('official wiki');
     const sheet = view({ group: 'script', query: '', scriptId: 'bad-moon-rising' });
     expect(sheet).toContain('Recommended Travellers');
+    expect(sheet).toContain('Show abilities');
+    expect(sheet).toContain('Choose script · Bad Moon Rising');
+    expect(sheet).not.toContain('<select');
+    const roleText = getCharacter('chef').ability;
+    for (const group of ['script', 'characters']) {
+      expect(view({ group, query: '' })).not.toContain(roleText);
+      expect(view({ group, query: '', abilities: true })).toContain(roleText);
+    }
     expect(sheet).toContain('Grandmother');
     expect(sheet).not.toContain('Washerwoman');
     const loric = view({ group: 'characters', team: 'loric', query: '' });
@@ -585,5 +637,7 @@ it('lets Finn check himself and a second seat without disclosing roles on the ch
     }),
   );
   expect(view).toContain('Confirm choices');
-  expect(view).not.toMatch(/Empath|Imp|red herring|Storyteller|Knaves|poisoned|characters\//i);
+  expect(view).toContain('Storyteller');
+  expect(view).toContain('Robin');
+  expect(view).not.toMatch(/Empath|Imp|red herring|Knaves|poisoned|characters\//i);
 });

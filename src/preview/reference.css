@@ -110,7 +110,7 @@
   height: 44px;
   color: var(--gold);
 }
-.guide-sheet label {
+.guide-sheet .sheet-name {
   position: relative;
   display: flex;
   align-items: center;
@@ -118,23 +118,11 @@
   gap: 10px;
   min-height: 48px;
 }
-.guide-sheet label:focus-within {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-.guide-sheet select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.guide-sheet label strong {
+.guide-sheet .sheet-name strong {
   font: 500 clamp(1.1rem, 5cqw, 1.5rem)/1.15 var(--title);
   overflow-wrap: anywhere;
 }
-.guide-sheet label svg {
+.guide-sheet .sheet-name svg {
   color: var(--gold);
   flex: none;
 }
@@ -197,12 +185,11 @@
   color: var(--muted);
   margin-top: 3px;
 }
-.book-1 .guide-roles,
-.book-3 .guide-roles {
+.book-1 .guide-roles {
   grid-template-columns: 1fr;
   gap: 0 16px;
 }
-:is(.book-1, .book-3) .reference-role {
+.book-1 .reference-role {
   flex-direction: row;
   text-align: left;
   gap: 10px;
@@ -214,27 +201,6 @@
 .reference-role svg {
   margin-left: auto;
   color: var(--gold);
-}
-.book-2 .guide-roles {
-  grid-template-columns: repeat(auto-fill, minmax(min(155px, 48%), 1fr));
-}
-.book-2 .reference-role {
-  flex-direction: row;
-  text-align: left;
-  gap: 8px;
-  padding-inline: 5px;
-}
-.book-2 .reference-role .art {
-  width: 41px;
-  height: 41px;
-}
-.book-3 .art {
-  width: 38px;
-  height: 38px;
-}
-.book-3 .reference-role small {
-  text-transform: capitalize;
-  font-size: 0.8rem;
 }
 .reference details {
   border-bottom: 1px solid var(--line);
@@ -300,8 +266,7 @@ article.reference {
   margin-bottom: 0;
 }
 @container book (min-width:660px) {
-  .book-1 .guide-roles,
-  .book-3 .guide-roles {
+  .book-1 .guide-roles {
     grid-template-columns: 1fr 1fr;
   }
 }
@@ -309,10 +274,91 @@ article.reference {
   .shelves button {
     font-size: 0.79rem;
   }
-  .guide-sheet label {
+  .guide-sheet .sheet-name {
     gap: 5px;
   }
   .categories button {
     padding: 4px 6px;
   }
+}
+.reference {
+  overflow-anchor: none;
+}
+.reference .art .token {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.reference .art img {
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.reference .sheet-name:hover {
+  background: transparent;
+  color: var(--gold);
+}
+.guide-sheet .sheet-name {
+  height: auto;
+  min-height: 60px;
+  color: var(--ink);
+}
+.guide-sheet .sheet-name[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.sheet-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 0 18px;
+  max-width: 780px;
+  margin: 8px auto 16px;
+  border-block: 1px solid var(--rule);
+}
+.sheet-library button {
+  gap: 12px;
+  justify-content: flex-start;
+  min-height: 58px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 5px 8px;
+}
+.sheet-library strong {
+  font: 500 1.07rem/1.2 var(--title);
+}
+.sheet-library .art {
+  width: 40px;
+  height: 40px;
+}
+.sheet-library button[aria-pressed='true'] {
+  color: var(--gold);
+  background: linear-gradient(90deg, var(--highlight), transparent);
+}
+.sheet-library button > svg {
+  margin-left: auto;
+}
+.guide-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.reference .guide-display .rule {
+  flex: 1;
+  margin: 0;
+}
+.guide-display .abilities {
+  margin-left: auto;
+  white-space: nowrap;
+  gap: 5px;
+  color: var(--gold);
+  font-size: 0.88rem;
+  min-height: 42px;
+}
+.book-0 .guide-roles {
+  grid-auto-rows: 1fr;
+}
+.reference .art {
+  overflow: hidden;
+  contain: layout paint;
+  border-radius: 50%;
 }

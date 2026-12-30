@@ -1,5 +1,5 @@
 // Fictional tables only. Use the same rules and notices as the game without a game store.
-import { TROUBLE_BREWING } from '../data/scripts';
+import { SECTS_AND_VIOLETS, BAD_MOON_RISING, TROUBLE_BREWING } from '../data/scripts';
 import { buildGame, until, type SeatSpec } from '../engine/testing/builders';
 import { asSeenBy } from '../engine/selectors/life';
 import { seatedPlayers } from '../engine/selectors/players';
@@ -13,7 +13,7 @@ import { dayNotices } from '../engine/day/notices';
 import { noteText } from '../engine/day/note';
 import { remindersFor } from '../ui/components/grimoireSeat';
 import { voteTargets } from '../engine/day/votes';
-import { ferrymanOffer, butcherTurn } from '../engine/day/nominations';
+import { ferrymanOffer, butcherTurn, theBlock, ghostVoteUsed } from '../engine/day/nominations';
 import { veteranSilenceMs } from '../engine/selectors/storyteller';
 import { players, type Situations } from './sample';
 
@@ -56,6 +56,7 @@ export function nightReading(
   targets: string[] = [],
   finnSpeaker: Speaker = null,
   deadMonk = false,
+  log: GameEvent[] = [],
 ) {
   const vortox = scene === 'vortox' || scene === 'both';
   const knaves = scene === 'knaves' || scene === 'both';
@@ -79,6 +80,7 @@ export function nightReading(
   seats.push(['Sam', spy ? 'recluse' : 'mayor']);
   const events: GameEvent[] = [
     { type: 'RedHerringSet', playerId: 'sam' },
+    ...extras(scene === 'tools' ? ['fiddler', 'zenomancer', 'hellslibrarian'] : []),
     ...extras(scene === 'fibbin' ? ['fibbin', 'deusexfiasco'] : []),
   ];
   if (knaves)
@@ -88,9 +90,14 @@ export function nightReading(
       { type: 'KnavesSet', name: 'Iris', rosterId: null, liar: 'second' },
     );
   if (deadMonk) events.push({ type: 'PlayerDied', playerId: 'isla', cause: 'other' });
-  events.push(...until({ kind: 'night', night: 2 }));
+  events.push(
+    ...until({ kind: 'day', day: 1 }),
+    { type: 'NominationsOpened' },
+    { type: 'Executed', playerId: 'leo' },
+    { type: 'NightStarted', night: 2 },
+  );
   if (poisoned) events.push(poison('maya', spy ? 'owen' : 'theo'));
-  const state = buildGame(seats, events);
+  const state = buildGame(seats, [...events, ...log]);
   const maya = state.players.maya!;
   const ctx = nightContext(state, 2, maya, () => 'sample');
   const instruction = knavesInstruction(state, speaker, ctx);
@@ -120,6 +127,8 @@ export function nightReading(
     ? fortune.resolve({ ...ctxFinn, knavesLie: finnInstruction?.rule === 'lie' }, targets, {})
     : null;
   return {
+    state,
+    impaired: !ctx.trueInfo && scene !== 'drunk',
     circle,
     check,
     finnInstruction,
@@ -128,7 +137,7 @@ export function nightReading(
     instruction,
     available,
     script: vortox ? vortoxSheet : TROUBLE_BREWING,
-    neighbours: [state.players.sam!, state.players.theo!],
+    neighbours: effect.highlights!(ctx).map((h) => state.players[h.playerId]!),
   };
 }
 
@@ -151,63 +160,140 @@ const dayRules: Record<Situations['day'], string[]> = {
   voudon: [],
   butcher: [],
   tie: [],
+  violets: [],
+  moon: [],
   final: ['ferryman'],
 };
-export function dayTable(scene: Situations['day'], nominations: boolean) {
+export function dayScript(scene: Situations['day']) {
+  if (scene === 'violets' || scene === 'tie') return SECTS_AND_VIOLETS;
+  if (scene === 'moon') return BAD_MOON_RISING;
+  return TROUBLE_BREWING;
+}
+export function dayTable(
+  scene: Situations['day'],
+  nominations: boolean,
+  changes: GameEvent[] = [],
+) {
+  const script = dayScript(scene);
+  const day = script === TROUBLE_BREWING ? 2 : 1;
   const rules = dayRules[scene];
   const final = scene === 'final';
-  const seats = players.map((p) => ({
+
+  const roles =
+    script === SECTS_AND_VIOLETS
+      ? [
+          'savant',
+          'witch',
+          'juggler',
+          'clockmaker',
+          'nodashii',
+          'flowergirl',
+          'towncrier',
+          'cerenovus',
+          'oracle',
+          'dreamer',
+        ]
+      : script === BAD_MOON_RISING
+        ? [
+            'gossip',
+            'assassin',
+            'gambler',
+            'grandmother',
+            'shabaloth',
+            'fool',
+            'minstrel',
+            'devilsadvocate',
+            'exorcist',
+            'chambermaid',
+          ]
+        : null;
+  const seated = players.map((p, i) => ({
     ...p,
-    dead: final ? !['Maya', 'Ella', 'Sam'].includes(p.name) : !!p.dead,
+    role: roles?.[i] ?? p.role,
+    dead: roles ? false : final ? !['Maya', 'Ella', 'Sam'].includes(p.name) : !!p.dead,
   }));
   if (scene === 'busy') {
-    seats[2]!.role = 'virgin';
-    seats[9]!.role = 'fortuneteller';
+    seated[2]!.role = 'virgin';
+    seated[9]!.role = 'fortuneteller';
   }
-  if (scene === 'heir') seats[7]!.role = 'scarletwoman';
+  if (scene === 'heir') seated[7]!.role = 'scarletwoman';
   if (scene === 'voudon' || scene === 'butcher') {
-    seats[7]!.role = scene;
-    seats[8]!.role = 'saint';
-    seats[2]!.role = 'recluse';
+    seated[7]!.role = scene;
+    seated[8]!.role = 'saint';
+    seated[2]!.role = 'recluse';
   }
   const events: GameEvent[] = [...extras(rules), ...until({ kind: 'day', day: 1 })];
-  for (const p of seats)
+  for (const p of seated)
     if (p.dead) events.push({ type: 'PlayerDied', playerId: p.name.toLowerCase(), cause: 'other' });
   if (final)
     for (const playerId of ['leo', 'theo', 'nina'])
       events.push({ type: 'DeadVoteSet', playerId, spent: true });
-  events.push({ type: 'NightStarted', night: 2 });
-  if (!final) events.push(poison('jade'));
-  if (scene === 'busy') events.push({ type: 'RedHerringSet', playerId: 'felix' });
-  events.push({ type: 'DawnReached', night: 2 });
-  if (nominations) events.push({ type: 'NominationsOpened' });
-  if (scene === 'butcher' && nominations) {
-    events.push({ type: 'Executed', playerId: 'isla' });
-    seats[2]!.dead = true;
+  if (day === 2) {
+    if (!final && scene !== 'voudon')
+      events.push({ type: 'DeadVoteSet', playerId: 'leo', spent: true });
+    events.push({ type: 'NightStarted', night: 2 });
+    if (!final) events.push(poison('jade'));
+    if (scene === 'busy') events.push({ type: 'RedHerringSet', playerId: 'felix' });
+    events.push({ type: 'DawnReached', night: 2 });
   }
+  if (nominations || scene === 'tie' || scene === 'butcher')
+    events.push({ type: 'NominationsOpened' });
+  if (scene === 'butcher') {
+    events.push({ type: 'Executed', playerId: 'isla' });
+    seated[2]!.dead = true;
+  }
+  if (scene === 'tie') {
+    for (const [nominatorId, nomineeId] of [
+      ['isla', 'theo'],
+      ['owen', 'sam'],
+    ] as const) {
+      events.push({ type: 'NominationMade', nominationId: nomineeId, nominatorId, nomineeId });
+      for (const voterId of ['maya', 'theo', 'isla', 'ella', 'leo'])
+        events.push({
+          type: 'VoteRecorded',
+          nominationId: nomineeId,
+          voterId,
+          voted: true,
+          fixedRound: true,
+        });
+    }
+  }
+  if (!nominations && (scene === 'tie' || scene === 'butcher'))
+    events.push({ type: 'NominationsClosed' });
   const state = buildGame(
-    seats.map((p): SeatSpec =>
+    seated.map((p): SeatSpec =>
       p.role === 'voudon' || p.role === 'butcher' ? [p.name, p.role, 'good'] : [p.name, p.role],
     ),
-    events,
+    [...events, ...changes],
+    script.id,
   );
-  const block = scene === 'tie' ? { nomineeId: null, votes: 5 } : null;
+  const seats = seatedPlayers(state).map((p) => ({
+    name: p.name,
+    id: p.id,
+    role: p.characterId!,
+    dead: !p.alive,
+  }));
+  const block = theBlock(state, day);
   const ferryman = ferrymanOffer(state);
-  const notes = dayNotices(state);
-  const marks = Object.values(state.players).flatMap((p) =>
+  const notes = state.phase.kind === 'day' && !state.result ? dayNotices(state) : [];
+  const marks = seatedPlayers(state).flatMap((p) =>
     remindersFor(p, state).map((r) => ({
+      key: r.key,
       name: p.name,
       icon: r.characterId!,
       label: r.label,
       text:
         r.characterId === 'poisoner'
           ? 'The Soldier’s protection is off until dusk.'
-          : 'Registers as a Demon to the Fortune Teller.',
+          : r.key === 'red-herring'
+            ? 'Registers as a Demon to the Fortune Teller.'
+            : '',
     })),
   );
   const shot = notes.find((n) => n.act?.kind === 'slayer')?.act?.actorId;
   if (shot)
     marks.unshift({
+      key: 'shot',
       name: state.players[shot]!.name,
       icon: 'slayer',
       label: 'Shot ready',
@@ -217,7 +303,10 @@ export function dayTable(scene: Situations['day'], nominations: boolean) {
     state,
     marks,
     seats,
-    rules,
+    day,
+    script,
+    spent: seats.flatMap((p, i) => (p.dead && ghostVoteUsed(state, p.id) ? [i] : [])),
+    rules: state.storytellerCharacters,
     butcher: butcherTurn(state)?.player.name,
     block,
     targets: voteTargets(state, block),

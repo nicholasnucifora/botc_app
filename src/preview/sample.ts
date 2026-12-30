@@ -61,23 +61,23 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const presets = {
-  home: ['Moonbridge', 'Skyline', 'Abbey', 'Frost'],
+  home: ['Moonrise', 'Skyline', 'North Gate', 'Sundown'],
   bag: ['Classic'],
   day: ['Ribbon'],
   night: ['Dashes'],
-  info: ['Index', 'Gazette', 'Field guide', 'Directory'],
+  info: ['Index'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const artStyles = ['Skyline', 'Moonbridge', 'Abbey', 'Frost'];
+export const artStyles = ['Skyline', 'Moonrise', 'North Gate', 'Sundown'];
 // Keep Skyline's original link. Retired artwork links fall back to the preset.
-export const artKeys = ['A', 'O', 'P', 'Q'];
+export const artKeys = ['A', 'R', 'S', 'T'];
 export const defaultArt = [1, 0, 2, 3];
 export type Page = keyof typeof presets;
 // Links store the choices in this order, independent of review status.
 export const pages = Object.keys(presets) as Page[];
-export const maybe: Page[] = ['bag', 'day', 'night'];
-export const inReview: Page[] = ['home', 'info'];
+export const maybe: Page[] = ['home', 'bag', 'day', 'night'];
+export const inReview: Page[] = ['info'];
 export const situations = {
   bag: {
     current: 'My bag',
@@ -96,11 +96,15 @@ export const situations = {
     cue: 'Buddhist · 5s to cue',
     voudon: 'Voudon vote',
     butcher: 'Butcher’s second vote',
-    tie: 'Tied vote',
+    violets: 'Sects & Violets · Visits & votes',
+    tie: 'Sects & Violets · Tied vote',
+    moon: 'Bad Moon Rising · Gossip',
     final: 'Final three',
   },
   night: {
     current: 'Empath',
+    start: 'Start Night 2 · Poisoner',
+    tools: 'Grimoire · Fabled & Loric',
     drunk: 'The Drunk',
     spy: 'Spy & Recluse',
     fortune: 'Fortune Teller',
@@ -117,6 +121,7 @@ export type Browse = {
   role?: string;
   scriptId?: string;
   team?: string;
+  abilities?: boolean;
 };
 export const browse: Browse = { group: 'script', query: '' };
 export const defaults: Situations = { bag: 'current', day: 'current', night: 'current' };

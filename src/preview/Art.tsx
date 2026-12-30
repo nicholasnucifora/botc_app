@@ -70,26 +70,37 @@ const hourMarks = [
     </g>
     <path d="M7 8Q3 12 4 18M4 5Q-1 11 1 19M29 6Q33 9 32 14M32 3Q36 7 35 15" strokeWidth="1.6" />
   </g>,
-  <g key="toll">
-    <g transform="rotate(20 18 18)">
-      {bell}
-      <circle cx="18" cy="5" r="3" />
-    </g>
-    <path strokeWidth="1.5" d="M3 18q0-9 8-14M6 17q1-5 5-9m21 14q0 5-4 9" />
+  <g key="blood-clock">
+    <circle cx="18" cy="15" r="13.4" strokeWidth="2.4" />
+    <path d="M18 5v2m0 16v2M8 15h2m16 0h2M13 9l5 6 4-8" strokeWidth="2.3" />
+    <circle cx="18" cy="15" r="1.5" fill="currentColor" />
+    <path
+      fill="#d94247"
+      stroke="none"
+      d="M6 22C13 28 18 24 23 26L22 32Q20 38 18 32V30Q17 27 15 30Q13 34 12 29L11 27Z"
+    />
   </g>,
-  <g key="chime">
-    <g transform="rotate(26 18 18) translate(2 2) scale(.88)">
-      <path d="M6 25C13 16 5 10 18 6C31 10 23 16 30 25ZM4 28H32M18 6V1" strokeWidth="2.6" />
-      <path d="M16 30q1 5 5 0M14 17q0-4 3-6" />
-    </g>
-    <path d="M8 5Q4 8 4 13M6 1Q0 6 1 14M29 24Q29 28 25 31M33 24Q33 31 27 35" />
+  <g key="hourglass">
+    <path d="M7 3H29M7 33H29" strokeWidth="3.5" />
+    <path
+      d="M10 4C10 18 16 13 16 18S10 19 10 32M26 4C26 18 20 13 20 18S26 19 26 32"
+      strokeWidth="2.2"
+    />
+    <path
+      fill="#e44950"
+      stroke="none"
+      d="M12.4 8Q16 10 23.6 8Q23 12 18 15Q13 12 12.4 8M18 18Q22 24 18 24Q14 24 18 18M12 30Q13 25 18 27Q23 25 24 30Z"
+    />
   </g>,
-  <g key="swing">
-    <g transform="rotate(-30 18 18) translate(3 2) scale(.84)">
-      <path d="M15 6Q18-3 21 6M5 24Q9 21 9 14C9 3 27 3 27 14Q27 21 31 24Z" fill="currentColor" />
-      <path d="M2 27H34M14 31Q17 37 21 31" strokeWidth="2.8" />
-    </g>
-    <path d="M22 5Q30 5 33 13M24 1Q32 2 35 9M3 22L1 25M7 26L3 31M11 29L9 34" />
+  <g key="midnight">
+    <path d="M6 25A15 15 0 1 1 30 25M18 2V6M8 7l2 2m18-2-2 2M3 17h4m22 0h4" strokeWidth="2.3" />
+    <path d="M18 17V8M18 17L11 13" strokeWidth="2.4" />
+    <path
+      fill="#d33f47"
+      stroke="none"
+      d="M18 15C18 19 11 23 11 28A7 7 0 0 0 25 28C25 23 18 19 18 15Z"
+    />
+    <path stroke="#ffd4a0" d="M14 27Q14 30 16 31" />
   </g>,
 ];
 

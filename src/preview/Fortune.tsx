@@ -1,5 +1,6 @@
 import { HoldButton } from '../ui/components/HoldButton';
-import { Drape, Icon } from './Art';
+import { ChoiceCircle } from './ChoiceCircle';
+import { Icon } from './Art';
 import { Face, Art } from './People';
 import { type nightReading, type Speaker } from './situations';
 
@@ -20,52 +21,40 @@ export function PickTwo({
   return (
     <div className="finn-picker">
       <h1>Choose two players</h1>
-      <div className="pick-circle">
-        {players.map(({ id, name, alive }, i) => {
-          const angle = Math.PI + (2 * Math.PI * (i + 0.5)) / players.length;
-          const selected = pair.includes(id);
-          return (
-            <button
-              key={id}
-              aria-pressed={selected}
-              aria-label={name}
-              style={{
-                left: 50 + 42 * Math.sin(angle) + '%',
-                top: 50 - 42 * Math.cos(angle) + '%',
-              }}
-              onClick={() => change(selected ? pair.filter((v) => v !== id) : [...pair, id])}
-              disabled={pair.length === 2 && !selected}
-            >
-              <span>
-                <Face name={name} />
-                {!alive && <Drape />}
-                {selected && (
-                  <i>
-                    <Icon name="check" size={12} />
-                  </i>
-                )}
-              </span>
-              {name}
-            </button>
-          );
-        })}
-        <div aria-live="polite">
-          <small>{pair.length} of 2</small>
-          {pair.map((id) => (
-            <b key={id}>{players.find((p) => p.id === id)?.name}</b>
-          ))}
-        </div>
-      </div>
+      <ChoiceCircle
+        players={players}
+        picked={pair}
+        choose={(id) => change(pair.includes(id) ? pair.filter((v) => v !== id) : [...pair, id])}
+        allowed={(id) => pair.length < 2 || pair.includes(id)}
+      >
+        <small>{pair.length} of 2</small>
+        {pair.map((id) => (
+          <b key={id}>{players.find((p) => p.id === id)?.name}</b>
+        ))}
+      </ChoiceCircle>
       <button className="primary" disabled={pair.length !== 2} onClick={done}>
         Confirm choices
       </button>
     </div>
   );
 }
-export function PassBack({ finish }: { finish: () => void }) {
+export function PassBack({
+  finish,
+  caption = 'Choices locked in',
+}: {
+  finish: () => void;
+  caption?: string;
+}) {
   return (
     <>
+      <div className="return-seal">
+        <Icon name="book" size={34} />
+      </div>
+      <p className="return-caption">{caption}</p>
       <h2>Hand back to the Storyteller</h2>
+      <p className="return-host">
+        <Face name="Robin" /> Robin, hold below to continue
+      </p>
       <HoldButton label="Return to Storyteller" onComplete={finish} />
     </>
   );

@@ -2,9 +2,11 @@ import { getCharacter } from '../data/characters';
 import { formatClock } from '../app/timing';
 import { Art, Face, GameHeader } from './People';
 import { Icon, Drape } from './Art';
-import { useMemo, useState } from 'react';
-import { type Situations } from './sample';
-import { dayTable } from './situations';
+import { useState, useEffect } from 'react';
+import { deadVoteChange, workingVoudon } from '../engine/day/nominations';
+import { dayActors, dayIsOver } from '../engine/day/actions';
+import type { ActionStart } from '../ui/screens/day/dayActions';
+import { DayActions, Resolution, type Table, type RecordEvents } from './DayActions';
 
 import { wins, type NotePart } from '../engine/day/note';
 import type { GameState } from '../engine/model/state';
@@ -41,21 +43,30 @@ function draw(parts: readonly NotePart[], state: GameState): React.ReactNode {
 export function SeatInfo({
   index,
   privateView,
-  spent,
-  vote,
-  nominations = false,
-  scene = 'current',
+  table,
+  record,
 }: {
-  nominations?: boolean;
-  scene?: Situations['day'];
   index: number;
   privateView: boolean;
-  spent: boolean;
-  vote: () => void;
+  table: Table;
+  record: RecordEvents;
 }) {
-  const { seats, marks } = dayTable(scene, nominations);
+  const { seats, marks, state } = table;
+  const [action, begin] = useState<ActionStart | null>(null);
   const player = seats[index]!;
+  const vote = deadVoteChange(state, player.id);
+  const spent = table.spent.includes(index);
   const role = getCharacter(player.role);
+  const actors = dayActors(state);
+  if (privateView && action)
+    return (
+      <div className="tool-content">
+        <Resolution start={action} state={state} record={record} />
+        <button className="secondary" onClick={() => begin(null)}>
+          Back to seat
+        </button>
+      </div>
+    );
   const personal = marks.filter((r) => r.name === player.name);
   return (
     <>
@@ -67,11 +78,11 @@ export function SeatInfo({
           {player.dead ? 'Dead' : 'Alive'}
         </span>
       </div>
-      {player.dead && scene === 'voudon' && (
+      {player.dead && workingVoudon(state) && (
         <p>Voting does not spend a token while the Voudon is active.</p>
       )}
-      {player.dead && scene !== 'voudon' && (
-        <button className="secondary vote-change" onClick={vote}>
+      {vote && (
+        <button className="secondary vote-change" onClick={() => record([vote])}>
           <span className={'vote-dot' + (spent ? ' used' : '')} />
           {spent ? 'Vote spent · Restore' : 'Vote available · Use'}
         </button>
@@ -85,8 +96,32 @@ export function SeatInfo({
               <p>{role.ability}</p>
             </div>
           </div>
+          {!state.result && state.phase.kind === 'day' && (
+            <div className="tool-grid">
+              {actors.slayers.some((p) => p.id === player.id) && (
+                <button onClick={() => begin({ kind: 'slayer', actorId: player.id })}>
+                  Slayer shot
+                </button>
+              )}
+              {state.nominationsOpen &&
+                !dayIsOver(state) &&
+                getCharacter(player.role).team !== 'traveller' && (
+                  <button onClick={() => begin({ kind: 'execute', playerId: player.id })}>
+                    Execute {player.name}
+                  </button>
+                )}
+              {!player.dead && (
+                <button onClick={() => begin({ kind: 'death', playerId: player.id })}>
+                  Record death
+                </button>
+              )}
+              <button onClick={() => begin({ kind: 'leave', playerId: player.id })}>
+                Leaving the game
+              </button>
+            </div>
+          )}
           {personal.map((mark) => (
-            <div key={mark.icon} className="role-note">
+            <div key={mark.key} className="role-note">
               <Art id={mark.icon} />
               <div>
                 <strong>{mark.label}</strong>
@@ -105,6 +140,43 @@ export function SeatInfo({
   );
 }
 
+function SpeechClock() {
+  const [stage, switchTo] = useState('');
+  const [seconds, set] = useState(60);
+  useEffect(() => {
+    if (!stage) return;
+    const timer = setInterval(() => set((n) => Math.max(0, n - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [stage]);
+  const start = (name: string) => {
+    switchTo(name);
+    set(60);
+  };
+  if (!stage)
+    return (
+      <button className="speech-start" onClick={() => start('Accusation')}>
+        Timed nomination
+      </button>
+    );
+  return (
+    <section className="situation-note">
+      <div className="row">
+        <strong>
+          {stage} · {formatClock(seconds * 1000)}
+        </strong>
+        <button className="speech-start" onClick={() => start('')}>
+          Close
+        </button>
+      </div>
+      <div className="tool-grid">
+        <button onClick={() => set(seconds + 60)}>+1 min</button>
+        <button onClick={() => start(stage === 'Accusation' ? 'Defence' : '')}>
+          {stage === 'Accusation' ? 'Defence' : 'Done'}
+        </button>
+      </div>
+    </section>
+  );
+}
 export function Day({
   privateView,
   person,
@@ -119,11 +191,13 @@ export function Day({
   back,
   info,
   undo,
-  scene = 'current',
+  table,
+  record,
+  width,
+  light,
   elapsed = 0,
   restore,
   tokens,
-  spent,
 }: {
   privateView: boolean;
   person: number | null;
@@ -139,80 +213,109 @@ export function Day({
   info: () => void;
   undo: (() => void) | undefined;
   layout?: number;
-  scene?: Situations['day'];
+  table: Table;
+  record: RecordEvents;
+  width: number;
+  light: boolean;
   elapsed?: number;
   restore?: () => void;
   tokens: boolean;
-  spent: number[];
 }) {
-  const { state, marks, seats, rules, notices, targets, block, returning, butcher, silence } =
-    useMemo(() => dayTable(scene, nominations), [scene, nominations]);
+  const {
+    state,
+    marks,
+    seats,
+    rules,
+    notices,
+    targets,
+    block,
+    returning,
+    butcher,
+    silence,
+    spent,
+  } = table;
   const [expanded, more] = useState(false);
   const [shownRule, inspect] = useState<string | null>(null);
   const extra = notices.filter((n) => n.icon !== 'poisoner');
   const poisoned = marks.filter((m) => m.icon === 'poisoner');
-  const lead = extra.slice(0, 3 - poisoned.length);
+  const lead = extra.slice(0, Math.max(0, 3 - poisoned.length));
   const remaining = extra.length - lead.length;
   const time = formatClock(seconds * 1000);
   const waiting = elapsed < silence;
   const cue = silence ? (waiting ? 'Veterans listen' : 'Everyone may speak') : '';
   const countdown = waiting ? ' · ' + formatClock((silence - elapsed) * 1000) : '';
   const justFinished = silence > 0 && !waiting && elapsed < silence + 5 && running;
-  const timer = nominations ? (
-    <div className="dial">
-      <h2 className="eyebrow">Nominations</h2>
-      <p className="votes">
-        {butcher ? (
-          <>
-            <strong>Executed</strong>Isla
-          </>
-        ) : !targets ? (
-          <>
-            <strong>Voudon</strong>Dead players + Voudon
-          </>
-        ) : block ? (
-          <>
-            <strong>Tied at {block.votes}</strong>
-            {targets.needed} to lead
-          </>
+  const execution = state.executions.filter((e) => e.day === table.day).at(-1);
+  const executed = execution ? state.players[execution.playerId]?.name : null;
+  const timer =
+    state.result || state.phase.kind !== 'day' ? (
+      <div className="dial">
+        <h2 className="eyebrow">{state.result ? 'Game over' : 'Dusk'}</h2>
+      </div>
+    ) : nominations ? (
+      <div className="dial">
+        <h2 className="eyebrow">Nominations</h2>
+        <p className="votes">
+          {executed ? (
+            <>
+              <strong>Executed</strong>
+              {executed}
+            </>
+          ) : !targets ? (
+            <>
+              <strong>Voudon</strong>Dead players + Voudon
+            </>
+          ) : block ? (
+            <>
+              <strong>
+                {block.nomineeId
+                  ? state.players[block.nomineeId]?.name + ' · ' + block.votes
+                  : 'Tied at ' + block.votes}
+              </strong>
+              {block.nomineeId && targets.tie ? targets.tie + ' to tie · ' : ''}
+              {targets.needed} to lead
+            </>
+          ) : (
+            <>
+              <strong>{targets.needed} votes</strong>to go on the block
+            </>
+          )}
+        </p>
+      </div>
+    ) : (
+      <button
+        className="dial"
+        onClick={pause}
+        aria-description={cue ? time + ' · ' + cue + countdown : time}
+        aria-label={running ? 'Pause discussion' : 'Start discussion'}
+      >
+        {cue ? (
+          <span className={'buddhist' + (waiting ? ' wait' : '')}>
+            <span role="status">{cue}</span>
+            {countdown}
+          </span>
         ) : (
-          <>
-            <strong>{targets.needed} votes</strong>to go on the block
-          </>
+          <span className="eyebrow">Discussion</span>
         )}
-      </p>
-    </div>
-  ) : (
-    <button
-      className="dial"
-      onClick={pause}
-      aria-description={cue ? time + ' · ' + cue + countdown : time}
-      aria-label={running ? 'Pause discussion' : 'Start discussion'}
-    >
-      {cue ? (
-        <span className={'buddhist' + (waiting ? ' wait' : '')}>
-          <span role="status">{cue}</span>
-          {countdown}
-        </span>
-      ) : (
-        <span className="eyebrow">Discussion</span>
-      )}
-      <strong className={seconds <= 60 ? 'time low' : 'time'}>{time}</strong>
-      {justFinished ? (
-        <small className="cue-now">2 minutes up</small>
-      ) : (
-        <small>{running ? 'Tap to pause' : 'Tap to start'}</small>
-      )}
-    </button>
-  );
-  const actions = !privateView && !nominations && (
+        <strong className={seconds <= 60 ? 'time low' : 'time'}>{time}</strong>
+        {justFinished ? (
+          <small className="cue-now">2 minutes up</small>
+        ) : (
+          <small>{running ? 'Tap to pause' : 'Tap to start'}</small>
+        )}
+      </button>
+    );
+  const actions = !state.result && state.phase.kind === 'day' && !privateView && !nominations && (
     <div className="timer-actions">
       <button onClick={() => adjust(-60)}>−1 min</button>
       <button onClick={() => adjust(60)}>+1 min</button>
     </div>
   );
   const next = (
-    <button className="primary" onClick={switchStage}>
+    <button
+      className={nominations && privateView ? 'secondary back-discuss' : 'primary'}
+      onClick={switchStage}
+    >
       {nominations ? 'Back to discussion' : 'Open nominations'}
       <Icon name={nominations ? 'back' : 'arrow'} />
     </button>
@@ -319,7 +422,7 @@ export function Day({
   );
   return (
     <div className="day-layout day-3">
-      <GameHeader title="Day 2" {...{ back, info, undo }} />
+      <GameHeader title={'Day ' + table.day} script={table.script.name} {...{ back, info, undo }} />
       <div className="row day-heading">
         <h2 className="rule">{privateView ? 'Grimoire' : 'Town Square'}</h2>
         <button className="secondary" aria-pressed={privateView} onClick={hide}>
@@ -335,10 +438,10 @@ export function Day({
               Only the Voudon and dead players vote. No tokens needed. A tie means no execution.
             </p>
           )}
-          {nominations && block && (
-            <p className="public-cue">Theo and Sam tied. Nobody is on the block.</p>
+          {nominations && block && !block.nomineeId && (
+            <p className="public-cue">Tie · Nobody is on the block.</p>
           )}
-          {privateView && rules.length > 0 && (
+          {privateView && !state.result && state.phase.kind === 'day' && rules.length > 0 && (
             <details className="rule-tray" open>
               <summary>
                 Fabled &amp; Loric · {rules.length}
@@ -356,7 +459,7 @@ export function Day({
                   </button>
                 ))}
               </div>
-              {shownRule && (
+              {shownRule && rules.includes(shownRule) && (
                 <p>
                   <strong>{getCharacter(shownRule).name} · </strong>
                   {getCharacter(shownRule).ability}
@@ -364,7 +467,7 @@ export function Day({
               )}
             </details>
           )}
-          {privateView && returning.length > 0 && (
+          {privateView && !state.result && state.phase.kind === 'day' && returning.length > 0 && (
             <div className="situation-note">
               <strong>Ferryman · Final three</strong>
               {returning.some((name) => spent.includes(seats.findIndex((p) => p.name === name))) ? (
@@ -385,18 +488,23 @@ export function Day({
               )}
             </div>
           )}
-          {privateView && notes}
-          {privateView && butcher && (
+          {privateView && !state.result && state.phase.kind === 'day' && notes}
+          {privateView && !state.result && state.phase.kind === 'day' && butcher && (
             <div className="situation-note">
               <strong>{butcher} · Butcher</strong>
               <p>
-                Did {butcher} nominate after Isla’s execution? Check for a second vote before ending
-                the day.
+                Did {butcher} nominate after {executed}’s execution? Check for a second vote before
+                ending the day.
               </p>
             </div>
           )}
           {actions}
-          {next}
+          {nominations && !state.result && state.phase.kind === 'day' && <SpeechClock />}
+          <DayActions
+            key={String(privateView) + String(nominations)}
+            {...{ table, privateView, record, width, light }}
+          />
+          {!state.result && state.phase.kind === 'day' && next}
           {!privateView && notes}
         </div>
       </div>

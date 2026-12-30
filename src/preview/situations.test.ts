@@ -1,3 +1,8 @@
+import { tracksNominations } from '../engine/day/nominations';
+import { nightBehaviour } from '../engine/characters/registry';
+import { nightContext } from '../engine/night/brief';
+import { proposeDayAction } from '../engine/day/actions';
+import type { GameEvent } from '../engine/model/events';
 import { describe, it, expect } from 'vitest';
 import { TROUBLE_BREWING } from '../data/scripts';
 import { mixedSheets } from '../engine/testing/mixedSheets';
@@ -7,10 +12,81 @@ import { dayTable, nightReading } from './situations';
 import { makeExample, initialBags, contents, readyFor } from './bagExamples';
 import { situations, nightStep, type Situations } from './sample';
 describe('sample situations', () => {
+  it('shows a count for each maker and only starts with playable bags', () => {
+    for (const b of initialBags()) expect(preparedBagProblem(b.script, contents(b))).toBeFalsy();
+  });
+  it('tracks hands on Sects & Violets only and recomputes the block and both clues', () => {
+    for (const id of ['current', 'moon', 'busy'] as const)
+      expect(tracksNominations(dayTable(id, true).state)).toBe(false);
+    const { state, block } = dayTable('tie', true);
+    expect(tracksNominations(state)).toBe(true);
+    expect(block).toMatchObject({ votes: 5, nomineeId: null });
+    expect(state.dayFlags[1]).toMatchObject({ demonVoted: true, minionNominated: true });
+    const changed = dayTable('tie', true, [{ type: 'NominationRemoved', nominationId: 'sam' }]);
+    expect(changed.block).toMatchObject({ votes: 5, nomineeId: 'theo' });
+    expect(changed.state.dayFlags[1]?.minionNominated).toBe(false);
+  });
+  it('replays shots, an added Traveller, votes and the final day offer on the example table', () => {
+    const first = dayTable('current', false);
+    const shot = proposeDayAction(
+      first.state,
+      { kind: 'slayer', slayerId: 'felix', targetId: 'ella' },
+      {},
+      () => 'test',
+    );
+    expect(shot.win?.winner).toBe('good');
+    expect(
+      dayTable('current', false, shot.events).marks.some((m) => m.label === 'Shot ready'),
+    ).toBe(false);
+    const after = dayTable('current', false, [
+      { type: 'PlayerSeated', playerId: 'ivy', seatIndex: 1, name: 'Ivy' },
+      { type: 'CharacterAssigned', playerId: 'ivy', characterId: 'judge' },
+      { type: 'TravellerAlignmentSet', playerId: 'ivy', alignment: 'good' },
+      { type: 'NominationsOpened' },
+    ]);
+    expect(after.seats[1]?.role).toBe('judge');
+    expect(after.spent).toEqual([4]);
+    expect(after.targets?.needed).toBe(5);
+    expect(
+      dayTable('final', true, [{ type: 'FerrymanDecided', finalDay: true }]).spent,
+    ).toHaveLength(0);
+  });
+  it('carries protection and poison through real wake choices while keeping new deaths off Finn’s circle', () => {
+    const log: GameEvent[] = [];
+    const read = () => nightReading('start', false, null, false, [], null, false, log);
+    const choose = (who: string, id: string) => {
+      const { state } = read();
+      const actor = state.players[who]!;
+      const b = nightBehaviour(actor.characterId!, 2);
+      if (b?.kind !== 'choose') throw Error('Choice expected');
+      log.push(
+        ...b.resolve(
+          nightContext(state, 2, actor, () => who),
+          [id],
+          {},
+        ).events,
+      );
+    };
+    expect(read().state.players.leo?.alive).toBe(false);
+    choose('theo', 'maya');
+    choose('isla', 'maya');
+    choose('ella', 'maya');
+    expect(read().state.players.maya?.alive).toBe(true);
+    expect(read().result.truth).toBeNull();
+    log.length = 0;
+    choose('ella', 'theo');
+    expect(read().state.players.theo?.alive).toBe(false);
+    expect(read().circle.find((s) => s.id === 'theo')?.alive).toBe(true);
+    expect(read().neighbours[1]?.name).toBe('Isla');
+  });
   it('shows only ready bags for this exact script and table size', () => {
     const saved = initialBags();
     expect(readyFor(saved, TROUBLE_BREWING, 10)).toEqual([{ name: 'Robin', total: 1 }]);
-    expect(readyFor(saved, mixedSheets[0]!, 10)).toEqual([{ name: 'Jade', total: 1 }]);
+    expect(readyFor(saved, mixedSheets[0]!, 10)).toEqual([
+      { name: 'Jade', total: 2 },
+      { name: 'Steven', total: 1 },
+      { name: 'Robin', total: 1 },
+    ]);
     expect(readyFor(saved, TROUBLE_BREWING, 9)).toEqual([]);
     expect(readyFor(saved, TROUBLE_BREWING, 12)).toEqual([{ name: 'Robin', total: 1 }]);
     for (const b of saved) expect(preparedBagProblem(b.script, contents(b))).toBeNull();

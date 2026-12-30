@@ -18,7 +18,8 @@ import {
   type Details,
 } from './bagExamples';
 import { Library } from './Library';
-import { dayTable, nightReading, vortoxSheet, type Speaker } from './situations';
+import type { GameEvent } from '../engine/model/events';
+import { dayScript, dayTable, nightReading, vortoxSheet, type Speaker } from './situations';
 import { HoldButton } from '../ui/components/HoldButton';
 import { Home, Attendance, type Session, type HomeAction } from './Home';
 import { browse } from './sample';
@@ -27,6 +28,7 @@ import { freshChoice, readPass, type Pass } from './situations';
 import { PickTwo, PassBack } from './Fortune';
 import { Bag } from './Bag';
 import { Day, SeatInfo } from './Day';
+import { OtherPass, type Handoff } from './NightTools';
 import { Night } from './Night';
 import { Panel, Toolbar } from './Controls';
 import {
@@ -51,29 +53,28 @@ const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return (p !== 'home' && p !== 'info') || chosen < 0 ? letters.indexOf('BADAA'[i]!) : chosen;
+  return p !== 'home' || chosen < 0 ? letters.indexOf('BADAA'[i]!) : chosen;
 });
 const firstExamples = readSituations(initial);
+function startsInNominations(scene: Situations['day']) {
+  return scene === 'final' || scene === 'tie' || scene === 'voudon' || scene === 'butcher';
+}
 function openingDay(scene: Situations['day']) {
-  const nominations =
-    scene === 'final' || scene === 'tie' || scene === 'voudon' || scene === 'butcher';
-  const { returning, silence } = dayTable(scene, nominations);
+  const nominations = startsInNominations(scene);
+  const { silence } = dayTable(scene, nominations);
   const elapsed = scene === 'cue' ? silence - 5 : scene === 'busy' ? 208 : 0;
   return {
     nominations,
-    spent: returning.length
-      ? players.flatMap((p, i) => (returning.includes(p.name) ? [i] : []))
-      : [3],
+
     seconds: silence ? 480 - elapsed : 272,
     elapsed,
   };
 }
 const firstDay = openingDay(firstExamples.day);
-const firstFinal = openingDay('final').spent;
+
 const width = Number(initial.get('mobile'));
 
-type DayChange =
-  { spent: number[] } | { secondsAdded: number } | { running: boolean; nominations?: boolean };
+type DayChange = { secondsAdded: number } | { running: boolean; log?: GameEvent[] };
 
 function toggleId(ids: string[], id: string) {
   return ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id];
@@ -100,7 +101,9 @@ export function Preview() {
   const [wake, setWake] = useState(
     (initialPass || firstExamples.night === 'fortune') && initialNumber === null
       ? 'fortuneteller'
-      : 'empath',
+      : firstExamples.night === 'start'
+        ? 'poisoner'
+        : 'empath',
   );
   const [invited, invite] = useState(players.map((p) => p.name));
   const [panelLight, panelTheme] = useState(false);
@@ -129,12 +132,12 @@ export function Preview() {
   const [opened, setOpened] = useState<string[]>([]);
   const [homeAbilities, showAbilities] = useState<string[]>([]);
   const [saved, setSaved] = useState(initialBags);
-  const [spent, spend] = useState(firstDay.spent);
+  const [log, setLog] = useState<GameEvent[]>([]);
   const [problem, warn] = useState('');
   const [abilities, expand] = useState(false);
   const [privateView, reveal] = useState(false);
   const [person, focus] = useState<number | null>(null);
-  const [nominations, nominate] = useState(firstDay.nominations);
+
   const [seconds, tick] = useState(firstDay.seconds);
   const [running, run] = useState(false);
   const [answer, pick] = useState<number | null>(
@@ -148,29 +151,59 @@ export function Preview() {
   }));
   const [handoff, hand] = useState(initialNumber);
   const [days, setDays] = useState<DayChange[]>([]);
-  const [wakes, setWakes] = useState<{ wake: string; answer: number | null }[]>([]);
+  const [target, selectTarget] = useState('');
+  const [other, setOther] = useState<Handoff | null>(() =>
+    initial.has('private') ? { kind: 'locked' } : null,
+  );
+  const [nightLog, changeNight] = useState<GameEvent[]>([]);
+  const [wakes, setWakes] = useState<
+    { wake: string; answer: number | null; nightLog: GameEvent[] }[]
+  >([]);
+  function applyNight(events: GameEvent[], advance: boolean) {
+    setWakes([...wakes, { wake, answer, nightLog }]);
+    const updated = [...nightLog, ...events];
+    changeNight(updated);
+    if (advance) {
+      selectTarget('');
+      changeChoice(freshChoice);
+    }
+    const r = nightReading(examples.night, poisoned, speaker, fibbin, [], null, absent, updated);
+    pick(r.result.truth);
+    if (advance) rewind(nightStep(wake, absent, examples.night).next?.role ?? 'empath');
+  }
   function rememberDay(change: DayChange) {
     setDays([...days, change]);
+  }
+  const table = useMemo(
+    () => dayTable(examples.day, startsInNominations(examples.day), log),
+    [examples.day, log],
+  );
+  const nominations = table.state.nominationsOpen;
+  function record(events: GameEvent[]) {
+    rememberDay({ log, running });
+    if (events.some((e) => e.type === 'GameEnded' || e.type === 'NightStarted')) run(false);
+    setLog([...log, ...events]);
+    focus(null);
   }
   function undoDay() {
     const prior = days.at(-1);
     if (!prior) return;
     // Votes and minute adjustments must not rewind elapsed discussion time.
-    if ('spent' in prior) spend(prior.spent);
-    else if ('secondsAdded' in prior) tick((s) => s - prior.secondsAdded);
+    if ('secondsAdded' in prior) tick((s) => s - prior.secondsAdded);
     else {
       run(prior.running);
-      if (prior.nominations !== undefined) nominate(prior.nominations);
+      if (prior.log) setLog(prior.log);
     }
     setDays(days.slice(0, -1));
   }
   function rewind(role: string) {
+    selectTarget('');
     setWake(role);
     top();
   }
   function goToWake(role: string) {
     if (role === wake) return;
-    setWakes([...wakes, { wake, answer }]);
+    setWakes([...wakes, { wake, answer, nightLog }]);
     rewind(role);
   }
   function finishHandoff() {
@@ -184,6 +217,7 @@ export function Preview() {
     const prior = wakes.at(-1);
     if (!prior) return;
     rewind(prior.wake);
+    changeNight(prior.nightLog);
     pick(prior.answer);
     setWakes(wakes.slice(0, -1));
   }
@@ -218,6 +252,7 @@ export function Preview() {
       if (scene !== 'current') params.set(key, scene);
     if (size) params.set('mobile', String(size));
     if (art >= 0) params.set('art', artKeys[art]!);
+    if (other) params.set('private', '1');
     if (pass) params.set('finn', pass);
     if (pass && pass !== 'choose') params.set('pair', choice.pair.join(','));
     if (poisoned) params.set('poisoned', '1');
@@ -228,7 +263,7 @@ export function Preview() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute(
         'content',
-        light && !both && handoff === null && !pass ? '#faf5e9' : '#16141b',
+        light && !both && handoff === null && !pass && !other ? '#faf5e9' : '#16141b',
       );
   }, [
     page,
@@ -244,14 +279,12 @@ export function Preview() {
     tokens,
     examples,
     pass,
+    other,
     choice,
   ]);
 
   // Both colour previews share the same timer and a single cue.
-  const silence = useMemo(
-    () => dayTable(examples.day, nominations).silence,
-    [examples.day, nominations],
-  );
+  const silence = table.silence;
   const previousElapsed = useRef(elapsed);
   useEffect(() => {
     if (running && previousElapsed.current < silence && elapsed >= silence)
@@ -422,14 +455,20 @@ export function Preview() {
   function chooseDay(scene: Situations['day']) {
     const start = openingDay(scene);
     example({ ...examples, day: scene });
-    nominate(start.nominations);
-    spend(start.spent);
+
+    setLog([]);
     tick(start.seconds);
     run(false);
     elapse(start.elapsed);
     setDays([]);
     focus(null);
-    reveal(scene === 'busy' || scene === 'heir' || scene === 'final');
+    reveal(
+      scene === 'busy' ||
+        scene === 'heir' ||
+        scene === 'violets' ||
+        scene === 'moon' ||
+        scene === 'final',
+    );
     mark(true);
     top();
   }
@@ -445,9 +484,23 @@ export function Preview() {
     setFibbin(falseClue);
     poison(toxic);
     setWakes([]);
-    rewind(scene === 'fortune' ? 'fortuneteller' : 'empath');
-    pick(nightReading(scene, toxic, who, falseClue).result.truth);
+    const sameReading = scene === examples.night && toxic === poisoned;
+    const remaining = sameReading ? nightLog : [];
+    changeNight(remaining);
+    rewind(scene === 'start' ? 'poisoner' : scene === 'fortune' ? 'fortuneteller' : 'empath');
+    pick(nightReading(scene, toxic, who, falseClue, [], null, absent, remaining).result.truth);
   }
+  if (other)
+    return (
+      <OtherPass
+        width={phone}
+        hand={other}
+        close={() => {
+          setOther(null);
+          top();
+        }}
+      />
+    );
   if (pass) {
     const { circle, check } = nightReading(
       examples.night,
@@ -457,6 +510,7 @@ export function Preview() {
       choice.pair,
       choice.speaker,
       absent,
+      nightLog,
     );
     return (
       <main
@@ -507,7 +561,9 @@ export function Preview() {
       ? script
       : from === 'night' && (examples.night === 'both' || examples.night === 'vortox')
         ? vortoxSheet
-        : TROUBLE_BREWING;
+        : from === 'day'
+          ? dayScript(examples.day)
+          : TROUBLE_BREWING;
   const showScreen = (tone: string) => {
     const info = () => navigate('info');
     switch (page) {
@@ -578,11 +634,11 @@ export function Preview() {
           <Day
             key={examples.day}
             elapsed={elapsed}
-            scene={examples.day}
-            restore={() => {
-              rememberDay({ spent });
-              spend(spent.filter((i) => !firstFinal.includes(i)));
-            }}
+            table={table}
+            record={record}
+            width={phone}
+            light={tone === 'light'}
+            restore={() => record([{ type: 'FerrymanDecided', finalDay: true }])}
             {...{
               privateView,
               person,
@@ -595,7 +651,6 @@ export function Preview() {
               running,
               layout,
               tokens,
-              spent,
             }}
             info={info}
             undo={days.length ? undoDay : undefined}
@@ -612,8 +667,8 @@ export function Preview() {
               focus(null);
             }}
             switchStage={() => {
-              rememberDay({ running, nominations });
-              nominate(!nominations);
+              rememberDay({ running, log });
+              setLog([...log, { type: nominations ? 'NominationsClosed' : 'NominationsOpened' }]);
               run(false);
               focus(null);
             }}
@@ -623,6 +678,17 @@ export function Preview() {
       case 'night':
         return (
           <Night
+            key={examples.night + ':' + wake + ':' + wakes.length}
+            controls={{
+              log: nightLog,
+              light: tone === 'light',
+              width: phone,
+              target,
+              pick: selectTarget,
+              share: setOther,
+              record: (events) => applyNight(events, false),
+              resolve: (events) => applyNight(events, true),
+            }}
             choice={choice}
             changeChoice={changeChoice}
             pass={(s) => {
@@ -643,7 +709,7 @@ export function Preview() {
                   : undefined
             }
             pick={(n) => {
-              if (n !== answer) setWakes([...wakes, { wake, answer }]);
+              if (n !== answer) setWakes([...wakes, { wake, answer, nightLog }]);
               pick(n);
             }}
             wake={wake}
@@ -700,6 +766,10 @@ export function Preview() {
         skip={() => {
           if (wake === 'monk') rewind('empath');
           setWakes([]);
+          changeNight([]);
+          selectTarget('');
+          changeChoice(freshChoice);
+          pick(nightReading(examples.night, poisoned, speaker, fibbin).result.truth);
           skip(!absent);
         }}
         poison={() =>
@@ -853,19 +923,7 @@ export function Preview() {
       )}
       {person !== null && (
         <Panel title="Seat details" width={phone} light={panelLight} done={() => focus(null)}>
-          <SeatInfo
-            nominations={nominations}
-            scene={examples.day}
-            index={person}
-            privateView={privateView}
-            spent={spent.includes(person)}
-            vote={() => {
-              rememberDay({ spent });
-              spend(
-                spent.includes(person) ? spent.filter((i) => i !== person) : [...spent, person],
-              );
-            }}
-          />
+          <SeatInfo table={table} index={person} privateView={privateView} record={record} />
         </Panel>
       )}
     </div>

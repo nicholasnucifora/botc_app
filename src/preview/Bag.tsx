@@ -9,7 +9,7 @@ import { Art, Heading } from './People';
 import { canCopy, popeBluff, repeated } from '../engine/setup/pope';
 import { stormChoices } from '../engine/characters/storyteller/stormCatcher';
 import { shuffle } from '../engine/setup/randomDeal';
-import { Sheet, TokenChoice } from './Sheet';
+import { Abilities, Sheet, TokenChoice } from './Sheet';
 import { storytellerGroups } from '../engine/setup/storytellerChoices';
 import { publicJinxes } from '../engine/setup/jinxes';
 import { GUIDE_GROUPS } from '../data/guide/characters';
@@ -67,6 +67,9 @@ export function Bag({
   const guide = bagCountGuide(script, count, bag, extra, counts, details.outsiderChoices);
   const review = contents({ count, bag, details });
   const issue = preparedBagProblem(script, review);
+  const [rulesText, showRules] = useState(abilities);
+  const [travellerText, showTravellers] = useState(abilities);
+  const [purposes, showPurposes] = useState(false);
   const [filter, setFilter] = useState('');
   const groups = storytellerGroups();
   const filtered = groups.filter((g) => !filter || filter === g.title).flatMap((g) => g.items);
@@ -124,6 +127,7 @@ export function Bag({
   }
   function choices(
     title: string,
+    source: string | undefined,
     options: string[],
     selected: string[],
     pick: (id: string) => void,
@@ -141,6 +145,7 @@ export function Bag({
     return (
       <section className="bag-choice" aria-label={title}>
         <div className="decision-head">
+          {source && <Art id={source} />}
           <h3>
             {title}{' '}
             <strong>
@@ -381,10 +386,10 @@ export function Bag({
       />
       {changeDetails && (
         <section className="sheet selectable bag-options">
-          <h2 className="bag-section">Setup choices</h2>
           {extra.includes('pope') && (
             <section className="bag-choice">
               <div className="decision-head">
+                <Art id="pope" />
                 <h3>Pope · Copies</h3>
                 {drawOne('Pope copy', copies, (id) => toggle(id, 1))}
               </div>
@@ -409,6 +414,7 @@ export function Bag({
           {extra.includes('stormcatcher') &&
             choices(
               'Storm Catcher',
+              'stormcatcher',
               stormChoices(script),
               details.stormCatcher ? [details.stormCatcher] : [],
               (id) => changeDetails({ stormCatcher: id }),
@@ -416,6 +422,7 @@ export function Bag({
           {bag.includes('drunk') &&
             choices(
               'Drunk thinks they are',
+              'drunk',
               beliefs,
               details.drunkBelieves ? [details.drunkBelieves] : [],
               (id) => changeDetails({ drunkBelieves: id }),
@@ -424,6 +431,7 @@ export function Bag({
           {fortuneTellerIn(bag, details.drunkBelieves) &&
             choices(
               'Red herring',
+              'fortuneteller',
               redHerringChoices(bag),
               details.redHerring ? [details.redHerring] : [],
               (id) => changeDetails({ redHerring: id }),
@@ -432,6 +440,7 @@ export function Bag({
           {bagHasBluffs(count, extra) ? (
             choices(
               'Demon bluffs',
+              bag.find((id) => getCharacter(id).team === 'demon'),
               bluffChoices(script, bag, extra),
               details.bluffs,
               (id) =>
@@ -451,23 +460,59 @@ export function Bag({
             extra,
             <>
               <div className="optional-tools">
-                <label className="filter-rules">
-                  Purpose
-                  <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-                    <option value="">All Fabled & Loric</option>
-                    {groups.map((g) => (
-                      <option key={g.title} value={g.title}>
-                        {g.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Abilities show={rulesText} change={showRules} scope="Fabled and Loric" />
                 {drawOne(
                   'Fabled & Loric',
                   filtered.map((c) => c.character.id).filter((id) => !extra.includes(id)),
                   (id) => changeDetails({ storytellerCharacters: [...extra, id] }),
                   'Add random',
                 )}
+              </div>
+              <button
+                className="purpose-button"
+                aria-expanded={purposes}
+                onClick={() => showPurposes(!purposes)}
+              >
+                Purpose <strong>{filter || 'All'}</strong>
+                <Icon name="down" size={15} />
+              </button>
+              {purposes && (
+                <div className="tool-grid purposes">
+                  {['', ...groups.map((g) => g.title)].map((title) => (
+                    <button
+                      key={title}
+                      aria-pressed={filter === title}
+                      onClick={() => {
+                        setFilter(title);
+                        showPurposes(false);
+                      }}
+                    >
+                      {title || 'All'}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className={rulesText ? 'role-list' : 'tokens'}>
+                {filtered.map(({ character: { id }, hint }) => {
+                  const locked = id === 'pope' && bag.some((b) => repeated(bag, b));
+                  return (
+                    <TokenChoice
+                      key={id}
+                      id={id}
+                      selected={extra.includes(id)}
+                      disabled={locked}
+                      {...(locked
+                        ? { note: 'Remove duplicate tokens first' }
+                        : filter || rulesText
+                          ? { note: hint }
+                          : {})}
+                      abilities={rulesText}
+                      onClick={() =>
+                        changeDetails({ storytellerCharacters: toggleExtra(extra, id) })
+                      }
+                    />
+                  );
+                })}
               </div>
               <p className="subtle">
                 Djinn · {jinxes.length ? 'Automatic for this sheet' : 'No jinxes on this sheet'}
@@ -480,28 +525,6 @@ export function Bag({
                   · {reason}
                 </p>
               ))}
-              <div className={abilities ? 'role-list' : 'tokens'}>
-                {filtered.map(({ character: { id }, hint }) => {
-                  const locked = id === 'pope' && bag.some((b) => repeated(bag, b));
-                  return (
-                    <TokenChoice
-                      key={id}
-                      id={id}
-                      selected={extra.includes(id)}
-                      disabled={locked}
-                      {...(locked
-                        ? { note: 'Remove duplicate tokens first' }
-                        : filter || abilities
-                          ? { note: hint }
-                          : {})}
-                      abilities={abilities}
-                      onClick={() =>
-                        changeDetails({ storytellerCharacters: toggleExtra(extra, id) })
-                      }
-                    />
-                  );
-                })}
-              </div>
             </>,
           )}
           {optional(
@@ -509,9 +532,7 @@ export function Bag({
             travellers,
             <>
               <div className="optional-tools">
-                <p className="subtle">
-                  Plan extra seats separately. Assign each Traveller and their team during setup.
-                </p>
+                <Abilities show={travellerText} change={showTravellers} scope="Travellers" />
                 {drawOne(
                   'Traveller',
                   travellerIds.filter((id) => !travellers.includes(id)),
@@ -519,12 +540,12 @@ export function Bag({
                   'Add random',
                 )}
               </div>
-              <div className={abilities ? 'role-list' : 'tokens'}>
+              <div className={travellerText ? 'role-list' : 'tokens'}>
                 {travellerIds.map((id) => (
                   <TokenChoice
                     key={id}
                     id={id}
-                    abilities={abilities}
+                    abilities={travellerText}
                     selected={travellers.includes(id)}
                     onClick={() => changeDetails({ travellers: toggleExtra(travellers, id) })}
                   />

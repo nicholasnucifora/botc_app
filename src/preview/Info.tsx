@@ -18,6 +18,7 @@ import { sheetLabels, sheetTeams } from '../engine/setup/sheets';
 import { publicJinxes } from '../engine/setup/jinxes';
 import { catalog, type Browse } from './sample';
 import { Icon } from './Art';
+import { Abilities } from './Sheet';
 import { Art } from './People';
 
 const library = [...CHARACTERS].sort((a, b) => a.name.localeCompare(b.name)).map((c) => c.id);
@@ -77,7 +78,6 @@ function Jinxes({ id, script }: { id: string; script: Script }) {
 }
 
 export function Info({
-  layout,
   state,
   change,
   script,
@@ -91,7 +91,16 @@ export function Info({
   back: () => void;
   origin: string;
 }) {
-  const { query, group, role } = state;
+  const { query, group, role, abilities = false } = state;
+  const [choosing, toggle] = useState(false);
+  const display = (
+    <Abilities
+      show={abilities}
+      change={(abilities) => change({ ...state, abilities }, false)}
+      scope="all characters shown"
+    />
+  );
+  const layout = abilities ? 1 : 0;
   const scripts = [script, ...catalog.map((c) => c.script).filter((c) => c.id !== script.id)];
   const sheet = scripts.find((s) => s.id === state.scriptId) ?? script;
   const index = scripts.indexOf(sheet);
@@ -102,8 +111,14 @@ export function Info({
   const recommended = edition
     ? TRAVELLERS.filter((c) => c.edition === edition).map((c) => c.id)
     : [];
-  const select = (id: string) => change({ ...state, group: id, query: '' });
-  const chooseScript = (id: string) => change({ ...state, scriptId: id }, false);
+  const select = (id: string) => {
+    toggle(false);
+    change({ ...state, group: id, query: '' });
+  };
+  const chooseScript = (id: string) => {
+    toggle(false);
+    change({ ...state, scriptId: id }, false);
+  };
   const cycle = (offset: number) =>
     chooseScript(scripts[(index + offset + scripts.length) % scripts.length]!.id);
   const open = (id: string) => change({ ...state, role: id });
@@ -115,9 +130,8 @@ export function Info({
         <span>
           {c.name}
           {layout === 1 && <small>{c.ability}</small>}
-          {layout === 3 && <small>{c.team}</small>}
         </span>
-        {(layout === 1 || layout === 3) && <Icon name="next" size={16} />}
+        {abilities && <Icon name="next" size={16} />}
       </button>
     );
   };
@@ -275,7 +289,12 @@ export function Info({
       </label>
       {query.trim() ? (
         <>
-          {ids.length > 0 && roster(ids)}
+          {ids.length > 0 && (
+            <>
+              <div className="guide-display">{display}</div>
+              {roster(ids)}
+            </>
+          )}
           {hits.filter((h) => h.kind !== 'character').map(block)}
           {!hits.length && <p>No matches. Try a character name or a shorter phrase.</p>}
         </>
@@ -288,32 +307,49 @@ export function Info({
                 <button aria-label="Previous script" onClick={() => cycle(-1)}>
                   <Icon name="back" />
                 </button>
-                <label>
-                  <Art id={icon} />
+                <button
+                  className="sheet-name"
+                  aria-expanded={choosing}
+                  aria-label={'Choose script · ' + sheet.name}
+                  onClick={() => toggle(!choosing)}
+                >
+                  <Art key={icon} id={icon} />
                   <strong>{sheet.name}</strong>
                   <Icon name="down" size={16} />
-                  <select
-                    aria-label="Choose script"
-                    value={sheet.id}
-                    onChange={(e) => chooseScript(e.target.value)}
-                  >
-                    {scripts.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                </button>
                 <button aria-label="Next script" onClick={() => cycle(1)}>
                   <Icon name="arrow" />
                 </button>
               </div>
+              {choosing && (
+                <div className="sheet-library">
+                  {scripts.map((s) => (
+                    <button
+                      key={s.id}
+                      aria-pressed={s === sheet}
+                      onClick={() => chooseScript(s.id)}
+                    >
+                      <Art
+                        id={catalog.find((c) => c.script.id === s.id)?.icon ?? s.characterIds[0]!}
+                      />
+                      <strong>{s.name}</strong>
+                      {s === sheet && <Icon name="check" />}
+                    </button>
+                  ))}
+                </div>
+              )}
               {sheetTeams.map((team) => {
                 const ids = sheet.characterIds.filter((id) => getCharacter(id).team === team);
                 return (
                   ids.length > 0 && (
                     <section key={team}>
-                      <h2 className="rule">{sheetLabels[team]}</h2>
+                      <div className="guide-display">
+                        <h2 className="rule">{sheetLabels[team]}</h2>
+                        {team ===
+                          sheetTeams.find((t) =>
+                            sheet.characterIds.some((id) => getCharacter(id).team === t),
+                          ) && display}
+                      </div>
                       {roster(ids)}
                     </section>
                   )
@@ -340,9 +376,12 @@ export function Info({
                   </button>
                 ))}
               </div>
-              <h2 className="rule">
-                {category.title} · {category.characterIds.length}
-              </h2>
+              <div className="guide-display">
+                <h2 className="rule">
+                  {category.title} · {category.characterIds.length}
+                </h2>
+                {display}
+              </div>
               {roster(category.characterIds)}
             </>
           )}

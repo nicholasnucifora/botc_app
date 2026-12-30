@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { OtherWake, NightBook, type NightControls } from './NightTools';
 import { Fortune, SpeakerChoice } from './Fortune';
 import { alignmentOf } from '../engine/selectors/players';
 import { getCharacter } from '../data/characters';
@@ -124,7 +125,9 @@ export function Night({
   rewind,
   poisoned,
   deadMonk,
+  controls,
 }: {
+  controls?: NightControls;
   scene?: Situations['night'];
   speaker?: Speaker;
   speak?: (s: Speaker) => void;
@@ -161,8 +164,12 @@ export function Night({
     choice.pair,
     choice.speaker,
     deadMonk,
+    controls?.log,
   );
   const { check, result, neighbours, hosts, instruction, available, script } = reading;
+  const actor = reading.state.players[active.name.toLowerCase()]!;
+  const absent = !actor.alive || (actor.characterId !== wake && actor.believedCharacterId !== wake);
+  poisoned = poisoned || reading.impaired;
   const picked = wake === 'fortuneteller' && !!check;
   const waiting = hosts && !instruction;
   const forbidden = result.avoid ?? [];
@@ -224,135 +231,153 @@ export function Night({
           </div>
         )}
       </div>
-      {wake === 'fortuneteller' && pass && changeChoice && (
-        <Fortune reading={reading} choice={choice} change={changeChoice} pass={pass} />
-      )}
-      {empath && (
+      {absent ? (
+        <p>
+          Skip this wake. {active.name} {actor.alive ? 'changed characters.' : 'is dead.'}
+        </p>
+      ) : (
         <>
-          {hosts && speak && (
-            <SpeakerChoice
-              name="Maya"
-              hosts={hosts}
-              speaker={speaker}
-              speak={speak}
-              instruction={instruction}
+          {controls && !empath && wake !== 'fortuneteller' && (
+            <OtherWake
+              key={wake}
+              reading={reading}
+              controls={controls}
+              role={wake}
+              name={active.name}
+              advance={() => go(next?.role ?? 'empath')}
             />
           )}
-          {(scene === 'drunk' || poisoned || forbidden.length > 0) && (
-            <div className="poison">
-              <Art
-                id={
-                  scene === 'drunk'
-                    ? 'drunk'
-                    : poisoned
-                      ? 'poisoner'
-                      : fibbin
-                        ? 'fibbin'
-                        : instruction?.rule === 'lie'
-                          ? 'knaves'
-                          : 'vortox'
-                }
-              />
-              <div>
-                <strong>
-                  {scene === 'drunk'
-                    ? 'Maya is the Drunk'
-                    : poisoned
-                      ? 'Maya is poisoned'
-                      : fibbin
-                        ? 'Fibbin · Give false information'
-                        : instruction?.rule === 'lie'
-                          ? 'Knaves · Give false information'
-                          : 'Vortox · Give false information'}
-                </strong>
-                {scene === 'drunk' && <p>She thinks she’s the Empath. Wake her as usual.</p>}
-                <p>
-                  {forbidden.length
-                    ? 'Do not give ' + result.reference + '. Choose a false number.'
-                    : 'The true count is ' + result.reference + ', for reference only.'}{' '}
-                  {poisoned &&
-                    forbidden.length > 0 &&
-                    'The Vortox still requires false information.'}
-                </p>
-              </div>
-            </div>
+          {wake === 'fortuneteller' && pass && changeChoice && (
+            <Fortune reading={reading} choice={choice} change={changeChoice} pass={pass} />
           )}
-          {options.length > 0 && (
-            <div className="situation-note">
-              <strong>Registration · Your choice</strong>
-              {options.map((o) => (
-                <p key={o.value}>
-                  {o.value} · {o.reason}
-                </p>
-              ))}
-            </div>
-          )}
-          {scene === 'fibbin' && (
+          {empath && (
             <>
-              {available && (
-                <div className="situation-note">
-                  <strong>
-                    <Art id="fibbin" />
-                    Fibbin · Once per game
-                  </strong>
-                  <p>
-                    You may give one good player a false clue.{' '}
-                    {fibbin
-                      ? 'Choose an incorrect number for Maya.'
-                      : 'Using it here spends it for the whole group.'}
-                  </p>
-                  <button className="secondary" aria-pressed={fibbin} onClick={changeFibbin}>
-                    {fibbin ? 'Cancel Fibbin' : 'Use Fibbin'}
-                  </button>
+              {hosts && speak && (
+                <SpeakerChoice
+                  name="Maya"
+                  hosts={hosts}
+                  speaker={speaker}
+                  speak={speak}
+                  instruction={instruction}
+                />
+              )}
+              {(scene === 'drunk' || poisoned || forbidden.length > 0) && (
+                <div className="poison">
+                  <Art
+                    id={
+                      scene === 'drunk'
+                        ? 'drunk'
+                        : poisoned
+                          ? 'poisoner'
+                          : fibbin
+                            ? 'fibbin'
+                            : instruction?.rule === 'lie'
+                              ? 'knaves'
+                              : 'vortox'
+                    }
+                  />
+                  <div>
+                    <strong>
+                      {scene === 'drunk'
+                        ? 'Maya is the Drunk'
+                        : poisoned
+                          ? 'Maya is poisoned'
+                          : fibbin
+                            ? 'Fibbin · Give false information'
+                            : instruction?.rule === 'lie'
+                              ? 'Knaves · Give false information'
+                              : 'Vortox · Give false information'}
+                    </strong>
+                    {scene === 'drunk' && <p>She thinks she’s the Empath. Wake her as usual.</p>}
+                    <p>
+                      {forbidden.length
+                        ? 'Do not give ' + result.reference + '. Choose a false number.'
+                        : 'The true count is ' + result.reference + ', for reference only.'}{' '}
+                      {poisoned &&
+                        forbidden.length > 0 &&
+                        'The Vortox still requires false information.'}
+                    </p>
+                  </div>
                 </div>
               )}
-              <div className="situation-note">
-                <strong>
-                  <Art id="deusexfiasco" />
-                  Deus ex Fiasco
-                </strong>
-                <p>
-                  At least once this game, make a mistake, correct it and tell everyone you
-                  corrected it. Keep private clues private.
-                </p>
-              </div>
-            </>
-          )}
-          {!waiting && (
-            <>
-              {' '}
-              <div className="row clue">
-                <h2 className="rule">Give a number</h2>
-                <small>
-                  {forbidden.length
-                    ? 'Must be false'
-                    : unrestricted || options.length
-                      ? 'Your choice'
-                      : 'Required · ' + result.truth}
-                </small>
-              </div>
-              <div className="numbers">
-                {[0, 1, 2].map((n) => (
-                  <button
-                    key={n}
-                    disabled={forbidden.includes(n)}
-                    className={override(n) ? 'alternative' : undefined}
-                    aria-description={override(n) ? 'Manual override' : undefined}
-                    aria-pressed={answer === n}
-                    onClick={() => pick(n)}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-              {answer !== null && override(answer) && (
-                <p className="override" role="status">
-                  Manual override. Maya has one evil neighbour, Theo.
-                </p>
+              {options.length > 0 && (
+                <div className="situation-note">
+                  <strong>Registration · Your choice</strong>
+                  {options.map((o) => (
+                    <p key={o.value}>
+                      {o.value} · {o.reason}
+                    </p>
+                  ))}
+                </div>
               )}
-              <button className="primary" disabled={!allowed} onClick={share}>
-                {!allowed ? 'Choose a number' : 'Show Maya ' + answer}
-              </button>
+              {scene === 'fibbin' && (
+                <>
+                  {available && (
+                    <div className="situation-note">
+                      <strong>
+                        <Art id="fibbin" />
+                        Fibbin · Once per game
+                      </strong>
+                      <p>
+                        You may give one good player a false clue.{' '}
+                        {fibbin
+                          ? 'Choose an incorrect number for Maya.'
+                          : 'Using it here spends it for the whole group.'}
+                      </p>
+                      <button className="secondary" aria-pressed={fibbin} onClick={changeFibbin}>
+                        {fibbin ? 'Cancel Fibbin' : 'Use Fibbin'}
+                      </button>
+                    </div>
+                  )}
+                  <div className="situation-note">
+                    <strong>
+                      <Art id="deusexfiasco" />
+                      Deus ex Fiasco
+                    </strong>
+                    <p>
+                      At least once this game, make a mistake, correct it and tell everyone you
+                      corrected it. Keep private clues private.
+                    </p>
+                  </div>
+                </>
+              )}
+              {!waiting && (
+                <>
+                  {' '}
+                  <div className="row clue">
+                    <h2 className="rule">Give a number</h2>
+                    <small>
+                      {forbidden.length
+                        ? 'Must be false'
+                        : unrestricted || options.length
+                          ? 'Your choice'
+                          : 'Required · ' + result.truth}
+                    </small>
+                  </div>
+                  <div className="numbers">
+                    {[0, 1, 2].map((n) => (
+                      <button
+                        key={n}
+                        disabled={forbidden.includes(n)}
+                        className={override(n) ? 'alternative' : undefined}
+                        aria-description={override(n) ? 'Manual override' : undefined}
+                        aria-pressed={answer === n}
+                        onClick={() => pick(n)}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                  {answer !== null && override(answer) && (
+                    <p className="override" role="status">
+                      Manual override. Maya’s usual answer is {result.truth}.
+                    </p>
+                  )}
+                  <button className="primary" disabled={!allowed} onClick={share}>
+                    {!allowed ? 'Choose a number' : 'Show Maya ' + answer}
+                  </button>
+                </>
+              )}
             </>
           )}
         </>
@@ -368,23 +393,33 @@ export function Night({
         info={info}
         undo={undo ?? (previous ? () => rewind(previous.role) : undefined)}
       />
-      {track}
-      {read}
-      <div className="wake-nav">
-        {next ? (
-          <button
-            className="secondary"
-            aria-description={'Next · ' + getCharacter(next.role).name}
-            onClick={() => go(next.role)}
-          >
-            Skip
-          </button>
-        ) : (
-          <button className="secondary" onClick={() => go('empath')}>
-            Back to Empath
-          </button>
-        )}
-      </div>
+      {reading.state.result ? (
+        <div className="situation-note">
+          <strong>{reading.state.result.winner === 'good' ? 'Good wins' : 'Evil wins'}</strong>
+          <p>{reading.state.result.reason}</p>
+        </div>
+      ) : (
+        <>
+          {track}
+          {read}
+          <div className="wake-nav">
+            {next ? (
+              <button
+                className="secondary"
+                aria-description={'Next · ' + getCharacter(next.role).name}
+                onClick={() => go(next.role)}
+              >
+                Skip
+              </button>
+            ) : (
+              <button className="secondary" onClick={() => go('empath')}>
+                Back to Empath
+              </button>
+            )}
+          </div>
+          {controls && <NightBook reading={reading} controls={controls} />}
+        </>
+      )}
     </div>
   );
 }

@@ -154,7 +154,7 @@ export function Toolbar({
   choose?: (example: Situations[keyof Situations]) => void;
 }) {
   const options = presets[page];
-  const canCompare = page === 'home' || page === 'info';
+  const canCompare = options.length > 1;
   const group = (name: string, items: Page[]) => (
     <div className="page-group" role="group" aria-label={name}>
       <span>{name}</span>

@@ -132,7 +132,7 @@ export function makeExample(type: Situations['bag']): SampleBag {
     picked: { bluffs: details.bluffs, redHerring: details.redHerring },
   };
 }
-export const makers = ['Robin', 'Jade', 'Finn'];
+export const makers = ['Robin', 'Jade', 'Finn', 'Steven'];
 export function initialBags(): Saved[] {
   const jade = {
     ...makeExample('current'),
@@ -146,6 +146,30 @@ export function initialBags(): Saved[] {
     [makeExample('current'), 'Robin'],
     [makeExample('fortune'), 'Robin'],
     [jade, 'Jade'],
+    [
+      {
+        ...jade,
+        bag: jade.bag.map((id) => (id === 'chef' ? 'washerwoman' : id)),
+        details: { ...jade.details, bluffs: ['sage', 'chef', 'recluse'] },
+      },
+      'Jade',
+    ],
+    [
+      {
+        ...jade,
+        bag: jade.bag.map((id) => (id === 'empath' ? 'sage' : id)),
+        details: { ...jade.details, bluffs: ['empath', 'washerwoman', 'recluse'] },
+      },
+      'Steven',
+    ],
+    [
+      {
+        ...jade,
+        bag: jade.bag.map((id) => (id === 'clockmaker' ? 'sage' : id)),
+        details: { ...jade.details, bluffs: ['clockmaker', 'washerwoman', 'recluse'] },
+      },
+      'Robin',
+    ],
     [makeExample('small'), 'Finn'],
   ];
   return bags.map(([row, maker]) => {

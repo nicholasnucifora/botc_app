@@ -7,11 +7,19 @@ import { Icon } from './Art';
 
 type Team = (typeof sheetTeams)[number];
 
-function Abilities({ show, change }: { show: boolean; change: (value: boolean) => void }) {
+export function Abilities({
+  show,
+  change,
+  scope = 'every team on this sheet',
+}: {
+  show: boolean;
+  change: (value: boolean) => void;
+  scope?: string;
+}) {
   return (
     <button
       className="abilities"
-      aria-description="Applies to every team on this sheet"
+      aria-description={'Applies to ' + scope}
       aria-pressed={show}
       onClick={() => change(!show)}
     >

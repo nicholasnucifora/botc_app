@@ -93,6 +93,7 @@ export const situations = {
     busy: 'Busy grimoire',
     heir: 'Scarlet Woman',
     buddhist: 'Buddhist timer',
+    cue: 'Buddhist · 5s to cue',
     voudon: 'Voudon vote',
     butcher: 'Butcher’s second vote',
     tie: 'Tied vote',
@@ -110,7 +111,13 @@ export const situations = {
   },
 };
 export type Situations = { [K in keyof typeof situations]: keyof (typeof situations)[K] };
-export type Browse = { group: string; query: string; role?: string; full?: boolean };
+export type Browse = {
+  group: string;
+  query: string;
+  role?: string;
+  scriptId?: string;
+  team?: string;
+};
 export const browse: Browse = { group: 'script', query: '' };
 export const defaults: Situations = { bag: 'current', day: 'current', night: 'current' };
 export function readSituations(params: URLSearchParams): Situations {

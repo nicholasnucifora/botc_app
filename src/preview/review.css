@@ -64,8 +64,8 @@
   border-color: #6e8daa;
 }
 .spotlight .hero:not(.art-0):before {
-  background-image: url(./villages.webp);
-  background-size: auto 302%;
+  background-image: url(./towns.svg);
+  background-size: auto 300%;
   background-position: 88% top;
 }
 .spotlight .hero.art-2:before {
@@ -163,9 +163,23 @@
   }
 }
 @container reviews (min-width:660px) {
-  .script-choices li:has(.ready-line) {
-    grid-template-columns: minmax(0, 1fr) fit-content(42%) auto;
-    align-items: center;
+  .script-choices li {
+    grid-template-columns: minmax(0, 1fr) fit-content(42%) 25px auto;
+  }
+  .script-choices .sheet-name {
+    grid-column: 1/-2;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: subgrid;
+    gap: 0;
+    padding-inline-end: 0;
+  }
+  .script-choices .sheet-name svg {
+    grid-column: 3;
+    margin: 0;
+  }
+  .script-choices .sheet-name > span {
+    padding-right: 10px;
   }
   .script-choices li .sheet-actions {
     grid-column: -2;
@@ -177,8 +191,15 @@
     margin: 0 12px;
     padding: 5px 12px;
     min-height: 44px;
-    justify-self: center;
+    justify-self: end;
+    z-index: 1;
   }
+}
+.sheet-name > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .ready-line {
   grid-column: 1/-1;
@@ -340,10 +361,49 @@
   background: var(--paper);
 }
 .rule-tray {
-  margin-bottom: 28px;
+  margin-bottom: 12px;
 }
-.rule-tray h3 {
-  margin: 0 0 6px;
+.rule-tray summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  cursor: pointer;
+  list-style: none;
+  font: 600 1rem var(--title);
+  color: var(--gold);
+}
+.rule-tray summary:before,
+.rule-tray summary:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.rule-tray[open] summary svg {
+  transform: rotate(180deg);
+}
+.dial .buddhist {
+  color: var(--mint);
+  font-size: clamp(0.77rem, 7.5cqw, 1rem);
+  line-height: 1.18;
+  max-width: 95%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dial .cue-now {
+  color: var(--mint);
+  font-weight: 700;
+}
+.dial .buddhist.wait {
+  color: var(--gold);
+}
+.day-layout .dial:has(.buddhist) .time {
+  font-size: 28cqw;
+}
+.dial:has(.buddhist) small {
+  color: var(--muted);
 }
 .rule-tray > div,
 .change-note,
@@ -365,37 +425,39 @@
 }
 .rule-tray > div {
   padding-inline: 3px;
-  justify-content: flex-start;
+  justify-content: center;
+  gap: 2px;
 }
 .rule-tray .token img {
   width: 115%;
   height: 115%;
 }
-.home-layout[data-design='0'] .ready-line {
-  margin-left: 0;
-  padding-inline: 8px;
-  background: linear-gradient(90deg, #6aabc420, transparent);
-  border-radius: 0;
-}
-.home-layout[data-design='0'] .ready-line span:first-child {
-  color: var(--good);
-}
-.home-layout[data-design='2'] .ready-line {
-  flex-direction: row-reverse;
-  justify-self: end;
-  margin-inline-end: 8px;
-}
-.home-layout[data-design='2'] .ready-line span:first-child {
-  color: var(--gold);
-}
-.home-layout[data-design='3'] .ready-line {
+.home-layout .ready-line {
+  border: 0;
   border-left: 2px solid var(--rule);
   padding: 3px 8px;
   margin: 0 0 9px 6px;
   border-radius: 0;
 }
-.home-layout[data-design='3'] .ready-line span:first-child {
+.home-layout .ready-line span:first-child {
   color: var(--ink);
+}
+@container reviews (min-width:660px) {
+  .home-layout[data-design='0'] .ready-line {
+    border-color: var(--good);
+    background: linear-gradient(90deg, #649ed91a, transparent);
+  }
+  .home-layout[data-design='1'] .ready-line {
+    border-width: 1px;
+    min-height: 34px;
+  }
+  .home-layout[data-design='1'] .ready-line span:first-child {
+    color: var(--gold);
+  }
+  .home-layout[data-design='2'] .ready-line {
+    border-color: var(--mint);
+    flex-direction: row-reverse;
+  }
 }
 .answer-key {
   color: var(--mint);
@@ -444,8 +506,125 @@
   padding: 6px;
 }
 .bag-tips {
-  margin-top: 10px;
+  margin-top: 12px;
+  padding: 0 12px;
+  background: linear-gradient(105deg, var(--highlight), var(--paper));
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: 2px 9px 9px 2px;
 }
+.bag-tips summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 0;
+}
+.bag-tips summary strong {
+  white-space: nowrap;
+}
+.bag-tips summary span {
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+.bag-tips summary svg:last-child {
+  margin-left: auto;
+}
+.bag-tips[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.bag-tips p {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.bag-tips p strong {
+  display: block;
+  color: var(--gold);
+}
+.bag-section {
+  text-align: center;
+  font:
+    500 1.4rem 'Source Serif 4',
+    serif;
+  margin: 16px 0 4px;
+}
+.bag-options .bag-section {
+  margin: 14px 0;
+}
+.bag-choice .decision-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 11px;
+  border-left: 2px solid var(--good);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--good) 10%, transparent), transparent);
+  min-height: 44px;
+  margin-bottom: 10px;
+}
+.bag-choice .decision-head h3 {
+  font:
+    600 1rem/1.3 'Source Serif 4',
+    serif;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.decision-head h3 strong {
+  color: var(--good);
+  white-space: nowrap;
+  font: 500 0.86rem system-ui;
+  margin-left: 5px;
+}
+.draw-one,
+.decision-head button,
+.change-note button:first-child {
+  font-size: 0.85rem;
+  gap: 5px;
+  color: var(--gold);
+  flex: none;
+  min-height: 42px;
+}
+.optional-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 5px 0 10px;
+}
+.optional-tools > .subtle {
+  flex: 1 1 160px;
+}
+.optional-tools > .filter-rules {
+  flex: 1 1 240px;
+  margin: 0;
+  min-width: 0;
+}
+.draw-one {
+  margin-left: auto;
+}
+.filter-rules {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 6px auto 10px;
+  font-weight: 600;
+}
+.filter-rules select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 8px;
+  min-height: 44px;
+}
+.change-note > div {
+  justify-content: flex-end;
+}
+
 .bag-options {
   margin-top: 18px;
   border-top: 1px solid var(--line);
@@ -470,13 +649,45 @@
 }
 
 .check-note {
-  margin: 8px 0;
+  margin-top: 18px;
+  border: 1px solid color-mix(in srgb, var(--evil) 45%, transparent);
+  border-left: 4px solid var(--evil);
+  background: color-mix(in srgb, var(--evil) 8%, var(--paper));
+  color: var(--ink);
+  border-radius: 3px 10px 10px 3px;
+}
+.check-note strong {
+  color: var(--evil);
+  font-size: 1rem;
+}
+.check-note > div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  margin-top: 5px;
+}
+.check-note button {
+  gap: 4px;
+  min-height: 40px;
+  font-size: 0.89rem;
+}
+.check-note button svg {
+  transform: rotate(180deg);
+  color: var(--evil);
+}
+.bag-actions .primary:disabled {
+  background: var(--paper);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  opacity: 0.82;
 }
 .optional-rules summary {
   list-style: none;
   padding: 7px 0;
   flex-wrap: wrap;
 }
+.bag-tips summary::-webkit-details-marker,
+.rule-tray summary::-webkit-details-marker,
 .optional-rules summary::-webkit-details-marker {
   display: none;
 }
@@ -485,7 +696,8 @@
   height: 26px;
 }
 .optional-rules summary small {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
+  font-weight: 600;
 }
 .optional-rules[open] {
   padding-bottom: 14px;
@@ -513,11 +725,7 @@
 .sheet .bag-choice .tokens button:disabled {
   opacity: 0.6;
 }
-.bag-choice .tokens > button > svg {
-  height: 45px;
-  width: 35px;
-  color: var(--gold);
-}
+
 @container (max-width:445px) {
   .optional-rules summary .art:nth-child(n + 3) {
     display: none;
@@ -537,19 +745,21 @@
 .reminders .impact.ends {
   color: var(--evil);
 }
+.reminders .impact.ends.good-win,
 .reminders .impact.continues {
   color: var(--mint);
 }
 .reminders .note-person,
 .reminders .inline-role {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-  gap: 4px;
-  line-height: 1.45;
+  display: inline;
+  white-space: nowrap;
+  line-height: inherit;
 }
 .reminders .note-person .face,
 .reminders .inline-role .art {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
   width: 22px;
   height: 22px;
 }

@@ -13,7 +13,7 @@ describe('sample situations', () => {
     expect(readyFor(saved, mixedSheets[0]!, 10)).toEqual([{ name: 'Jade', total: 1 }]);
     expect(readyFor(saved, TROUBLE_BREWING, 9)).toEqual([]);
     expect(readyFor(saved, TROUBLE_BREWING, 12)).toEqual([{ name: 'Robin', total: 1 }]);
-    expect(saved.filter((b) => b.draft)).toHaveLength(1);
+    for (const b of saved) expect(preparedBagProblem(b.script, contents(b))).toBeNull();
     const reserved = saved.map((b) => ({ ...b, inUse: b.count === 10 }));
     expect(readyFor(reserved, TROUBLE_BREWING, 10)).toEqual([]);
     expect(readyFor(reserved, TROUBLE_BREWING, 12)).toEqual([{ name: 'Robin', total: 1 }]);

@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
+import { veteransAlert } from '../app/alerts';
 import { TROUBLE_BREWING, type Script } from '../data/scripts';
 import { adjustCopies } from '../engine/setup/pope';
-import { NO_EXTRAS, randomReadyBag } from '../engine/setup/preparedBags';
 import {
+  NO_EXTRAS,
+  randomReadyBag,
+  preparedBagProblem,
+  type NightOneExtras,
+} from '../engine/setup/preparedBags';
+import {
+  contents,
   initialBags,
   makeExample,
   emptyDetails,
@@ -50,13 +57,15 @@ const firstExamples = readSituations(initial);
 function openingDay(scene: Situations['day']) {
   const nominations =
     scene === 'final' || scene === 'tie' || scene === 'voudon' || scene === 'butcher';
-  const returning = dayTable(scene, nominations).returning;
+  const { returning, silence } = dayTable(scene, nominations);
+  const elapsed = scene === 'cue' ? silence - 5 : scene === 'busy' ? 208 : 0;
   return {
     nominations,
     spent: returning.length
       ? players.flatMap((p, i) => (returning.includes(p.name) ? [i] : []))
       : [3],
-    seconds: scene === 'buddhist' ? 480 : 272,
+    seconds: silence ? 480 - elapsed : 272,
+    elapsed,
   };
 }
 const firstDay = openingDay(firstExamples.day);
@@ -87,7 +96,7 @@ export function Preview() {
   const [examples, example] = useState(firstExamples);
   const [speaker, speak] = useState<Speaker>(null);
   const [fibbin, setFibbin] = useState(false);
-  const [elapsed, elapse] = useState(firstExamples.day === 'busy' ? 208 : 0);
+  const [elapsed, elapse] = useState(firstDay.elapsed);
   const [wake, setWake] = useState(
     (initialPass || firstExamples.night === 'fortune') && initialNumber === null
       ? 'fortuneteller'
@@ -238,6 +247,18 @@ export function Preview() {
     choice,
   ]);
 
+  // Both colour previews share the same timer and a single cue.
+  const silence = useMemo(
+    () => dayTable(examples.day, nominations).silence,
+    [examples.day, nominations],
+  );
+  const previousElapsed = useRef(elapsed);
+  useEffect(() => {
+    if (running && previousElapsed.current < silence && elapsed >= silence)
+      veteransAlert({ sound: false, vibrate: true });
+    previousElapsed.current = elapsed;
+  }, [elapsed, running, silence]);
+
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => {
@@ -354,9 +375,10 @@ export function Preview() {
     warn('');
     navigate('bag');
   }
-  function save(draft: boolean) {
+  function save() {
+    if (preparedBagProblem(script, contents(editor))) return;
     if (purpose !== 'host') {
-      const entry = { ...editor, draft };
+      const entry = editor;
       const index = editor.editing;
       setSaved(index === null ? [...saved, entry] : saved.map((s, i) => (i === index ? entry : s)));
       if (examples.bag === 'current') edit(fresh('current'));
@@ -364,13 +386,15 @@ export function Preview() {
     }
     navigate('home');
   }
-  function changeDetails(patch: Partial<Details>) {
+  function changeDetails(patch: Partial<Details>, drawn?: Partial<NightOneExtras>) {
     update({
       ...editor,
       details: cleanDetails(script, count, bag, { ...details, ...patch }),
       picked: {
-        bluffs: patch.bluffs ? [] : editor.picked.bluffs,
-        redHerring: patch.redHerring ? null : editor.picked.redHerring,
+        bluffs:
+          drawn?.bluffs ??
+          editor.picked.bluffs.filter((id) => (patch.bluffs ?? details.bluffs).includes(id)),
+        redHerring: drawn?.redHerring ?? (patch.redHerring ? null : editor.picked.redHerring),
       },
     });
     warn('');
@@ -402,7 +426,7 @@ export function Preview() {
     spend(start.spent);
     tick(start.seconds);
     run(false);
-    elapse(scene === 'busy' ? 208 : 0);
+    elapse(start.elapsed);
     setDays([]);
     focus(null);
     reveal(scene === 'busy' || scene === 'heir' || scene === 'final');
@@ -532,6 +556,7 @@ export function Preview() {
               maker,
               details,
               changeDetails,
+              drawn: editor.picked,
               bag,
               abilities,
               expand,

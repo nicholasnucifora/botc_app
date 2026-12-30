@@ -54,14 +54,6 @@
 .reference input[type='search'] {
   font-size: 1rem;
 }
-.guide-menu {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.guide-menu select,
 .reference details input {
   width: 100%;
   padding: 10px;
@@ -91,33 +83,81 @@
   border-bottom: 2px solid var(--gold);
   color: var(--gold);
 }
+.shelves button {
+  min-height: 44px;
+  flex: auto;
+}
 .chapters {
-  border-top: 1px solid var(--line);
-  justify-content: center;
-  padding: 5px;
-  margin-top: 18px;
+  display: grid;
+  gap: 0;
 }
 .chapters button {
-  flex: 1 0 135px;
-  min-height: 42px;
-}
-.guide-covers {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  margin-top: 10px;
-}
-.guide-covers button {
   display: flex;
-  flex-direction: column;
-  font-size: 0.85rem;
-  padding: 10px 0;
-  background: linear-gradient(0deg, var(--paper), transparent);
-  border-radius: 0;
+  justify-content: space-between;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  font-size: 1rem;
 }
-.guide-covers .art {
-  width: 44px;
+.guide-sheet {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 4px;
+  margin: 14px auto 0;
+  max-width: 490px;
+}
+.guide-sheet button {
   height: 44px;
+  color: var(--gold);
+}
+.guide-sheet label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.guide-sheet label:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.guide-sheet select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.guide-sheet label strong {
+  font: 500 clamp(1.1rem, 5cqw, 1.5rem)/1.15 var(--title);
+  overflow-wrap: anywhere;
+}
+.guide-sheet label svg {
+  color: var(--gold);
+  flex: none;
+}
+.reference .guide-sheet .art {
+  width: 38px;
+  height: 38px;
+}
+.categories {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.categories button {
+  padding: 4px 9px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  font-size: 0.87rem;
+}
+.categories button[aria-pressed='true'] {
+  border: 1px solid var(--rule);
+  background: var(--paper);
 }
 .reference .rule {
   margin: 24px 0 12px;
@@ -231,11 +271,7 @@
 article.reference {
   max-width: 680px;
 }
-.reference .primary {
-  display: flex;
-  width: 100%;
-  margin-top: 20px;
-}
+
 .reference .guide-intro {
   display: flex;
   gap: 16px;
@@ -268,19 +304,15 @@ article.reference {
   .book-3 .guide-roles {
     grid-template-columns: 1fr 1fr;
   }
-  .guide-menu select {
-    width: 38%;
-  }
-  .guide-menu .shelves {
-    flex: 1;
-  }
 }
 @container book (max-width:345px) {
-  .shelves button,
-  .guide-covers button {
-    font-size: 0.76rem;
-  }
   .shelves button {
-    padding: 2px;
+    font-size: 0.79rem;
+  }
+  .guide-sheet label {
+    gap: 5px;
+  }
+  .categories button {
+    padding: 4px 6px;
   }
 }

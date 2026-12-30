@@ -11,7 +11,7 @@ import { Bag } from './Bag';
 import { Home } from './Home';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
-import { getCharacter, NIGHT_SHEET } from '../data/characters';
+import { CHARACTERS, getCharacter, NIGHT_SHEET } from '../data/characters';
 import { players, nightStep, defaultArt, type Page } from './sample';
 import { Toolbar } from './Controls';
 import { previewLink, readPreviewLink } from './links';
@@ -218,7 +218,7 @@ it('displays picks in team and printed sheet order without changing how the bag 
   expect(bag).toEqual(original);
 });
 
-it('keeps the four teams visible and offers a preview save with or without abilities', () => {
+it('keeps the four teams visible and blocks saving an incomplete bag with or without abilities', () => {
   const bag = (abilities = false) =>
     renderToStaticMarkup(
       createElement(Bag, {
@@ -248,14 +248,15 @@ it('keeps the four teams visible and offers a preview save with or without abili
     expect(view).toContain('>Imp<');
     expect(view).toContain('>Recluse<');
     expect(view.includes(getCharacter('empath').ability)).toBe(abilities);
-    expect(view).toContain('Save draft');
+    expect(view).toContain('Choose 9 more characters');
+    expect(view).toMatch(/disabled=""[^>]*>Save bag/);
     const controls = view.slice(view.indexOf('class="picked-roles"'));
     expect(controls.indexOf('class="bag-actions"')).toBeGreaterThan(
       controls.indexOf('Remove Empath'),
     );
     expect(controls).toContain('aria-haspopup="dialog"');
     expect(controls.indexOf('Clear bag')).toBeGreaterThan(0);
-    expect(controls.indexOf('Save draft')).toBeGreaterThan(controls.indexOf('Clear bag'));
+    expect(controls.indexOf('Save bag')).toBeGreaterThan(controls.indexOf('Clear bag'));
   }
 });
 function day(
@@ -263,11 +264,13 @@ function day(
   nominations: boolean,
   layout: number,
   scene: Situations['day'] = 'current',
+  elapsed = 0,
 ) {
   return (
     renderToStaticMarkup(
       createElement(Day, {
         scene,
+        elapsed,
         info: ignore,
         undo: ignore,
         privateView,
@@ -450,6 +453,10 @@ it('makes required bag decisions open token grids and leaves both optional picke
     expect(view).toContain('Travellers');
     expect(view).toContain('Gnome');
     expect(view).toContain('Storm Catcher');
+    expect(view).toContain('Welcome new players');
+    if (scene === 'fortune')
+      for (const label of ['Drunk thinks they are', 'Red herring', 'Demon bluffs'])
+        expect(view).toContain('Random · ' + label);
     expect(view.includes('class="bag-choice" aria-label="Demon bluffs"')).toBe(scene !== 'small');
     expect(view.includes('class="bag-choice" aria-label="Drunk thinks they are"')).toBe(
       scene === 'fortune',
@@ -457,36 +464,108 @@ it('makes required bag decisions open token grids and leaves both optional picke
     expect(view.includes('class="bag-choice" aria-label="Red herring"')).toBe(scene === 'fortune');
   }
 });
+it('blocks saving when four Minions replace two Townsfolk even at the correct total', () => {
+  const sample = makeExample('current');
+  const bag = sample.bag
+    .filter((id) => !['mayor', 'chef'].includes(id))
+    .concat('scarletwoman', 'baron');
+  const html = renderToStaticMarkup(
+    createElement(Bag, {
+      ...sample,
+      bag,
+      abilities: false,
+      expand: ignore,
+      problem: '',
+      toggle: ignore,
+      clear: ignore,
+      random: ignore,
+      back: ignore,
+      save: ignore,
+      changeDetails: ignore,
+    }),
+  );
+  expect(html).toContain('Adjust the teams for 10 players');
+  expect(html).toContain('Remove 2 Minions');
+  expect(html).toContain('Add 2 Outsiders');
+  expect(html).toMatch(/disabled=""[^>]*>Save bag/);
+  expect(html).not.toContain('Save draft');
+});
 it('shows execution and shot consequences only to the Storyteller, suppressing empty lists', () => {
   expect(day(true, false, 3, 'final')).not.toContain('Things to watch');
   const end = day(true, true, 3, 'final');
   expect(end).toContain('the game ends and good wins');
   expect(end).toContain('the game ends and evil wins');
-  expect(end).toContain('impact ends');
+  expect(end).toContain('impact ends good-win">the game ends and good wins');
+  expect(end).toContain('impact ends">the game ends and evil wins');
   expect(day(true, false, 3, 'heir')).toContain('impact continues');
   expect(day(false, true, 3, 'final')).not.toContain('good wins');
   expect(day(false, false, 3, 'busy')).not.toContain('Red herring');
   expect(day(true, false, 3, 'busy')).toContain('Red herring');
 });
-it('offers a short summary before the full guide across the four layouts', () => {
+it('keeps the Buddhist cue inside the clock and the rule tray private', () => {
+  for (const visible of [true, false]) {
+    const before = day(visible, false, 3, 'buddhist', 119);
+    const after = day(visible, false, 3, 'buddhist', 120);
+    expect(before).toMatch(/class="dial".*?Veterans listen.*?0:01.*?Tap to start/);
+    expect(after).toContain('Everyone may speak');
+    expect(after).not.toContain('public-cue');
+    expect(after.includes('class="rule-tray"')).toBe(visible);
+    expect(day(visible, true, 3, 'buddhist', 120)).not.toContain('Everyone may speak');
+  }
+});
+it('lists all official characters in the seven team indexes', () => {
+  const groups = ['townsfolk', 'outsider', 'minion', 'demon', 'travellers', 'fabled', 'loric'];
+  const names = groups.flatMap((team) => {
+    const html = renderToStaticMarkup(
+      createElement(Info, {
+        layout: 0,
+        state: { group: 'characters', team, query: '' },
+        script: TROUBLE_BREWING,
+        origin: 'Night',
+        back: ignore,
+        change: ignore,
+      }),
+    );
+    return Array.from(html.matchAll(/class="reference-role" aria-label="([^"]+)"/g), (m) =>
+      m[1]!.replaceAll('&#x27;', "'").replaceAll('&amp;', '&'),
+    );
+  });
+  expect(names.sort()).toEqual(CHARACTERS.map((c) => c.name).sort());
+});
+it('opens the full guide in one tap and separates the script from all seven categories', () => {
   for (let layout = 0; layout < 4; layout++) {
-    const summary = { group: 'loric', query: 'knaves', role: 'knaves' };
-    const view = (full: boolean) =>
+    const view = (state: React.ComponentProps<typeof Info>['state']) =>
       renderToStaticMarkup(
         createElement(Info, {
           layout,
-          state: { ...summary, full },
+          state,
           script: TROUBLE_BREWING,
           origin: 'Night',
           change: ignore,
           back: ignore,
         }),
       );
-    expect(view(false)).toContain('Full guide');
-    expect(view(false)).not.toContain('How to run it');
-    expect(view(true)).toContain('How to run it');
-    expect(view(true)).toContain('What to watch for');
-    expect(view(true)).toContain('official wiki');
+    const guide = view({ group: 'characters', query: 'knaves', role: 'knaves' });
+    expect(guide).not.toContain('Full guide');
+    expect(guide).toContain('How to run it');
+    expect(guide).toContain('What to watch for');
+    expect(guide).toContain('official wiki');
+    const sheet = view({ group: 'script', query: '', scriptId: 'bad-moon-rising' });
+    expect(sheet).toContain('Recommended Travellers');
+    expect(sheet).toContain('Grandmother');
+    expect(sheet).not.toContain('Washerwoman');
+    const loric = view({ group: 'characters', team: 'loric', query: '' });
+    for (const name of [
+      'Townsfolk',
+      'Outsiders',
+      'Minions',
+      'Demons',
+      'Travellers',
+      'Fabled',
+      'Loric',
+      'Knaves',
+    ])
+      expect(loric).toContain(name);
   }
 });
 it('lets Finn check himself and a second seat without disclosing roles on the choice screen', () => {

@@ -576,12 +576,12 @@
   background-blend-mode: normal, soft-light;
   background-color: var(--paper);
 }
-.next-game[data-panel='1']:before,
-.next-game[data-panel='1']:after {
+.next-game:is([data-panel='1'], [data-panel='2']):before,
+.next-game:is([data-panel='1'], [data-panel='2']):after {
   content: '';
   position: absolute;
   inset: 4px;
-  border-inline: 1px solid var(--rule);
+  border-inline: 1px solid var(--edge);
   pointer-events: none;
   mask: linear-gradient(
     black,
@@ -591,10 +591,10 @@
     black calc(100% - 8px)
   );
 }
-.next-game[data-panel='1']:after {
+.next-game:is([data-panel='1'], [data-panel='2']):after {
   inset: 5px 3px;
   border-inline: 0;
-  border-block: 1px solid var(--rule);
+  border-block: 1px solid var(--edge);
   mask: linear-gradient(
     90deg,
     black 9px,
@@ -628,11 +628,12 @@
   background-color: #fff8e8;
 }
 .spotlight .next-game[data-panel='0'],
-.spotlight .next-game[data-panel='3'] {
+.spotlight .next-game[data-panel='2'] {
   --edge: #769db8;
   --wash: #4f9dd036;
 }
-.spotlight .next-game[data-panel='0'] {
+.spotlight .next-game[data-panel='0'],
+.spotlight .next-game[data-panel='3'] {
   border: 1px solid var(--edge);
   clip-path: polygon(
     11px 0,
@@ -646,25 +647,17 @@
   );
 }
 .next-game[data-panel='0'] .rule,
-.next-game[data-panel='3'] .rule {
+.next-game[data-panel='2'] .rule {
   color: var(--good);
 }
 .next-game[data-panel='1'] .rule {
   color: var(--gold);
 }
-.next-game[data-panel='2'] {
-  --wash: #9980c13d;
-  --edge: #9280ad;
-  border-radius: 18px 18px 0 0;
-  border-bottom: 0;
-}
-.next-game[data-panel='3'] {
-  border-block: 0;
-  border-left: 3px solid var(--edge);
-  border-radius: 0 12px 12px 0;
+.spotlight .next-game[data-panel='3'] {
+  --wash: #cb874233;
 }
 .next-game[data-panel='3'] .rule {
-  justify-content: start;
+  color: var(--gold);
 }
 .home-layout .attendance {
   padding: 0;
@@ -1071,12 +1064,23 @@
   border-radius: 50%;
   transition: transform 150ms ease-out;
 }
-.bag-layout :is(.sheet, .picked-roles) .art {
+:is(
+    .bag-layout :is(.sheet, .picked-roles),
+    .home-layout:is([data-design='0'], [data-design='3']) .sheet-name,
+    .reference
+  )
+  .art {
   background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
   box-shadow: 0 2px 4px #150c1230;
   border-radius: 50%;
 }
-.bag-layout :is(.sheet, .picked-roles) .art img {
+:is(
+    .bag-layout :is(.sheet, .picked-roles),
+    .home-layout:is([data-design='0'], [data-design='3']) .sheet-name,
+    .reference
+  )
+  .art
+  img {
   filter: drop-shadow(0 1px 1px #46270c44);
 }
 .picked-roles > button {

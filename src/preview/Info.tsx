@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { CHARACTERS, getCharacter, NIGHT_SHEET } from '../data/characters';
-import { getScript, type Script } from '../data/scripts';
-import { characterGuide, GUIDE_GROUPS, OTHER_CHARACTER_IDS } from '../data/guide/characters';
+import { CHARACTERS, getCharacter, NIGHT_SHEET, TRAVELLERS } from '../data/characters';
+import { getScript, SCRIPT_LISTINGS, type Script } from '../data/scripts';
+import { characterGuide, GUIDE_GROUPS } from '../data/guide/characters';
 import { characterWiki, guideEdition, matchingJinxes } from '../data/guide/characters/reference';
 import { EXAMPLES } from '../data/guide/characters/examples';
 import { TERM_GROUPS, TERMS } from '../data/guide/terms';
@@ -21,10 +21,17 @@ import { Icon } from './Art';
 import { Art } from './People';
 
 const library = [...CHARACTERS].sort((a, b) => a.name.localeCompare(b.name)).map((c) => c.id);
+const categories = [
+  ...sheetTeams.map((team) => ({
+    id: team,
+    title: sheetLabels[team],
+    characterIds: library.filter((id) => getCharacter(id).team === team),
+  })),
+  ...GUIDE_GROUPS,
+];
 const topics = [
   ['run', 'Running a game'],
   ['bags', 'Bag advice & examples'],
-  ['words', 'Glossary'],
   ['links', 'Install & resources'],
 ] as const;
 
@@ -84,23 +91,22 @@ export function Info({
   back: () => void;
   origin: string;
 }) {
-  const { query, group, role, full } = state;
-
+  const { query, group, role } = state;
   const scripts = [script, ...catalog.map((c) => c.script).filter((c) => c.id !== script.id)];
-  const groups = [
-    { id: 'script', title: script.name, characterIds: script.characterIds },
-    ...GUIDE_GROUPS,
-    ...scripts
-      .slice(1)
-      .map((s) => ({ id: 'sheet-' + s.id, title: s.name, characterIds: s.characterIds })),
-    ...(OTHER_CHARACTER_IDS.length
-      ? [{ id: 'other', title: 'Other characters', characterIds: OTHER_CHARACTER_IDS }]
-      : []),
-    { id: 'all', title: 'All characters', characterIds: library },
-  ];
-  const selected = groups.find((g) => g.id === group);
-  const select = (id: string) => change({ group: id, query: '' });
-  const open = (id: string) => change({ ...state, role: id, full: false }, true);
+  const sheet = scripts.find((s) => s.id === state.scriptId) ?? script;
+  const index = scripts.indexOf(sheet);
+  const icon = catalog.find((c) => c.script.id === sheet.id)?.icon ?? sheet.characterIds[0]!;
+  const edition = SCRIPT_LISTINGS.some((entry) => entry.id === sheet.id)
+    ? getCharacter(sheet.characterIds[0]!).edition
+    : undefined;
+  const recommended = edition
+    ? TRAVELLERS.filter((c) => c.edition === edition).map((c) => c.id)
+    : [];
+  const select = (id: string) => change({ ...state, group: id, query: '' });
+  const chooseScript = (id: string) => change({ ...state, scriptId: id }, false);
+  const cycle = (offset: number) =>
+    chooseScript(scripts[(index + offset + scripts.length) % scripts.length]!.id);
+  const open = (id: string) => change({ ...state, role: id });
   const card = (id: string) => {
     const c = getCharacter(id);
     return (
@@ -160,11 +166,17 @@ export function Info({
     <div className="guide-head">
       <button
         onClick={
-          role ? () => change(full ? { ...state, full: false } : { query, group }, true) : back
+          role
+            ? () => {
+                const previous = { ...state };
+                delete previous.role;
+                change(previous);
+              }
+            : back
         }
       >
         <Icon name="back" size={17} />
-        {role ? (full ? 'Summary' : 'Info') : origin}
+        {role ? 'Info' : origin}
       </button>
       <h1>{role ? getCharacter(role).name : 'Storyteller’s guide'}</h1>
     </div>
@@ -191,69 +203,62 @@ export function Info({
           </div>
         </div>
         <p>{guide.tip}</p>
-        {!full ? (
-          <button className="primary" onClick={() => change({ ...state, full: true }, true)}>
-            Full guide <Icon name="arrow" />
-          </button>
-        ) : (
-          <>
-            <h2 className="rule">How to run it</h2>
-            <ol>
-              {guide.run.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ol>
-            <aside>
-              <strong>{example.situation}</strong>
-              <p>{example.ruling}</p>
-            </aside>
-            <h2 className="rule">What to watch for</h2>
-            <ul>
-              {guide.edge.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-            {timing.length > 0 && (
-              <p>
-                <b>Night order</b> · {timing.join(' · ')}
-              </p>
-            )}
-            {tokens.length > 0 && (
-              <p>
-                <b>Reminders</b> · {tokens.join(', ')}
-              </p>
-            )}
-            <Jinxes id={role} script={script} />
-            <a href={characterWiki(c)} target="_blank" rel="noreferrer">
-              {c.name} on the official wiki ↗
-            </a>
-          </>
+        <h2 className="rule">How to run it</h2>
+        <ol>
+          {guide.run.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ol>
+        <aside>
+          <strong>{example.situation}</strong>
+          <p>{example.ruling}</p>
+        </aside>
+        <h2 className="rule">What to watch for</h2>
+        <ul>
+          {guide.edge.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+        {timing.length > 0 && (
+          <p>
+            <b>Night order</b> · {timing.join(' · ')}
+          </p>
         )}
+        {tokens.length > 0 && (
+          <p>
+            <b>Reminders</b> · {tokens.join(', ')}
+          </p>
+        )}
+        <Jinxes key={role} id={role} script={sheet} />
+        <a href={characterWiki(c)} target="_blank" rel="noreferrer">
+          {c.name} on the official wiki ↗
+        </a>
       </article>
     );
   }
   const hits = query.trim() ? searchGuide(query) : [];
   const ids = hits.flatMap((h) => (h.kind === 'character' ? [h.characterId] : []));
-  const active = selected?.characterIds ?? [];
-  const teams = sheetTeams.filter((t) => active.some((id) => getCharacter(id).team === t));
-  const chapters = topics.map(([id, title]) => (
-    <button key={id} onClick={() => select(id)} aria-pressed={group === id}>
-      {title}
-    </button>
-  ));
+  const category = categories.find((t) => t.id === state.team) ?? categories[0]!;
+  const more = topics.some(([id]) => id === group);
   const menu = (
-    <select aria-label="Guide section" value={group} onChange={(e) => select(e.target.value)}>
-      {groups.map((g) => (
-        <option key={g.id} value={g.id}>
-          {g.title}
-        </option>
+    <div className="shelves">
+      {(
+        [
+          ['script', 'Script'],
+          ['characters', 'Characters'],
+          ['words', 'Glossary'],
+          ['more', 'More'],
+        ] as const
+      ).map(([id, title]) => (
+        <button
+          key={id}
+          aria-pressed={group === id || (id === 'more' && more)}
+          onClick={() => select(id)}
+        >
+          {title}
+        </button>
       ))}
-      {topics.map(([id, name]) => (
-        <option key={id} value={id}>
-          {name}
-        </option>
-      ))}
-    </select>
+    </div>
   );
   return (
     <section className={'reference book-' + layout}>
@@ -276,48 +281,80 @@ export function Info({
         </>
       ) : (
         <>
-          <div className="guide-menu">
-            {menu}
-            {layout !== 2 && (
-              <div className="shelves">
-                {groups.slice(0, 4).map((g, i) => (
-                  <button key={g.id} aria-pressed={g.id === group} onClick={() => select(g.id)}>
-                    {i === 0 ? 'Script' : g.title}
+          {menu}
+          {group === 'script' && (
+            <>
+              <div className="guide-sheet">
+                <button aria-label="Previous script" onClick={() => cycle(-1)}>
+                  <Icon name="back" />
+                </button>
+                <label>
+                  <Art id={icon} />
+                  <strong>{sheet.name}</strong>
+                  <Icon name="down" size={16} />
+                  <select
+                    aria-label="Choose script"
+                    value={sheet.id}
+                    onChange={(e) => chooseScript(e.target.value)}
+                  >
+                    {scripts.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button aria-label="Next script" onClick={() => cycle(1)}>
+                  <Icon name="arrow" />
+                </button>
+              </div>
+              {sheetTeams.map((team) => {
+                const ids = sheet.characterIds.filter((id) => getCharacter(id).team === team);
+                return (
+                  ids.length > 0 && (
+                    <section key={team}>
+                      <h2 className="rule">{sheetLabels[team]}</h2>
+                      {roster(ids)}
+                    </section>
+                  )
+                );
+              })}
+              {recommended.length > 0 && (
+                <section>
+                  <h2 className="rule">Recommended Travellers</h2>
+                  {roster(recommended)}
+                </section>
+              )}
+            </>
+          )}
+          {group === 'characters' && (
+            <>
+              <div className="categories">
+                {categories.map((t) => (
+                  <button
+                    key={t.id}
+                    aria-pressed={category.id === t.id}
+                    onClick={() => change({ ...state, team: t.id }, false)}
+                  >
+                    {t.title}
                   </button>
                 ))}
               </div>
-            )}
-          </div>
-          {layout === 2 && (
-            <div className="guide-covers">
-              {groups.slice(0, 4).map((g, i) => (
-                <button key={g.id} onClick={() => select(g.id)} aria-pressed={group === g.id}>
-                  <Art
-                    id={i === 0 ? script.characterIds[0]! : ['', 'butcher', 'fibbin', 'knaves'][i]!}
-                  />
-                  {i === 0 ? 'Script' : g.title}
+              <h2 className="rule">
+                {category.title} · {category.characterIds.length}
+              </h2>
+              {roster(category.characterIds)}
+            </>
+          )}
+          {(group === 'more' || more) && (
+            <div className="chapters">
+              {topics.map(([id, title]) => (
+                <button key={id} onClick={() => select(id)} aria-pressed={group === id}>
+                  {title}
+                  <Icon name="next" size={16} />
                 </button>
               ))}
             </div>
-          )}
-          {layout === 3 && <div className="chapters">{chapters}</div>}
-          {selected && (
-            <>
-              {group === 'all' || layout === 3
-                ? roster(
-                    [...active].sort((a, b) =>
-                      getCharacter(a).name.localeCompare(getCharacter(b).name),
-                    ),
-                  )
-                : teams.length
-                  ? teams.map((t) => (
-                      <section key={t}>
-                        <h2 className="rule">{sheetLabels[t]}</h2>
-                        {roster(active.filter((id) => getCharacter(id).team === t))}
-                      </section>
-                    ))
-                  : roster(active)}
-            </>
           )}
           {group === 'run' && (
             <>
@@ -366,7 +403,6 @@ export function Info({
               </a>
             </>
           )}
-          {layout !== 3 && <div className="chapters">{chapters}</div>}
         </>
       )}
     </section>

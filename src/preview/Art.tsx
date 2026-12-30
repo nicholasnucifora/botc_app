@@ -51,15 +51,6 @@ export function Icon({ name, size = 19 }: { name: Mark; size?: number }) {
 }
 // Small masthead marks, independent of the artwork on the game in progress.
 // Silhouettes cut out of the same ink as the title. The gaps stay open at phone size.
-const raven = (
-  <g fill="currentColor" stroke="none">
-    <path
-      fillRule="evenodd"
-      d="M1 26 7 16Q11 8 17 8L20 6C22 1 27 1 30 5L36 8 29 8C28 15 23 20 14 18L5 26 8 20ZM25 5a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0M8 18Q14 10 22 10L15 13 19 13Z"
-    />
-    <path d="m15 16-1 6h2l1-6m3 0 1 6h2l-1-6" />
-  </g>
-);
 const bell = (
   <g>
     <path
@@ -72,10 +63,12 @@ const bell = (
   </g>
 );
 const hourMarks = [
-  <g key="perch">
-    <g transform="translate(-1 -1) scale(.85 .72)">{raven}</g>
-    <path d="M9 15h18" />
-    <g transform="translate(5 11) scale(.72)">{bell}</g>
+  <g key="peal">
+    <g transform="rotate(-18 18 18) translate(2 1) scale(.9)">
+      {bell}
+      <circle cx="18" cy="5" r="3" />
+    </g>
+    <path d="M7 8Q3 12 4 18M4 5Q-1 11 1 19M29 6Q33 9 32 14M32 3Q36 7 35 15" strokeWidth="1.6" />
   </g>,
   <g key="toll">
     <g transform="rotate(20 18 18)">
@@ -84,18 +77,19 @@ const hourMarks = [
     </g>
     <path strokeWidth="1.5" d="M3 18q0-9 8-14M6 17q1-5 5-9m21 14q0 5-4 9" />
   </g>,
-  <g key="belfry">
-    <path d="m2 14 16-12 16 12M6 14v18h24V14" />
-    <g transform="translate(6 7) scale(.66)">{bell}</g>
-    <path d="M3 34h30" />
+  <g key="chime">
+    <g transform="rotate(26 18 18) translate(2 2) scale(.88)">
+      <path d="M6 25C13 16 5 10 18 6C31 10 23 16 30 25ZM4 28H32M18 6V1" strokeWidth="2.6" />
+      <path d="M16 30q1 5 5 0M14 17q0-4 3-6" />
+    </g>
+    <path d="M8 5Q4 8 4 13M6 1Q0 6 1 14M29 24Q29 28 25 31M33 24Q33 31 27 35" />
   </g>,
   <g key="swing">
-    <g transform="translate(1 -1) scale(.93 .87)">{raven}</g>
-    <g transform="translate(11 13) rotate(15 11 11) scale(.64)">
-      {bell}
-      <circle cx="18" cy="5" r="3" />
+    <g transform="rotate(-30 18 18) translate(3 2) scale(.84)">
+      <path d="M15 6Q18-3 21 6M5 24Q9 21 9 14C9 3 27 3 27 14Q27 21 31 24Z" fill="currentColor" />
+      <path d="M2 27H34M14 31Q17 37 21 31" strokeWidth="2.8" />
     </g>
-    <path d="M10 21q-1 7 6 11M30 23v4" strokeWidth="1.4" />
+    <path d="M22 5Q30 5 33 13M24 1Q32 2 35 9M3 22L1 25M7 26L3 31M11 29L9 34" />
   </g>,
 ];
 

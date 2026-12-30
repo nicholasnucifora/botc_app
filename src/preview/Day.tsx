@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { type Situations } from './sample';
 import { dayTable } from './situations';
 
-import type { NotePart } from '../engine/day/note';
+import { wins, type NotePart } from '../engine/day/note';
 import type { GameState } from '../engine/model/state';
 
 function draw(parts: readonly NotePart[], state: GameState): React.ReactNode {
@@ -14,7 +14,10 @@ function draw(parts: readonly NotePart[], state: GameState): React.ReactNode {
     if (typeof part === 'string') return part;
     if ('em' in part)
       return (
-        <strong key={i} className={'impact ' + part.tone}>
+        <strong
+          key={i}
+          className={'impact ' + part.tone + (part.em.includes(wins('good')) ? ' good-win' : '')}
+        >
           {draw(part.em, state)}
         </strong>
       );
@@ -151,6 +154,10 @@ export function Day({
   const lead = extra.slice(0, 3 - poisoned.length);
   const remaining = extra.length - lead.length;
   const time = formatClock(seconds * 1000);
+  const waiting = elapsed < silence;
+  const cue = silence ? (waiting ? 'Veterans listen' : 'Everyone may speak') : '';
+  const countdown = waiting ? ' · ' + formatClock((silence - elapsed) * 1000) : '';
+  const justFinished = silence > 0 && !waiting && elapsed < silence + 5 && running;
   const timer = nominations ? (
     <div className="dial">
       <h2 className="eyebrow">Nominations</h2>
@@ -179,12 +186,23 @@ export function Day({
     <button
       className="dial"
       onClick={pause}
-      aria-description={time}
+      aria-description={cue ? time + ' · ' + cue + countdown : time}
       aria-label={running ? 'Pause discussion' : 'Start discussion'}
     >
-      <span className="eyebrow">Discussion</span>
+      {cue ? (
+        <span className={'buddhist' + (waiting ? ' wait' : '')}>
+          <span role="status">{cue}</span>
+          {countdown}
+        </span>
+      ) : (
+        <span className="eyebrow">Discussion</span>
+      )}
       <strong className={seconds <= 60 ? 'time low' : 'time'}>{time}</strong>
-      <small>{running ? 'Tap to pause' : 'Tap to start'}</small>
+      {justFinished ? (
+        <small className="cue-now">2 minutes up</small>
+      ) : (
+        <small>{running ? 'Tap to pause' : 'Tap to start'}</small>
+      )}
     </button>
   );
   const actions = !privateView && !nominations && (
@@ -312,14 +330,6 @@ export function Day({
       <div className="columns live">
         {circle}
         <div className="controls">
-          {silence > 0 && (
-            <div className="public-cue">
-              <strong>Buddhist</strong> ·{' '}
-              {elapsed < silence
-                ? 'Veterans listen for ' + formatClock((silence - elapsed) * 1000) + ' more'
-                : 'Everyone may speak'}
-            </div>
-          )}
           {nominations && !targets && (
             <p className="public-cue">
               Only the Voudon and dead players vote. No tokens needed. A tie means no execution.
@@ -329,8 +339,11 @@ export function Day({
             <p className="public-cue">Theo and Sam tied. Nobody is on the block.</p>
           )}
           {privateView && rules.length > 0 && (
-            <section className="rule-tray">
-              <h3 className="rule">Fabled &amp; Loric</h3>
+            <details className="rule-tray" open>
+              <summary>
+                Fabled &amp; Loric · {rules.length}
+                <Icon name="down" size={16} />
+              </summary>
               <div>
                 {rules.map((id) => (
                   <button
@@ -349,7 +362,7 @@ export function Day({
                   {getCharacter(shownRule).ability}
                 </p>
               )}
-            </section>
+            </details>
           )}
           {privateView && returning.length > 0 && (
             <div className="situation-note">

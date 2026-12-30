@@ -147,6 +147,7 @@ const dayRules: Record<Situations['day'], string[]> = {
     'buddhist',
   ],
   buddhist: ['buddhist'],
+  cue: ['buddhist'],
   voudon: [],
   butcher: [],
   tie: [],

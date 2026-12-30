@@ -6,7 +6,6 @@ import {
   bluffChoices,
   fortuneTellerIn,
   redHerringChoices,
-  preparedBagProblem,
   NO_EXTRAS,
   type NightOneExtras,
   type PreparedBagContents,
@@ -31,7 +30,6 @@ export interface SampleBag {
 }
 export interface Saved extends SampleBag {
   maker: string;
-  draft: boolean;
   inUse?: boolean;
 }
 export function contents({
@@ -147,7 +145,6 @@ export function initialBags(): Saved[] {
   const bags: [SampleBag, string][] = [
     [makeExample('current'), 'Robin'],
     [makeExample('fortune'), 'Robin'],
-    [makeExample('draft'), 'Robin'],
     [jade, 'Jade'],
     [makeExample('small'), 'Finn'],
   ];
@@ -156,7 +153,6 @@ export function initialBags(): Saved[] {
       ...row,
       picked: NO_EXTRAS,
       maker,
-      draft: !!preparedBagProblem(row.script, contents(row)),
     };
   });
 }
@@ -164,7 +160,7 @@ export function initialBags(): Saved[] {
 export function readyFor(saved: Saved[], script: Script, count: number) {
   const byMaker = new Map<string, number>();
   for (const b of saved)
-    if (!b.inUse && !b.draft && b.script.id === script.id && b.count === count)
+    if (!b.inUse && b.script.id === script.id && b.count === count)
       byMaker.set(b.maker, (byMaker.get(b.maker) ?? 0) + 1);
   return Array.from(byMaker, ([name, total]) => ({ name, total }));
 }

@@ -173,8 +173,10 @@ export function Home({
                   aria-expanded={isOpen}
                   onClick={() => inspect(script.id)}
                 >
-                  <Art id={icon} />
-                  <strong>{script.name}</strong>
+                  <span>
+                    <Art id={icon} />
+                    <strong>{script.name}</strong>
+                  </span>
                   <Icon name="down" size={15} />
                 </button>
                 <div className="sheet-actions">
@@ -206,15 +208,7 @@ export function Home({
                   >
                     <span>
                       <Icon name="bag" size={15} />
-                      {layout === 2
-                        ? total + ' ' + word + ' · ' + coming.length + ' players'
-                        : layout === 3
-                          ? coming.length + ' players · ' + total + ' ' + word + ' ready'
-                          : layout === 0
-                            ? 'Ready for ' + coming.length
-                            : (total === 1 ? 'Bag ready' : total + ' bags ready') +
-                              ' for ' +
-                              coming.length}
+                      {coming.length} players · {total} {word} ready
                     </span>
                     {ready.map((r) => (
                       <span key={r.name}>

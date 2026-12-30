@@ -37,7 +37,7 @@ export function Library({
   const list = saved
     .map((b, index) => ({ b, index }))
     .filter(({ b }) => !b.inUse && b.script.id === script.id);
-  const ready = list.filter(({ b }) => b.count === count && !b.draft);
+  const ready = list.filter(({ b }) => b.count === count);
   const own = list.filter(({ b }) => b.maker === name);
   const available = sizes.filter((n) => readyFor(saved, script, n).length > 0);
   const bag = selected !== null ? saved[selected] : null;
@@ -133,9 +133,7 @@ export function Library({
               own.map(({ b, index }) => (
                 <button className="library-line" key={index} onClick={() => reopen(index)}>
                   <span>
-                    <strong>
-                      {b.count} players · {b.draft ? 'Draft' : 'Ready'}
-                    </strong>
+                    <strong>{b.count} players · Ready</strong>
                     <span className="library-tokens">
                       {b.bag.map((id, i) => (
                         <Art id={id} key={id + i} />

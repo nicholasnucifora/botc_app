@@ -267,11 +267,12 @@ function day(
   layout: number,
   scene: Situations['day'] = 'current',
   elapsed = 0,
+  changes: import('../engine/model/events').GameEvent[] = [],
 ) {
   return (
     renderToStaticMarkup(
       createElement(Day, {
-        table: dayTable(scene, nominations),
+        table: dayTable(scene, nominations, changes),
         record: ignore,
         width: 390,
         light: false,
@@ -296,7 +297,7 @@ function day(
     ) +
     renderToStaticMarkup(
       createElement(SeatInfo, {
-        table: dayTable(scene, nominations),
+        table: dayTable(scene, nominations, changes),
         record: ignore,
         index: 0,
         privateView,
@@ -375,6 +376,18 @@ it('keeps optional daytime tools private and shows script-specific voting contro
     'Call Fiddler',
   ])
     expect(busy).toContain(label);
+});
+it('makes room on both sides of the grimoire when a Traveller joins', () => {
+  for (const privateView of [false, true]) {
+    expect(
+      day(privateView, false, 3, 'current', 0, [
+        { type: 'PlayerSeated', playerId: 'ivy', name: 'Ivy', seatIndex: 2 },
+        { type: 'CharacterAssigned', playerId: 'ivy', characterId: 'judge' },
+        { type: 'TravellerAlignmentSet', playerId: 'ivy', alignment: 'good' },
+      ]),
+    ).toContain('data-crowded="true"');
+    expect(day(privateView, false, 3)).not.toContain('data-crowded');
+  }
 });
 it('matches the shroud and vote status in the public seat details', () => {
   for (const spent of [false, true]) {

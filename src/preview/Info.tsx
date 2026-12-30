@@ -117,7 +117,7 @@ export function Info({
   };
   const chooseScript = (id: string) => {
     toggle(false);
-    change({ ...state, scriptId: id }, false);
+    change({ ...state, scriptId: id }, choosing);
   };
   const cycle = (offset: number) =>
     chooseScript(scripts[(index + offset + scripts.length) % scripts.length]!.id);

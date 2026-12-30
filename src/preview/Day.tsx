@@ -320,9 +320,21 @@ export function Day({
       <Icon name={nominations ? 'back' : 'arrow'} />
     </button>
   );
+  const crowded = seats.length > 10;
+  // Leave space beside the top pair even on the public circle, so that
+  // seat positions never give away which players have private reminders.
+  const middle = seats.length / 2;
+  const paired =
+    crowded &&
+    seats.length % 2 === 0 &&
+    seats.slice(middle - 1, middle + 1).every((s) => marks.some((r) => r.name === s.name));
   const circle = (
     <div className="table">
-      <div className="circle">
+      <div
+        className="circle"
+        data-crowded={crowded || undefined}
+        data-full={seats.length >= 13 || undefined}
+      >
         {timer}
         <div className="story-seat" role="img" aria-label="Robin, the Storyteller">
           <span className="medal">
@@ -336,9 +348,13 @@ export function Day({
           // Seat one is clockwise from Robin, who has a place but no vote.
           const angle = Math.PI + (2 * Math.PI * (i + 1)) / (seats.length + 1);
           const radius = 41;
+          const side = Math.sin(angle);
+          const distance = Math.abs(i + 0.5 - middle);
+          const nudge = crowded && distance === 1.5 ? Math.sign(side) * 3 : 0;
+          const ribbonOffset = paired && distance === 0.5 ? side * 8 : -side * 13 - nudge;
           // Leave space beneath the upper seats for their reminder ribbons.
           const y = 50 - radius * Math.cos(angle);
-          const room = Math.max(0, 1 - Math.abs(y - 47) / 26) * 6;
+          const room = crowded ? 0 : Math.max(0, 1 - Math.abs(y - 47) / 26) * 6;
           const personal = privateView && tokens ? marks.filter((r) => r.name === name) : [];
           const mark = personal[0];
           return (
@@ -346,7 +362,7 @@ export function Day({
               key={name}
               className={'seat' + (dead ? ' dead' : '')}
               style={{
-                left: 50 + radius * Math.sin(angle) + '%',
+                left: 50 + radius * side + nudge + '%',
                 top: y + room + '%',
               }}
               onClick={() => focus(i)}
@@ -373,7 +389,10 @@ export function Day({
               </span>
               <span className="seat-name">{name}</span>
               {mark && (
-                <span className={'seat-mark ' + mark.icon}>
+                <span
+                  className={'seat-mark ' + mark.icon}
+                  style={crowded ? { translate: ribbonOffset + 'cqw' } : undefined}
+                >
                   {personal.length > 1
                     ? mark.label.split(' ')[0] + ' +' + (personal.length - 1)
                     : mark.label}

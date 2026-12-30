@@ -210,13 +210,15 @@ export function Home({
                       <Icon name="bag" size={15} />
                       {coming.length} players · {total} {word} ready
                     </span>
-                    {ready.map((r) => (
-                      <span key={r.name}>
-                        <Face name={r.name} />
-                        {r.name}
-                        {r.total > 1 ? ' ×' + r.total : ''}
-                      </span>
-                    ))}
+                    <span className="ready-makers">
+                      {ready.map((r) => (
+                        <span key={r.name}>
+                          <Face name={r.name} />
+                          {r.name}
+                          {r.total > 1 ? ' ×' + r.total : ''}
+                        </span>
+                      ))}
+                    </span>
                   </button>
                 )}
                 {!session && !canSeat && (

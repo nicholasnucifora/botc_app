@@ -307,7 +307,9 @@ export function dayTable(
         label: r.label,
         text:
           r.characterId === 'poisoner'
-            ? 'The Soldier’s protection is off until dusk.'
+            ? p.characterId === 'soldier'
+              ? 'The Soldier’s protection is off until dusk.'
+              : 'Poisoned until dusk.'
             : r.key === 'red-herring'
               ? 'Registers as a Demon to the Fortune Teller.'
               : '',
@@ -350,6 +352,7 @@ export function dayTable(
     returning: ferryman?.prompt ? ferryman.ids.map((id) => state.players[id]!.name) : [],
     notices: notes.map((n) => ({
       act: n.act,
+      mark: n.mark,
       parts: n.parts,
       icon: n.characterId,
       text: noteText(n.parts, state),

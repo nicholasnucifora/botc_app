@@ -180,7 +180,7 @@ export function Info({
     <div className="guide-head">
       <button
         onClick={
-          role
+          role && !state.direct
             ? () => {
                 const previous = { ...state };
                 delete previous.role;
@@ -190,7 +190,7 @@ export function Info({
         }
       >
         <Icon name="back" size={17} />
-        {role ? 'Info' : origin}
+        {role && !state.direct ? 'Info' : origin}
       </button>
       <h1>{role ? getCharacter(role).name : 'Storyteller’s guide'}</h1>
     </div>

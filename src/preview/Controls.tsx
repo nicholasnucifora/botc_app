@@ -4,6 +4,7 @@ import { published, watchReleases } from '../app/releases';
 import {
   artStyles,
   maybe,
+  finished,
   defaults,
   situations,
   type Situations,
@@ -18,8 +19,6 @@ import {
 export function Panel({
   title,
   closeLabel = 'Done',
-  variant = 0,
-  emblem,
   children,
   done,
   width,
@@ -27,8 +26,6 @@ export function Panel({
 }: {
   title: string;
   closeLabel?: string;
-  variant?: number;
-  emblem?: ReactNode;
   children: ReactNode;
   done: () => void;
   width: number;
@@ -44,7 +41,7 @@ export function Panel({
     <dialog
       ref={modal}
       className="inspector"
-      data-variant={variant}
+
       data-tone={light ? 'light' : 'dark'}
       style={{ width: width ? width - 16 : 460 }}
       aria-label={title}
@@ -55,10 +52,7 @@ export function Panel({
     >
       <div>
         <div className="row">
-          <h2>
-            {emblem}
-            {title}
-          </h2>
+          <h2>{title}</h2>
           <button className="primary" onClick={done}>
             {closeLabel}
           </button>
@@ -180,6 +174,7 @@ export function Toolbar({
       <div className="bar-inner">
         <PreviewVersion />
         <nav aria-label="Preview screens">
+          {group('Finished', finished)}
           {group('Maybe', maybe)}
           {group('In review', inReview)}
         </nav>

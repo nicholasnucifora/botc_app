@@ -5,6 +5,7 @@ import { Drape, Icon } from './Art';
 export function ChoiceCircle({
   players,
   picked = [],
+  marks = [],
   ordered = false,
   allowed = () => true,
   choose,
@@ -12,6 +13,7 @@ export function ChoiceCircle({
 }: {
   players: { id: string; name: string; alive: boolean }[];
   picked?: string[];
+  marks?: { id: string; label: string; kind: 'by' | 'target' | 'both' }[];
   ordered?: boolean;
   allowed?: (id: string) => boolean;
   choose: (id: string) => void;
@@ -22,13 +24,15 @@ export function ChoiceCircle({
       {players.map(({ id, name, alive }, i) => {
         const angle = Math.PI + (2 * Math.PI * (i + 1)) / (players.length + 1);
         const selected = picked.includes(id);
+        const mark = marks.find((m) => m.id === id);
         return (
           <button
             key={id}
             aria-pressed={selected}
             aria-label={name}
+            data-mark={mark?.kind}
             aria-description={
-              selected && ordered ? 'Choice ' + (picked.indexOf(id) + 1) : undefined
+              selected && ordered ? 'Choice ' + (picked.indexOf(id) + 1) : mark?.label
             }
             style={{
               left: 50 + 42 * Math.sin(angle) + '%',

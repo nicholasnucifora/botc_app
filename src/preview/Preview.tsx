@@ -192,6 +192,7 @@ export function Preview() {
   );
   const nominations = table.state.nominationsOpen;
   function record(events: GameEvent[]) {
+    if (!events.length) return;
     rememberDay({ log, running });
     if (events.some((e) => e.type === 'GameEnded' || e.type === 'NightStarted')) run(false);
     setLog([...log, ...events]);
@@ -589,7 +590,7 @@ export function Preview() {
     const info = () => navigate('info');
     switch (page) {
       case 'popups':
-        return <Popups width={phone} light={tone === 'light'} layout={layout} />;
+        return <Popups width={phone} light={tone === 'light'} share={setOther} />;
       case 'info':
         return (
           <Info
@@ -659,6 +660,7 @@ export function Preview() {
             key={examples.day}
             elapsed={elapsed}
             table={table}
+            share={setOther}
             record={record}
             width={phone}
             light={tone === 'light'}
@@ -704,6 +706,10 @@ export function Preview() {
           <Night
             key={examples.night + ':' + wake + ':' + wakes.length}
             controls={{
+              guide: (role) => {
+                navigate('info');
+                read({ ...browse, role, direct: true });
+              },
               log: nightLog,
               light: tone === 'light',
               width: phone,
@@ -810,7 +816,7 @@ export function Preview() {
       >
         {(both ? ['dark', 'light'] : [light ? 'light' : 'dark']).map((tone) => (
           <div
-            key={tone}
+            key={both ? tone : 'single'}
             className="canvas"
             data-tone={tone}
             style={phone ? { height: heights[phone] } : undefined}

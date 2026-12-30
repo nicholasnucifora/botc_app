@@ -7,7 +7,9 @@ import { deadVoteChange, workingVoudon } from '../engine/day/nominations';
 import { dayActors, dayIsOver } from '../engine/day/actions';
 import type { ActionStart } from '../ui/screens/day/dayActions';
 import { Panel } from './Controls';
-import { DayActions, Resolution, type Table, type RecordEvents } from './DayActions';
+import { DayActions, DayTool, Resolution, type Table, type RecordEvents } from './DayActions';
+import type { NightControls } from './NightTools';
+import type { NoteAct } from '../engine/day/notices';
 
 import { wins, type NotePart } from '../engine/day/note';
 import type { GameState } from '../engine/model/state';
@@ -204,6 +206,8 @@ export function Day({
   elapsed = 0,
   restore,
   tokens,
+  layout = 3,
+  share,
 }: {
   privateView: boolean;
   person: number | null;
@@ -219,6 +223,7 @@ export function Day({
   info: () => void;
   undo: (() => void) | undefined;
   layout?: number;
+  share: NightControls['share'];
   table: Table;
   record: RecordEvents;
   width: number;
@@ -242,10 +247,14 @@ export function Day({
   } = table;
   const [expanded, more] = useState(false);
   const [shownRule, inspect] = useState<string | null>(null);
-  const [action, begin] = useState<ActionStart | null>(null);
+  const [action, begin] = useState<NoteAct | null>(null);
   const extra = notices
     .filter((n) => n.icon !== 'poisoner')
-    .sort((a, b) => Number(b.act?.kind === 'virgin') - Number(a.act?.kind === 'virgin'));
+    .sort(
+      (a, b) =>
+        Number(b.act?.kind === 'virgin') - Number(a.act?.kind === 'virgin') ||
+        Number(!!b.act) - Number(!!a.act),
+    );
   const poisoned = marks.filter((m) => m.icon === 'poisoner');
   const lead = extra.slice(0, Math.max(0, 3 - poisoned.length));
   const remaining = extra.length - lead.length;
@@ -397,7 +406,12 @@ export function Day({
               {mark && (
                 <span
                   className={'seat-mark ' + mark.icon}
-                  style={crowded ? { translate: ribbonOffset + 'cqw' } : undefined}
+                  data-status={mark.icon === 'virgin' ? mark.label.toLowerCase() : undefined}
+                  style={
+                    crowded && mark.icon !== 'virgin'
+                      ? { translate: ribbonOffset + 'cqw' }
+                      : undefined
+                  }
                 >
                   {personal.length > 1
                     ? mark.label.split(' ')[0] + ' +' + (personal.length - 1)
@@ -425,20 +439,24 @@ export function Day({
             </p>
           </div>
         ))}
-        {(expanded ? extra : lead).map(({ icon, act, parts }, i) => {
-          const start: ActionStart | null =
-            act?.actorId && (act.kind === 'virgin' || act.kind === 'slayer')
-              ? { kind: act.kind, actorId: act.actorId }
-              : null;
+        {(expanded ? extra : lead).map(({ icon, act, parts, mark }, i) => {
           return (
             <div key={icon + i}>
               <Art id={icon} />
               <div>
                 <p>{draw(parts, state)}</p>
-                {start && (
-                  <button className="note-action" onClick={() => begin(start)}>
-                    {act?.label}
+                {act && (
+                  <button className="note-action" onClick={() => begin(act)}>
+                    {act.label}
                     <Icon name="arrow" size={16} />
+                  </button>
+                )}
+                {mark && (
+                  <button
+                    className="note-mark"
+                    onClick={() => record(mark.events(() => crypto.randomUUID()))}
+                  >
+                    {mark.label}
                   </button>
                 )}
               </div>
@@ -460,7 +478,7 @@ export function Day({
     </p>
   );
   return (
-    <div className="day-layout day-3">
+    <div className="day-layout day-3" data-style={layout}>
       <GameHeader title={'Day ' + table.day} script={table.script.name} {...{ back, info, undo }} />
       <div className="row day-heading">
         <h2 className="rule">{privateView ? 'Grimoire' : 'Town Square'}</h2>
@@ -541,27 +559,27 @@ export function Day({
             <Panel
               width={width}
               light={light}
-              title={action.kind === 'virgin' ? 'Virgin nominated' : 'Slayer shot'}
+              title={action.label}
               done={() => begin(null)}
               closeLabel="Cancel"
             >
-              <div className="tool-content">
-                <Resolution
-                  start={action}
-                  state={state}
-                  record={(events) => {
-                    begin(null);
-                    record(events);
-                  }}
-                />
-              </div>
+              <DayTool
+                tool={action.kind === 'duchess' ? 'duchess' : action}
+                table={table}
+                share={share}
+                privateView
+                record={(events) => {
+                  begin(null);
+                  record(events);
+                }}
+              />
             </Panel>
           )}
           {actions}
           {nominations && !state.result && state.phase.kind === 'day' && <SpeechClock />}
           <DayActions
             key={String(privateView) + String(nominations)}
-            {...{ table, privateView, record, width, light }}
+            {...{ table, privateView, record, width, light, share }}
           />
           {!state.result && state.phase.kind === 'day' && next}
           {!privateView && notes}

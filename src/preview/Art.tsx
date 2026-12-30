@@ -72,54 +72,56 @@ const peal = (
   </g>
 );
 
-// The rim and hands are cut a little heavier than scale to stay legible at phone size.
-function ClockFace({ dark = false }: { dark?: boolean }) {
-  const ink = dark ? '#ffe6ab' : '#311c24';
+// A gilded dial with engraved quarter hours and spade hands. The wax-red
+// silhouette shares its cut edges with the lower rim of the clock.
+function ClockFace({ layout }: { layout: number }) {
+  const gold = '#edc075';
+  const dial = layout === 2 ? '#e8c98a' : '#1a1624';
+  const ink = layout === 2 ? '#391c28' : '#ffe1a0';
   return (
-    <g fill={ink}>
-      <circle r="32" fill="#311b22" stroke="#986034" strokeWidth="2" />
-      <circle r="30.5" fill={dark ? '#211b2b' : '#fff0c9'} stroke="#f8c876" strokeWidth="3" />
-      <circle r="26.5" fill="none" stroke={ink} strokeWidth=".9" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <path
-          key={i}
-          d={i % 3 === 0 ? 'M-2 -25H2V-17H-2Z' : 'M-1.35 -25H1.35V-20H-1.35Z'}
+    <g>
+      <circle r="33" fill={dial} stroke="#96663f" strokeWidth="2" />
+      <circle r="31" fill="none" stroke={gold} strokeWidth="2.5" />
+      <circle r="18" fill="none" stroke={ink} strokeWidth="1.1" />
+      {['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].map((n, i) => (
+        <text
+          key={n}
           transform={'rotate(' + i * 30 + ')'}
-        />
+          y="-20"
+          textAnchor="middle"
+          fill={ink}
+          fontFamily="Georgia,serif"
+          fontWeight="bold"
+          fontSize="10"
+          textLength={n.length === 1 ? 4 : 11}
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {n}
+        </text>
       ))}
       <path
-        d="M-12 -7L0 0 9 -15"
-        fill="none"
-        stroke={ink}
-        strokeWidth="4.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M0-18 4-5 15-10 6 0 15 10 4 5 0 18-4 5-15 10-6 0-15-10-4-5Z"
+        fill="#825338"
+        opacity=".65"
       />
-      <circle r="4" fill={ink} />
-      <circle r="1.6" fill="#d59148" />
-      <path fill="#fff1be" opacity=".82" d="M-29-13A32 32 0 0 1 20-25Q-5-40-29-13Z" />
+      <path
+        d="m-16-10 9 1-1 2 8 5 6-11-2-1 8-7-1 11-2-1L2 2l-3 1-10-7-1 2Z"
+        fill={layout === 2 ? '#311325' : '#fff0c5'}
+      />
+      <circle r="3.5" fill={gold} />
+      <path
+        fill="#b83c43"
+        d={
+          layout === 3
+            ? 'M-25 20Q-13 31 1 27L21 23L14 29Q8 32 11 38Q7 44 6 38L5 34Q-3 31-3 37L-6 46-9 34-19 29Z'
+            : layout === 2
+              ? 'M-21 21Q-10 27 0 25L17 24 9 31 6 39 4 32-3 33-7 45-11 31Z'
+              : 'M-24 21Q-16 26-9 26Q0 30 9 26L23 22L14 30 10 37 7 32 1 34-3 46-7 33-13 31-16 36-18 28Z'
+        }
+      />
     </g>
   );
 }
-const drops = (
-  <g>
-    <path
-      fill="#9f1631"
-      d="M-29 14Q-23 22-17 21C-8 19-10 27 1 24S9 27 17 24Q25 22 29 14Q26 24 18 28C13 31 18 38 13 39C8 39 13 32 8 32C1 32 10 47 2 48C-6 48 2 30-7 31Q-12 31-11 38C-10 44-18 44-17 38Q-15 29-20 27Q-26 24-29 14Z"
-    />
-    <path
-      fill="#ef3946"
-      d="M-25 20Q-21 24-14 23C-6 22-8 29 4 26Q13 25 15 28C4 28-3 29-1 40Q-1 47 3 45C-3 51-5 45-4 38C-3 26-14 28-15 35Q-14 28-21 26Z"
-    />
-    <path
-      stroke="#ffac91"
-      strokeLinecap="round"
-      strokeWidth="1.8"
-      fill="none"
-      d="M-17 24l4 .6M-2 39q-1 5 1 6M-16 38v2M12 35v2"
-    />
-  </g>
-);
 export function Brand({ layout }: { layout: number }) {
   if (layout === 0)
     return (
@@ -139,6 +141,12 @@ export function Brand({ layout }: { layout: number }) {
     );
   return (
     <svg className="timepiece" width="44" height="49" viewBox="-41 -42 82 92" aria-hidden="true">
+      {layout === 1 && (
+        <path
+          fill="currentColor"
+          d="M0-42 6-33H-6ZM35-4l6 4-6 4ZM-35-4l-6 4 6 4ZM21-29l8-3-2 9ZM-21-29l-8-3 2 9Z"
+        />
+      )}
       {layout === 2 && (
         <g fill="#382531" stroke="currentColor" strokeWidth="2">
           <path d="M-33 30V-16L-40-21H-30V-34L-25-24L0-40L25-24L30-34V-21H40L33-16V30L27 25Q0 37-27 25Z" />
@@ -146,10 +154,9 @@ export function Brand({ layout }: { layout: number }) {
         </g>
       )}
       {layout === 3 && (
-        <g stroke="currentColor" strokeWidth="3" fill="#382531">
-          <circle cy="-32" r="8" />
-          <path d="M-6-30H6V-22H-6Z" />
-          <path d="M-24-18-31-25-36-20-29-12M24-18 31-25 36-20 29-12" />
+        <g stroke="currentColor" strokeWidth="2.4" fill="#382531">
+          <circle cy="-34" r="6" />
+          <path d="M-5-32H5L7-26H-7Z M-27-12Q-38-19-31-28Q-27-20-15-22 M27-12Q38-19 31-28Q27-20 15-22 M-27 15Q-36 14-37 8Q-40 24-20 24 M27 15Q36 14 37 8Q40 24 20 24" />
         </g>
       )}
       <g
@@ -161,8 +168,7 @@ export function Brand({ layout }: { layout: number }) {
               : 'translate(0 -3) scale(1.08)'
         }
       >
-        <ClockFace dark={layout === 3} />
-        {drops}
+        <ClockFace layout={layout} />
       </g>
     </svg>
   );

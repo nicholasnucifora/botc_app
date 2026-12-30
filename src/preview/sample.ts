@@ -1,3 +1,4 @@
+import { shuffle } from '../engine/setup/randomDeal';
 import { TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS } from '../data/scripts';
 import { mixedSheets } from '../engine/testing/mixedSheets';
 import { sheetSizes } from '../engine/setup/sheets';
@@ -62,23 +63,24 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const presets = {
-  home: ['Moonrise', 'Skyline', 'North Gate', 'Sundown'],
-  bag: ['Brass', 'Ledger', 'Pennant', 'Etched'],
-  day: ['Ribbon'],
+  home: ['Raven', 'Skyline', 'Abbey', 'Windmill'],
+  bag: ['Brass', 'Silk', 'Pennant', 'Velvet'],
+  day: ['Outline', 'Inset', 'Seal', 'Ribbon'],
   night: ['Dashes'],
   info: ['Index'],
-  popups: ['Classic', 'Folio', 'Emblem'],
+  popups: ['Classic'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const artStyles = ['Skyline', 'Moonrise', 'North Gate', 'Sundown'];
+export const artStyles = ['Skyline', 'Raven', 'Abbey', 'Windmill'];
 // Keep Skyline's original link. Retired artwork links fall back to the preset.
 export const artKeys = ['A', 'R', 'S', 'T'];
 export const defaultArt = [1, 0, 2, 3];
 export type Page = keyof typeof presets;
 // Links store the choices in this order, independent of review status.
 export const pages = Object.keys(presets) as Page[];
-export const maybe: Page[] = ['home', 'bag', 'day', 'night', 'info'];
+export const finished: Page[] = ['night', 'info'];
+export const maybe: Page[] = ['home', 'bag', 'day'];
 export const inReview: Page[] = ['popups'];
 export const situations = {
   bag: {
@@ -123,6 +125,7 @@ export type Browse = {
   group: string;
   query: string;
   role?: string;
+  direct?: boolean;
   scriptId?: string;
   team?: string;
   abilities?: boolean;
@@ -137,3 +140,24 @@ export function readSituations(params: URLSearchParams): Situations {
   return { bag: read('bag'), day: read('day'), night: read('night') };
 }
 export const letters = ['A', 'B', 'C', 'D'];
+
+// Bluff ideas can use public names, never the game state, its roles or true statements.
+export function bluffIdeas(names: string[]) {
+  const [a, b, c, d, e, f] = shuffle(names);
+  return shuffle([
+    ...(b ? [a + ' and ' + b + ' are on the same team.'] : []),
+    ...(d ? ['Exactly one of ' + c + ' and ' + d + ' is a Townsfolk.'] : []),
+    'The Demon sits next to an Outsider.',
+    'Two evil players sit next to each other.',
+    ...(e ? ['Neither neighbour of ' + e + ' is a Minion.'] : []),
+    'An Outsider sits between two Townsfolk.',
+    ...(d ? ['A Minion is closer to ' + c + ' than to ' + d + '.'] : []),
+    ...(b ? ['Both neighbours of ' + b + ' are good.'] : []),
+    ...(f
+      ? [
+          'At least one of ' + f + ' and ' + a + ' woke last night.',
+          'One of ' + e + ', ' + f + ' and ' + d + ' is a Minion.',
+        ]
+      : []),
+  ]);
+}

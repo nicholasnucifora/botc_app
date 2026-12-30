@@ -29,6 +29,11 @@ import {
   type ActionStart,
 } from '../ui/screens/day/dayActions';
 import { Art } from './People';
+import { evilTeam } from '../engine/night/plan';
+import { hiddenIdentities } from '../engine/selectors/storyteller';
+import { amigoChoices, announceAmigo } from '../engine/day/gnome';
+import { matronLimit, canMoveSeat, matronPlan } from '../engine/day/matron';
+import type { NightControls } from './NightTools';
 import { Icon } from './Art';
 import { ChoiceCircle } from './ChoiceCircle';
 import { Panel } from './Controls';
@@ -37,8 +42,14 @@ import { Visit, Duchess } from './Visits';
 
 export type Table = ReturnType<typeof dayTable>;
 export type RecordEvents = (events: GameEvent[]) => void;
-type Props = { table: Table; record: RecordEvents };
+type Props = {
+  table: Table;
+  record: RecordEvents;
+  share: NightControls['share'];
+  privateView: boolean;
+};
 export type Tool =
+  | { kind: 'matron'; actorId: string }
   | ActionStart
   | 'vote'
   | 'join'
@@ -192,7 +203,7 @@ export function Resolution({
   );
 }
 
-function Vote({ table: { day, state }, record }: Props) {
+function Vote({ table: { day, state }, record, privateView }: Props) {
   const [by, setBy] = useState('');
   const [who, setWho] = useState('');
   const [hands, change] = useState<GameEvent[]>([]);
@@ -200,12 +211,21 @@ function Vote({ table: { day, state }, record }: Props) {
   if (!by || !who)
     return (
       <>
-        <p>{by ? state.players[by]!.name + ' nominated whom?' : 'Who nominated?'}</p>
         <ChoiceCircle
           players={players}
+          marks={by ? [{ id: by, label: 'Nominator', kind: 'by' }] : []}
           choose={by ? setWho : setBy}
           allowed={(id) => (by ? canBeNominated(state, id, day) : canNominate(state, id, day))}
-        />
+        >
+          {by ? (
+            <>
+              <strong className="by">{state.players[by]!.name}</strong>
+              <small>nominated whom?</small>
+            </>
+          ) : (
+            'Who nominated?'
+          )}
+        </ChoiceCircle>
         {by && (
           <button className="secondary" onClick={() => setBy('')}>
             Change nominator
@@ -224,12 +244,17 @@ function Vote({ table: { day, state }, record }: Props) {
   const vote = next.nominations.at(-1)!;
   return (
     <>
-      <strong>
-        {state.players[by]!.name} nominated {state.players[who]!.name}
-      </strong>
-      <p>Tap raised hands. Tap again to take a vote back.</p>
+      <p>Tap each person who raised a hand. Tap again to undo.</p>
       <ChoiceCircle
         players={players}
+        marks={
+          by === who
+            ? [{ id: by, label: 'Self-nomination', kind: 'both' }]
+            : [
+                { id: by, label: 'Nominator', kind: 'by' },
+                { id: who, label: 'Nominee', kind: 'target' },
+              ]
+        }
         picked={vote.voterIds}
         allowed={(id) => canVote(next, vote, id)}
         choose={(voterId) =>
@@ -245,16 +270,54 @@ function Vote({ table: { day, state }, record }: Props) {
           ])
         }
       >
-        <b>{voteCount(next, vote)} votes</b>
+        <span className="vote-pair">
+          <b className="by">{state.players[by]!.name}</b> <small>nominated</small>{' '}
+          <b className="target">{state.players[who]!.name}</b>
+        </span>
+        <b>
+          {voteCount(next, vote)} {voteCount(next, vote) === 1 ? 'vote' : 'votes'}
+        </b>
       </ChoiceCircle>
-      <button className="primary" onClick={() => record(events)}>
-        Record vote
-      </button>
+      {privateView && (
+        <div className="vote-flags">
+          {holders(state, 'towncrier').length > 0 && (
+            <span>
+              <Art id="towncrier" />
+              Town Crier ·{' '}
+              {next.dayFlags[day]?.minionNominated
+                ? 'Minion nominated'
+                : 'No Minion nomination yet'}
+            </span>
+          )}
+          {holders(state, 'flowergirl').length > 0 && (
+            <span>
+              <Art id="flowergirl" />
+              Flowergirl · {next.dayFlags[day]?.demonVoted ? 'Demon voted' : 'No Demon vote yet'}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="vote-buttons">
+        <button
+          className="secondary"
+          onClick={() => {
+            setWho('');
+            change([]);
+          }}
+        >
+          Change nominee
+        </button>
+        <button className="primary" onClick={() => record(events)}>
+          Record vote
+        </button>
+      </div>
     </>
   );
 }
 
-function Join({ table: { state }, record }: Props) {
+function Join({ table: { state }, record, share }: Props) {
+  const [alignment, setAlignment] = useState<'evil' | 'good'>();
+  const [amigo, assign] = useState('');
   const [role, choose] = useState('');
   const [after, seat] = useState('');
   const name = ['Ivy', 'Finn', 'Zoe', 'Alex', 'Max'].find((n) => !state.players[n.toLowerCase()])!;
@@ -279,33 +342,89 @@ function Join({ table: { state }, record }: Props) {
         </button>
       </>
     );
+  if (!alignment)
+    return (
+      <>
+        <p>Choose {name}’s team privately.</p>
+        <div className="tool-grid">
+          {(['good', 'evil'] as const).map((side) => (
+            <button key={side} onClick={() => setAlignment(side)}>
+              {side === 'evil' ? 'Evil' : 'Good'}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  const events: GameEvent[] = [
+    { type: 'PlayerSeated', playerId, name, seatIndex: state.seating.indexOf(after) + 1 },
+    { type: 'CharacterAssigned', playerId, characterId: role },
+    { type: 'TravellerAlignmentSet', playerId, alignment },
+  ];
+  const joined = apply(state, ...events);
+  if (role === 'gnome') {
+    const actor = joined.players[playerId]!;
+    if (!amigo)
+      return (
+        <>
+          <p>Pick {name}’s amigo. Announce the pair without revealing their team.</p>
+          <ChoiceCircle
+            players={seatedPlayers(state)}
+            allowed={(id) => amigoChoices(joined, actor).some((p) => p.id === id)}
+            choose={assign}
+          />
+          <button className="secondary" onClick={() => setAlignment(undefined)}>
+            Change team
+          </button>
+        </>
+      );
+    events.push(...announceAmigo(joined, actor, amigo, crypto.randomUUID()));
+  }
+  const hidden = hiddenIdentities(state);
   return (
     <>
+      <strong>
+        {name} · {getCharacter(role).name} · {alignment}
+      </strong>
       <p>
-        Announce {name} as the {getCharacter(role).name}. {getCharacter(role).ability}
+        {hidden
+          ? 'Announce a new Traveller without revealing their character or team.'
+          : 'Announce ' +
+            name +
+            ' as the ' +
+            getCharacter(role).name +
+            '. ' +
+            getCharacter(role).ability}
       </p>
-      <p>Tell {name} their team privately. An evil Traveller also learns who the Demon is.</p>
-      <div className="tool-grid">
-        {(['good', 'evil'] as const).map((alignment) => (
-          <button
-            key={alignment}
-            onClick={() =>
-              record([
-                {
-                  type: 'PlayerSeated',
-                  playerId,
-                  name,
-                  seatIndex: state.seating.indexOf(after) + 1,
-                },
-                { type: 'CharacterAssigned', playerId, characterId: role },
-                { type: 'TravellerAlignmentSet', playerId, alignment },
-              ])
-            }
-          >
-            {alignment === 'evil' ? 'Evil' : 'Good'}
-          </button>
-        ))}
-      </div>
+      {amigo && (
+        <p>
+          Announce {state.players[amigo]!.name} as {name}’s amigo.
+        </p>
+      )}
+      <button
+        className="primary"
+        onClick={() => {
+          if (hidden) return record(events);
+          const demon = alignment === 'evil' ? evilTeam(joined).demon?.name : undefined;
+          share({
+            kind: 'arrival',
+            role,
+            alignment,
+            ...(demon && { demon }),
+            done: () => record(events),
+          });
+        }}
+      >
+        {hidden ? 'Add Traveller' : 'Hand to ' + name}
+      </button>
+      <button
+        className="secondary"
+        onClick={() => {
+          assign('');
+          setAlignment(undefined);
+        }}
+      >
+        Change team
+      </button>
     </>
   );
 }
@@ -370,11 +489,12 @@ export function Rules({ state, record }: { state: Table['state']; record: Record
 
 export function DayActions({
   table,
+  share,
   record,
   width,
   light,
   privateView,
-}: Props & { width: number; light: boolean; privateView: boolean }) {
+}: Props & { width: number; light: boolean }) {
   const [panel, open] = useState<{ tool: Tool; label: string } | null>(null);
   useEffect(() => {
     const hide = () => {
@@ -391,6 +511,8 @@ export function DayActions({
   const votes = nominationsOn(state, day);
   const props = {
     table,
+    share,
+    privateView,
     record: (events: GameEvent[]) => {
       open(null);
       record(events);
@@ -411,12 +533,26 @@ export function DayActions({
         </p>
       </div>
     );
-  const button = (label: string, tool: Tool, icon?: string) => (
-    <button key={label} onClick={() => open({ tool, label })}>
-      {icon && <Art id={icon} />}
-      {label}
-    </button>
-  );
+  const button = (label: string, tool: Tool, icon?: string) => {
+    // An action on an individual seat (e.g. a Tinker death) never replaces a general one.
+    const kind = typeof tool === 'string' ? tool : tool.kind;
+    if (
+      privateView &&
+      kind !== 'execute' &&
+      kind !== 'death' &&
+      table.notices.some(
+        ({ act }) =>
+          act?.kind === kind && (typeof tool === 'string' || act.actorId === tool.actorId),
+      )
+    )
+      return null;
+    return (
+      <button key={label} onClick={() => open({ tool, label })}>
+        {icon && <Art id={icon} />}
+        {label}
+      </button>
+    );
+  };
   const flag = (
     role: string,
     field: 'demonVoted' | 'minionNominated' | 'gossipTrue',
@@ -531,6 +667,12 @@ export function DayActions({
               {doomsayerCallers(state).length > 0 &&
                 button('Doomsayer called', { kind: 'doomsayer' }, 'doomsayer')}
               {rules.includes('duchess') && button('Duchess visitors', 'duchess', 'duchess')}
+              {actors.matron &&
+                button(
+                  'Matron swaps seats',
+                  { kind: 'matron', actorId: actors.matron.id },
+                  'matron',
+                )}
               {actors.travellers.length > 0 && button('Exile', { kind: 'exile' })}
               {rules.includes('zenomancer') && button('Private goal', 'goal', 'zenomancer')}
               {rules.includes('hellslibrarian') &&
@@ -584,7 +726,30 @@ export function DayTool({ tool, ...props }: Props & { tool: Tool }) {
   const win = tool === 'dusk' ? duskWin(state, day) : null;
   return (
     <div className="tool-content">
-      {typeof tool === 'object' ? (
+      {typeof tool === 'object' && tool.kind === 'matron' ? (
+        <button
+          className="primary"
+          onClick={() => {
+            const { actorId } = tool;
+            props.share({
+              kind: 'matron',
+              limit: matronLimit(state, actorId),
+              players: seatedPlayers(state).map(({ id, name, alive }) => ({
+                id,
+                name,
+                alive,
+                movable: canMoveSeat(state, id),
+              })),
+              done: (pairs) => {
+                const plan = matronPlan(state, actorId, pairs);
+                if (plan) props.record([plan.event]);
+              },
+            });
+          }}
+        >
+          Hand to {state.players[tool.actorId]?.name}
+        </button>
+      ) : typeof tool === 'object' ? (
         <Resolution state={state} record={props.record} start={tool} />
       ) : tool === 'contest' ? (
         <Contest state={state} record={props.record} />

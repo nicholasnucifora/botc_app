@@ -199,7 +199,12 @@ export function Bag({
   const jinxes = publicJinxes(script);
   const toggleExtra = (ids: string[], id: string) =>
     ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id];
-  const stackTools = layout === 1 || layout === 3;
+  const [help, explain] = useState('');
+  const toggleRule = (id: string) =>
+    changeDetails?.({ storytellerCharacters: toggleExtra(extra, id) });
+  const lockedRule = (id: string) => id === 'pope' && bag.some((b) => repeated(bag, b));
+  const toggleTraveller = (id: string) =>
+    changeDetails?.({ travellers: toggleExtra(travellers, id) });
   const purposeChoice = (
     <button
       className="purpose-button"
@@ -216,19 +221,52 @@ export function Bag({
     (id) => changeDetails?.({ storytellerCharacters: [...extra, id] }),
     'Add random',
   );
-  const optional = (title: string, ids: string[], body: React.ReactNode) => (
-    <details className="optional-rules">
-      <summary>
-        <span>{title}</span>
-        {ids.slice(0, 3).map((id) => (
-          <Art key={id} id={id} />
-        ))}
-        <small>{ids.length ? ids.length + ' selected' : '+ Add'}</small>
-        <Icon name="down" size={16} />
-      </summary>
-      {body}
-    </details>
-  );
+  const optional = (title: string, ids: string[], body: React.ReactNode) => {
+    const visits = title === 'Travellers';
+    const about = visits
+      ? 'Travellers join as extra players. Choose their team privately. Plan them here and seat them when you host.'
+      : 'Fabled help the table run smoothly, like giving newcomers time to speak. Loric change the rules, like having two Storytellers. Neither takes a player seat.';
+    return (
+      <details
+        className="optional-rules"
+        data-tools={['inline', 'row', 'compact', 'inline'][layout]}
+      >
+        <summary>
+          <span>{title}</span>
+          <button
+            className="rule-help"
+            aria-label={'About ' + title}
+            aria-expanded={help === title}
+            onClick={() => explain(help === title ? '' : title)}
+          >
+            <Icon name="info" size={16} />
+          </button>
+          {ids.slice(0, 3).map((id) => (
+            <Art key={id} id={id} />
+          ))}
+          <small>{ids.length ? ids.length + ' selected' : '+ Add'}</small>
+          <span className="optional-tools">
+            {visits ? (
+              <Abilities show={travellerText} change={showTravellers} scope="Travellers" />
+            ) : (
+              <Abilities show={rulesText} change={showRules} scope="Fabled and Loric" />
+            )}
+            {visits
+              ? drawOne(
+                  'Traveller',
+                  travellerIds.filter((id) => !travellers.includes(id)),
+                  toggleTraveller,
+                  'Add random',
+                )
+              : randomRule}
+          </span>
+          <Icon name="down" size={16} />
+        </summary>
+        {help === title && <p className="rule-hint">{about}</p>}
+        {body}
+      </details>
+    );
+  };
   const area = useRef<HTMLDivElement>(null);
   function target(t: (typeof sheetTeams)[number]) {
     const wanted = guide?.expected?.[t];
@@ -274,15 +312,27 @@ export function Bag({
         In the bag{' '}
         <small>
           {bag.length} / {count}
+          {travellers.length > 0 &&
+            ' + ' + travellers.length + (travellers.length === 1 ? ' Traveller' : ' Travellers')}
         </small>
       </strong>
       <div className="picked-roles">
-        {!bag.length && <p>Pick characters or tap Random.</p>}
+        {!bag.length && !travellers.length && <p>Pick characters or tap Random.</p>}
         {inSheetOrder.map((id, i) => (
           <button
             key={id + i}
             onClick={() => toggle(id)}
             aria-label={'Remove ' + getCharacter(id).name}
+          >
+            <Art id={id} />
+          </button>
+        ))}
+        {travellers.map((id) => (
+          <button
+            key={id}
+            className="bag-traveller"
+            aria-label={'Remove ' + getCharacter(id).name}
+            onClick={() => toggleTraveller(id)}
           >
             <Art id={id} />
           </button>
@@ -301,6 +351,23 @@ export function Bag({
           </button>
         </div>
       </div>
+      {!!extra.length && (
+        <div className="picked-roles picked-effects" aria-label="Extra rules">
+          <span>
+            Fabled &amp; Loric<small>No player seats</small>
+          </span>
+          {extra.map((id) => (
+            <button
+              key={id}
+              disabled={lockedRule(id)}
+              aria-label={'Remove ' + getCharacter(id).name}
+              onClick={() => toggleRule(id)}
+            >
+              <Art id={id} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
   return (
@@ -338,56 +405,48 @@ export function Bag({
           </button>
         ))}
       </div>
-      {guide?.changes.map((c) => (
-        <div className="change-note" key={c.id}>
-          <Art id={c.id} />
-          <span>
-            <strong>{c.name}</strong> ·{' '}
-            {c.delta === null
-              ? 'Outsider count varies'
-              : c.delta === 0
-                ? 'Standard count'
-                : (c.delta > 0 ? '+' : '') + c.delta + ' Outsiders'}
-          </span>
-          {c.options && (
-            <div>
-              <button
-                aria-label={'Random · ' + c.name}
-                disabled={!c.options.some((o) => !o.reason)}
-                onClick={() => {
-                  const option = shuffle(c.options!.filter((o) => !o.reason))[0];
-                  if (option)
-                    changeDetails?.({
-                      outsiderChoices: changeOutsiderChoice(
-                        details.outsiderChoices,
-                        c.id,
-                        option.delta,
-                      ),
-                    });
-                }}
-              >
-                <Icon name="shuffle" size={16} />
-                Random
-              </button>
-              {c.options.map((o) => (
-                <button
-                  key={o.delta}
-                  disabled={!!o.reason}
-                  aria-pressed={c.selected === o.delta}
-                  onClick={() =>
-                    changeDetails?.({
-                      outsiderChoices: changeOutsiderChoice(details.outsiderChoices, c.id, o.delta),
-                    })
-                  }
-                >
-                  {o.delta > 0 ? '+' : ''}
-                  {o.delta}
-                </button>
-              ))}
+      {!!guide?.changes.length && (
+        <div className="modifiers">
+          {guide.changes.map((c) => (
+            <div className="change-note" key={c.id}>
+              <Art id={c.id} />
+              <span>
+                <strong>{c.name}</strong>{' '}
+                {c.delta === null
+                  ? 'Outsider count varies'
+                  : c.delta === 0
+                    ? 'Standard count'
+                    : (c.delta > 0 ? '+' : '') +
+                      c.delta +
+                      (Math.abs(c.delta) === 1 ? ' Outsider' : ' Outsiders')}
+              </span>
+              {c.options && (
+                <div role="group" aria-label={c.name + ' Outsider adjustment'}>
+                  {c.options.map((o) => (
+                    <button
+                      key={o.delta}
+                      disabled={!!o.reason}
+                      aria-pressed={c.selected === o.delta}
+                      onClick={() =>
+                        changeDetails?.({
+                          outsiderChoices: changeOutsiderChoice(
+                            details.outsiderChoices,
+                            c.id,
+                            o.delta,
+                          ),
+                        })
+                      }
+                    >
+                      {o.delta > 0 ? '+' : ''}
+                      {o.delta}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          ))}
         </div>
-      ))}
+      )}
       {tips.length > 0 && (
         <details className="bag-tips">
           <summary>
@@ -498,7 +557,7 @@ export function Bag({
                     </button>
                   ))}
                 </div>
-                {stackTools ? randomRule : purposeChoice}
+                {purposeChoice}
               </div>
               {purposes && (
                 <div className="tool-grid purposes">
@@ -516,21 +575,9 @@ export function Bag({
                   ))}
                 </div>
               )}
-              <p className="rule-hint">
-                {family === 'loric'
-                  ? 'Loric change how the game works. Try Knaves to give clues with a second Storyteller.'
-                  : family === 'fabled'
-                    ? 'Fabled help the table. Try Buddhist to give new players time to speak.'
-                    : 'Fabled help the table run smoothly. Loric introduce a rule twist.'}
-              </p>
-              <div className="optional-tools">
-                {stackTools && layout === 1 && purposeChoice}
-                <Abilities show={rulesText} change={showRules} scope="Fabled and Loric" />
-                {stackTools ? layout === 3 && purposeChoice : randomRule}
-              </div>
               <div className={rulesText ? 'role-list' : 'tokens'}>
                 {filtered.map(({ character: { id }, hint }) => {
-                  const locked = id === 'pope' && bag.some((b) => repeated(bag, b));
+                  const locked = lockedRule(id);
                   return (
                     <TokenChoice
                       key={id}
@@ -543,9 +590,7 @@ export function Bag({
                           ? { note: hint }
                           : {})}
                       abilities={rulesText}
-                      onClick={() =>
-                        changeDetails({ storytellerCharacters: toggleExtra(extra, id) })
-                      }
+                      onClick={() => toggleRule(id)}
                     />
                   );
                 })}
@@ -567,15 +612,6 @@ export function Bag({
             'Travellers',
             travellers,
             <>
-              <div className="optional-tools">
-                <Abilities show={travellerText} change={showTravellers} scope="Travellers" />
-                {drawOne(
-                  'Traveller',
-                  travellerIds.filter((id) => !travellers.includes(id)),
-                  (id) => changeDetails({ travellers: [...travellers, id] }),
-                  'Add random',
-                )}
-              </div>
               <div className={travellerText ? 'role-list' : 'tokens'}>
                 {travellerIds.map((id) => (
                   <TokenChoice
@@ -583,7 +619,7 @@ export function Bag({
                     id={id}
                     abilities={travellerText}
                     selected={travellers.includes(id)}
-                    onClick={() => changeDetails({ travellers: toggleExtra(travellers, id) })}
+                    onClick={() => toggleTraveller(id)}
                   />
                 ))}
               </div>

@@ -1,9 +1,14 @@
+import { bluffIdeas } from './sample';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { it, expect } from 'vitest';
 import { TROUBLE_BREWING } from '../data/scripts';
 import { makeExample } from './bagExamples';
 import { nightReading, vortoxSheet } from './situations';
+import { cleared, reviewGroups, popupTable } from './popupExamples';
+import { OtherPass } from './NightTools';
+import type { DayAction } from '../engine/day/actions';
+import { preview } from '../ui/screens/day/dayActions';
 import { ChoiceCircle } from './ChoiceCircle';
 import { PickTwo, PassBack } from './Fortune';
 import { Info } from './Info';
@@ -71,14 +76,14 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
     );
   const night = controls('night');
   expect(night).toMatch(
-    /aria-label="Maybe".*?>home<\/button>.*?>bag<\/button>.*?>day<\/button>.*?>night<\/button>.*?>info<\/button>/,
+    /aria-label="Finished".*?>night<\/button>.*?>info<\/button>.*?aria-label="Maybe".*?>home<\/button>.*?>bag<\/button>.*?>day<\/button>/,
   );
   expect(night).toContain('Monk dead');
   expect(night).toContain('Poisoned');
-  for (const page of ['night', 'day'] as const)
+  for (const page of ['night', 'popups'] as const)
     expect(controls(page)).not.toContain('Layout preset');
   expect(controls('home')).toContain('Layout preset');
-  expect(controls('popups')).toContain('Layout preset');
+  expect(controls('day')).toContain('Layout preset');
   expect(controls('bag')).toContain('Layout preset');
   expect(controls('info')).not.toContain('Layout preset');
   for (const page of ['bag', 'day', 'night'] as const)
@@ -280,6 +285,7 @@ function day(
         width: 390,
         light: false,
         elapsed,
+        share: ignore,
         info: ignore,
         undo: ignore,
         privateView,
@@ -398,6 +404,13 @@ it('connects the private Virgin reminder to the first nomination only', () => {
     'Virgin nominated',
   );
   expect(day(false, true, 3, 'busy')).not.toMatch(/Virgin|Unused/);
+  expect(nom.slice(nom.indexOf('Day actions'))).not.toMatch(
+    /Slayer shot|Virgin nominated|Doomsayer called|Duchess visitors/,
+  );
+  expect(dayTable('busy', true).notices.map((n) => n.act?.label)).toContain(
+    'Someone called the Doomsayer',
+  );
+  expect(dayTable('busy', true).notices.map((n) => n.mark?.label)).toContain('Hide for this game');
 });
 it('keeps optional daytime tools private and shows script-specific voting controls', () => {
   const town = day(false, false, 3, 'violets');
@@ -422,9 +435,10 @@ it('keeps optional daytime tools private and shows script-specific voting contro
     'Someone died',
     'Someone left',
     'Add Traveller',
-    'Duchess visitors',
+    'Record visitors',
     'Slayer shot',
     'Broke silence',
+    'more reminders',
     'Private goal',
     'Call Fiddler',
   ])
@@ -541,7 +555,7 @@ it('excludes the dead Monk from the wake count and waits for a private choice fo
   expect(night).not.toContain('Show Maya ');
 });
 it('makes required bag decisions open token grids and leaves both optional pickers available', () => {
-  for (const scene of ['current', 'fortune', 'small'] as const) {
+  for (const scene of ['current', 'baron', 'fortune', 'small'] as const) {
     const sample = makeExample(scene);
     const view = renderToStaticMarkup(
       createElement(Bag, {
@@ -563,6 +577,10 @@ it('makes required bag decisions open token grids and leaves both optional picke
     expect(view).toContain('Gnome');
     expect(view).toContain('Storm Catcher');
     expect(view).toContain('Purpose');
+    if (scene === 'baron') {
+      expect(view).not.toContain('Random · Sentinel');
+      expect(view.slice(view.indexOf('In the bag'))).toContain('Remove Sentinel');
+    }
     expect(view.match(/class="abilities"/g)).toHaveLength(3);
     if (scene === 'fortune')
       for (const label of ['Drunk thinks they are', 'Red herring', 'Demon bluffs'])
@@ -706,4 +724,112 @@ it('lets Finn check himself and a second seat without disclosing roles on the ch
   expect(view).toContain('Storyteller');
   expect(view).toContain('Robin');
   expect(view).not.toMatch(/Empath|Imp|red herring|Knaves|poisoned|characters\//i);
+});
+
+it('keeps reviewed pop-ups separate and gives every day action a usable example', () => {
+  const pending = reviewGroups.flatMap((g) => g.examples);
+  const all = [...pending, ...cleared];
+  expect(new Set(all.map((x) => x.label)).size).toBe(all.length);
+  for (const kind of ['vote', 'savant', 'juggler', 'join']) {
+    expect(pending.some((x) => x.tool === kind)).toBe(true);
+    expect(cleared.some((x) => x.tool === kind)).toBe(false);
+  }
+  const seen = new Set<string>();
+  for (const item of all) {
+    const tool = item.tool;
+    const { state, seats } = popupTable(item);
+    if (typeof tool === 'string' || tool.kind === 'matron') continue;
+    seen.add(tool.kind);
+    const targets = tool.playerId ? [tool.playerId] : seats.map((p) => p.id);
+    expect(
+      targets.some((id) => !preview(state, tool, id).blocked),
+      item.label,
+    ).toBe(true);
+  }
+  const expected: Record<DayAction['kind'], true> = {
+    slayer: true,
+    virgin: true,
+    judge: true,
+    doomsayer: true,
+    gnome: true,
+    witch: true,
+    gangster: true,
+    cacklejack: true,
+    beggar: true,
+    exile: true,
+    execute: true,
+    death: true,
+    leave: true,
+    klutz: true,
+    moonchild: true,
+    gunslinger: true,
+  };
+  expect(seen).toEqual(new Set(Object.keys(expected)));
+});
+it('shows a joining Traveller only their team and character, plus the Demon if evil', () => {
+  for (const alignment of ['good', 'evil'] as const) {
+    const html = renderToStaticMarkup(
+      createElement(OtherPass, {
+        width: 390,
+        close: ignore,
+        hand: { kind: 'arrival', role: 'judge', alignment, demon: 'Ella', done: ignore },
+      }),
+    );
+    expect(html).toContain('Judge');
+    expect(html.includes('Ella')).toBe(alignment === 'evil');
+    expect(html).not.toMatch(/Robin|Theo|Day actions|Minions|Grimoire/);
+  }
+});
+it('keeps the vote circle highlights independent of hands and marks self-nominations', () => {
+  const players = dayTable('violets', true).seats.map((p) => ({ ...p, alive: !p.dead }));
+  const html = renderToStaticMarkup(
+    createElement(ChoiceCircle, {
+      players,
+      picked: ['ella', 'sam'],
+      choose: ignore,
+      marks: [
+        { id: 'ella', label: 'Nominator', kind: 'by' },
+        { id: 'sam', label: 'Nominee', kind: 'target' },
+      ],
+    }),
+  );
+  expect(html).toContain('data-mark="by"');
+  expect(html).toContain('data-mark="target"');
+  expect(html.match(/aria-pressed="true"/g)).toHaveLength(2);
+  expect(
+    renderToStaticMarkup(
+      createElement(ChoiceCircle, {
+        players,
+        choose: ignore,
+        marks: [{ id: 'ella', label: 'Self-nomination', kind: 'both' }],
+      }),
+    ),
+  ).toContain('data-mark="both"');
+});
+it('offers each private reminder action once and leaves general controls available', () => {
+  for (const [id, nominations, label] of [
+    ['cacklejack', false, 'Mark “Not Me”'],
+    ['beggar', false, 'Give vote token'],
+    ['matron', false, 'Hand phone to Matron'],
+    ['gunslinger', true, 'Gunslinger shot'],
+    ['judge', true, 'Judge rules on a vote'],
+  ] as const) {
+    const changes: import('../engine/model/events').GameEvent[] = [
+      { type: 'PlayerSeated', playerId: 'ivy', name: 'Ivy', seatIndex: 1 },
+      { type: 'CharacterAssigned', playerId: 'ivy', characterId: id },
+      { type: 'TravellerAlignmentSet', playerId: 'ivy', alignment: 'good' },
+    ];
+    const html = day(true, nominations, 3, 'current', 0, changes);
+    expect(html.split(label).length, id).toBe(2);
+    if (id === 'judge') expect(html).not.toContain('Judge blocks execution');
+    expect(html).toContain('Someone died');
+    expect(day(false, nominations, 3, 'current', 0, changes)).not.toContain(label);
+  }
+});
+it('only names people present when inventing a pair of bluff statements', () => {
+  for (const names of [[], ['Maya', 'Finn', 'Theo', 'Jade', 'Ella']]) {
+    const ideas = bluffIdeas(names);
+    expect(ideas.length).toBeGreaterThanOrEqual(2);
+    expect(ideas.join(' ')).not.toContain('undefined');
+  }
 });

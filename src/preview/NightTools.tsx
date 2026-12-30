@@ -5,12 +5,13 @@ import { nightBehaviour } from '../engine/characters/registry';
 import { chooseCount, choosePrompt } from '../engine/night/behaviour';
 import { nightContext } from '../engine/night/brief';
 import { asSeenBy } from '../engine/selectors/life';
+import type { SeatPair } from '../engine/day/matron';
 import { seatedPlayers } from '../engine/selectors/players';
 import { fiddlerAvailable } from '../engine/characters/storyteller/fiddler';
 import { allAnswered, type Answers } from '../engine/resolution/decisions';
 import { remindersFor } from '../ui/components/grimoireSeat';
 import { HoldButton } from '../ui/components/HoldButton';
-import { Art } from './People';
+import { Art, Face } from './People';
 import { Drape, Icon } from './Art';
 import { ChoiceCircle } from './ChoiceCircle';
 import { Panel } from './Controls';
@@ -30,10 +31,18 @@ type Hand =
       ordered: boolean;
       done: (ids: string[]) => void;
     }
+  | { kind: 'arrival'; role: string; alignment: 'good' | 'evil'; demon?: string; done: () => void }
+  | {
+      kind: 'matron';
+      players: { id: string; name: string; alive: boolean; movable: boolean }[];
+      limit: number;
+      done: (pairs: SeatPair[]) => void;
+    }
   | { kind: 'token'; id: string; done: () => void }
   | { kind: 'spy'; state: State; done: () => void };
 export type Handoff = Hand | { kind: 'locked' };
 export type NightControls = {
+  guide: (id: string) => void;
   log: GameEvent[];
   targets: string[];
   pick: (ids: string[]) => void;
@@ -104,6 +113,73 @@ function Selection({
     </>
   );
 }
+function SwapSeats({
+  hand,
+  close,
+}: {
+  hand: Extract<Hand, { kind: 'matron' }>;
+  close: () => void;
+}) {
+  const [first, choose] = useState('');
+  const [pairs, update] = useState<SeatPair[]>([]);
+  const [back, finish] = useState(false);
+  const players = hand.players.slice();
+  for (const [a, b] of pairs) {
+    const i = players.findIndex((p) => p.id === a),
+      j = players.findIndex((p) => p.id === b);
+    [players[i], players[j]] = [players[j]!, players[i]!];
+  }
+  if (back)
+    return (
+      <PassBack
+        finish={() => {
+          close();
+          if (pairs.length) hand.done(pairs);
+        }}
+      />
+    );
+  return (
+    <div className="finn-picker">
+      <h1>Swap seats</h1>
+      <ChoiceCircle
+        players={players}
+        picked={first ? [first] : []}
+        allowed={(id) => pairs.length < hand.limit && !!players.find((p) => p.id === id)?.movable}
+        choose={(id) => {
+          if (!first) choose(id);
+          else {
+            if (first !== id) update([...pairs, [first, id]]);
+            choose('');
+          }
+        }}
+      >
+        <strong>
+          {pairs.length} of {hand.limit} swaps
+        </strong>
+        <small>
+          {pairs.length === hand.limit
+            ? 'Ready to return'
+            : first
+              ? 'Pick their partner'
+              : 'Pick two seats'}
+        </small>
+      </ChoiceCircle>
+      {pairs.length > 0 && (
+        <button
+          onClick={() => {
+            choose('');
+            update(pairs.slice(0, -1));
+          }}
+        >
+          Undo last swap
+        </button>
+      )}
+      <button className="primary" onClick={() => finish(true)}>
+        {pairs.length ? 'Confirm swaps' : 'No swaps'}
+      </button>
+    </div>
+  );
+}
 export function OtherPass({
   hand,
   width,
@@ -117,7 +193,9 @@ export function OtherPass({
   const [back, lock] = useState(false);
   return (
     <main className="handoff fortune-pass" style={width ? { maxWidth: width } : undefined}>
-      {hand.kind === 'locked' ? (
+      {hand.kind === 'matron' ? (
+        <SwapSeats hand={hand} close={close} />
+      ) : hand.kind === 'locked' ? (
         <PassBack finish={close} />
       ) : hand.kind === 'pick' ? (
         back ? (
@@ -154,7 +232,20 @@ export function OtherPass({
         )
       ) : (
         <>
-          {hand.kind === 'token' ? (
+          {hand.kind === 'arrival' ? (
+            <div className="arrival">
+              <Art id={hand.role} />
+              <h2>You are the {getCharacter(hand.role).name}</h2>
+              <p>You are {hand.alignment}.</p>
+              {hand.alignment === 'evil' && hand.demon && (
+                <>
+                  <p>This is the Demon</p>
+                  <Face name={hand.demon} />
+                  <strong>{hand.demon}</strong>
+                </>
+              )}
+            </div>
+          ) : hand.kind === 'token' ? (
             <>
               <p>The player executed today was</p>
               <Art id={hand.id} />
@@ -186,7 +277,7 @@ export function OtherWake({
   advance,
 }: Props & { role: string; name: string; advance: () => void }) {
   const { state } = reading;
-  const [inPerson, show] = useState(false);
+  const [choosingToken, show] = useState(false);
   const { targets, pick } = controls;
   const target = targets[0] ?? '';
   const [answers, answer] = useState<Answers>({});
@@ -228,11 +319,11 @@ export function OtherWake({
               ? 'Required · ' + getCharacter(clue.truth).name
               : 'Your choice · ' + (clue.avoid?.length ? 'Must be false' : 'Impaired')}
           </p>
-          <button className="repeat-picks" onClick={() => show(!inPerson)}>
+          <button className="repeat-picks" onClick={() => show(!choosingToken)}>
             Choose character
           </button>
         </div>
-        {inPerson && (
+        {choosingToken && (
           <Tokens
             ids={reading.script.characterIds.filter((v) => !clue.avoid?.includes(v))}
             selected={target}
@@ -272,42 +363,21 @@ export function OtherWake({
     return (
       <>
         {!ctx.sober && <p className="override">Impaired · The choice will have no effect.</p>}
-        {inPerson ? (
-          <div className="tool-content">
-            <ChoiceCircle
-              players={players}
-              ordered={ordered}
-              picked={targets}
-              allowed={allowed}
-              choose={(id) => controls.pick(selectPlayers(targets, id, count))}
-            >
-              {targets.length ? (
-                <Selection players={players} ids={targets} ordered={ordered} />
-              ) : (
-                'Who did ' + name + ' choose?'
-              )}
-            </ChoiceCircle>
-          </div>
-        ) : (
-          <button
-            className="primary"
-            onClick={() =>
-              controls.share({
-                kind: 'pick',
-                players: players.map(({ id, name, alive }) => ({ id, name, alive })),
-                prompt: choosePrompt(behaviour, ctx),
-                count,
-                ordered,
-                allowed,
-                done: select,
-              })
-            }
-          >
-            Hand to {name}
-          </button>
-        )}
-        <button className="repeat-picks" onClick={() => show(!inPerson)}>
-          {inPerson ? 'Use the phone' : 'Record a pointed choice'}
+        <button
+          className="primary"
+          onClick={() =>
+            controls.share({
+              kind: 'pick',
+              players: players.map(({ id, name, alive }) => ({ id, name, alive })),
+              prompt: choosePrompt(behaviour, ctx),
+              count,
+              ordered,
+              allowed,
+              done: select,
+            })
+          }
+        >
+          Hand to {name}
         </button>
       </>
     );
@@ -381,6 +451,9 @@ export function NightBook({ reading, controls }: Props) {
                     <p>
                       {player.name} · {getCharacter(player.characterId!).ability}
                     </p>
+                    <button className="primary" onClick={() => controls.guide(player.characterId!)}>
+                      <Icon name="book" /> Open {getCharacter(player.characterId!).name} guide
+                    </button>
                     <button className="secondary" onClick={() => set('leave')}>
                       {player.name} must leave
                     </button>

@@ -42,8 +42,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'ccc-logo.png'],
       manifest: {
-        name: 'BOTC Storyteller',
-        short_name: 'Storyteller',
+        name: 'Grim Owl',
+        short_name: 'Grim Owl',
         description: 'Grimoire and guided night order for Blood on the Clocktower Storytellers.',
         theme_color: '#14110f',
         background_color: '#14110f',
@@ -68,6 +68,19 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json,woff2}'],
         globIgnores: ['app-version.json'],
         navigateFallbackDenylist: [/^\/api\//, /^\/preview(?:\/|$)/],
+        // Cache a spare preview under a distinct key. A normal visit can then load
+        // new designs even when another tab has kept the previous worker active.
+        modifyURLPrefix: { 'preview/index.html': 'preview/?offline=1' },
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, request, sameOrigin }) =>
+              sameOrigin &&
+              request.mode === 'navigate' &&
+              /\/preview\/(?:index\.html)?$/.test(url.pathname),
+            handler: 'NetworkOnly',
+            options: { precacheFallback: { fallbackURL: base + 'preview/?offline=1' } },
+          },
+        ],
       },
     }),
   ],

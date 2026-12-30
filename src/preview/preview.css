@@ -139,7 +139,6 @@ h2 {
     max(14px, env(safe-area-inset-left));
 }
 .bar-inner,
-.brand,
 nav,
 .options,
 .mast,
@@ -164,21 +163,6 @@ nav,
   margin: auto;
   min-height: 70px;
   justify-content: space-between;
-}
-.brand {
-  gap: 9px;
-  font-size: 0.94rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.brand small {
-  font-size: 0.8rem;
-  border-left: 1px solid var(--line);
-  padding-left: 10px;
-}
-.star {
-  color: var(--gold);
-  font-size: 1.4rem;
 }
 nav {
   gap: 5px;
@@ -498,7 +482,7 @@ main {
 .clue {
   margin: 14px 0 8px;
 }
-.picked button {
+.picked .clear-bag {
   font-size: 0.89rem;
   color: var(--gold);
   padding: 8px 4px;
@@ -722,9 +706,6 @@ main {
   }
 }
 @media (max-width: 1100px) {
-  .brand small {
-    display: none;
-  }
   .bar button {
     padding-inline: 9px;
   }
@@ -732,13 +713,13 @@ main {
 @media (max-width: 879px) {
   .bar-inner {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 4px;
     padding: 8px 0 6px;
   }
   .options {
     grid-row: 1;
-    grid-column: 2;
+    grid-column: 3;
   }
   nav {
     grid-column: 1/-1;
@@ -751,18 +732,11 @@ main {
     gap: 5px;
     font-size: 0.86rem;
   }
-  .brand {
-    font-size: 0.85rem;
-    gap: 5px;
-  }
   .options button {
     padding-inline: 9px;
   }
 }
 @media (max-width: 355px) {
-  .brand .star {
-    display: none;
-  }
   .bar button {
     font-size: 0.78rem;
   }

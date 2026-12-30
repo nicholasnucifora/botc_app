@@ -1,6 +1,16 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Art';
-import { artStyles, defaultArt, letters, pages, presets, sizes, type Page } from './sample';
+import { published, watchReleases } from '../app/releases';
+import {
+  artStyles,
+  backgrounds,
+  defaultArt,
+  letters,
+  pages,
+  presets,
+  sizes,
+  type Page,
+} from './sample';
 
 export function Panel({
   title,
@@ -48,6 +58,55 @@ export function Panel({
   );
 }
 
+// Refresh this tab only. Activating a waiting worker here could interrupt a live game.
+function PreviewVersion() {
+  const [status, setStatus] = useState('');
+  const button = useRef<HTMLButtonElement>(null);
+  const lastCheck = useRef(0);
+  async function check(action: 'auto' | 'manual' | 'apply' = 'auto') {
+    // A tap takes priority over a slower check triggered by regaining focus.
+    const request = ++lastCheck.current;
+    try {
+      const build = import.meta.env.PROD ? await published() : __BUILD_ID__;
+      if (request !== lastCheck.current) return;
+      if (build === __BUILD_ID__) {
+        setStatus(action !== 'auto' ? 'Current' : '');
+      } else if (
+        action === 'apply' &&
+        button.current?.isConnected &&
+        !document.hidden &&
+        !document.querySelector('dialog[open]')
+      ) {
+        location.replace(
+          location.pathname + '?release=' + encodeURIComponent(build) + location.hash,
+        );
+      } else setStatus('Update');
+    } catch {
+      if (request === lastCheck.current && action !== 'auto') setStatus('Retry');
+    }
+  }
+  useEffect(() => watchReleases(() => void check()), []);
+  const ready = status === 'Update';
+  return (
+    <button
+      ref={button}
+      className={ready ? 'version ready' : 'version'}
+      onClick={() => void check(ready ? 'apply' : 'manual')}
+      aria-label={
+        (ready ? 'Update preview' : 'Check preview for updates') +
+        ' · ' +
+        __BUILD_ID__ +
+        (ready ? '' : ' ' + status)
+      }
+      aria-live="polite"
+    >
+      <Icon name="refresh" size={15} />
+      <span>Preview</span>
+      {status || __BUILD_ID__}
+    </button>
+  );
+}
+
 export function Toolbar({
   page,
   navigate,
@@ -61,6 +120,8 @@ export function Toolbar({
   setTone,
   art,
   paint,
+  background,
+  setBackground,
   poisoned,
   poison,
   deadMonk,
@@ -80,6 +141,8 @@ export function Toolbar({
   setTone: (s: string) => void;
   art: number;
   paint: (i: number) => void;
+  background: (typeof backgrounds)[number];
+  setBackground: (value: (typeof backgrounds)[number]) => void;
   poisoned: boolean;
   poison: () => void;
   deadMonk: boolean;
@@ -90,12 +153,20 @@ export function Toolbar({
   return (
     <header className="bar">
       <div className="bar-inner">
-        <div className="brand">
-          <span className="star" aria-hidden="true">
-            ✦
-          </span>
-          Design preview
-        </div>
+        <PreviewVersion />
+        <label className="paper-picker">
+          <Icon name="layers" size={16} />
+          <span>Background</span>
+          <select
+            aria-label="Background"
+            value={background}
+            onChange={(e) => setBackground(backgrounds[e.target.selectedIndex]!)}
+          >
+            {backgrounds.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </select>
+        </label>
         <nav aria-label="Preview screens">
           {pages.map((p) => (
             <button key={p} aria-pressed={page === p} onClick={() => navigate(p)}>

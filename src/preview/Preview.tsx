@@ -12,6 +12,7 @@ import {
   players,
   nightStep,
   artKeys,
+  backgrounds,
   defaultArt,
   pages,
   letters,
@@ -23,10 +24,11 @@ import {
 import { readPreviewLink, previewLink } from './links';
 
 const { initial, number: initialNumber } = readPreviewLink(location);
+const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((_, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 ? letters.indexOf('BAAA'[i]!) : chosen;
+  return chosen < 0 ? letters.indexOf('BADA'[i]!) : chosen;
 });
 const width = Number(initial.get('mobile'));
 
@@ -45,6 +47,9 @@ export function Preview() {
   const both = compare && desktop;
   const [looks, setLooks] = useState(defaultLooks);
   const layout = looks[pages.indexOf(page)]!;
+  const [background, setBackground] = useState(
+    backgrounds.find((b) => b === initial.get('paper')) ?? backgrounds[0],
+  );
   const [art, paint] = useState(artKeys.indexOf(initial.get('art') ?? ''));
   const [size, device] = useState(sizes.includes(width) ? width : 0);
   const phone = desktop ? size : 0;
@@ -54,7 +59,7 @@ export function Preview() {
   const [wake, setWake] = useState('empath');
   const [invited, invite] = useState(players.map((p) => p.name));
   const [panelLight, panelTheme] = useState(false);
-  const [panel, setPanel] = useState<HomeAction | { kind: 'guide' } | null>(null);
+  const [panel, setPanel] = useState<HomeAction | { kind: 'guide' | 'clear' } | null>(null);
   const [session, setSession] = useState<Session | null>({
     script: TROUBLE_BREWING,
     stage: 'day',
@@ -152,15 +157,16 @@ export function Preview() {
     if (compare) params.set('compare', '1');
     params.set('looks', looks.map((i) => letters[i]).join(''));
     if (size) params.set('mobile', String(size));
+    if (background !== backgrounds[0]) params.set('paper', background);
     if (art >= 0) params.set('art', artKeys[art]!);
     if (poisoned) params.set('poisoned', '1');
     if (absent) params.set('dead', '1');
     if (!tokens) params.set('quiet', '1');
-    history.replaceState(null, '', previewLink(location.pathname, params, handoff));
+    history.replaceState(null, '', previewLink(location.pathname, params, handoff, release));
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', light && !both && handoff === null ? '#faf5e9' : '#16141b');
-  }, [page, light, compare, both, handoff, looks, size, art, poisoned, absent, tokens]);
+  }, [page, light, compare, both, handoff, looks, size, art, background, poisoned, absent, tokens]);
 
   useEffect(() => {
     if (!running) return;
@@ -297,7 +303,10 @@ export function Preview() {
               expand,
               problem,
               toggle,
-              clear,
+              clear: () => {
+                panelTheme(tone === 'light');
+                setPanel({ kind: 'clear' });
+              },
               layout,
               count,
               save,
@@ -381,6 +390,8 @@ export function Preview() {
           light,
           art,
           paint,
+          background,
+          setBackground,
           tokens: privateView ? tokens : null,
           poisoned,
         }}
@@ -418,6 +429,7 @@ export function Preview() {
           <div
             key={tone}
             className="canvas"
+            data-paper={background}
             data-tone={tone}
             style={phone ? { height: heights[phone] } : undefined}
             onScroll={
@@ -462,6 +474,32 @@ export function Preview() {
               Prepare a bag instead
             </button>
           </div>
+        </Panel>
+      )}
+      {panel?.kind === 'clear' && (
+        <Panel
+          title="Clear this bag?"
+          closeLabel="Cancel"
+          width={phone}
+          light={panelLight}
+          done={() => setPanel(null)}
+        >
+          <p>
+            This removes{' '}
+            {bag.length === 1
+              ? 'the selected character'
+              : 'all ' + bag.length + ' selected characters'}{' '}
+            from this {script.name} bag.
+          </p>
+          <button
+            className="secondary confirm-end"
+            onClick={() => {
+              clear();
+              setPanel(null);
+            }}
+          >
+            Clear bag
+          </button>
         </Panel>
       )}
       {panel?.kind === 'end' && session && (

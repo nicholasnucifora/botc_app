@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 230">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#271735"/><stop offset=".38" stop-color="#ae4757"/><stop offset=".66" stop-color="#ffb461"/><stop offset=".82" stop-color="#7f3143"/><stop offset="1" stop-color="#251b30"/>
+    </linearGradient>
+    <radialGradient id="flare"><stop stop-color="#ffb239"/><stop offset="1" stop-color="#ffa130" stop-opacity="0"/></radialGradient>
+    <g id="spire">
+      <path d="M-14 0v-57h-3l8-13v-12l9-41 9 41v12l8 13h-3V0Z"/>
+      <path fill="#ffc067" d="M-5-70v-9l2-5 2 5v9zm7 0v-9l2-5 2 5v9zM-1-28h3v9h-3Z"/>
+    </g>
+    <g id="house">
+      <path d="M0 0v-28l15-17 14 17V0m-5-33v-11h3v14"/>
+      <path fill="#ffb259" d="M13-30h4v5h-4zm-5 14h3v6H8zm10 0h3v6h-3Z"/>
+    </g>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0h430v230H0z"/>
+  <circle cx="350" cy="116" r="101" fill="url(#flare)"/><circle cx="350" cy="116" r="48" fill="#ffe3a4"/>
+  <path fill="#7e3955" d="M430 40 376 62l27-3-46 16 73-10zm-193 2 71 18-42-3 22 7-64-8Z"/>
+  <path fill="#cb6857" d="m290 85 85 4-37 2-54-2zm82 18 58-23v11zm-80-30 20 9 45-5z"/>
+  <g fill="#854152">
+    <use href="#spire" transform="translate(373 157) scale(.62)"/>
+    <use href="#spire" transform="translate(394 157) scale(.9)"/>
+    <use href="#house" x="338" y="160"/><use href="#house" x="363" y="158"/>
+    <use href="#house" x="270" y="154"/><use href="#house" x="246" y="147"/>
+  </g>
+  <path d="M267 159h163v5H267zM336 170h62l-64 3zm-8 11h43l-34 4zm11 11h31l-48 4zm-5 12h24l-30 5z" fill="#ef8d57"/>
+  <g fill="#351d37">
+    <use href="#spire" transform="translate(318 163) scale(1.18)"/>
+    <use href="#spire" transform="translate(293 161) scale(.69)"/>
+    <use href="#house" x="305" y="165"/><use href="#house" x="327" y="165"/>
+    <path d="M203 160h227v41h-14a26 26 0 0 0-52 0h-10a26 26 0 0 0-52 0h-99z" fill-rule="evenodd"/>
+    <circle cx="318" cy="107" r="10" fill="#fff2b0"/>
+    <path stroke="#351d37" stroke-width="2" fill="none" d="m312 103 6 4 3-7"/>
+    <path stroke="#351d37" stroke-width="2" d="M356 161v-11m49 11v-11m-24 11v-11"/>
+  </g>
+  <g fill="#191427">
+    <use href="#spire" transform="translate(424 202) scale(1.55)"/>
+    <use href="#house" transform="translate(262 193) scale(1.66)"/>
+    <path d="M430 166 372 210 333 230h97ZM0 149 140 97l131 51 45 82H0Z"/>
+    <path d="M334 42q6-1 8 3 3-6 10-6-6 2-10 9Zm22 5q4 0 6 2 1-4 6-5-4 2-6 8Z"/>
+  </g>
+</svg>

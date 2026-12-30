@@ -74,12 +74,18 @@ export function Bag({
   );
   const picked = (
     <div className="picked">
-      <div className="row">
+      <div className="bag-actions">
         <strong>
-          In the bag · {bag.length} / {count}
+          In the bag{' '}
+          <small>
+            {bag.length} / {count}
+          </small>
         </strong>
-        <button onClick={clear} disabled={!bag.length}>
+        <button className="clear-bag" aria-haspopup="dialog" onClick={clear} disabled={!bag.length}>
           Clear bag
+        </button>
+        <button className="primary" disabled={!bag.length} onClick={() => save(draft)}>
+          {draft ? 'Save draft' : 'Save bag'}
         </button>
       </div>
       {bag.length ? (
@@ -154,13 +160,7 @@ export function Bag({
         selection={{ bag, toggle, target }}
       />
       {picked}
-      <div className="save-bar">
-        <small>Preview only · Clears on refresh</small>
-        <button className="primary" disabled={!bag.length} onClick={() => save(draft)}>
-          <Icon name="bag" size={18} />
-          {draft ? 'Save draft' : 'Save bag'}
-        </button>
-      </div>
+      <small className="sample-note">Preview only · Clears on refresh</small>
     </div>
   );
 }

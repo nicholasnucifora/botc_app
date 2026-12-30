@@ -4,7 +4,7 @@ import { sheetSizes } from '../engine/setup/sheets';
 import { Brand, Clock, Icon } from './Art';
 import { Art, Face } from './People';
 import { Sheet } from './Sheet';
-import { guests, presets } from './sample';
+import { guests } from './sample';
 
 const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSheets].map(
   (script, i) => ({
@@ -288,7 +288,7 @@ export function Home({
     <div className={'home-layout home-' + layout + (session ? '' : ' ready')}>
       <div className="mast">
         <Brand layout={layout} />
-        <h1>{presets.home[layout]}</h1>
+        <h1>Grim Owl</h1>
         <span>
           <Icon name="pin" size={16} />
           Ravenswood House

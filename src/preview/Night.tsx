@@ -189,7 +189,13 @@ export function Night({
           </div>
           <div className="numbers">
             {[0, 1, 2].map((n) => (
-              <button key={n} aria-pressed={answer === n} onClick={() => pick(n)}>
+              <button
+                key={n}
+                className={!poisoned && n !== 1 ? 'alternative' : undefined}
+                aria-description={!poisoned && n !== 1 ? 'Manual override' : undefined}
+                aria-pressed={answer === n}
+                onClick={() => pick(n)}
+              >
                 {n}
               </button>
             ))}

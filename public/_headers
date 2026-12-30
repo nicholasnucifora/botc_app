@@ -9,3 +9,6 @@
 
 /app-version.json
   Cache-Control: no-store
+
+/preview/
+  Cache-Control: no-cache

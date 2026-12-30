@@ -1,8 +1,8 @@
 // Line art for the preview toolbar and the Storyteller's clock.
 const marks = {
   bell: 'M4 17h16l-2-3v-4a6 6 0 1 0-12 0v4zM10 20q2 3 4 0M12 4V2M3 5 1 9m20-4 2 4',
-  rewind: 'M4 10a8 8 0 1 1 1 7M4 4v6h6M12 8v5l3 2',
-  forward: 'M20 10a8 8 0 1 0-1 7M20 4v6h-6M12 8v5l3 2',
+  refresh: 'M20 10a8 8 0 1 0-1 7M20 4v6h-6',
+  layers: 'M2 7 12 2 22 7 12 12ZM2 12l10 5 10-5M2 17l10 5 10-5',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-5h-1m1-4v.4M10.8 16h2.4',
   undo: 'm8 4-5 5 5 5M4 9h10a6 6 0 0 1 0 12H9',
   desktop: 'M2 4h20v13H2zM12 17v3m-4 0h8',
@@ -51,26 +51,44 @@ export function Icon({ name, size = 19 }: { name: Mark; size?: number }) {
   );
 }
 // Small masthead marks, independent of the artwork on the game in progress.
-const insignia = [
-  'M4 32h28M8 32V13h20v19M6 13 18 2l12 11M11 10V5h2M18 2V0M15 32v-5a3 3 0 1 1 6 0v5M18 15a4 4 0 1 1 0 8 4 4 0 1 1 0-8m0 1.5V19l2 1',
-  'M12 9h12l5 5H7ZM16 9V6a3.5 3.5 0 1 1 4 0v3M9 14l3 14h12l3-14M9 32l3-4h12l3 4ZM18 18q-5 6 0 7 5-1 0-7ZM5 19l-3-1m4 6-3 1m28-6 3-1m-4 6 3 1',
-  'M27 5A15 15 0 1 0 32 23 13 13 0 0 1 27 5ZM26 9q0 5-5 6 5 0 5 6 0-6 5-6-5-1-5-6ZM8 18q1 8 9 10m-9-13 1-2',
-  'M4 27q5-3 5-13a9 9 0 0 1 18 0q0 10 5 13ZM15 5a3 3 0 1 1 6 0M14 27a4 4 0 0 0 8 0M9 22h18M13 15q0-4 3-5M5 8l-2 6m28-6 2 6',
+const owls = [
+  <g key="perch">
+    <path d="M8 27Q4 18 9 11L7 3l7 4q4-1 8 0l7-4-2 8q5 7 1 16l-5-6m-10 0-5 6M10 24q8 11 16 0M3 31l30-2m-20 0v3m9-4v3" />
+    <circle cx="13" cy="14" r="4.4" />
+    <circle cx="23" cy="14" r="4.4" />
+    <path strokeWidth="3.5" d="M13 14h.1m10 0h.1" />
+    <path fill="currentColor" d="M16.7 18 18 21l1.3-3z" />
+  </g>,
+  <g key="watch" fill="currentColor" stroke="none" fillRule="evenodd">
+    <path d="M1 3Q13 6 18 14 23 6 35 3l-4 10q5 12-13 21Q0 25 5 13ZM5 8l3 5Q4 23 18 31q14-8 10-18l3-5-13 10ZM9 5q9-5 18 0l-9 5z" />
+    <path d="M9 13q4 1 8 5-1 7-7 4-4-3-1-9m2.4 5a1.65 1.65 0 1 0 3.3 0 1.65 1.65 0 1 0-3.3 0M27 13q-4 1-8 5 1 7 7 4 4-3 1-9m-2.4 5a1.65 1.65 0 1 1-3.3 0 1.65 1.65 0 1 1 3.3 0M15.2 23 18 21l2.8 2-2.8 5z" />
+  </g>,
+  <g key="crescent">
+    <path
+      fill="currentColor"
+      stroke="none"
+      d="M22 2A16 16 0 1 0 34 22C29 30 14 33 9 20 5 8 16 3 22 2ZM28 3q0 5-4 6 4 .5 4 5 1-4.5 5-5-5-1-5-6Z"
+    />
+    <path d="M12 24q-3-3 0-8l-1-6 4 3h5l4-3-1 6q3 5 0 10l-6 3zM13 16l4.5 4 4.5-4m-6 6 1.5 2 1.5-2" />
+  </g>,
+  <g key="quill">
+    <path d="M2 12q11 1 16 11 5-10 16-11l-3 10q-8 2-13 10-5-8-13-10ZM3 17q9 2 15 10 6-8 15-10M9 11 7 4l7 3h8l7-3-2 7M11 10q3 7 6 1l1-2 1 2q3 6 6-1M18 15v2" />
+  </g>,
 ];
 export function Brand({ layout }: { layout: number }) {
   return (
     <svg
       width="34"
       height="34"
-      viewBox="0 -1 36 38"
+      viewBox="0 0 36 36"
       aria-hidden="true"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.8"
       strokeLinejoin="round"
       strokeLinecap="round"
       fill="none"
     >
-      <path d={insignia[layout]} />
+      {owls[layout]}
     </svg>
   );
 }

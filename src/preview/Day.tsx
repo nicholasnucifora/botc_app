@@ -130,14 +130,8 @@ export function Day({
   );
   const actions = !privateView && !nominations && (
     <div className="timer-actions">
-      <button onClick={() => adjust(-60)}>
-        <Icon name="rewind" size={18} />
-        −1 min
-      </button>
-      <button onClick={() => adjust(60)}>
-        <Icon name="forward" size={18} />
-        +1 min
-      </button>
+      <button onClick={() => adjust(-60)}>−1 min</button>
+      <button onClick={() => adjust(60)}>+1 min</button>
     </div>
   );
   const next = (

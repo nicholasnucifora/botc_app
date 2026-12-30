@@ -28,6 +28,15 @@ it('keeps saved combinations on the cached preview URL and recognises old player
     expect(restored.initial.get('page')).toBe('night');
   }
 });
+it('keeps the fresh preview URL across background changes and handoff reloads', () => {
+  const params = new URLSearchParams({ page: 'night', looks: 'BADA', paper: 'Vellum' });
+  const link = new URL(previewLink('/preview/', params, 0, 'new-build'), 'https://example.org');
+  expect(link.search).toBe('?release=new-build');
+  const { initial, number } = readPreviewLink(link);
+  expect(number).toBe(0);
+  expect(initial.get('paper')).toBe('Vellum');
+  expect(initial.get('looks')).toBe('BADA');
+});
 it('moves from Maya to Finn after handback or Skip, bypassing the Monk only when dead', () => {
   for (const dead of [false, true]) {
     const { next } = nightStep('empath', dead);
@@ -99,6 +108,7 @@ it('keeps all three editions and the example library available with every Home l
         add: ignore,
       }),
     );
+    expect(home).toContain('<h1>Grim Owl</h1>');
     expect(home).toContain('Edit attendance, 10 players');
     expect(home).toContain('End game');
     expect(home).not.toContain('type="search"');
@@ -198,6 +208,10 @@ it('keeps the four teams visible and offers a preview save with or without abili
       expect(view).toContain('>Recluse<');
       expect(view.includes(getCharacter('empath').ability)).toBe(abilities);
       expect(view).toContain('Save draft');
+      const controls = view.slice(view.indexOf('In the bag'), view.indexOf('class="picked-roles"'));
+      expect(controls).toContain('aria-haspopup="dialog"');
+      expect(controls.indexOf('Clear bag')).toBeGreaterThan(0);
+      expect(controls.indexOf('Save draft')).toBeGreaterThan(controls.indexOf('Clear bag'));
     }
   }
 });
@@ -242,6 +256,7 @@ it('keeps roles, private notes and character art off the public timer even with 
       expect(hidden).toContain('Info · Storyteller’s guide');
       expect(hidden).toContain('Undo');
       expect(hidden).not.toContain('class="legend"');
+      if (!nominations) expect(hidden).toContain('>−1 min</button><button>+1 min</button>');
       expect(hidden.includes('class="timer-actions"')).toBe(!nominations);
       expect(hidden).toContain('Robin, the Storyteller');
       expect(hidden.indexOf('Robin, the Storyteller')).toBeGreaterThan(
@@ -299,10 +314,11 @@ it('labels the required number for two unambiguous neighbours and keeps the offi
       }),
     );
   const night = showCount(1);
-  expect(night).not.toContain('Manual override');
+  expect(night).not.toContain('class="override"');
   for (const choice of [0, 2]) {
     const override = showCount(choice);
-    expect(override).toContain('Manual override');
+    expect(override).toContain('class="override"');
+    expect(override).toContain('Manual override. Maya');
     expect(override).toContain('>Show Maya ' + choice + '</button>');
   }
   const names = players
@@ -317,6 +333,8 @@ it('labels the required number for two unambiguous neighbours and keeps the offi
   expect(positions.every((i) => i >= 0)).toBe(true);
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
   expect(night).toContain('Required · 1');
+  expect(night.match(/class="alternative"/g)).toHaveLength(2);
+  expect(night).not.toContain('disabled="">0</button>');
   expect(night).not.toContain('Suggested');
   expect(night).toContain('>Show Maya 1</button>');
   expect(night).toContain('aria-description="Next · Fortune Teller"');
@@ -348,6 +366,7 @@ it('excludes the dead Monk from the wake count and waits for a private choice fo
     expect(night).toContain('Wake 3 of 7');
     expect(night).toContain('Maya is poisoned');
     expect(night).toContain('Your choice');
+    expect(night).not.toContain('class="alternative"');
     expect(night).not.toContain('Required · 1');
     expect(night).toContain('seat-shroud');
     expect(night).toContain('Choose a number');

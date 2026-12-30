@@ -1,8 +1,7 @@
 import { create } from 'zustand';
 import { useNavigation } from './navigation';
+import { published, register, watchReleases } from './releases';
 
-const CHECK_MS = 30_000;
-const base = import.meta.env.BASE_URL;
 type Phase = 'idle' | 'checking' | 'downloading' | 'current' | 'ready' | 'applying' | 'error';
 interface UpdateState {
   phase: Phase;
@@ -52,37 +51,6 @@ export async function latestWorker(registration: ServiceWorkerRegistration) {
   if (registration.installing) await waitForWorker(registration.installing, 'installed');
   // Another tab may have activated it already, leaving only this page to reload.
   return registration.waiting;
-}
-
-let registration: Promise<ServiceWorkerRegistration> | undefined;
-function register() {
-  if (!registration) {
-    registration = navigator.serviceWorker
-      .register(base + 'sw.js', { scope: base, updateViaCache: 'none' })
-      .catch((err: unknown) => {
-        registration = undefined;
-        throw err;
-      });
-  }
-  return registration;
-}
-
-async function published() {
-  const response = await fetch(base + 'app-version.json', {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) throw new Error('Could not check the app version.');
-  const data: unknown = await response.json();
-  if (
-    !data ||
-    typeof data !== 'object' ||
-    !('build' in data) ||
-    typeof data.build !== 'string' ||
-    !data.build
-  )
-    throw new Error('No published version.');
-  return data.build;
 }
 
 type Action = 'auto' | 'manual' | 'apply';
@@ -135,14 +103,5 @@ async function check(action: Action) {
 }
 
 export function startAppUpdates() {
-  if (!import.meta.env.PROD) return;
-  if ('serviceWorker' in navigator) void register().catch(() => undefined);
-  const auto = () => {
-    if (!document.hidden) void checkAppUpdate('auto');
-  };
-  auto();
-  window.setInterval(auto, CHECK_MS);
-  window.addEventListener('focus', auto);
-  window.addEventListener('online', auto);
-  document.addEventListener('visibilitychange', auto);
+  watchReleases(() => void checkAppUpdate('auto'));
 }

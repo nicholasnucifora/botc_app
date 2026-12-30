@@ -37,9 +37,10 @@ export function nightStep(wake: string, deadMonk: boolean) {
 }
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
+export const backgrounds = ['Clean', 'Vellum', 'Parchment', 'Linen'] as const;
 export const presets = {
-  home: ['Curfew', 'The Grim Hour', 'Grim O’Clock', 'Clock & Dagger'],
-  bag: ['Ivory', 'Gilt', 'Porcelain', 'Etched'],
+  home: ['Perch', 'Watch', 'Crescent', 'Quill'],
+  bag: ['Ivory', 'Book', 'Gazette', 'Folio'],
   day: ['Ivory', 'Bell', 'Ledger', 'Ribbon'],
   night: ['Portraits', 'Thread', 'Dusk', 'Left'],
 };
@@ -57,9 +58,12 @@ export const artStyles = [
   'Blue hour',
   'High town',
   'Midnight',
+  'Mist',
+  'Embers',
+  'Moonrise',
 ];
-export const artKeys = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
-export const defaultArt = [8, 0, 9, 10];
+export const artKeys = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];
+export const defaultArt = [11, 0, 12, 13];
 export type Page = keyof typeof presets;
 export const pages = Object.keys(presets) as Page[];
 export const letters = ['A', 'B', 'C', 'D'];

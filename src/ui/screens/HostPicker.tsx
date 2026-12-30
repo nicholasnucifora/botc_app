@@ -72,7 +72,7 @@ export function HostPicker() {
       <header className="screen-header">
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
         <div>
-          <h1>Storyteller</h1>
+          <h1>Grim Owl</h1>
           <p className="muted" style={{ margin: 0 }}>
             Blood on the Clocktower companion
           </p>

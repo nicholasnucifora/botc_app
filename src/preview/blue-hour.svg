@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 230">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#131830"/><stop offset=".42" stop-color="#3c647e"/>
+      <stop offset=".65" stop-color="#90b3ba"/><stop offset="1" stop-color="#453f5d"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fff5bc" stop-opacity=".95"/><stop offset="1" stop-color="#a2ddff" stop-opacity="0"/>
+    </radialGradient>
+    <path id="house" d="M0 0v-28l19-20 6 7v-8h5v14l9 7V0Z"/>
+    <g id="row" fill="#202239">
+      <use href="#house" x="0"/><use href="#house" x="34" y="6"/><use href="#house" x="70" y="-6"/>
+      <path fill="#ffc16b" d="M17-35h4v6h-4zM45-18h4v7h-4zm15 0h4v7h-4zm25-19h3v8h-3z"/>
+    </g>
+    <path id="pine" d="M0-93-8-56l5-2-12 23 9-4-15 25 8-4-11 18h48L12-19l9 5L7-40l9 5L4-58l5 3z"/>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0h390v230H0z"/>
+  <circle fill="url(#glow)" cx="298" cy="79" r="91"/>
+  <circle fill="#fff0c8" cx="298" cy="79" r="37"/>
+  <circle fill="none" stroke="#f8e6c1" opacity=".48" cx="298" cy="79" r="42"/>
+  <path fill="#fff1c6" d="M247 31l1-6 1 6 4 1-4 1-1 6-1-6-4-1zm111 7 1-8 1 8 6 1-6 1-1 8-1-8-6-1zM272 16h2v2h-2zm63 4h2v2h-2zm-104 26h2v2h-2z"/>
+  <path fill="#ceeaff" opacity=".35" d="M165 70q21-8 33-5 32-8 47 1l65 4Zm86 26q27-6 42-3 16-5 27-1l43 4z"/>
+  <path fill="#32445e" d="M110 130l113-50 28 23 17-9 59 26 34-29 29 18v100H110z"/>
+  <path fill="#172035" d="M252 166v-54l11-17 11 17v-8l16-15v-9l6-12 5 12v63h9V85l-4-4 8-5 9-34V27h2v15l10 34 9 5-5 4v62h8v-29l8-11 9 11v48Z"/>
+  <path d="M310 85h29m-29 29h29m-25-39 9-30M291 99h10" stroke="#8ab6ca"/>
+  <path fill="#f2c481" d="M315 126q3-12 6 0v9h-6zm12 0q3-12 6 0v9h-6zm-35-15h3v9h-3zm-31 9h4v7h-4z"/>
+  <circle cx="324" cy="99" r="10" fill="#ffdf9a"/>
+  <path d="M324 91v8l7 2" fill="none" stroke="#262239" stroke-width="2"/>
+  <use href="#row" x="190" y="170"/><use href="#row" x="305" y="175"/>
+  <path fill="#0e162a" fill-rule="evenodd" d="M150 154h240v76H150Zm125 76v-22q0-36 45-42 45 6 45 42v22z"/>
+  <path stroke="#baa06e" fill="none" d="M166 155h224m-106 56q0-34 36-39 36 5 36 39"/>
+  <path fill="#ffc987" d="M304 187h29l-4 2h-25zm5 8h38l-10 2h-28zm-5 8h22l-8 2h-19z"/>
+  <g fill="#101124">
+    <use href="#pine" x="258" y="211"/><use href="#pine" x="374" y="208"/>
+    <use href="#pine" transform="translate(389 203)scale(1.4)"/>
+    <path d="M0 230v-28l200-15 81 22 37 10 72-23v34z"/>
+  </g>
+</svg>

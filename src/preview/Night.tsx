@@ -185,7 +185,7 @@ export function Night({
           )}
           <div className="row clue">
             <h2 className="rule">Give a number</h2>
-            <small>{poisoned ? 'Your choice' : 'Suggested · 1'}</small>
+            <small>{poisoned ? 'Your choice' : 'Required · 1'}</small>
           </div>
           <div className="numbers">
             {[0, 1, 2].map((n) => (
@@ -194,6 +194,11 @@ export function Night({
               </button>
             ))}
           </div>
+          {!poisoned && answer !== null && answer !== 1 && (
+            <p className="override" role="status">
+              Manual override. Maya has one evil neighbour, Theo.
+            </p>
+          )}
           <button className="primary" disabled={answer === null} onClick={share}>
             {answer === null ? 'Choose a number' : 'Show Maya ' + answer}
           </button>

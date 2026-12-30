@@ -26,7 +26,7 @@ const { initial, number: initialNumber } = readPreviewLink(location);
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((_, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 ? letters.indexOf('BDAA'[i]!) : chosen;
+  return chosen < 0 ? letters.indexOf('BAAA'[i]!) : chosen;
 });
 const width = Number(initial.get('mobile'));
 
@@ -530,7 +530,6 @@ export function Preview() {
       {person !== null && (
         <Panel title="Seat details" width={phone} light={panelLight} done={() => focus(null)}>
           <SeatInfo
-            layout={layout}
             index={person}
             privateView={privateView}
             spent={spent.includes(person)}

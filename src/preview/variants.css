@@ -267,13 +267,22 @@
 .hero {
   container-type: inline-size;
 }
-.hero:is(.art-5, .art-6, .art-7):before {
+.hero:is(.art-5, .art-6, .art-7, .art-8, .art-9, .art-10):before {
   background-position: right center;
 }
 @container (max-width:360px) {
-  .hero:is(.art-5, .art-6, .art-7):before {
+  .hero:is(.art-5, .art-6, .art-7, .art-8, .art-9, .art-10):before {
     background-position: right -20px center;
   }
+}
+.hero.art-8:before {
+  background-image: url(./blue-hour.svg);
+}
+.hero.art-9:before {
+  background-image: url(./high-town.svg);
+}
+.hero.art-10:before {
+  background-image: url(./midnight.svg);
 }
 .hero.art-5:before {
   background-image: url(./belfry.svg);
@@ -581,10 +590,24 @@
   gap: 5px;
 }
 .home-0 .next-game {
-  padding: 12px 16px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  background: linear-gradient(120deg, var(--highlight), transparent), var(--paper);
+  padding: 14px 17px;
+  background: var(--paper);
+  border-block: 3px double var(--rule);
+}
+.home-0 .next-game .rule:before {
+  content: '';
+  width: 32px;
+  height: 12px;
+  background: url(./flourish.svg) left center no-repeat;
+}
+.home-0 .next-game .rule:after {
+  height: 12px;
+  background:
+    url(./flourish.svg) right center no-repeat,
+    linear-gradient(var(--rule), var(--rule)) left center / calc(100% - 29px) 1px no-repeat;
+}
+.home-0 .next-game .rule {
+  font-family: 'Source Serif 4', var(--title);
 }
 .home-0 .attendance {
   padding: 0;
@@ -635,14 +658,27 @@
 .home-1 .host > .face {
   border: 1px solid var(--gold);
 }
-.home-1 .roster {
+:is(.home-0, .home-1) .roster {
   margin-top: 12px;
 }
 .home-2 .next-game {
-  padding: 12px 15px;
-  border: 1px solid var(--line);
-  border-left: 2px solid var(--rule);
-  background: linear-gradient(90deg, var(--highlight), transparent 85%), var(--paper);
+  padding: 10px 16px 14px;
+  border: 1px solid var(--rule);
+  outline: 1px solid var(--line);
+  outline-offset: -5px;
+  background: var(--paper) url(./grain.svg);
+  background-blend-mode: soft-light;
+}
+.home-2 .next-game .rule {
+  justify-content: center;
+}
+.home-2 .next-game .rule:before {
+  content: '';
+  height: 6px;
+  background:
+    linear-gradient(var(--rule), var(--rule)) right center / calc(100% - 6px) 1px no-repeat,
+    radial-gradient(closest-side, var(--rule) 70%, transparent 80%) left center/6px 6px no-repeat;
+  flex: 1;
 }
 .home-2 .attendance {
   padding: 0;
@@ -652,11 +688,16 @@
   padding-bottom: 0;
 }
 .home-3 .next-game {
-  padding: 10px 14px 14px;
-  background: linear-gradient(150deg, var(--highlight), transparent), var(--paper);
-  border-inline: 1px solid var(--line);
-  border-top: 2px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
+  padding: 0 15px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.home-3 .next-game .section-head {
+  background: var(--bar);
+  margin-inline: -15px;
+  margin-bottom: 10px;
+  border-block: 1px solid var(--rule);
+  padding: 9px 15px;
 }
 .home-3 .attendance {
   padding: 0;
@@ -712,23 +753,22 @@
     padding: 0;
     border: 0;
   }
-  .home-0 .roster,
   .home-2 .roster {
     display: none;
   }
-  .home-1 .roster {
+  :is(.home-0, .home-1) .roster {
     display: flex;
     align-items: center;
     margin-left: 6px;
     gap: 0;
     flex-wrap: wrap;
   }
-  .home-1 .roster > span {
+  :is(.home-0, .home-1) .roster > span {
     font-size: 0;
     gap: 0;
     margin-left: -6px;
   }
-  .home-1 .roster .face {
+  :is(.home-0, .home-1) .roster .face {
     border: 2px solid var(--paper);
     width: clamp(24px, 7.6cqw, 36px);
     height: auto;
@@ -1123,20 +1163,105 @@
   border-radius: 50%;
   transition: transform 150ms ease-out;
 }
-.bag-0 .sheet .art {
+.bag-layout :is(.sheet, .picked-roles) .art {
   background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
   box-shadow: 0 2px 4px #150c1230;
+  border-radius: 50%;
 }
-.bag-1 .sheet .art {
-  box-shadow: inset 0 0 0 1px var(--rule);
-  background: var(--paper);
+.bag-layout :is(.sheet, .picked-roles) .art img {
+  filter: drop-shadow(0 1px 1px #46270c44);
 }
-.bag-2 .sheet .art {
-  background: radial-gradient(closest-side, var(--highlight), transparent);
+.picked-roles button {
+  border-radius: 50%;
 }
-.bag-3 .sheet .art {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+.picked-roles button:hover {
+  background: var(--rule);
+}
+.bag-1 :is(.sheet, .picked-roles) .art {
+  background: radial-gradient(circle at 45% 36%, #ffffef 14%, #f3dfb8 58%, #ca9953 78%);
+  box-shadow:
+    inset 0 0 0 1px #956333,
+    inset 0 0 0 3px #ffecb4,
+    inset 0 0 0 4px #ab7944,
+    0 2px 4px #1b0d203d;
+}
+.bag-1 .sheet button > span:not(.art),
+.bag-1 .team-rule h3 {
+  font-family: 'Source Serif 4', var(--title);
+  font-weight: 500;
+}
+.bag-1 .sheet .tokens button > span:not(.art) {
+  font-size: 1.1em;
+}
+.bag-1 .sheet .team-rule h3 {
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+}
+.bag-2 :is(.sheet, .picked-roles) .art {
+  background: radial-gradient(
+    closest-side,
+    #fffdf4 5%,
+    #faf6eb 66%,
+    #dfd2c0 90%,
+    #fffdf8 94%,
+    #a89a89
+  );
+  box-shadow: 0 2px 5px #120f1666;
+}
+.bag-2 .sheet button > span:not(.art) {
+  font:
+    500 1em/1.2 'Bitter',
+    var(--title);
+}
+.bag-2 .sheet .team-rule h3 {
+  font-family: 'Bitter', var(--title);
+  font-weight: 500;
+}
+.bag-3 :is(.sheet, .picked-roles) .art {
+  background:
+    radial-gradient(closest-side, #f7ebce 40%, transparent 90%),
+    repeating-conic-gradient(#c69b6238 0deg 2deg, transparent 2deg 9deg), #f8e2b7;
+  outline: 1px dashed #956435;
+  outline-offset: -3px;
+  box-shadow:
+    inset 0 0 0 1px #9f6b31,
+    0 2px 3px #2618224d;
+}
+.bag-3 .sheet button > span:not(.art) {
+  font-family: var(--title);
+  font-weight: 600;
+}
+.bag-3 .sheet .team-rule h3 {
+  text-transform: uppercase;
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+}
+.bag-layout .sheet .role-list small {
+  font-family: system-ui, sans-serif;
+}
+.bag-layout:not(.bag-0) :is(.sheet, .picked-roles) .token img {
+  width: 118%;
+  height: 118%;
+}
+.bag-layout .picked-roles .art {
+  width: 38px;
+  height: 38px;
+}
+@container (max-width:355px) {
+  .bag-layout .sheet .team-rule h3 {
+    font-size: 0.95rem;
+    letter-spacing: 0;
+  }
+  .bag-3 .sheet .team-rule h3 {
+    font-size: 0.77rem;
+  }
+  .bag-1 .sheet .tokens button > span:not(.art) {
+    font-size: 1em;
+  }
+  .bag-3 .sheet .tokens button > span:not(.art) {
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
 }
 .bag-layout .team-rule h3 {
   font-size: 1.1rem;
@@ -1218,38 +1343,45 @@
 .seat .seat-shroud,
 .wake-art .seat-shroud {
   position: absolute;
-  top: 0;
+  top: -5%;
   left: 50%;
-  height: 37px;
-  width: 24px;
+  width: 56%;
+  height: auto;
   transform: translateX(-50%);
+  filter: drop-shadow(1px 2px 1px #0009);
 }
 .vote-dot {
   display: inline-block;
   border-radius: 50%;
-  width: 15px;
-  height: 15px;
-  background: #e8b356;
-  border: 1px solid #8e5c17;
-  box-shadow: inset 0 0 0 2px #ffde98;
+  width: 19px;
+  height: 19px;
+  background: #f6bc48;
+  border: 1px solid #87510e;
+  box-shadow:
+    inset 0 0 0 2px #ffe4a0,
+    inset 0 0 0 3px #c38426;
   position: relative;
 }
 .vote-dot.used {
-  background: var(--base);
-  border-color: var(--muted);
+  background: #5a2630;
+  border-color: #ffb3a4;
   box-shadow: none;
 }
-.vote-dot.used:after {
+.vote-dot.used:after,
+.vote-dot.used:before {
   content: '';
-  width: 130%;
-  height: 2px;
-  background: var(--muted);
+  width: 78%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #fff5e3;
   position: absolute;
-  top: 45%;
-  left: -15%;
-  transform: rotate(-45deg);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-45deg);
 }
-
+.vote-dot.used:before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
 .circle .seat {
   padding: 0;
   border: none;
@@ -1287,8 +1419,6 @@
   right: -3px;
   bottom: 0;
   outline: 2px solid var(--base);
-  width: 17px;
-  height: 17px;
 }
 .seat.dead .medal {
   border-color: var(--muted);
@@ -1356,6 +1486,71 @@
   padding: 6px 9px;
   font-size: 0.88rem;
 }
+.day-layout .timer-actions button,
+.day-layout .day-heading .secondary {
+  box-shadow: none;
+  color: var(--ink);
+  background: none;
+  border-radius: 0;
+  border: 1px solid var(--rule);
+}
+.day-layout :is(.timer-actions, .day-heading) button svg {
+  color: var(--gold);
+  flex: none;
+}
+.day-layout .day-heading .secondary[aria-pressed='true'] {
+  background: var(--paper);
+  border-color: var(--gold);
+}
+.day-0 .day-heading .secondary[aria-pressed] {
+  background: none;
+  border: none;
+  padding-inline: 4px;
+  color: var(--gold);
+}
+.day-0 .timer-actions {
+  border-block: 1px solid var(--rule);
+  align-items: center;
+  position: relative;
+  gap: 0;
+}
+.day-0 .timer-actions button {
+  border: 0;
+  font:
+    500 1rem 'Source Serif 4',
+    var(--title);
+}
+.day-0 .timer-actions:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  height: 64%;
+  width: 1px;
+  background: var(--rule);
+}
+.day-1 .timer-actions button,
+.day-1 .day-heading .secondary {
+  border-radius: 3px;
+  background: var(--paper);
+}
+.day-2 .timer-actions button,
+.day-2 .day-heading .secondary {
+  border-inline: 0;
+}
+.day-3 .timer-actions button,
+.day-3 .day-heading .secondary {
+  outline: 1px solid var(--line);
+  outline-offset: -4px;
+  font-family: 'Source Serif 4', var(--title);
+}
+@media (hover: hover) {
+  .day-layout .timer-actions button:hover,
+  .day-layout .day-heading .secondary:hover {
+    background: var(--hover);
+    color: var(--gold);
+  }
+}
 .day-layout .live {
   margin-top: 12px;
   gap: 14px;
@@ -1386,29 +1581,97 @@ button.dial {
 }
 .day-layout .reminders {
   margin: 0;
-  padding: 14px clamp(12px, 4cqw, 22px) 16px;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--gold);
-  border-radius: 8px;
-  background: linear-gradient(110deg, var(--highlight), transparent), var(--paper);
-}
-.day-layout .reminders p {
+  padding: 12px clamp(12px, 4cqw, 22px) 15px;
+  background: var(--paper);
   color: var(--ink);
+  border: 1px solid var(--rule);
 }
-.day-layout .reminders h3 {
+.reminders p {
+  color: inherit;
+}
+.reminders h3 {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  font:
+    500 1.2rem/1.25 'Source Serif 4',
+    var(--title);
+  color: var(--gold);
 }
-.day-layout .reminders h3:after {
+.reminders > div + div {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.day-0 .reminders {
+  outline: 1px solid var(--line);
+  outline-offset: -5px;
+  padding-top: 14px;
+}
+.day-0 .reminders h3:before,
+.day-0 .reminders h3:after {
   content: '';
   flex: 1;
-  height: 1px;
-  background: var(--rule);
+  height: 12px;
+  background:
+    url(./flourish.svg) right center/auto 12px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) left center / calc(100% - 29px) 1px no-repeat;
 }
-
-.day-layout .reminders h3 {
-  color: var(--gold);
+.day-0 .reminders h3:after {
+  transform: scaleX(-1);
+}
+.day-1 .reminders {
+  --inset: clamp(12px, 4cqw, 22px);
+  padding: 0 var(--inset) 12px;
+  border: 1px solid var(--line);
+}
+.day-1 .reminders h3 {
+  margin-inline: calc(-1 * var(--inset));
+  padding: 9px var(--inset);
+  font-family: 'Bitter', var(--title);
+  background: var(--bar);
+  border-bottom: 1px solid var(--rule);
+}
+.day-2 .reminders {
+  margin-top: 12px;
+  padding: 0 12px 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.day-2 .reminders h3 {
+  margin: -0.65em auto 0;
+  grid-column: 1/-1;
+  background: var(--paper);
+  padding: 0 12px;
+  border-inline: 1px solid var(--rule);
+}
+.day-2 .reminders > div {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 0 5px;
+}
+.day-2 .reminders > div + div {
+  border: 0;
+  border-left: 1px solid var(--line);
+}
+.day-2 .reminders strong {
+  margin-bottom: 3px;
+}
+.day-3 .reminders {
+  margin-top: 14px;
+  padding-top: 0;
+  border-block: 3px double var(--rule);
+  border-inline: 0;
+}
+.day-3 .reminders h3 {
+  margin: -18px auto 8px;
+  width: max-content;
+  padding: 5px 25px;
+  background: #743342;
+  color: #fff4da;
+  border-block: 1px solid #c09357;
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
 }
 .story-seat {
   position: absolute;
@@ -1449,12 +1712,6 @@ button.dial {
   margin: 0;
   font-weight: 500;
 }
-.seat .seat-shroud {
-  width: 56%;
-  height: auto;
-  top: -9%;
-  filter: drop-shadow(1px 2px 1px #0009);
-}
 .dead .medal :is(.face, .art) {
   filter: grayscale(1) brightness(0.74);
 }
@@ -1464,10 +1721,7 @@ button.dial {
 .day-layout {
   --clock-font: 'Source Serif 4', var(--title);
 }
-.day-1,
-.day-3 {
-  --clock-font: 'Bitter', var(--title);
-}
+
 .day-layout .seat-name {
   font: 500 clamp(0.86rem, 4.3cqw, 1.08rem)/1.2 var(--clock-font);
 }
@@ -1475,62 +1729,6 @@ button.dial {
   font: 500 31cqw/1.15 var(--clock-font);
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.03em;
-}
-.day-1 .seat .seat-shroud {
-  width: 60%;
-  top: -12%;
-}
-.day-1 .dial {
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 65%, transparent);
-}
-.day-1 .reminders {
-  background: var(--paper);
-  border: 1px solid var(--gold);
-}
-.day-2 .seat .seat-shroud {
-  width: 53%;
-}
-.day-2 .seat .seat-name {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-  font-weight: 500;
-}
-.seat-name .face {
-  height: 17px;
-  width: 17px;
-}
-.day-2 .dial .time {
-  color: var(--gold);
-}
-.day-2 .dial .eyebrow {
-  color: var(--ink);
-}
-.day-2 .dial small {
-  color: var(--muted);
-}
-
-.day-3 .dial .eyebrow {
-  width: 94%;
-  justify-content: center;
-  gap: 5px;
-}
-.day-3 .dial .eyebrow:before,
-.day-3 .dial .eyebrow:after {
-  content: '';
-  height: 1px;
-  background: var(--rule);
-  flex: 1;
-}
-.day-3 .seat .seat-shroud {
-  width: 59%;
-  top: -5%;
-}
-.day-3 .reminders {
-  border-inline: 1px solid var(--rule);
-  border-top: 2px solid var(--gold);
-  border-radius: 2px;
 }
 .circle .seat:has(.seat-mark) .medal {
   border: 2px solid #e6a742;
@@ -1541,13 +1739,6 @@ button.dial {
 @container (max-width:360px) {
   .circle {
     aspect-ratio: 1/1.17;
-  }
-  .seat-name .face {
-    width: 14px;
-    height: 14px;
-  }
-  .day-2 .seat .seat-name {
-    font-size: 0.75rem;
   }
 }
 @container (max-width:390px) {
@@ -1639,6 +1830,15 @@ button.dial {
 .poison p {
   font-size: 0.94rem;
 }
+.clue small {
+  color: var(--gold);
+  font-weight: 600;
+}
+.override {
+  margin-top: 10px;
+  color: var(--gold);
+  font-size: 0.93rem;
+}
 .poison .art {
   width: 44px;
   height: 44px;
@@ -1666,7 +1866,9 @@ button.dial {
 }
 .timeline button:disabled {
   opacity: 1;
-  filter: grayscale(1);
+}
+.timeline .skipped .face {
+  filter: grayscale(1) brightness(0.74);
 }
 .timeline {
   display: flex;
@@ -1684,7 +1886,7 @@ button.dial {
 }
 .timeline button {
   width: 100%;
-  padding: 4px 0;
+  padding: 6px 0 4px;
   flex-direction: column;
   gap: 5px;
   font-size: clamp(0.82rem, 3.65cqw, 1rem);
@@ -1702,11 +1904,9 @@ button.dial {
   height: clamp(36px, 11cqw, 56px);
   aspect-ratio: 1;
   border-radius: 50%;
-  padding: 4px;
-}
-.timeline .face {
   padding: 0;
 }
+
 .timeline [aria-current] .face {
   outline: 2px solid var(--gold);
   outline-offset: 1px;

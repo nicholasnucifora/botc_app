@@ -66,6 +66,12 @@ export function Bag({
       { duration: 1250 },
     );
   }
+  // Group like the sheet without changing the saved selection or Random's pinned picks.
+  const inSheetOrder = sheetTeams.flatMap((team) =>
+    bag
+      .filter((id) => getCharacter(id).team === team)
+      .sort((a, b) => script.characterIds.indexOf(a) - script.characterIds.indexOf(b)),
+  );
   const picked = (
     <div className="picked">
       <div className="row">
@@ -78,7 +84,7 @@ export function Bag({
       </div>
       {bag.length ? (
         <div className="picked-roles">
-          {bag.map((id) => (
+          {inSheetOrder.map((id) => (
             <button
               key={id}
               onClick={() => toggle(id)}

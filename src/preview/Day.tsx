@@ -15,13 +15,11 @@ const reminders = [
 ];
 
 export function SeatInfo({
-  layout,
   index,
   privateView,
   spent,
   vote,
 }: {
-  layout: number;
   index: number;
   privateView: boolean;
   spent: boolean;
@@ -36,7 +34,7 @@ export function SeatInfo({
         <Face name={player.name} />
         <strong>{player.name}</strong>
         <span>
-          {player.dead && <Drape layout={layout} />}
+          {player.dead && <Drape />}
           {player.dead ? 'Dead' : 'Alive'}
         </span>
       </div>
@@ -132,8 +130,14 @@ export function Day({
   );
   const actions = !privateView && !nominations && (
     <div className="timer-actions">
-      <button onClick={() => adjust(-60)}>−1 min</button>
-      <button onClick={() => adjust(60)}>+1 min</button>
+      <button onClick={() => adjust(-60)}>
+        <Icon name="rewind" size={18} />
+        −1 min
+      </button>
+      <button onClick={() => adjust(60)}>
+        <Icon name="forward" size={18} />
+        +1 min
+      </button>
     </div>
   );
   const next = (
@@ -187,15 +191,12 @@ export function Day({
                 {privateView ? <Art id={role} /> : <Face name={name} />}
                 {dead && (
                   <>
-                    <Drape layout={layout} />
+                    <Drape />
                     <span className={'vote-dot' + (spent.includes(i) ? ' used' : '')} />
                   </>
                 )}
               </span>
-              <span className="seat-name">
-                {privateView && layout === 2 && <Face name={name} />}
-                {name}
-              </span>
+              <span className="seat-name">{name}</span>
               {mark && <span className={'seat-mark ' + mark.icon}>{mark.label}</span>}
             </button>
           );
@@ -204,8 +205,8 @@ export function Day({
     </div>
   );
   const notes = privateView ? (
-    <section className="card reminders">
-      <h3>Things to watch</h3>
+    <section className="reminders">
+      <h3>{layout === 1 && <Icon name="bell" />}Things to watch</h3>
       {reminders.map((r) => (
         <div key={r.name}>
           <Art id={r.icon} />

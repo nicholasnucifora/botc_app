@@ -124,6 +124,47 @@ it('keeps all three editions and the example library available with every Home l
   }
 });
 
+it('displays picks in team and printed sheet order without changing how the bag was made', () => {
+  const characterIds = [
+    'imp',
+    'monk',
+    'baron',
+    'saint',
+    'investigator',
+    'drunk',
+    'poisoner',
+    'chef',
+  ];
+  const bag = ['imp', 'chef', 'poisoner', 'monk', 'drunk', 'baron', 'saint'];
+  const original = [...bag];
+  const view = renderToStaticMarkup(
+    createElement(Bag, {
+      script: { ...TROUBLE_BREWING, characterIds },
+      bag,
+      layout: 0,
+      count: 10,
+      abilities: false,
+      expand: ignore,
+      toggle: ignore,
+      clear: ignore,
+      save: ignore,
+      problem: '',
+      random: ignore,
+      back: ignore,
+    }),
+  );
+  expect([...view.matchAll(/aria-label="Remove ([^"]+)"/g)].map((m) => m[1])).toEqual([
+    'Monk',
+    'Chef',
+    'Saint',
+    'Drunk',
+    'Baron',
+    'Poisoner',
+    'Imp',
+  ]);
+  expect(bag).toEqual(original);
+});
+
 it('keeps the four teams visible and offers a preview save with or without abilities', () => {
   const bag = (layout: number, abilities = false) =>
     renderToStaticMarkup(
@@ -183,7 +224,7 @@ function day(privateView: boolean, nominations: boolean, layout: number) {
       }),
     ) +
     renderToStaticMarkup(
-      createElement(SeatInfo, { layout, index: 0, privateView, spent: false, vote: ignore }),
+      createElement(SeatInfo, { index: 0, privateView, spent: false, vote: ignore }),
     )
   );
 }
@@ -194,6 +235,9 @@ it('keeps roles, private notes and character art off the public timer even with 
       const hidden = day(false, nominations, layout);
       expect(hidden).not.toContain('seat-mark');
       expect(hidden).toContain('seat-shroud');
+      expect(hidden).toContain('vote-dot used');
+      expect(hidden).toContain('Leo dead vote spent');
+      expect(hidden).toContain('Nina dead vote available');
       expect(hidden).toContain('Maya');
       expect(hidden).toContain('Info · Storyteller’s guide');
       expect(hidden).toContain('Undo');
@@ -227,7 +271,7 @@ it('keeps roles, private notes and character art off the public timer even with 
 it('matches the shroud and vote status in the public seat details', () => {
   for (const spent of [false, true]) {
     const info = renderToStaticMarkup(
-      createElement(SeatInfo, { layout: 3, index: 3, privateView: false, spent, vote: ignore }),
+      createElement(SeatInfo, { index: 3, privateView: false, spent, vote: ignore }),
     );
     expect(info).toContain('seat-shroud');
     expect(info).toContain('Dead');
@@ -236,23 +280,31 @@ it('matches the shroud and vote status in the public seat details', () => {
   }
 });
 
-it('presents the fictional night in official order with the answer chosen for the demonstration', () => {
-  const night = renderToStaticMarkup(
-    createElement(Night, {
-      info: ignore,
-      undo: ignore,
-      rewind: ignore,
-      wake: 'empath',
-      go: ignore,
-      answer: 2,
-      pick: ignore,
-      share: ignore,
-      back: ignore,
-      layout: 0,
-      deadMonk: false,
-      poisoned: false,
-    }),
-  );
+it('labels the required number for two unambiguous neighbours and keeps the official night order', () => {
+  const showCount = (answer: number) =>
+    renderToStaticMarkup(
+      createElement(Night, {
+        info: ignore,
+        undo: ignore,
+        rewind: ignore,
+        wake: 'empath',
+        go: ignore,
+        answer,
+        pick: ignore,
+        share: ignore,
+        back: ignore,
+        layout: 0,
+        deadMonk: false,
+        poisoned: false,
+      }),
+    );
+  const night = showCount(1);
+  expect(night).not.toContain('Manual override');
+  for (const choice of [0, 2]) {
+    const override = showCount(choice);
+    expect(override).toContain('Manual override');
+    expect(override).toContain('>Show Maya ' + choice + '</button>');
+  }
   const names = players
     .filter((p) => p.woken)
     .sort((a, b) => NIGHT_SHEET.otherNight.indexOf(a.role) - NIGHT_SHEET.otherNight.indexOf(b.role))
@@ -264,7 +316,9 @@ it('presents the fictional night in official order with the answer chosen for th
   const positions = names.map((n) => order.indexOf(n));
   expect(positions.every((i) => i >= 0)).toBe(true);
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
-  expect(night).toContain('>Show Maya 2</button>');
+  expect(night).toContain('Required · 1');
+  expect(night).not.toContain('Suggested');
+  expect(night).toContain('>Show Maya 1</button>');
   expect(night).toContain('aria-description="Next · Fortune Teller"');
 });
 
@@ -293,6 +347,9 @@ it('excludes the dead Monk from the wake count and waits for a private choice fo
     expect(night.match(/class="skipped"/g)).toHaveLength(1);
     expect(night).toContain('Wake 3 of 7');
     expect(night).toContain('Maya is poisoned');
+    expect(night).toContain('Your choice');
+    expect(night).not.toContain('Required · 1');
+    expect(night).toContain('seat-shroud');
     expect(night).toContain('Choose a number');
     expect(night).not.toContain('aria-pressed="true"');
     expect(night).not.toContain('Show Maya ');

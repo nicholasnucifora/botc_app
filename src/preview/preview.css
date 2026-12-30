@@ -616,13 +616,6 @@ main {
   color: var(--muted);
   font-size: 0.89rem;
 }
-.reminders {
-  margin-top: 14px;
-  padding: 16px;
-}
-.reminders h3 {
-  font-size: 1.3rem;
-}
 .reminders > div {
   margin-top: 10px;
   gap: 12px;
@@ -631,9 +624,6 @@ main {
 .reminders strong {
   display: block;
   color: var(--ink);
-}
-.reminders p {
-  color: var(--muted);
 }
 .reminders .art {
   width: 40px;

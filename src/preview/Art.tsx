@@ -1,5 +1,8 @@
 // Line art for the preview toolbar and the Storyteller's clock.
 const marks = {
+  bell: 'M4 17h16l-2-3v-4a6 6 0 1 0-12 0v4zM10 20q2 3 4 0M12 4V2M3 5 1 9m20-4 2 4',
+  rewind: 'M4 10a8 8 0 1 1 1 7M4 4v6h6M12 8v5l3 2',
+  forward: 'M20 10a8 8 0 1 0-1 7M20 4v6h-6M12 8v5l3 2',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-5h-1m1-4v.4M10.8 16h2.4',
   undo: 'm8 4-5 5 5 5M4 9h10a6 6 0 0 1 0 12H9',
   desktop: 'M2 4h20v13H2zM12 17v3m-4 0h8',
@@ -72,9 +75,8 @@ export function Brand({ layout }: { layout: number }) {
   );
 }
 
-// A short black banner folded over the rim. Keep the relief tonal so that
-// the silhouette reads first, even in the small vote key.
-export function Drape({ layout = 0 }: { layout?: number }) {
+// The same relief and silhouette belong on a seat, a night portrait and the seat details.
+export function Drape() {
   return (
     <svg className="seat-shroud" viewBox="0 0 48 65" aria-hidden="true" strokeLinejoin="round">
       <path
@@ -87,55 +89,18 @@ export function Drape({ layout = 0 }: { layout?: number }) {
       <path d="M8 7H40V52L24 39 8 52Z" fill="#0c0d10" />
       <path d="M4 60V5Q4 2 8 2H40Q44 2 44 5" stroke="#b8b3ad" strokeWidth="1.2" fill="none" />
       <path d="M6 5H42M6 56 24 41 42 56" stroke="#48474b" strokeWidth="1.8" fill="none" />
-      {layout === 0 && (
-        <g fill="#666469">
-          <path d="M23 38C28 27 12 25 15 15C17 8 30 7 32 16C34 23 25 26 22 20C21 17 23 14 26 15C23 18 29 21 29 16C28 11 18 12 19 18C21 25 35 30 23 38Z" />
-          <path d="M23 36C18 26 8 35 11 20Q13 25 17 25Q23 26 23 36ZM31 29Q38 26 37 17Q30 27 28 24Z M11 32Q19 32 20 40Q11 39 11 32ZM27 39Q29 33 37 30Q37 38 27 39Z" />
-          <path d="M10 46Q10 38 15 41ZM38 46Q38 38 33 41ZM10 19V9H18Q11 12 10 19ZM38 19V9H30Q37 12 38 19Z" />
-          <path
-            d="M16 15Q19 7 28 11M23 19Q26 25 31 20M12 25Q14 28 17 28M29 37Q30 35 36 32"
-            fill="none"
-            stroke="#97959b"
-            strokeWidth="1.2"
-          />
-        </g>
-      )}
-      {layout === 1 && (
-        <g fill="#676571">
-          <path d="M24 8Q11 14 12 29Q15 18 22 16Q17 23 19 32L24 17 29 32Q31 23 26 16Q33 18 36 29Q37 14 24 8Z" />
-          <path d="M10 44Q17 42 22 34V25Q17 38 10 36ZM38 44Q31 42 26 34V25Q31 38 38 36Z" />
-          <path
-            d="M23 9Q13 15 13 20M26 9Q35 14 35 20"
-            stroke="#aca7a3"
-            strokeWidth="1.6"
-            fill="none"
-          />
-        </g>
-      )}
-      {layout === 2 && (
-        <g fill="none" stroke="#8a8894" strokeWidth="2">
-          <path d="M11 45V26Q11 15 24 9Q37 15 37 26V45L24 34Z" />
-          <path d="M24 12V32M12 25Q24 16 36 25M12 28Q24 37 36 28" stroke="#53535c" />
-          <circle cx="24" cy="23" r="6" fill="#0c0d10" />
-          <path d="M26 20Q19 24 27 26Q23 29 20 25Q18 20 26 20" fill="#bab5aa" stroke="none" />
-        </g>
-      )}
-      {layout === 3 && (
-        <g>
-          <path d="M6 8H42L40 48 24 38 8 48Z" fill="#34323a" />
-          <path d="M6 9Q24 19 42 9L35 16 39 47 28 37 24 18 20 37 9 47 13 16Z" fill="#101014" />
-          <path
-            d="M10 46 14 17 18 37ZM38 46 34 17 30 37ZM24 17 20 36 24 32 28 36Z"
-            fill="#53525d"
-          />
-          <path
-            d="M6 9Q24 19 42 9M14 18 11 42M34 18 37 42"
-            fill="none"
-            stroke="#928e93"
-            strokeWidth="1.5"
-          />
-        </g>
-      )}
+
+      <g fill="#666469">
+        <path d="M23 38C28 27 12 25 15 15C17 8 30 7 32 16C34 23 25 26 22 20C21 17 23 14 26 15C23 18 29 21 29 16C28 11 18 12 19 18C21 25 35 30 23 38Z" />
+        <path d="M23 36C18 26 8 35 11 20Q13 25 17 25Q23 26 23 36ZM31 29Q38 26 37 17Q30 27 28 24Z M11 32Q19 32 20 40Q11 39 11 32ZM27 39Q29 33 37 30Q37 38 27 39Z" />
+        <path d="M10 46Q10 38 15 41ZM38 46Q38 38 33 41ZM10 19V9H18Q11 12 10 19ZM38 19V9H30Q37 12 38 19Z" />
+        <path
+          d="M16 15Q19 7 28 11M23 19Q26 25 31 20M12 25Q14 28 17 28M29 37Q30 35 36 32"
+          fill="none"
+          stroke="#97959b"
+          strokeWidth="1.2"
+        />
+      </g>
     </svg>
   );
 }

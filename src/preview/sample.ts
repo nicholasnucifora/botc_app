@@ -1,4 +1,15 @@
+import { TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS } from '../data/scripts';
+import { mixedSheets } from '../engine/testing/mixedSheets';
+import { sheetSizes } from '../engine/setup/sheets';
 import { NIGHT_SHEET } from '../data/characters';
+
+export const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSheets].map(
+  (script, i) => ({
+    script,
+    icon: ['imp', 'zombuul', 'vortox'][i] ?? script.characterIds[0]!,
+    sizes: sheetSizes(script),
+  }),
+);
 
 // Fictional, independent snapshots. Nothing here is a saved game or a rule.
 export const players = [
@@ -14,7 +25,7 @@ export const players = [
   { name: 'Sam', role: 'mayor' },
 ];
 
-// A longer, independent sample night. Only Maya's clue has a player handoff.
+// A longer night, including Maya’s clue and Finn’s two picks.
 const cast = [
   ...players.filter((p) => p.woken),
   { name: 'Finn', role: 'fortuneteller' },
@@ -50,22 +61,23 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const presets = {
-  home: ['Canal', 'Skyline', 'Harvest', 'Bells'],
+  home: ['Moonbridge', 'Skyline', 'Abbey', 'Frost'],
   bag: ['Classic'],
   day: ['Ribbon'],
   night: ['Dashes'],
+  info: ['Index', 'Gazette', 'Field guide', 'Directory'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const artStyles = ['Skyline', 'Canal', 'Harvest', 'Bells'];
+export const artStyles = ['Skyline', 'Moonbridge', 'Abbey', 'Frost'];
 // Keep Skyline's original link. Retired artwork links fall back to the preset.
 export const artKeys = ['A', 'O', 'P', 'Q'];
 export const defaultArt = [1, 0, 2, 3];
 export type Page = keyof typeof presets;
-// Links store the four choices in this order, independent of review status.
+// Links store the choices in this order, independent of review status.
 export const pages = Object.keys(presets) as Page[];
 export const maybe: Page[] = ['bag', 'day', 'night'];
-export const inReview: Page[] = ['home'];
+export const inReview: Page[] = ['home', 'info'];
 export const situations = {
   bag: {
     current: 'My bag',
@@ -79,6 +91,7 @@ export const situations = {
   day: {
     current: 'Discussion',
     busy: 'Busy grimoire',
+    heir: 'Scarlet Woman',
     buddhist: 'Buddhist timer',
     voudon: 'Voudon vote',
     butcher: 'Butcher’s second vote',
@@ -97,6 +110,8 @@ export const situations = {
   },
 };
 export type Situations = { [K in keyof typeof situations]: keyof (typeof situations)[K] };
+export type Browse = { group: string; query: string; role?: string; full?: boolean };
+export const browse: Browse = { group: 'script', query: '' };
 export const defaults: Situations = { bag: 'current', day: 'current', night: 'current' };
 export function readSituations(params: URLSearchParams): Situations {
   function read<K extends keyof Situations>(page: K) {

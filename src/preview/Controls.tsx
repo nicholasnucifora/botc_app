@@ -154,7 +154,7 @@ export function Toolbar({
   choose?: (example: Situations[keyof Situations]) => void;
 }) {
   const options = presets[page];
-  const canCompare = page === 'home';
+  const canCompare = page === 'home' || page === 'info';
   const group = (name: string, items: Page[]) => (
     <div className="page-group" role="group" aria-label={name}>
       <span>{name}</span>
@@ -221,7 +221,7 @@ export function Toolbar({
       </div>
 
       <div className={'tuning tuning-' + page}>
-        {page !== 'home' && (
+        {page !== 'home' && page !== 'info' && (
           <label className="situation">
             <span>Situation</span>
             <select

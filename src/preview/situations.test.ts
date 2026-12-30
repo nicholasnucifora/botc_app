@@ -41,7 +41,9 @@ describe('sample situations', () => {
   it('matches real false information, registration and Knaves rules', () => {
     const read = (scene: Situations['night'], poison = false) =>
       nightReading(scene, poison, null, false).result;
-    expect(nightReading('fortune', false, null, false).check.yesNo?.truth).toBe(true);
+    expect(nightReading('fortune', false, null, false, ['maya', 'sam']).check?.yesNo?.truth).toBe(
+      true,
+    );
     expect(read('current').truth).toBe(1);
     expect(read('drunk').truth).toBeNull();
     expect(read('current', true).truth).toBeNull();

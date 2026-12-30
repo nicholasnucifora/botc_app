@@ -6,32 +6,54 @@ import { useMemo, useState } from 'react';
 import { type Situations } from './sample';
 import { dayTable } from './situations';
 
-const reminders = [
-  {
-    name: 'Jade',
-    icon: 'poisoner',
-    label: 'Poisoned',
-    text: 'The Soldier’s protection is off until dusk.',
-  },
-  { name: 'Felix', icon: 'slayer', label: 'Shot ready', text: 'Can still take a shot today.' },
-];
+import type { NotePart } from '../engine/day/note';
+import type { GameState } from '../engine/model/state';
+
+function draw(parts: readonly NotePart[], state: GameState): React.ReactNode {
+  return parts.map((part, i) => {
+    if (typeof part === 'string') return part;
+    if ('em' in part)
+      return (
+        <strong key={i} className={'impact ' + part.tone}>
+          {draw(part.em, state)}
+        </strong>
+      );
+    if ('character' in part)
+      return (
+        <span key={i} className="inline-role">
+          <Art id={part.character} />
+          {getCharacter(part.character).name}
+        </span>
+      );
+    const name = state.players[part.player]?.name ?? '?';
+    return (
+      <b className="note-person" key={i}>
+        <Face name={name} />
+        {name}
+      </b>
+    );
+  });
+}
 
 export function SeatInfo({
   index,
   privateView,
   spent,
   vote,
+  nominations = false,
   scene = 'current',
 }: {
+  nominations?: boolean;
   scene?: Situations['day'];
   index: number;
   privateView: boolean;
   spent: boolean;
   vote: () => void;
 }) {
-  const player = dayTable(scene, false).seats[index]!;
+  const { seats, marks } = dayTable(scene, nominations);
+  const player = seats[index]!;
   const role = getCharacter(player.role);
-  const mark = !player.dead && reminders.find((r) => r.name === player.name);
+  const personal = marks.filter((r) => r.name === player.name);
   return (
     <>
       <div className="row seat-summary">
@@ -60,15 +82,15 @@ export function SeatInfo({
               <p>{role.ability}</p>
             </div>
           </div>
-          {mark && (
-            <div className="role-note">
+          {personal.map((mark) => (
+            <div key={mark.icon} className="role-note">
               <Art id={mark.icon} />
               <div>
                 <strong>{mark.label}</strong>
                 <p>{mark.text}</p>
               </div>
             </div>
-          )}
+          ))}
         </>
       ) : (
         <p className="safe">
@@ -120,15 +142,13 @@ export function Day({
   tokens: boolean;
   spent: number[];
 }) {
-  const { seats, rules, notices, targets, block, returning, butcher, silence } = useMemo(
-    () => dayTable(scene, nominations),
-    [scene, nominations],
-  );
+  const { state, marks, seats, rules, notices, targets, block, returning, butcher, silence } =
+    useMemo(() => dayTable(scene, nominations), [scene, nominations]);
   const [expanded, more] = useState(false);
   const [shownRule, inspect] = useState<string | null>(null);
-  const marks = reminders.filter((r) => seats.some((p) => p.name === r.name && !p.dead));
-  const extra = notices.filter((n) => !marks.some((r) => r.icon === n.icon));
-  const lead = extra.slice(0, Math.max(0, 3 - marks.length));
+  const extra = notices.filter((n) => n.icon !== 'poisoner');
+  const poisoned = marks.filter((m) => m.icon === 'poisoner');
+  const lead = extra.slice(0, 3 - poisoned.length);
   const remaining = extra.length - lead.length;
   const time = formatClock(seconds * 1000);
   const timer = nominations ? (
@@ -198,7 +218,8 @@ export function Day({
           // Leave space beneath the upper seats for their reminder ribbons.
           const y = 50 - radius * Math.cos(angle);
           const room = Math.max(0, 1 - Math.abs(y - 47) / 26) * 6;
-          const mark = privateView && tokens ? marks.find((r) => r.name === name) : undefined;
+          const personal = privateView && tokens ? marks.filter((r) => r.name === name) : [];
+          const mark = personal[0];
           return (
             <button
               key={name}
@@ -215,7 +236,7 @@ export function Day({
                 dead ? 'dead' : 'alive',
                 dead ? (spent.includes(i) ? 'vote spent' : 'vote available') : '',
                 privateView ? getCharacter(role).name : '',
-                mark?.label,
+                ...personal.map((r) => r.label),
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -230,7 +251,13 @@ export function Day({
                 )}
               </span>
               <span className="seat-name">{name}</span>
-              {mark && <span className={'seat-mark ' + mark.icon}>{mark.label}</span>}
+              {mark && (
+                <span className={'seat-mark ' + mark.icon}>
+                  {personal.length > 1
+                    ? mark.label.split(' ')[0] + ' +' + (personal.length - 1)
+                    : mark.label}
+                </span>
+              )}
             </button>
           );
         })}
@@ -238,32 +265,34 @@ export function Day({
     </div>
   );
   const notes = privateView ? (
-    <section className="reminders">
-      <h3>Things to watch{remaining > 0 ? ' · ' + (marks.length + extra.length) : ''}</h3>
-      {marks.map((r) => (
-        <div key={r.name}>
-          <Art id={r.icon} />
-          <p>
-            <strong>
-              {r.name} · {r.label}
-            </strong>
-            {r.text}
-          </p>
-        </div>
-      ))}
-      {(expanded ? extra : lead).map((n, i) => (
-        <div key={n.icon + i}>
-          <Art id={n.icon} />
-          <p>{n.text}</p>
-        </div>
-      ))}
-      {remaining > 0 && (
-        <button className="more-notes" aria-expanded={expanded} onClick={() => more(!expanded)}>
-          {expanded ? 'Show fewer reminders' : 'Show ' + remaining + ' more reminders'}
-          <Icon name="down" size={15} />
-        </button>
-      )}
-    </section>
+    extra.length + poisoned.length === 0 ? null : (
+      <section className="reminders">
+        <h3>Things to watch{remaining > 0 ? ' · ' + (poisoned.length + extra.length) : ''}</h3>
+        {poisoned.map((r) => (
+          <div key={r.name}>
+            <Art id={r.icon} />
+            <p>
+              <strong>
+                {r.name} · {r.label}
+              </strong>
+              {r.text}
+            </p>
+          </div>
+        ))}
+        {(expanded ? extra : lead).map((n, i) => (
+          <div key={n.icon + i}>
+            <Art id={n.icon} />
+            <p>{draw(n.parts, state)}</p>
+          </div>
+        ))}
+        {remaining > 0 && (
+          <button className="more-notes" aria-expanded={expanded} onClick={() => more(!expanded)}>
+            {expanded ? 'Show fewer reminders' : 'Show ' + remaining + ' more reminders'}
+            <Icon name="down" size={15} />
+          </button>
+        )}
+      </section>
+    )
   ) : (
     <p className="safe">
       <Icon name="hide" size={16} />

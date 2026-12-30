@@ -1,19 +1,10 @@
-import { TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, type Script } from '../data/scripts';
-import { mixedSheets } from '../engine/testing/mixedSheets';
-import { sheetSizes } from '../engine/setup/sheets';
+import type { Script } from '../data/scripts';
+import { catalog } from './sample';
 import { Brand, Icon } from './Art';
 import { Art, Face } from './People';
 import { Sheet } from './Sheet';
 import { guests } from './sample';
 import { readyFor, type Saved } from './bagExamples';
-
-const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSheets].map(
-  (script, i) => ({
-    script,
-    icon: ['imp', 'zombuul', 'vortox'][i] ?? script.characterIds[0]!,
-    sizes: sheetSizes(script),
-  }),
-);
 
 export type Session = { script: Script; count: number; stage: 'day' | 'setup' };
 export type HomeAction =
@@ -302,23 +293,23 @@ export function Home({
         </>
       ) : (
         <>
-          <div className="eyebrow">Ready to host</div>
-          <h2>Start a game</h2>
-          <p>Choose Host beside a script.</p>
-          <div className="hero-actions">
-            <button
-              className="primary"
-              onClick={(e) => {
-                const section = e.currentTarget
-                  .closest('.home-layout')
-                  ?.querySelector('.home-sheets');
-                section?.scrollIntoView({ block: 'start' });
-                section?.querySelector('button')?.focus({ preventScroll: true });
-              }}
-            >
-              Scripts <Icon name="jump" />
-            </button>
-          </div>
+          <div className="eyebrow">Next session</div>
+          <h2>
+            {coming.length
+              ? coming.length + (coming.length === 1 ? ' player' : ' players')
+              : 'Who’s playing?'}
+          </h2>
+          <p className="idle-copy">
+            {catalog.some(({ sizes }) => sizes.includes(coming.length)) ? (
+              <>
+                Choose a script below and tap <strong>Host</strong>.
+              </>
+            ) : (
+              <>
+                Edit <strong>Next game</strong> to choose players before hosting.
+              </>
+            )}
+          </p>
         </>
       )}
     </section>

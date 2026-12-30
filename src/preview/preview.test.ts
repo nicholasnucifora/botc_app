@@ -2,6 +2,11 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { it, expect } from 'vitest';
 import { TROUBLE_BREWING } from '../data/scripts';
+import { makeExample } from './bagExamples';
+import { nightReading } from './situations';
+import { PickTwo } from './Fortune';
+import { Info } from './Info';
+import type { Situations } from './sample';
 import { Bag } from './Bag';
 import { Home } from './Home';
 import { Day, SeatInfo } from './Day';
@@ -70,7 +75,7 @@ it('groups the three fixed designs under Maybe and keeps Home adjustable', () =>
   expect(night).toContain('Poisoned');
   for (const page of ['night', 'bag', 'day'] as const)
     expect(controls(page)).not.toContain('Layout preset');
-  for (const page of ['home'] as const) expect(controls(page)).toContain('Layout preset');
+  for (const page of ['home', 'info'] as const) expect(controls(page)).toContain('Layout preset');
   for (const page of ['bag', 'day', 'night'] as const)
     expect(controls(page)).toContain('Preview situation');
   expect(controls('home')).not.toContain('Background');
@@ -253,10 +258,16 @@ it('keeps the four teams visible and offers a preview save with or without abili
     expect(controls.indexOf('Save draft')).toBeGreaterThan(controls.indexOf('Clear bag'));
   }
 });
-function day(privateView: boolean, nominations: boolean, layout: number) {
+function day(
+  privateView: boolean,
+  nominations: boolean,
+  layout: number,
+  scene: Situations['day'] = 'current',
+) {
   return (
     renderToStaticMarkup(
       createElement(Day, {
+        scene,
         info: ignore,
         undo: ignore,
         privateView,
@@ -276,7 +287,14 @@ function day(privateView: boolean, nominations: boolean, layout: number) {
       }),
     ) +
     renderToStaticMarkup(
-      createElement(SeatInfo, { index: 0, privateView, spent: false, vote: ignore }),
+      createElement(SeatInfo, {
+        scene,
+        nominations,
+        index: 0,
+        privateView,
+        spent: false,
+        vote: ignore,
+      }),
     )
   );
 }
@@ -409,4 +427,84 @@ it('excludes the dead Monk from the wake count and waits for a private choice fo
   expect(night).toContain('Choose a number');
   expect(night).not.toContain('aria-pressed="true"');
   expect(night).not.toContain('Show Maya ');
+});
+it('makes required bag decisions open token grids and leaves both optional pickers available', () => {
+  for (const scene of ['current', 'fortune', 'small'] as const) {
+    const sample = makeExample(scene);
+    const view = renderToStaticMarkup(
+      createElement(Bag, {
+        ...sample,
+        changeDetails: ignore,
+        abilities: false,
+        expand: ignore,
+        problem: '',
+        toggle: ignore,
+        clear: ignore,
+        random: ignore,
+        back: ignore,
+        save: ignore,
+      }),
+    );
+    expect(view.match(/<details class="optional-rules"/g)).toHaveLength(2);
+    expect(view).toContain('Fabled &amp; Loric');
+    expect(view).toContain('Travellers');
+    expect(view).toContain('Gnome');
+    expect(view).toContain('Storm Catcher');
+    expect(view.includes('class="bag-choice" aria-label="Demon bluffs"')).toBe(scene !== 'small');
+    expect(view.includes('class="bag-choice" aria-label="Drunk thinks they are"')).toBe(
+      scene === 'fortune',
+    );
+    expect(view.includes('class="bag-choice" aria-label="Red herring"')).toBe(scene === 'fortune');
+  }
+});
+it('shows execution and shot consequences only to the Storyteller, suppressing empty lists', () => {
+  expect(day(true, false, 3, 'final')).not.toContain('Things to watch');
+  const end = day(true, true, 3, 'final');
+  expect(end).toContain('the game ends and good wins');
+  expect(end).toContain('the game ends and evil wins');
+  expect(end).toContain('impact ends');
+  expect(day(true, false, 3, 'heir')).toContain('impact continues');
+  expect(day(false, true, 3, 'final')).not.toContain('good wins');
+  expect(day(false, false, 3, 'busy')).not.toContain('Red herring');
+  expect(day(true, false, 3, 'busy')).toContain('Red herring');
+});
+it('offers a short summary before the full guide across the four layouts', () => {
+  for (let layout = 0; layout < 4; layout++) {
+    const summary = { group: 'loric', query: 'knaves', role: 'knaves' };
+    const view = (full: boolean) =>
+      renderToStaticMarkup(
+        createElement(Info, {
+          layout,
+          state: { ...summary, full },
+          script: TROUBLE_BREWING,
+          origin: 'Night',
+          change: ignore,
+          back: ignore,
+        }),
+      );
+    expect(view(false)).toContain('Full guide');
+    expect(view(false)).not.toContain('How to run it');
+    expect(view(true)).toContain('How to run it');
+    expect(view(true)).toContain('What to watch for');
+    expect(view(true)).toContain('official wiki');
+  }
+});
+it('lets Finn check himself and a second seat without disclosing roles on the choice screen', () => {
+  const read = (pair: string[]) => nightReading('fortune', false, null, false, pair);
+  expect(read([]).check).toBeNull();
+  expect(read(['sam', 'sam']).check).toBeNull();
+  expect(read(['sam', 'ghost']).check).toBeNull();
+  expect(read(['maya', 'finn']).check?.yesNo?.truth).toBe(false);
+  expect(read(['maya', 'ella']).check?.yesNo?.truth).toBe(true);
+  expect(read(['maya', 'sam']).check?.yesNo?.truth).toBe(true);
+  const view = renderToStaticMarkup(
+    createElement(PickTwo, {
+      players: read([]).circle,
+      pair: ['maya', 'sam'],
+      change: ignore,
+      done: ignore,
+    }),
+  );
+  expect(view).toContain('Confirm choices');
+  expect(view).not.toMatch(/Empath|Imp|red herring|Storyteller|Knaves|poisoned|characters\//i);
 });

@@ -712,7 +712,7 @@ main {
   nav {
     grid-column: 1/-1;
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 4px;
   }
   .bar button {

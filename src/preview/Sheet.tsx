@@ -21,6 +21,44 @@ function Abilities({ show, change }: { show: boolean; change: (value: boolean) =
   );
 }
 
+export function TokenChoice({
+  id,
+  abilities,
+  selected,
+  onClick,
+  disabled = false,
+  quantity = 1,
+  note,
+  label,
+}: {
+  id: string;
+  abilities: boolean;
+  selected: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  quantity?: number;
+  note?: string;
+  label?: string;
+}) {
+  const c = getCharacter(id);
+  return (
+    <button aria-label={label} disabled={disabled} aria-pressed={selected} onClick={onClick}>
+      <Art id={id} />
+      <span>
+        {c.name}
+        {quantity > 1 ? ' ×' + quantity : ''}
+        {note && <small>{note}</small>}
+        {abilities && <small>{c.ability}</small>}
+      </span>
+      {selected && (
+        <i>
+          <Icon name="check" size={13} />
+        </i>
+      )}
+    </button>
+  );
+}
+
 // The public sheet never receives a bag. Only the builder can select characters.
 export function Sheet({
   script,
@@ -64,16 +102,15 @@ export function Sheet({
                     </>
                   );
                   if (!selection) return <div key={c.id}>{content}</div>;
-                  const picked = quantity > 0;
                   return (
-                    <button key={c.id} aria-pressed={picked} onClick={() => selection.toggle(c.id)}>
-                      {content}
-                      {picked && (
-                        <i>
-                          <Icon name="check" size={13} />
-                        </i>
-                      )}
-                    </button>
+                    <TokenChoice
+                      key={c.id}
+                      id={c.id}
+                      abilities={abilities}
+                      quantity={quantity}
+                      selected={quantity > 0}
+                      onClick={() => selection.toggle(c.id)}
+                    />
                   );
                 })}
               </div>

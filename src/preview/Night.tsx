@@ -1,10 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { Fortune, SpeakerChoice } from './Fortune';
 import { alignmentOf } from '../engine/selectors/players';
 import { getCharacter } from '../data/characters';
 import { Art, Face, GameHeader } from './People';
 import { Icon, Drape } from './Art';
 import { order as normalOrder, nightStep, type Situations } from './sample';
-import { nightReading, type Speaker } from './situations';
+import {
+  nightReading,
+  type FortuneChoice,
+  type Pass,
+  freshChoice,
+  type Speaker,
+} from './situations';
 
 function Timeline({
   order,
@@ -103,6 +110,9 @@ export function Night({
   speak,
   fibbin = false,
   changeFibbin,
+  choice = freshChoice,
+  changeChoice,
+  pass,
   wake,
   go,
   answer,
@@ -120,6 +130,9 @@ export function Night({
   speak?: (s: Speaker) => void;
   fibbin?: boolean;
   changeFibbin?: () => void;
+  choice?: FortuneChoice;
+  changeChoice?: (next: FortuneChoice) => void;
+  pass?: (p: Pass) => void;
   wake: string;
   go: (role: string) => void;
   answer: number | null;
@@ -140,12 +153,17 @@ export function Night({
     previous,
     next,
   } = nightStep(wake, deadMonk, scene);
-  const { check, result, neighbours, hosts, instruction, available, script } = nightReading(
+  const reading = nightReading(
     scene,
     poisoned,
     speaker,
     fibbin,
+    choice.pair,
+    choice.speaker,
+    deadMonk,
   );
+  const { check, result, neighbours, hosts, instruction, available, script } = reading;
+  const picked = wake === 'fortuneteller' && !!check;
   const waiting = hosts && !instruction;
   const forbidden = result.avoid ?? [];
   const options = result.options;
@@ -179,11 +197,13 @@ export function Night({
       <div className="wake">
         <div className="wake-title">
           <Face name={active.name} />
-          <h2 className="who">Wake {active.name}</h2>
+          <h2 className="who">
+            {picked ? 'Tell' : 'Wake'} {active.name}
+          </h2>
           <Art id={active.role} />
           <span className="wake-character">{character.name}</span>
         </div>
-        <p>{character.ability}</p>
+        {!picked && <p>{character.ability}</p>}
         {empath && (
           <div className="neighbours">
             {neighbours.map((player) => {
@@ -204,45 +224,19 @@ export function Night({
           </div>
         )}
       </div>
-      {wake === 'fortuneteller' && scene === 'fortune' && (
-        <div className="situation-note">
-          <strong>Finn’s choice</strong>
-          <div className="neighbours">
-            {['Maya', 'Sam'].map((name) => (
-              <div key={name}>
-                <Face name={name} />
-                <span>
-                  {name}
-                  <small>{name === 'Sam' ? 'Red herring' : 'Empath'}</small>
-                </span>
-              </div>
-            ))}
-          </div>
-          <p>{check.summary}</p>
-          {check.yesNo?.truth != null && (
-            <p className="answer-key">Show Finn · {check.yesNo.truth ? 'Yes' : 'No'}</p>
-          )}
-        </div>
+      {wake === 'fortuneteller' && pass && changeChoice && (
+        <Fortune reading={reading} choice={choice} change={changeChoice} pass={pass} />
       )}
       {empath && (
         <>
-          {hosts && (
-            <div className="situation-note">
-              <strong>Knaves · Who did Maya choose?</strong>
-              <div className="speaker">
-                {(['first', 'second'] as const).map((id) => (
-                  <button key={id} aria-pressed={speaker === id} onClick={() => speak?.(id)}>
-                    <Face name={hosts[id].name} />
-                    {hosts[id].name}
-                  </button>
-                ))}
-              </div>
-              {instruction && (
-                <p>
-                  {instruction.person.name} · {instruction.note}
-                </p>
-              )}
-            </div>
+          {hosts && speak && (
+            <SpeakerChoice
+              name="Maya"
+              hosts={hosts}
+              speaker={speaker}
+              speak={speak}
+              instruction={instruction}
+            />
           )}
           {(scene === 'drunk' || poisoned || forbidden.length > 0) && (
             <div className="poison">
@@ -294,19 +288,35 @@ export function Night({
             </div>
           )}
           {scene === 'fibbin' && (
-            <div className="situation-note">
+            <>
               {available && (
-                <button className="secondary" aria-pressed={fibbin} onClick={changeFibbin}>
-                  {fibbin ? 'Cancel Fibbin' : 'Use Fibbin · Once per game'}
-                </button>
+                <div className="situation-note">
+                  <strong>
+                    <Art id="fibbin" />
+                    Fibbin · Once per game
+                  </strong>
+                  <p>
+                    You may give one good player a false clue.{' '}
+                    {fibbin
+                      ? 'Choose an incorrect number for Maya.'
+                      : 'Using it here spends it for the whole group.'}
+                  </p>
+                  <button className="secondary" aria-pressed={fibbin} onClick={changeFibbin}>
+                    {fibbin ? 'Cancel Fibbin' : 'Use Fibbin'}
+                  </button>
+                </div>
               )}
-              {!fibbin && (
-                <details>
-                  <summary>Deus ex Fiasco</summary>At least once, make a mistake, correct it and
-                  tell the group you corrected it. Keep private clues private.
-                </details>
-              )}
-            </div>
+              <div className="situation-note">
+                <strong>
+                  <Art id="deusexfiasco" />
+                  Deus ex Fiasco
+                </strong>
+                <p>
+                  At least once this game, make a mistake, correct it and tell everyone you
+                  corrected it. Keep private clues private.
+                </p>
+              </div>
+            </>
           )}
           {!waiting && (
             <>

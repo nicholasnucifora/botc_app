@@ -14,7 +14,10 @@ import { Library } from './Library';
 import { dayTable, nightReading, vortoxSheet, type Speaker } from './situations';
 import { HoldButton } from '../ui/components/HoldButton';
 import { Home, Attendance, type Session, type HomeAction } from './Home';
-import { Sheet } from './Sheet';
+import { browse } from './sample';
+import { Info } from './Info';
+import { freshChoice, readPass, type Pass } from './situations';
+import { PickTwo, PassBack } from './Fortune';
 import { Bag } from './Bag';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
@@ -36,15 +39,17 @@ import {
 import { readPreviewLink, previewLink } from './links';
 
 const { initial, number: initialNumber } = readPreviewLink(location);
+const initialPass = readPass(initial);
 const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return p !== 'home' || chosen < 0 ? letters.indexOf('BADA'[i]!) : chosen;
+  return (p !== 'home' && p !== 'info') || chosen < 0 ? letters.indexOf('BADAA'[i]!) : chosen;
 });
 const firstExamples = readSituations(initial);
 function openingDay(scene: Situations['day']) {
-  const nominations = scene === 'tie' || scene === 'voudon' || scene === 'butcher';
+  const nominations =
+    scene === 'final' || scene === 'tie' || scene === 'voudon' || scene === 'butcher';
   const returning = dayTable(scene, nominations).returning;
   return {
     nominations,
@@ -84,11 +89,15 @@ export function Preview() {
   const [fibbin, setFibbin] = useState(false);
   const [elapsed, elapse] = useState(firstExamples.day === 'busy' ? 208 : 0);
   const [wake, setWake] = useState(
-    firstExamples.night === 'fortune' && initialNumber === null ? 'fortuneteller' : 'empath',
+    (initialPass || firstExamples.night === 'fortune') && initialNumber === null
+      ? 'fortuneteller'
+      : 'empath',
   );
   const [invited, invite] = useState(players.map((p) => p.name));
   const [panelLight, panelTheme] = useState(false);
-  const [panel, setPanel] = useState<HomeAction | { kind: 'guide' | 'clear' } | null>(null);
+  const [panel, setPanel] = useState<HomeAction | { kind: 'clear' } | null>(null);
+  const [reference, read] = useState(browse);
+  const [from, returnTo] = useState<Page>('home');
   const [session, setSession] = useState<Session | null>({
     script: TROUBLE_BREWING,
     stage: 'day',
@@ -122,6 +131,12 @@ export function Preview() {
   const [answer, pick] = useState<number | null>(
     initialNumber ?? nightReading(firstExamples.night, poisoned, null, false).result.truth,
   );
+  const [pass, setPass] = useState<Pass | null>(initialPass);
+  const [choice, changeChoice] = useState(() => ({
+    ...freshChoice,
+    answer: initialPass === 'yes' ? true : initialPass === 'no' ? false : null,
+    pair: initialPass && initialPass !== 'choose' ? (initial.get('pair')?.split(',') ?? []) : [],
+  }));
   const [handoff, hand] = useState(initialNumber);
   const [days, setDays] = useState<DayChange[]>([]);
   const [wakes, setWakes] = useState<{ wake: string; answer: number | null }[]>([]);
@@ -150,6 +165,7 @@ export function Preview() {
     rewind(role);
   }
   function finishHandoff() {
+    setPass(null);
     hand(null);
     show('night');
     const { next } = nightStep(wake, absent, examples.night);
@@ -193,14 +209,34 @@ export function Preview() {
       if (scene !== 'current') params.set(key, scene);
     if (size) params.set('mobile', String(size));
     if (art >= 0) params.set('art', artKeys[art]!);
+    if (pass) params.set('finn', pass);
+    if (pass && pass !== 'choose') params.set('pair', choice.pair.join(','));
     if (poisoned) params.set('poisoned', '1');
     if (absent) params.set('dead', '1');
     if (!tokens) params.set('quiet', '1');
     history.replaceState(null, '', previewLink(location.pathname, params, handoff, release));
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', light && !both && handoff === null ? '#faf5e9' : '#16141b');
-  }, [page, light, compare, both, handoff, looks, size, art, poisoned, absent, tokens, examples]);
+      ?.setAttribute(
+        'content',
+        light && !both && handoff === null && !pass ? '#faf5e9' : '#16141b',
+      );
+  }, [
+    page,
+    light,
+    compare,
+    both,
+    handoff,
+    looks,
+    size,
+    art,
+    poisoned,
+    absent,
+    tokens,
+    examples,
+    pass,
+    choice,
+  ]);
 
   useEffect(() => {
     if (!running) return;
@@ -221,8 +257,19 @@ export function Preview() {
     setLooks(looks.map((l, j) => (pages[j] === page ? i : l)));
   }
   function navigate(p: Page) {
+    if (p === 'info') {
+      if (page !== 'info') returnTo(page);
+      read(browse);
+      show(p);
+      top();
+      return;
+    }
     // Leaving a saved bag should never turn the Bag tab into a shortcut past the maker check.
-    if (page === 'bag' && p !== 'bag' && current.editing !== null) {
+    if (
+      (page === 'bag' || (page === 'info' && from === 'bag')) &&
+      p !== 'bag' &&
+      current.editing !== null
+    ) {
       edit(fresh('current'));
       warn('');
     }
@@ -358,7 +405,7 @@ export function Preview() {
     elapse(scene === 'busy' ? 208 : 0);
     setDays([]);
     focus(null);
-    reveal(scene === 'busy' || scene === 'final');
+    reveal(scene === 'busy' || scene === 'heir' || scene === 'final');
     mark(true);
     top();
   }
@@ -369,12 +416,58 @@ export function Preview() {
     falseClue = false,
   ) {
     example({ ...examples, night: scene });
+    changeChoice(freshChoice);
     speak(who);
     setFibbin(falseClue);
     poison(toxic);
     setWakes([]);
     rewind(scene === 'fortune' ? 'fortuneteller' : 'empath');
     pick(nightReading(scene, toxic, who, falseClue).result.truth);
+  }
+  if (pass) {
+    const { circle, check } = nightReading(
+      examples.night,
+      poisoned,
+      speaker,
+      fibbin,
+      choice.pair,
+      choice.speaker,
+      absent,
+    );
+    return (
+      <main
+        key={pass}
+        className="handoff fortune-pass"
+        style={phone ? { maxWidth: phone } : undefined}
+      >
+        {pass === 'choose' ? (
+          <PickTwo
+            players={circle}
+            pair={choice.pair}
+            change={(pair) => changeChoice({ ...freshChoice, pair })}
+            done={() => setPass('return')}
+          />
+        ) : pass === 'return' ? (
+          <PassBack
+            finish={() => {
+              if (!check) {
+                changeChoice(freshChoice);
+                setPass('choose');
+                return;
+              }
+              setPass(null);
+              show('night');
+              top();
+            }}
+          />
+        ) : (
+          <>
+            <strong>{pass === 'yes' ? 'Yes' : 'No'}</strong>
+            <HoldButton label="Return to Storyteller" onComplete={finishHandoff} />
+          </>
+        )}
+      </main>
+    );
   }
   if (handoff !== null)
     return (
@@ -386,15 +479,31 @@ export function Preview() {
     );
 
   const guide =
-    page === 'night' && (examples.night === 'both' || examples.night === 'vortox')
-      ? vortoxSheet
-      : TROUBLE_BREWING;
+    from === 'bag'
+      ? script
+      : from === 'night' && (examples.night === 'both' || examples.night === 'vortox')
+        ? vortoxSheet
+        : TROUBLE_BREWING;
   const showScreen = (tone: string) => {
-    const info = () => {
-      panelTheme(tone === 'light');
-      setPanel({ kind: 'guide' });
-    };
+    const info = () => navigate('info');
     switch (page) {
+      case 'info':
+        return (
+          <Info
+            state={reference}
+            layout={layout}
+            change={(s, scroll = true) => {
+              read(s);
+              if (scroll) top();
+            }}
+            script={guide}
+            origin={from[0]!.toUpperCase() + from.slice(1)}
+            back={() => {
+              show(from);
+              top();
+            }}
+          />
+        );
       case 'home':
         return (
           <Home
@@ -489,13 +598,25 @@ export function Preview() {
       case 'night':
         return (
           <Night
+            choice={choice}
+            changeChoice={changeChoice}
+            pass={(s) => {
+              top();
+              setPass(s);
+            }}
             scene={examples.night}
             speaker={speaker}
             speak={(s) => chooseNight(examples.night, poisoned, s)}
             fibbin={fibbin}
             changeFibbin={() => chooseNight(examples.night, poisoned, null, !fibbin)}
             {...{ answer, poisoned, info, rewind }}
-            undo={wakes.length ? undoNight : undefined}
+            undo={
+              wake === 'fortuneteller' && choice.pair.length === 2
+                ? () => changeChoice(freshChoice)
+                : wakes.length
+                  ? undoNight
+                  : undefined
+            }
             pick={(n) => {
               if (n !== answer) setWakes([...wakes, { wake, answer }]);
               pick(n);
@@ -589,11 +710,6 @@ export function Preview() {
           </div>
         ))}
       </div>
-      {panel?.kind === 'guide' && (
-        <Panel title={guide.name} width={phone} light={panelLight} done={() => setPanel(null)}>
-          <Sheet script={guide} abilities={true} />
-        </Panel>
-      )}
       {panel?.kind === 'busy' && session && (
         <Panel
           title={session.stage === 'day' ? 'Game in progress' : 'Setup in progress'}
@@ -713,6 +829,7 @@ export function Preview() {
       {person !== null && (
         <Panel title="Seat details" width={phone} light={panelLight} done={() => focus(null)}>
           <SeatInfo
+            nominations={nominations}
             scene={examples.day}
             index={person}
             privateView={privateView}

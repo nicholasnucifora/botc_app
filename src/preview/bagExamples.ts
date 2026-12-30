@@ -13,7 +13,9 @@ import {
 } from '../engine/setup/preparedBags';
 import { players, type Situations } from './sample';
 
-export type Details = Omit<PreparedBagContents, 'characterIds' | 'playerCount'>;
+export type Details = Omit<PreparedBagContents, 'characterIds' | 'playerCount'> & {
+  travellers?: string[];
+};
 export const emptyDetails: Details = {
   ...NO_EXTRAS,
   drunkBelieves: null,
@@ -37,7 +39,9 @@ export function contents({
   count,
   details,
 }: Pick<SampleBag, 'bag' | 'count' | 'details'>): PreparedBagContents {
-  return { ...details, characterIds: bag, playerCount: count };
+  const base = { ...details };
+  delete base.travellers;
+  return { ...base, characterIds: bag, playerCount: count };
 }
 export function cleanDetails(
   script: Script,
@@ -46,6 +50,14 @@ export function cleanDetails(
   details: Details,
 ): Details {
   const extra = details.storytellerCharacters;
+  const clean = { ...details };
+  if (!extra.includes('stormcatcher')) delete clean.stormCatcher;
+  if (clean.outsiderChoices)
+    clean.outsiderChoices = Object.fromEntries(
+      Object.entries(clean.outsiderChoices).filter(
+        ([key]) => extra.includes(key) || bag.includes(key),
+      ),
+    );
   const choices = bluffChoices(script, bag, extra);
   const drunkBelieves =
     bag.includes('drunk') && details.drunkBelieves && choices.includes(details.drunkBelieves)
@@ -58,7 +70,7 @@ export function cleanDetails(
       ? details.redHerring
       : null;
   return {
-    ...details,
+    ...clean,
     drunkBelieves,
     redHerring,
     bluffs: bagHasBluffs(count, extra) ? details.bluffs.filter((id) => choices.includes(id)) : [],

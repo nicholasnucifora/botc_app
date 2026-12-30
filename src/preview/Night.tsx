@@ -187,7 +187,7 @@ export function Night({
             <h2 className="rule">Give a number</h2>
             <small>{poisoned ? 'Your choice' : 'Required · 1'}</small>
           </div>
-          <div className="numbers">
+          <div className="numbers" data-overrides={poisoned ? undefined : layout}>
             {[0, 1, 2].map((n) => (
               <button
                 key={n}
@@ -213,7 +213,7 @@ export function Night({
     </section>
   );
   return (
-    <div className={'night-layout night-' + layout}>
+    <div className="night-layout">
       <GameHeader
         title="Night 2"
         back={back}

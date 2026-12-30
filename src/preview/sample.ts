@@ -37,12 +37,12 @@ export function nightStep(wake: string, deadMonk: boolean) {
 }
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
-export const backgrounds = ['Clean', 'Vellum', 'Parchment', 'Linen'] as const;
+export const backgrounds = ['Clean', 'Cotton', 'Parchment', 'Margins'] as const;
 export const presets = {
-  home: ['Perch', 'Watch', 'Crescent', 'Quill'],
-  bag: ['Ivory', 'Book', 'Gazette', 'Folio'],
-  day: ['Ivory', 'Bell', 'Ledger', 'Ribbon'],
-  night: ['Portraits', 'Thread', 'Dusk', 'Left'],
+  home: ['Hourglass', 'Belfry', 'Eclipse', 'Wings'],
+  bag: ['Classic', 'Book', 'Bitter', 'Folio'],
+  day: ['Gilt', 'Bell', 'Bookmark', 'Ribbon'],
+  night: ['Dashes', 'Bare', 'Recess', 'Dials'],
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
@@ -63,7 +63,7 @@ export const artStyles = [
   'Moonrise',
 ];
 export const artKeys = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];
-export const defaultArt = [11, 0, 12, 13];
+export const defaultArt = 0; // Skyline stays put while comparing masthead icons.
 export type Page = keyof typeof presets;
 export const pages = Object.keys(presets) as Page[];
 export const letters = ['A', 'B', 'C', 'D'];

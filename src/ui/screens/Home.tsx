@@ -383,8 +383,8 @@ function HostHeader() {
       <>
         <header className="screen-header">
           <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
-          <div className="grow">
-            <h1>Grim Owl</h1>
+          <div className="grow home-title">
+            <h1>The Grim Hour</h1>
             <p className="muted" style={{ margin: 0 }}>
               {host.name}
             </p>
@@ -422,7 +422,7 @@ function HostHeader() {
       <header className="screen-header">
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
         <div className="grow home-title">
-          <h1>Grim Owl</h1>
+          <h1>The Grim Hour</h1>
           <p className="muted" style={{ margin: 0 }}>
             {host?.name ?? (onThisPhoneOnly ? 'This device only' : '')}
           </p>

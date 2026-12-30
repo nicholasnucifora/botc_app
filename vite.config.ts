@@ -42,8 +42,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'ccc-logo.png'],
       manifest: {
-        name: 'Grim Owl',
-        short_name: 'Grim Owl',
+        name: 'The Grim Hour',
+        short_name: 'The Grim Hour',
         description: 'Grimoire and guided night order for Blood on the Clocktower Storytellers.',
         theme_color: '#14110f',
         background_color: '#14110f',

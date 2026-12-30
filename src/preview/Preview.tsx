@@ -179,8 +179,8 @@ export function Preview() {
     document.querySelectorAll('.canvas').forEach((el) => el.scrollTo(0, 0));
   }
   function change(i: number) {
+    // Leave the same characters, reminder or number choices in view for comparison.
     setLooks(looks.map((l, j) => (pages[j] === page ? i : l)));
-    top();
   }
   function navigate(p: Page) {
     show(p);
@@ -284,7 +284,7 @@ export function Preview() {
             abilities={homeAbilities}
             expand={(id) => showAbilities(toggleId(homeAbilities, id))}
             add={() => append(added + 1)}
-            art={art < 0 ? defaultArt[layout]! : art}
+            art={art < 0 ? defaultArt : art}
             coming={invited}
             showPanel={(action) => {
               panelTheme(tone === 'light');

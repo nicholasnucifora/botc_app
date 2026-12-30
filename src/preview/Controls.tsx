@@ -222,7 +222,7 @@ export function Toolbar({
       </div>
       <div className="tuning">
         <div className="layouts" role="group" aria-label="Layout preset">
-          <span>Preset</span>
+          <span>{{ home: 'Icon', bag: 'Type', day: 'Reminders', night: 'Overrides' }[page]}</span>
           {presets[page].map((name, i) => (
             <button key={name} aria-pressed={layout === i} onClick={() => change(i)}>
               <b>{letters[i]}</b>
@@ -250,7 +250,7 @@ export function Toolbar({
               value={art}
               onChange={(e) => paint(Number(e.target.value))}
             >
-              <option value="-1">Auto · {artStyles[defaultArt[layout]!]}</option>
+              <option value="-1">Default · {artStyles[defaultArt]}</option>
               {artStyles.map((name, i) => (
                 <option key={name} value={i}>
                   {name}

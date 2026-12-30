@@ -245,7 +245,7 @@ button:active {
 }
 
 .home-title h1 {
-  font-size: min(2em, 20.5cqw);
+  font-size: clamp(1.125rem, 13.6cqw, 2em);
 }
 
 /* Switch, with a small "Log out" under it. */

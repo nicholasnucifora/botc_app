@@ -285,10 +285,10 @@ export function Home({
     </section>
   );
   return (
-    <div className={'home-layout home-' + layout + (session ? '' : ' ready')}>
+    <div className={'home-layout' + (session ? '' : ' ready')}>
       <div className="mast">
         <Brand layout={layout} />
-        <h1>Grim Owl</h1>
+        <h1>The Grim Hour</h1>
         <span>
           <Icon name="pin" size={16} />
           Ravenswood House

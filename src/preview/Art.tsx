@@ -51,28 +51,38 @@ export function Icon({ name, size = 19 }: { name: Mark; size?: number }) {
   );
 }
 // Small masthead marks, independent of the artwork on the game in progress.
-const owls = [
-  <g key="perch">
-    <path d="M8 27Q4 18 9 11L7 3l7 4q4-1 8 0l7-4-2 8q5 7 1 16l-5-6m-10 0-5 6M10 24q8 11 16 0M3 31l30-2m-20 0v3m9-4v3" />
-    <circle cx="13" cy="14" r="4.4" />
-    <circle cx="23" cy="14" r="4.4" />
-    <path strokeWidth="3.5" d="M13 14h.1m10 0h.1" />
-    <path fill="currentColor" d="M16.7 18 18 21l1.3-3z" />
-  </g>,
-  <g key="watch" fill="currentColor" stroke="none" fillRule="evenodd">
-    <path d="M1 3Q13 6 18 14 23 6 35 3l-4 10q5 12-13 21Q0 25 5 13ZM5 8l3 5Q4 23 18 31q14-8 10-18l3-5-13 10ZM9 5q9-5 18 0l-9 5z" />
-    <path d="M9 13q4 1 8 5-1 7-7 4-4-3-1-9m2.4 5a1.65 1.65 0 1 0 3.3 0 1.65 1.65 0 1 0-3.3 0M27 13q-4 1-8 5 1 7 7 4 4-3 1-9m-2.4 5a1.65 1.65 0 1 1-3.3 0 1.65 1.65 0 1 1 3.3 0M15.2 23 18 21l2.8 2-2.8 5z" />
-  </g>,
-  <g key="crescent">
+const hourMarks = [
+  <g key="hourglass">
+    <path d="M7 3h22M7 33h22M9 6q0 8 7 12-7 4-7 12h18q0-8-7-12 7-4 7-12Z" />
     <path
       fill="currentColor"
       stroke="none"
-      d="M22 2A16 16 0 1 0 34 22C29 30 14 33 9 20 5 8 16 3 22 2ZM28 3q0 5-4 6 4 .5 4 5 1-4.5 5-5-5-1-5-6Z"
+      d="M12 10h12l-6 7zm0 18 6-6 6 6zm6-10 1 2-1 1-1-1ZM3 12q0 5-3 6 3 1 3 6 0-5 3-6-3-1-3-6Zm30 0q0 5-3 6 3 1 3 6 0-5 3-6-3-1-3-6Z"
     />
-    <path d="M12 24q-3-3 0-8l-1-6 4 3h5l4-3-1 6q3 5 0 10l-6 3zM13 16l4.5 4 4.5-4m-6 6 1.5 2 1.5-2" />
   </g>,
-  <g key="quill">
-    <path d="M2 12q11 1 16 11 5-10 16-11l-3 10q-8 2-13 10-5-8-13-10ZM3 17q9 2 15 10 6-8 15-10M9 11 7 4l7 3h8l7-3-2 7M11 10q3 7 6 1l1-2 1 2q3 6 6-1M18 15v2" />
+  <g key="belfry">
+    <path
+      stroke="none"
+      fill="currentColor"
+      d="M18 0 19.1 6 25 13l2-5 1 6 3 3H5l3-3 1-6 2 5 5.9-7ZM2 10q3 0 3-5 0 5 3 5-3 0-3 5 0-5-3-5ZM27 6q4 0 4-5 0 5 4 5-4 0-4 5 0-5-4-5Z"
+    />
+    <path d="M8 18v14m20-14v14M5 33h26M16 3h4" />
+    <circle cx="18" cy="24" r="6.3" />
+    <path d="M18 20v4l-3 2" />
+  </g>,
+  <g key="eclipse">
+    <path
+      fill="currentColor"
+      stroke="none"
+      d="M22 2A16 16 0 1 0 34 23C25 34 6 29 8 15Q9 5 22 2Zm2 5q6 0 6-7 0 7 6 7-6 0-6 7 0-7-6-7Z"
+    />
+    <circle cx="20" cy="17" r="9" />
+    <path d="M20 11v6l4 2" />
+  </g>,
+  <g key="wings">
+    <path d="M13 12 2 8q0 12 8 15l3 1M23 12l11-4q0 12-8 15l-3 1M4 14l5 2m23-2-5 2M6 19l4 1m20-1-4 1M14 28l4 5 4-5M18 8V3m-2 2h4" />
+    <circle cx="18" cy="18" r="8" />
+    <path d="M18 13v5l-3 2" />
   </g>,
 ];
 export function Brand({ layout }: { layout: number }) {
@@ -88,7 +98,7 @@ export function Brand({ layout }: { layout: number }) {
       strokeLinecap="round"
       fill="none"
     >
-      {owls[layout]}
+      {hourMarks[layout]}
     </svg>
   );
 }

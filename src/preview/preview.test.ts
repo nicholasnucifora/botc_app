@@ -29,12 +29,12 @@ it('keeps saved combinations on the cached preview URL and recognises old player
   }
 });
 it('keeps the fresh preview URL across background changes and handoff reloads', () => {
-  const params = new URLSearchParams({ page: 'night', looks: 'BADA', paper: 'Vellum' });
+  const params = new URLSearchParams({ page: 'night', looks: 'BADA', paper: 'Cotton' });
   const link = new URL(previewLink('/preview/', params, 0, 'new-build'), 'https://example.org');
   expect(link.search).toBe('?release=new-build');
   const { initial, number } = readPreviewLink(link);
   expect(number).toBe(0);
-  expect(initial.get('paper')).toBe('Vellum');
+  expect(initial.get('paper')).toBe('Cotton');
   expect(initial.get('looks')).toBe('BADA');
 });
 it('moves from Maya to Finn after handback or Skip, bypassing the Monk only when dead', () => {
@@ -108,7 +108,7 @@ it('keeps all three editions and the example library available with every Home l
         add: ignore,
       }),
     );
-    expect(home).toContain('<h1>Grim Owl</h1>');
+    expect(home).toContain('<h1>The Grim Hour</h1>');
     expect(home).toContain('Edit attendance, 10 players');
     expect(home).toContain('End game');
     expect(home).not.toContain('type="search"');
@@ -296,7 +296,7 @@ it('matches the shroud and vote status in the public seat details', () => {
 });
 
 it('labels the required number for two unambiguous neighbours and keeps the official night order', () => {
-  const showCount = (answer: number) =>
+  const showCount = (answer: number, layout = 0) =>
     renderToStaticMarkup(
       createElement(Night, {
         info: ignore,
@@ -308,12 +308,18 @@ it('labels the required number for two unambiguous neighbours and keeps the offi
         pick: ignore,
         share: ignore,
         back: ignore,
-        layout: 0,
+        layout,
         deadMonk: false,
         poisoned: false,
       }),
     );
   const night = showCount(1);
+  // Each trial changes only how the two manual overrides look.
+  for (const layout of [0, 1, 2, 3]) {
+    const comparison = showCount(1, layout);
+    expect(comparison).toContain('class="numbers" data-overrides="' + layout + '"');
+    expect(comparison.replace('data-overrides="' + layout + '"', 'data-overrides="0"')).toBe(night);
+  }
   expect(night).not.toContain('class="override"');
   for (const choice of [0, 2]) {
     const override = showCount(choice);
@@ -367,6 +373,7 @@ it('excludes the dead Monk from the wake count and waits for a private choice fo
     expect(night).toContain('Maya is poisoned');
     expect(night).toContain('Your choice');
     expect(night).not.toContain('class="alternative"');
+    expect(night).not.toContain('data-overrides');
     expect(night).not.toContain('Required · 1');
     expect(night).toContain('seat-shroud');
     expect(night).toContain('Choose a number');

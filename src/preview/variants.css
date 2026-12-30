@@ -331,35 +331,41 @@
   }
 }
 
-/* Change only the material behind a sample. The studio and private handoff stay plain. */
-.canvas {
-  --paper-shade: linear-gradient(#15141b6b, #15141b6b);
-}
+/* The stock stays close to Clean. A translucent layer over the texture
+   keeps ink and small labels clear without changing their contrast directly. */
 .canvas[data-tone='light'] {
-  --paper-shade: linear-gradient(transparent, transparent);
+  --stock: #fcf6e8;
+  --cotton: #fffbf2;
+  --tint: #b18a5120;
+  --plain: 96%;
+  --mottled: 93%;
+  --worn: 87%;
 }
-.canvas[data-paper='Vellum'] {
-  background-color: color-mix(in srgb, var(--base) 85%, #97704c);
-  background-image:
-    var(--paper-shade), url(./fibres.svg),
-    radial-gradient(ellipse at 60% 140px, #ffffef0a, transparent 80%);
-  background-blend-mode: normal, soft-light, normal;
+.canvas[data-tone='dark'] {
+  --stock: #121117;
+  --cotton: #100f16;
+  --tint: #b994590e;
+  --plain: 98%;
+  --mottled: 96%;
+  --worn: 94%;
+}
+.canvas[data-paper='Cotton'] {
+  --cover: color-mix(in srgb, var(--cotton) var(--plain), transparent);
+  background-image: linear-gradient(var(--cover), var(--cover)), url(./wash.svg);
 }
 .canvas[data-paper='Parchment'] {
-  background-color: color-mix(in srgb, var(--base) 79%, #af6821);
+  --cover: color-mix(in srgb, var(--stock) var(--mottled), transparent);
   background-image:
-    var(--paper-shade),
-    linear-gradient(90deg, #5a2c0d25, transparent 8%, transparent 92%, #5a2c0d25), url(./grain.svg),
-    url(./wash.svg), radial-gradient(ellipse at 35% 100px, #ffd27611, transparent 80%);
-  background-blend-mode: normal, multiply, soft-light, soft-light, normal;
+    radial-gradient(ellipse at 80% 0%, var(--tint), transparent 55%),
+    linear-gradient(var(--cover), var(--cover)), url(./wash.svg);
 }
-.canvas[data-paper='Linen'] {
-  background-color: color-mix(in srgb, var(--base) 84%, #647a85);
+.canvas[data-paper='Margins'] {
+  --cover: color-mix(in srgb, var(--stock) var(--plain), transparent);
+  --edge: color-mix(in srgb, var(--stock) var(--worn), transparent);
   background-image:
-    var(--paper-shade), url(./grain.svg),
-    repeating-linear-gradient(90deg, #111d2d0c 0px 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, #fff9e90c 0px 1px, transparent 1px 3px);
-  background-blend-mode: normal, soft-light, normal, normal;
+    linear-gradient(90deg, var(--tint), transparent 9%, transparent 91%, var(--tint)),
+    linear-gradient(90deg, var(--edge), var(--cover) 12%, var(--cover) 88%, var(--edge)),
+    url(./wash.svg);
 }
 /* Home. Layout and illustration are independent. */
 .face {
@@ -502,19 +508,11 @@
   height: auto;
   flex: none;
 }
-.home-2 .mast h1 {
-  letter-spacing: 0.055em;
-  font-variant: small-caps;
-}
-.home-3 .mast h1 {
-  font-size: clamp(1.31rem, 6.2cqw, 1.85rem);
-}
 @container (max-width:370px) {
   .mast {
     gap: 8px;
   }
-  .mast h1,
-  .home-3 .mast h1 {
+  .mast h1 {
     font-size: clamp(1.13rem, 6.35cqw, 1.55rem);
   }
   .mast span {
@@ -699,38 +697,7 @@
   align-items: center;
   gap: 5px;
 }
-.home-0 .next-game {
-  padding: 14px 17px;
-  background:
-    url(./grain.svg), radial-gradient(ellipse at top left, var(--highlight), transparent 76%),
-    url(./fibres.svg), var(--paper);
-  background-blend-mode: soft-light, normal, soft-light;
-  border-block: 3px double var(--rule);
-}
-.home-0 .next-game .rule:before {
-  content: '';
-  width: 32px;
-  height: 12px;
-  background: url(./flourish.svg) left center no-repeat;
-}
-.home-0 .next-game .rule:after {
-  height: 12px;
-  background:
-    url(./flourish.svg) right center no-repeat,
-    linear-gradient(var(--rule), var(--rule)) left center / calc(100% - 29px) 1px no-repeat;
-}
-.home-0 .next-game .rule {
-  font-family: 'Source Serif 4', var(--title);
-}
-.home-0 .attendance {
-  padding: 0;
-}
-.home-0 .host > .face {
-  outline: 1px solid var(--rule);
-  outline-offset: 2px;
-  margin-left: 3px;
-}
-.home-1 .next-game {
+.home-layout .next-game {
   padding: 12px 16px 16px;
   position: relative;
   border-block: 1px solid var(--rule);
@@ -738,8 +705,8 @@
   background-blend-mode: normal, soft-light;
   background-color: var(--paper);
 }
-.home-1 .next-game:before,
-.home-1 .next-game:after {
+.home-layout .next-game:before,
+.home-layout .next-game:after {
   content: '';
   position: absolute;
   inset: 4px;
@@ -753,7 +720,7 @@
     black calc(100% - 8px)
   );
 }
-.home-1 .next-game:after {
+.home-layout .next-game:after {
   inset: 5px 3px;
   border-inline: 0;
   border-block: 1px solid var(--rule);
@@ -765,73 +732,14 @@
     black calc(100% - 9px)
   );
 }
-.home-1 .attendance {
+.home-layout .attendance {
   padding: 0;
 }
-.home-1 .host > .face {
+.home-layout .host > .face {
   border: 1px solid var(--gold);
 }
-:is(.home-0, .home-1) .roster {
+.home-layout .roster {
   margin-top: 12px;
-}
-.home-2 .next-game {
-  padding: 10px 16px 14px;
-  border: 1px solid var(--rule);
-  outline: 1px solid var(--line);
-  outline-offset: -5px;
-  background:
-    url(./grain.svg), linear-gradient(30deg, var(--highlight), transparent 58%), url(./wash.svg),
-    color-mix(in srgb, var(--paper) 88%, #655c98);
-  background-blend-mode: soft-light, normal, soft-light;
-}
-.home-2 .next-game .rule {
-  justify-content: center;
-}
-.home-2 .next-game .rule:before {
-  content: '';
-  height: 6px;
-  background:
-    linear-gradient(var(--rule), var(--rule)) right center / calc(100% - 6px) 1px no-repeat,
-    radial-gradient(closest-side, var(--rule) 70%, transparent 80%) left center/6px 6px no-repeat;
-  flex: 1;
-}
-.home-2 .attendance {
-  padding: 0;
-}
-.home-2 .host {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.home-3 .next-game {
-  padding: 0 15px 14px;
-  background:
-    linear-gradient(150deg, transparent 12%, var(--highlight)), url(./grain.svg), var(--paper);
-  background-blend-mode: normal, soft-light;
-  border: 1px solid var(--rule);
-}
-.home-3 .next-game .section-head {
-  background: url(./fibres.svg), url(./grain.svg), var(--highlight);
-  background-blend-mode: soft-light, soft-light;
-  margin-inline: -15px;
-  margin-bottom: 10px;
-  border-block: 1px solid var(--rule);
-  padding: 9px 15px;
-}
-.home-3 .attendance {
-  padding: 0;
-}
-.home-3 .roster {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 10px;
-  gap: 6px;
-}
-.home-3 .roster > span {
-  flex-direction: row;
-  gap: 7px;
-}
-.home-3 .roster .face {
-  width: 25px;
-  height: 25px;
 }
 @container (min-width:800px) {
   .spotlight {
@@ -849,18 +757,6 @@
     flex-direction: column;
     padding: 24px;
   }
-  .home-2 .roster {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 12px;
-  }
-  .home-2 .roster > span {
-    flex-direction: row;
-    gap: 8px;
-  }
-  .home-2 .roster .face {
-    width: 26px;
-    height: 26px;
-  }
   .sheet-actions button {
     min-width: 85px;
     font-size: 0.91rem;
@@ -871,37 +767,23 @@
     padding: 0;
     border: 0;
   }
-  .home-2 .roster {
-    display: none;
-  }
-  :is(.home-0, .home-1) .roster {
+  .home-layout .roster {
     display: flex;
     align-items: center;
     margin-left: 6px;
     gap: 0;
     flex-wrap: wrap;
   }
-  :is(.home-0, .home-1) .roster > span {
+  .home-layout .roster > span {
     font-size: 0;
     gap: 0;
     margin-left: -6px;
   }
-  :is(.home-0, .home-1) .roster .face {
+  .home-layout .roster .face {
     border: 2px solid var(--paper);
     width: clamp(24px, 7.6cqw, 36px);
     height: auto;
     aspect-ratio: 1;
-  }
-  .home-3 .roster {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .home-3 .roster > span {
-    gap: 4px;
-    font-size: 0.76rem;
-  }
-  .home-3 .roster .face {
-    width: 21px;
-    height: 21px;
   }
   .home-layout .next-game {
     margin-top: 0;
@@ -918,9 +800,6 @@
   }
   .sheet-name .art {
     width: 28px;
-  }
-  .home-3 .roster {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @container (max-width:325px) {
@@ -1305,57 +1184,39 @@
 .picked-roles button:hover {
   background: var(--rule);
 }
-.bag-1 .sheet button > span:not(.art),
-.bag-1 .team-rule h3 {
+/* Only the faces change. Keep the line boxes, icon sizes and ability copy identical to A. */
+.bag-1 .sheet :is(button > span:not(.art), .team-rule h3) {
   font-family: 'Source Serif 4', var(--title);
   font-weight: 500;
 }
+.bag-layout .sheet .tokens button {
+  padding-inline: 0;
+}
 .bag-1 .sheet .tokens button > span:not(.art) {
-  font-size: 1.1em;
+  letter-spacing: -0.02em;
 }
 .bag-1 .sheet .team-rule h3 {
   font-variant: small-caps;
-  font-size: 1.26rem;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
-.bag-1 .team-rule h3:before {
-  content: '';
-  width: 28px;
-  height: 12px;
-  background: url(./flourish.svg) left center no-repeat;
-}
-@container (max-width:420px) {
-  .bag-1 .team-rule h3:before {
-    display: none;
-  }
-}
-.bag-2 .sheet button > span:not(.art) {
-  font:
-    500 1em/1.2 'Bitter',
-    var(--title);
-}
-.bag-2 .sheet .team-rule h3 {
+.bag-2 .sheet :is(button > span:not(.art), .team-rule h3) {
   font-family: 'Bitter', var(--title);
   font-weight: 500;
-  color: var(--ink);
-}
-.bag-2 .team-rule h3:after {
-  height: 4px;
-  border-block: 1px solid var(--rule);
-  background: none;
+  letter-spacing: -0.015em;
 }
 .bag-3 .sheet button > span:not(.art) {
+  letter-spacing: -0.025em;
   font-family: var(--title);
-  font-weight: 600;
+  font-weight: 500;
 }
 .bag-3 .sheet .team-rule h3 {
   font-family: system-ui, sans-serif;
   font-weight: 700;
-  text-transform: uppercase;
-  font-size: 0.88rem;
-  letter-spacing: 0.04em;
+  font-variant: all-small-caps;
+  letter-spacing: 0.015em;
 }
 .bag-layout .sheet .role-list small {
+  letter-spacing: normal;
   font-family: system-ui, sans-serif;
 }
 .bag-layout .picked-roles .art {
@@ -1366,16 +1227,6 @@
   .bag-layout .sheet .team-rule h3 {
     font-size: 0.95rem;
     letter-spacing: 0;
-  }
-  .bag-3 .sheet .team-rule h3 {
-    font-size: 0.77rem;
-  }
-  .bag-1 .sheet .tokens button > span:not(.art) {
-    font-size: 1em;
-  }
-  .bag-3 .sheet .tokens button > span:not(.art) {
-    font-weight: 500;
-    letter-spacing: -0.01em;
   }
 }
 .bag-layout .team-rule h3 {
@@ -1614,25 +1465,18 @@
   background: var(--paper);
   border-color: var(--gold);
 }
-.day-0 .day-heading .secondary[aria-pressed] {
-  background: none;
-  border: none;
-  padding-inline: 4px;
-  color: var(--gold);
+.day-layout .day-heading .secondary {
+  border-inline: 0;
 }
-.day-0 .timer-actions {
+.day-layout .timer-actions {
   border-block: 1px solid var(--rule);
-  align-items: center;
   position: relative;
   gap: 0;
 }
-.day-0 .timer-actions button {
+.day-layout .timer-actions button {
   border: 0;
-  font:
-    500 1rem 'Source Serif 4',
-    var(--title);
 }
-.day-0 .timer-actions:after {
+.day-layout .timer-actions:after {
   content: '';
   position: absolute;
   left: 50%;
@@ -1640,21 +1484,7 @@
   height: 64%;
   width: 1px;
   background: var(--rule);
-}
-.day-1 .timer-actions button,
-.day-1 .day-heading .secondary {
-  border-radius: 3px;
-  background: var(--paper);
-}
-.day-2 .timer-actions button,
-.day-2 .day-heading .secondary {
-  border-inline: 0;
-}
-.day-3 .timer-actions button,
-.day-3 .day-heading .secondary {
-  border-inline: none;
-  color: var(--gold);
-  font-family: 'Source Serif 4', var(--title);
+  pointer-events: none;
 }
 @media (hover: hover) {
   .day-layout .timer-actions button:hover,
@@ -1715,12 +1545,70 @@ button.dial {
   padding-top: 9px;
 }
 .day-0 .reminders {
-  outline: 1px solid var(--line);
-  outline-offset: -5px;
-  padding-top: 14px;
+  margin-top: 12px;
+  padding-top: 0;
+  border: 1px solid var(--rule);
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4px var(--line);
+}
+.day-0 .reminders h3 {
+  margin: -15px auto 0;
+  padding: 3px 17px;
+  width: max-content;
+  background: var(--cta);
+  color: var(--on-cta);
+  clip-path: polygon(0 50%, 8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%);
 }
 .day-0 .reminders h3:before,
 .day-0 .reminders h3:after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.day-1 .reminders {
+  --edge: clamp(12px, 4cqw, 22px);
+  padding: 0 var(--edge) 12px;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+}
+.day-1 .reminders h3 {
+  margin-inline: calc(-1 * var(--edge));
+  padding: 7px var(--edge);
+  font-family: 'Bitter', var(--title);
+  font-size: 1.04rem;
+  background: #582735;
+  color: #fff6e5;
+  border-block: 3px double #cd9e63;
+}
+.day-1 .reminders h3 svg {
+  color: #ffda94;
+}
+.day-2 .reminders {
+  border-inline: 0;
+  padding-top: 0;
+}
+.day-2 .reminders h3 {
+  gap: 12px;
+}
+.day-2 .reminders h3:before {
+  content: '';
+  width: 28px;
+  height: 38px;
+  margin-top: -4px;
+  background: linear-gradient(
+    90deg,
+    #682436 0 3px,
+    #ebbd77 3px 4px,
+    #87384b 4px 24px,
+    #ebbd77 24px 25px,
+    #682436 25px
+  );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+}
+.day-2 .reminders h3:after {
   content: '';
   flex: 1;
   height: 12px;
@@ -1728,47 +1616,8 @@ button.dial {
     url(./flourish.svg) right center/auto 12px no-repeat,
     linear-gradient(var(--rule), var(--rule)) left center / calc(100% - 29px) 1px no-repeat;
 }
-.day-0 .reminders h3:after {
-  transform: scaleX(-1);
-}
-.day-1 .reminders {
-  --inset: clamp(12px, 4cqw, 22px);
-  padding: 0 var(--inset) 12px;
-  border: 1px solid var(--line);
-}
-.day-1 .reminders h3 {
-  margin-inline: calc(-1 * var(--inset));
-  padding: 9px var(--inset);
-  font-family: 'Bitter', var(--title);
-  background: var(--bar);
-  border-bottom: 1px solid var(--rule);
-}
-.day-2 .reminders {
-  margin-top: 12px;
-  padding: 0 12px 14px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.day-2 .reminders h3 {
-  margin: -0.65em auto 0;
-  grid-column: 1/-1;
-  background: var(--paper);
-  padding: 0 12px;
-  border-inline: 1px solid var(--rule);
-}
-.day-2 .reminders > div {
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 4px;
-  padding: 0 5px;
-}
 .day-2 .reminders > div + div {
-  border: 0;
-  border-left: 1px solid var(--line);
-}
-.day-2 .reminders strong {
-  margin-bottom: 3px;
+  border-top: 1px dashed var(--rule);
 }
 .day-3 .reminders {
   margin-top: 14px;
@@ -1972,12 +1821,40 @@ button.dial {
 .rail > button:first-child svg {
   transform: rotate(180deg);
 }
+/* Alternatives can still be selected. Always show the regular selection
+   treatment when chosen, and leave poisoned choices equally prominent. */
 .numbers button.alternative[aria-pressed='false'] {
   color: color-mix(in srgb, var(--muted) 83%, var(--base));
   background: transparent;
   border-color: var(--line);
   border-style: dashed;
   font-weight: 400;
+}
+.numbers[data-overrides='1'] .alternative[aria-pressed='false'] {
+  border-color: transparent;
+  box-shadow: none;
+  font-family: 'Source Serif 4', var(--title);
+}
+.numbers[data-overrides='2'] .alternative[aria-pressed='false'] {
+  border-style: solid;
+  border-color: transparent;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--muted) 8%, transparent);
+  box-shadow: inset 0 1px 3px #100b1418;
+}
+.numbers[data-overrides='3'] .alternative[aria-pressed='false'] {
+  position: relative;
+  border-color: transparent;
+  box-shadow: none;
+  font-family: var(--title);
+}
+.numbers[data-overrides='3'] .alternative[aria-pressed='false']:before {
+  position: absolute;
+  content: '';
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--muted) 36%, transparent);
 }
 @media (hover: hover) {
   .numbers button.alternative[aria-pressed='false']:hover {
@@ -2083,34 +1960,6 @@ button.dial {
 .timeline .current button {
   font-weight: 750;
 }
-.night-1 .timeline {
-  background: linear-gradient(var(--line), var(--line)) left 36%/100% 1px no-repeat;
-}
-.night-1 .timeline .face {
-  box-shadow: 0 0 0 3px var(--base);
-}
-.night-1 .visited .face {
-  opacity: 1;
-  filter: grayscale(1) brightness(0.58);
-}
-
-/* All timelines put quiet progress above the portraits. */
-.night-1 .progress {
-  gap: 2px;
-}
-.night-1 .progress span {
-  height: 1px;
-}
-.night-1 .progress .now {
-  height: 3px;
-}
-.night-2 .progress {
-  gap: 7px;
-}
-.night-2 .timeline .current .face {
-  outline: 1px solid var(--gold);
-  outline-offset: 3px;
-}
 .wake-title {
   display: grid;
   grid-template-columns: auto auto 1fr;
@@ -2150,30 +1999,6 @@ button.dial {
   text-align: center;
   max-width: 34ch;
   margin: 12px auto 16px;
-}
-.night-1 .wake-title .face {
-  outline: 1px solid var(--rule);
-  outline-offset: 2px;
-}
-.night-1 .wake-character {
-  font: 500 1.09rem var(--title);
-  color: var(--gold);
-}
-.night-2 .wake-title .who {
-  font-variant: small-caps;
-  letter-spacing: 0.02em;
-  font-size: clamp(1.8rem, 9cqw, 2.6rem);
-}
-.night-2 .wake-character {
-  font: 600 0.85rem var(--title);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-.night-3 .wake-title,
-.night-3 .wake p {
-  margin-inline: 0;
-  text-align: left;
 }
 @container (max-width:370px) {
   .neighbours .face {

@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../../components/DesignSwitch';
 import { useZenomancer } from '../game/useZenomancer';
 import { ZenomancerGoals } from '../game/Zenomancer';
 import { MissingStormChoice } from '../game/StormCatcher';
@@ -430,6 +431,7 @@ export function DayScreen({ day }: { day: number }) {
           </div>
         </div>
 
+        <DesignSwitch />
         <button
           className="icon-button info-button"
           onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}

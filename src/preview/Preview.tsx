@@ -55,7 +55,7 @@ const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BADAAA'[i]!) : chosen;
+  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BCAAAA'[i]!) : chosen;
 });
 const firstExamples = readSituations(initial);
 function startsInNominations(scene: Situations['day']) {
@@ -67,6 +67,7 @@ function startsInNominations(scene: Situations['day']) {
     scene === 'butcher'
   );
 }
+const nominationSeconds = 5 * 60;
 function openingDay(scene: Situations['day']) {
   const nominations = startsInNominations(scene);
   const { silence } = dayTable(scene, nominations);
@@ -74,7 +75,7 @@ function openingDay(scene: Situations['day']) {
   return {
     nominations,
 
-    seconds: silence ? 480 - elapsed : 272,
+    seconds: nominations ? nominationSeconds : silence ? 480 - elapsed : 272,
     elapsed,
   };
 }
@@ -82,7 +83,16 @@ const firstDay = openingDay(firstExamples.day);
 
 const width = Number(initial.get('mobile'));
 
-type DayChange = { secondsAdded: number } | { running: boolean; log?: GameEvent[] };
+type DayChange =
+  | { secondsAdded: number }
+  | { previousHigh: number | null | undefined }
+  | { butcher: true }
+  | {
+      running: boolean;
+      log?: GameEvent[];
+      discussion?: number;
+      beforeExecution?: number | null | undefined;
+    };
 
 function toggleId(ids: string[], id: string) {
   return ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id];
@@ -150,6 +160,8 @@ export function Preview() {
   );
   const [person, focus] = useState<number | null>(null);
 
+  const [high, highest] = useState<number | null>();
+  const [usedButcher, finishButcher] = useState(false);
   const [seconds, tick] = useState(firstDay.seconds);
   const [running, run] = useState(false);
   const [answer, pick] = useState<number | null>(
@@ -193,7 +205,11 @@ export function Preview() {
   const nominations = table.state.nominationsOpen;
   function record(events: GameEvent[]) {
     if (!events.length) return;
-    rememberDay({ log, running });
+    // A Butcher's extra vote starts a fresh contest. Undo restores the previous high.
+    if (events.some((e) => e.type === 'Executed')) {
+      rememberDay({ log, running, beforeExecution: high });
+      highest(null);
+    } else rememberDay({ log, running });
     if (events.some((e) => e.type === 'GameEnded' || e.type === 'NightStarted')) run(false);
     setLog([...log, ...events]);
     focus(null);
@@ -202,8 +218,16 @@ export function Preview() {
     const prior = days.at(-1);
     if (!prior) return;
     // Votes and minute adjustments must not rewind elapsed discussion time.
-    if ('secondsAdded' in prior) tick((s) => s - prior.secondsAdded);
+    if ('previousHigh' in prior) highest(prior.previousHigh);
+    else if ('butcher' in prior) finishButcher(false);
+    else if ('secondsAdded' in prior) tick((s) => s - prior.secondsAdded);
     else {
+      if ('beforeExecution' in prior) highest(prior.beforeExecution);
+      if (prior.discussion !== undefined) {
+        tick(prior.discussion);
+        highest(undefined);
+        finishButcher(false);
+      }
       run(prior.running);
       if (prior.log) setLog(prior.log);
     }
@@ -300,19 +324,19 @@ export function Preview() {
   const silence = table.silence;
   const previousElapsed = useRef(elapsed);
   useEffect(() => {
-    if (running && previousElapsed.current < silence && elapsed >= silence)
+    if (!nominations && running && previousElapsed.current < silence && elapsed >= silence)
       veteransAlert({ sound: false, vibrate: true });
     previousElapsed.current = elapsed;
-  }, [elapsed, running, silence]);
+  }, [elapsed, running, silence, nominations]);
 
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => {
       tick((n) => n - 1);
-      elapse((t) => t + 1);
+      if (!nominations) elapse((t) => t + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [running]);
+  }, [running, nominations]);
 
   function top() {
     window.scrollTo(0, 0);
@@ -470,6 +494,8 @@ export function Preview() {
     example({ ...examples, day: scene });
 
     setLog([]);
+    highest(undefined);
+    finishButcher(false);
     tick(start.seconds);
     run(false);
     elapse(start.elapsed);
@@ -658,6 +684,16 @@ export function Preview() {
         return (
           <Day
             key={examples.day}
+            high={high}
+            setHigh={(n) => {
+              rememberDay({ previousHigh: high });
+              highest(n);
+            }}
+            usedButcher={usedButcher}
+            useTurn={() => {
+              rememberDay({ butcher: true });
+              finishButcher(true);
+            }}
             elapsed={elapsed}
             table={table}
             share={setOther}
@@ -693,7 +729,10 @@ export function Preview() {
               focus(null);
             }}
             switchStage={() => {
-              rememberDay({ running, log });
+              rememberDay({ running, log, discussion: seconds });
+              tick(nominationSeconds);
+              highest(undefined);
+              finishButcher(false);
               setLog([...log, { type: 'NominationsOpened' }]);
               run(false);
               focus(null);

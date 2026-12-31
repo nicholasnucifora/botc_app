@@ -257,6 +257,16 @@ export function dayTable(
     if (scene === 'busy') events.push({ type: 'RedHerringSet', playerId: 'felix' });
     events.push({ type: 'DawnReached', night: 2 });
   }
+  if (scene === 'violets')
+    events.push({
+      type: 'ReminderAdded',
+      reminderId: 'curse',
+      playerId: 'sam',
+      sourcePlayerId: 'theo',
+      sourceCharacterId: 'witch',
+      label: 'Cursed',
+      expires: 'dusk',
+    });
   if (nominations || scene === 'tie' || scene === 'butcher')
     events.push({ type: 'NominationsOpened' });
   if (scene === 'butcher') {

@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../../components/DesignSwitch';
 import { knavesIssue } from '../../../engine/characters/storyteller/knaves';
 import { useEffect, useMemo, useState } from 'react';
 import { CharacterGrid } from '../../components/CharacterGrid';
@@ -406,6 +407,7 @@ function Handout({ gameId }: { gameId: string }) {
             ‹
           </button>
           <h1>Revolutionary</h1>
+          <DesignSwitch />
         </header>
         <div className="notice info">
           <PairNames ids={[first.id]} /> drew the {getCharacter(first.characterId!).name}. Choose a
@@ -453,6 +455,7 @@ function Handout({ gameId }: { gameId: string }) {
           ‹
         </button>
         <h1 className="grow">Hand out characters</h1>
+        <DesignSwitch />
       </header>
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div className="muted">
@@ -648,6 +651,7 @@ function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () =
           ‹
         </button>
         <h1 className="grow">Ready for night 1</h1>
+        <DesignSwitch />
       </header>
       <p className="notice ok">
         Everyone has their character, at the right seat. Here's the grimoire.

@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../../components/DesignSwitch';
 import type { ReactNode } from 'react';
 import { useNavigation } from '../../../app/navigation';
 import type { RecapEntry } from '../../../engine/history/recap';
@@ -33,6 +34,7 @@ export function RecapPage({
             </p>
           )}
         </div>
+        <DesignSwitch />
       </header>
       {missing ? (
         <p className="card">This game isn't on this device any more.</p>

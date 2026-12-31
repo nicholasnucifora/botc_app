@@ -1,3 +1,4 @@
+import { voteTargets } from '../engine/day/votes';
 import { getCharacter } from '../data/characters';
 import { formatClock } from '../app/timing';
 import { Art, Face, GameHeader } from './People';
@@ -177,7 +178,7 @@ function SpeechClock() {
         </button>
       </div>
       <div className="tool-grid">
-        <button onClick={() => set(seconds + 60)}>+1 min</button>
+        <button onClick={() => set(seconds + 30)}>+30 sec</button>
         <button onClick={() => start(stage === 'Accusation' ? 'Defence' : '')}>
           {stage === 'Accusation' ? 'Defence' : 'Done'}
         </button>
@@ -191,6 +192,10 @@ export function Day({
   focus,
   nominations,
   seconds,
+  high,
+  setHigh,
+  usedButcher,
+  useTurn,
   running,
   adjust,
   pause,
@@ -214,6 +219,10 @@ export function Day({
   focus: (n: number) => void;
   nominations: boolean;
   seconds: number;
+  high?: number | null | undefined;
+  setHigh?: (value: number | null) => void;
+  usedButcher?: boolean;
+  useTurn?: () => void;
   running: boolean;
   adjust: (n: number) => void;
   pause: () => void;
@@ -238,17 +247,28 @@ export function Day({
     seats,
     rules,
     notices,
-    targets,
+    targets: initialTargets,
     block,
     returning,
     butcher,
     silence,
     spent,
   } = table;
+
+  const [editing, edit] = useState<'clock' | 'votes' | null>(null);
+  const [draft, write] = useState('');
+  const [timeDraft, changeTime] = useState(seconds);
+  const targets =
+    high === undefined
+      ? initialTargets
+      : voteTargets(state, high === null ? null : { nomineeId: null, votes: high });
+  const minimum = voteTargets(state, null)?.needed ?? 1;
+  const validHigh = /^\d{1,3}$/.test(draft) && Number(draft) >= minimum;
   const [expanded, more] = useState(false);
   const [shownRule, inspect] = useState<string | null>(null);
   const [action, begin] = useState<NoteAct | null>(null);
   const extra = notices
+    .filter((n) => !usedButcher || n.icon !== 'butcher')
     .filter((n) => n.icon !== 'poisoner')
     .sort(
       (a, b) =>
@@ -271,34 +291,42 @@ export function Day({
         <h2 className="eyebrow">{state.result ? 'Game over' : 'Dusk'}</h2>
       </div>
     ) : nominations ? (
-      <div className="dial">
-        <h2 className="eyebrow">Nominations</h2>
-        <p className="votes">
-          {executed ? (
-            <>
-              <strong>Executed</strong>
-              {executed}
-            </>
-          ) : !targets ? (
-            <>
-              <strong>Voudon</strong>Dead players + Voudon
-            </>
-          ) : block ? (
-            <>
-              <strong>
-                {block.nomineeId
-                  ? state.players[block.nomineeId]?.name + ' · ' + block.votes
-                  : 'Tied at ' + block.votes}
-              </strong>
-              {block.nomineeId && targets.tie ? targets.tie + ' to tie · ' : ''}
-              {targets.needed} to lead
-            </>
-          ) : (
-            <>
-              <strong>{targets.needed} votes</strong>to go on the block
-            </>
-          )}
-        </p>
+      <div className="dial nomination-dial">
+        <button
+          aria-label="Edit nomination timer"
+          onClick={() => {
+            changeTime(Math.max(seconds, 0));
+            edit('clock');
+          }}
+        >
+          Nominations <Icon name="edit" size={11} />
+        </button>
+        <button
+          className="round-time"
+          aria-label={running ? 'Pause nominations' : 'Start nominations'}
+          onClick={pause}
+        >
+          {time} <small aria-hidden="true">{running ? 'Ⅱ' : '▶'}</small>
+        </button>
+        {!targets ? (
+          <span className="votes">Voudon</span>
+        ) : executed && (!butcher || usedButcher) ? (
+          <span>Executed · {executed}</span>
+        ) : (
+          <button
+            className="round-target"
+            aria-label="Edit highest vote total"
+            onClick={() => {
+              write(String((high === undefined ? block?.votes : high) ?? ''));
+              edit('votes');
+            }}
+          >
+            <strong>
+              {targets.needed} {targets.tie ? 'to lead' : 'votes'}
+            </strong>
+            <span>{targets.tie ? targets.tie + ' to tie' : 'to go on the block'}</span>
+          </button>
+        )}
       </div>
     ) : (
       <button
@@ -339,10 +367,6 @@ export function Day({
   // Leave space beside the top pair even on the public circle, so that
   // seat positions never give away which players have private reminders.
   const middle = seats.length / 2;
-  const paired =
-    crowded &&
-    seats.length % 2 === 0 &&
-    seats.slice(middle - 1, middle + 1).every((s) => marks.some((r) => r.name === s.name));
   const circle = (
     <div className="table">
       <div
@@ -366,7 +390,6 @@ export function Day({
           const side = Math.sin(angle);
           const distance = Math.abs(i + 0.5 - middle);
           const nudge = crowded && distance === 1.5 ? Math.sign(side) * 3 : 0;
-          const ribbonOffset = paired && distance === 0.5 ? side * 8 : -side * 13 - nudge;
           // Leave space beneath the upper seats for their reminder ribbons.
           const y = 50 - radius * Math.cos(angle);
           const room = crowded ? 0 : Math.max(0, 1 - Math.abs(y - 47) / 26) * 6;
@@ -406,12 +429,8 @@ export function Day({
               {mark && (
                 <span
                   className={'seat-mark ' + mark.icon}
-                  data-status={mark.icon === 'virgin' ? mark.label.toLowerCase() : undefined}
-                  style={
-                    crowded && mark.icon !== 'virgin'
-                      ? { translate: ribbonOffset + 'cqw' }
-                      : undefined
-                  }
+                  data-status={mark.label.toLowerCase()}
+                  data-poison={/poison/i.test(mark.label) || undefined}
                 >
                   {personal.length > 1
                     ? mark.label.split(' ')[0] + ' +' + (personal.length - 1)
@@ -495,7 +514,7 @@ export function Day({
               Only the Voudon and dead players vote. No tokens needed. A tie means no execution.
             </p>
           )}
-          {nominations && block && !block.nomineeId && (
+          {nominations && high === undefined && block && !block.nomineeId && (
             <p className="public-cue">Tie · Nobody is on the block.</p>
           )}
           {privateView && !state.result && state.phase.kind === 'day' && rules.length > 0 && (
@@ -546,14 +565,100 @@ export function Day({
             </div>
           )}
           {privateView && !state.result && state.phase.kind === 'day' && notes}
-          {privateView && !state.result && state.phase.kind === 'day' && butcher && (
-            <div className="situation-note">
-              <strong>{butcher} · Butcher</strong>
-              <p>
-                Did {butcher} nominate after {executed}’s execution? Check for a second vote before
-                ending the day.
-              </p>
-            </div>
+          {privateView &&
+            !state.result &&
+            state.phase.kind === 'day' &&
+            butcher &&
+            !usedButcher && (
+              <div className="situation-note">
+                <strong>{butcher} · Butcher</strong>
+                <p>
+                  Did {butcher} nominate after {executed}’s execution? If it passed, use Butcher
+                  execution below.
+                </p>
+                <button className="secondary" onClick={useTurn}>
+                  No second execution
+                </button>
+              </div>
+            )}
+          {editing && nominations && (
+            <Panel
+              width={width}
+              light={light}
+              title={editing === 'clock' ? 'Nomination timer' : 'Highest vote total'}
+              done={() => edit(null)}
+              closeLabel="Cancel"
+            >
+              <div className="tool-content">
+                {editing === 'clock' ? (
+                  <>
+                    <div className="round-editor">
+                      <button
+                        disabled={timeDraft <= 30}
+                        onClick={() => changeTime(Math.max(30, timeDraft - 30))}
+                      >
+                        −30 sec
+                      </button>
+                      <strong>{formatClock(timeDraft * 1000)}</strong>
+                      <button onClick={() => changeTime(timeDraft + 30)}>+30 sec</button>
+                    </div>
+                    <button
+                      className="primary"
+                      disabled={timeDraft < 1}
+                      onClick={() => {
+                        adjust(timeDraft - seconds);
+                        edit(null);
+                      }}
+                    >
+                      Set time
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <label className="high-input">
+                      Votes on the block
+                      <input
+                        autoFocus
+                        inputMode="numeric"
+                        type="number"
+                        min={minimum}
+                        max={999}
+                        placeholder={String(minimum)}
+                        value={draft}
+                        onChange={(e) => write(e.target.value)}
+                      />
+                    </label>
+                    <p>
+                      {validHigh
+                        ? draft +
+                          ' to tie · ' +
+                          voteTargets(state, { nomineeId: null, votes: Number(draft) })!.needed +
+                          ' to lead'
+                        : 'At least ' + minimum + ' votes to go on the block.'}
+                    </p>
+                    <button
+                      className="primary"
+                      disabled={!validHigh}
+                      onClick={() => {
+                        setHigh?.(Number(draft));
+                        edit(null);
+                      }}
+                    >
+                      Set highest vote
+                    </button>
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        setHigh?.(null);
+                        edit(null);
+                      }}
+                    >
+                      Clear highest vote
+                    </button>
+                  </>
+                )}
+              </div>
+            </Panel>
           )}
           {privateView && action && (
             <Panel
@@ -578,6 +683,7 @@ export function Day({
           {actions}
           {nominations && !state.result && state.phase.kind === 'day' && <SpeechClock />}
           <DayActions
+            usedButcher={!!usedButcher}
             key={String(privateView) + String(nominations)}
             {...{ table, privateView, record, width, light, share }}
           />

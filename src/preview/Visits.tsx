@@ -79,20 +79,22 @@ export function Visit({ table, kind, record }: Props & { kind: 'savant' | 'juggl
         <span>{guesses.length} of 5</span>
       </div>
       {guesses.map((g, i) => (
-        <button className="guess" key={i} onClick={() => set(guesses.filter((_, j) => i !== j))}>
+        <button
+          className="guess"
+          aria-label={
+            'Remove ' + state.players[g.playerId]!.name + ' · ' + getCharacter(g.characterId).name
+          }
+          key={i}
+          onClick={() => set(guesses.filter((_, j) => i !== j))}
+        >
           <Face name={state.players[g.playerId]!.name} />
           {state.players[g.playerId]!.name}
           <Art id={g.characterId} />
           {getCharacter(g.characterId).name}
-          <small>Remove</small>
         </button>
       ))}
       {target ? (
         <>
-          <div className="visit-player target">
-            <Face name={state.players[target]!.name} />
-            Which character for {state.players[target]!.name}?
-          </div>
           <Tokens
             ids={script.characterIds}
             choose={(id) => {

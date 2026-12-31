@@ -11,6 +11,7 @@ import { App } from './ui/App';
 import { applyTheme, readTheme } from './app/appearance';
 import './ui/theme.css';
 import './ui/appearance.css';
+import './ui/redesign.css';
 
 applyTheme(readTheme());
 

@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../../components/DesignSwitch';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect, useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
@@ -158,6 +159,7 @@ function FiddlerVote() {
             Undo count
           </button>
         )}
+        <DesignSwitch />
       </header>
       {!counting && (
         <div>Wake everyone. Announce just these two names. All abilities have stopped.</div>

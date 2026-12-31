@@ -5,5 +5,6 @@ import './preview.css';
 import './variants.css';
 import './review.css';
 import './reference.css';
+import '../ui/reference.css';
 
 createRoot(document.getElementById('root')!).render(<Preview />);

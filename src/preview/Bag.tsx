@@ -227,10 +227,7 @@ export function Bag({
       ? 'Travellers join as extra players. Choose their team privately. Plan them here and seat them when you host.'
       : 'Fabled help the table run smoothly, like giving newcomers time to speak. Loric change the rules, like having two Storytellers. Neither takes a player seat.';
     return (
-      <details
-        className="optional-rules"
-        data-tools={['inline', 'row', 'compact', 'inline'][layout]}
-      >
+      <details className="optional-rules" data-tools="inline">
         <summary>
           <span>{title}</span>
           <button
@@ -447,21 +444,6 @@ export function Bag({
           ))}
         </div>
       )}
-      {tips.length > 0 && (
-        <details className="bag-tips">
-          <summary>
-            <Icon name="book" size={20} />
-            <strong>Bag tips</strong>
-            <span>{tips.length > 1 ? tips.length + ' suggestions' : tips[0]!.title}</span>
-            <Icon name="down" size={16} />
-          </summary>
-          {tips.map((t) => (
-            <p key={t.title}>
-              {tips.length > 1 && <strong>{t.title}</strong>} {t.why}
-            </p>
-          ))}
-        </details>
-      )}
       {problem && (
         <p role="alert" className="note">
           {problem}
@@ -627,9 +609,27 @@ export function Bag({
           )}
         </section>
       )}
+      {tips.length > 0 && (
+        <details className="bag-tips">
+          <summary>
+            <Icon name="book" size={20} />
+            <strong>Bag tips</strong>
+            <span>{tips.length > 1 ? tips.length + ' suggestions' : tips[0]!.title}</span>
+            <Icon name="down" size={16} />
+          </summary>
+          {tips.map((t) => (
+            <p key={t.title}>
+              {tips.length > 1 && <strong>{t.title}</strong>} {t.why}
+            </p>
+          ))}
+        </details>
+      )}
       {issue && (
         <div className="check-note" role="status">
-          <strong>{status}</strong>
+          <strong>
+            <Icon name="arrow" size={18} />
+            {status}
+          </strong>
           {guide?.problem && missing !== 0 && <p>{guide.problem}</p>}
           {fixes.length > 0 && <div>{fixes}</div>}
         </div>

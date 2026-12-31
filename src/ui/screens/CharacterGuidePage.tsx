@@ -1,3 +1,5 @@
+import { DesignSwitch } from '../components/DesignSwitch';
+import { useRedesign } from '../redesign';
 import { useState } from 'react';
 import { useNavigation } from '../../app/navigation';
 import { getCharacter, NIGHT_SHEET } from '../../data/characters';
@@ -12,6 +14,7 @@ import { CharacterToken } from '../components/CharacterToken';
 
 /** Public reference only. Never consult the game, bag, or players to personalise an example. */
 export function CharacterGuidePage({ characterId: id }: { characterId: string }) {
+  const modern = useRedesign();
   const back = useNavigation((s) => s.back);
   const from = useNavigation((s) => s.stack.at(-2));
   const scriptId =
@@ -30,7 +33,7 @@ export function CharacterGuidePage({ characterId: id }: { characterId: string })
   ].filter(Boolean);
   const tokens = [...new Set([...character.reminders, ...(character.remindersGlobal ?? [])])];
   return (
-    <main className="screen role-guide">
+    <main className={modern ? 'screen role-guide redesigned design-entry' : 'screen role-guide'}>
       <header className="screen-header">
         <button className="back-button" onClick={back} aria-label="Back">
           ‹
@@ -42,6 +45,7 @@ export function CharacterGuidePage({ characterId: id }: { characterId: string })
           <h1>{character.name}</h1>
         </div>
         <CharacterToken character={character} size={58} tight />
+        <DesignSwitch />
       </header>
       <div className="role-intro">
         <p className="guide-ability">{character.ability}</p>

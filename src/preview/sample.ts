@@ -63,7 +63,7 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const presets = {
-  home: ['Raven', 'Skyline', 'Abbey', 'Windmill'],
+  home: ['Raven', 'Skyline', 'Belfry', 'Rookery'],
   bag: ['Brass', 'Silk', 'Pennant', 'Velvet'],
   day: ['Outline', 'Inset', 'Seal', 'Ribbon'],
   night: ['Dashes'],
@@ -72,7 +72,7 @@ export const presets = {
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const artStyles = ['Skyline', 'Raven', 'Abbey', 'Windmill'];
+export const artStyles = ['Skyline', 'Raven', 'Belfry', 'Rookery'];
 // Keep Skyline's original link. Retired artwork links fall back to the preset.
 export const artKeys = ['A', 'R', 'S', 'T'];
 export const defaultArt = [1, 0, 2, 3];
@@ -121,15 +121,8 @@ export const situations = {
   },
 };
 export type Situations = { [K in keyof typeof situations]: keyof (typeof situations)[K] };
-export type Browse = {
-  group: string;
-  query: string;
-  role?: string;
-  direct?: boolean;
-  scriptId?: string;
-  team?: string;
-  abilities?: boolean;
-};
+import type { Browse } from '../ui/Reference';
+export type { Browse } from '../ui/Reference';
 export const browse: Browse = { group: 'script', query: '' };
 export const defaults: Situations = { bag: 'current', day: 'current', night: 'current' };
 export function readSituations(params: URLSearchParams): Situations {

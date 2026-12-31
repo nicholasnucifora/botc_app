@@ -169,7 +169,7 @@ export function Night({
   const { check, result, neighbours, hosts, instruction, available, script } = reading;
   const actor = reading.state.players[active.name.toLowerCase()]!;
   const absent = !actor.alive || (actor.characterId !== wake && actor.believedCharacterId !== wake);
-  poisoned = poisoned || reading.impaired;
+  poisoned = result.truth === null && (poisoned || reading.impaired);
   const picked = wake === 'fortuneteller' && !!check;
   const waiting = hosts && !instruction;
   const forbidden = result.avoid ?? [];
@@ -292,7 +292,9 @@ export function Night({
                     <p>
                       {forbidden.length
                         ? 'Do not give ' + result.reference + '. Choose a false number.'
-                        : 'The true count is ' + result.reference + ', for reference only.'}{' '}
+                        : result.reference == null
+                          ? 'Choose what to show.'
+                          : 'The true count is ' + result.reference + ', for reference only.'}{' '}
                       {poisoned &&
                         forbidden.length > 0 &&
                         'The Vortox still requires false information.'}

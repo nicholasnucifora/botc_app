@@ -1,3 +1,8 @@
+import { useRedesign } from '../../redesign';
+import { DesignSwitch } from '../../components/DesignSwitch';
+import { Icon } from '../../components/LineIcon';
+import { getCharacter } from '../../../data/characters';
+import { NightOrder, WakeTitle } from './NightOrder';
 import { useZenomancer } from '../game/useZenomancer';
 import { ZenomancerAction, ZenomancerGoals } from '../game/Zenomancer';
 import { canHaveGoal } from '../../../engine/characters/storyteller/zenomancer';
@@ -54,6 +59,7 @@ import { StepResultView } from './StepResult';
 import type { StepEnv } from './stepEnv';
 
 export function NightRunner({ gameId, night }: { gameId: string; night: number }) {
+  const modern = useRedesign();
   const { state, script, dispatch } = useGame();
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
@@ -235,44 +241,64 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     );
   }
 
+  const simpleWake =
+    modern &&
+    step.kind === 'character' &&
+    !!actor &&
+    step.actorIds.length === 1 &&
+    !step.asleep &&
+    !leaveAsleep &&
+    !(runner.stage === 'result' && step.toymaker);
   const index = plan.findIndex((s) => s.id === step.id);
 
   return (
-    <main className="screen">
+    <main className={modern ? 'screen redesigned design-night' : 'screen'}>
       <header className="night-header">
         <div className="screen-header">
           <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
-            ‹
+            {modern ? <Icon name="home" /> : '‹'}
           </button>
           <div className="grow">
             <strong>Night {night}</strong>
             <div className="muted" style={{ fontSize: '0.85rem' }}>
-              Step {index + 1} of {plan.length}
+              {modern ? script.name : 'Step ' + (index + 1) + ' of ' + plan.length}
             </div>
           </div>
+          <DesignSwitch />
           <button
             className="icon-button info-button"
             onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}
             aria-label="Storyteller’s guide"
           >
-            ⓘ
+            {modern ? <Icon name="info" /> : 'ⓘ'}
           </button>
           <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
-            Undo
+            {modern && <Icon name="undo" size={15} />} Undo
           </button>
         </div>
-        {/* On a line of its own: there isn't room for it up there on a narrow phone. */}
-        <div className="screen-header">
-          <h1 className="grow" style={{ fontSize: '1.4rem' }}>
-            {stepTitle(step)}
-          </h1>
-          <button onClick={() => setShowGrimoire(true)}>Grimoire</button>
-        </div>
+        {modern ? (
+          <>
+            <NightOrder plan={plan} state={state} night={night} index={index} />
+            {simpleWake ? <WakeTitle env={env} /> : <h1>{stepTitle(step)}</h1>}
+          </>
+        ) : (
+          <>
+            {/* On a line of its own: there isn't room for it up there on a narrow phone. */}
+            <div className="screen-header">
+              <h1 className="grow" style={{ fontSize: '1.4rem' }}>
+                {stepTitle(step)}
+              </h1>
+              <button onClick={() => setShowGrimoire(true)}>Grimoire</button>
+            </div>
+          </>
+        )}
       </header>
-      <div className="progress-bar" aria-hidden="true">
-        <span style={{ width: `${(index / Math.max(1, plan.length - 1)) * 100}%` }} />
-      </div>
-      {!step.asleep && !(runner.stage === 'result' && step.toymaker) && (
+      {!modern && (
+        <div className="progress-bar" aria-hidden="true">
+          <span style={{ width: `${(index / Math.max(1, plan.length - 1)) * 100}%` }} />
+        </div>
+      )}
+      {!simpleWake && !step.asleep && !(runner.stage === 'result' && step.toymaker) && (
         <WakeBar
           state={state}
           playerIds={step.actorIds}
@@ -323,6 +349,12 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         <StepResultView env={env} />
       )}
 
+      {modern && (
+        <button className="night-book" onClick={() => setShowGrimoire(true)}>
+          <Icon name="book" />
+          Grimoire
+        </button>
+      )}
       {showGrimoire && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Grimoire">
           <div className="overlay-header">
@@ -344,6 +376,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                   state={state}
                   onPlayerTap={(id) => {
                     if (
+                      modern ||
                       canHaveGoal(state, id) ||
                       canRecordSilence(state, id) ||
                       (fiddlerAvailable(state) && fiddlerDemons(state).some((p) => p.id === id))
@@ -365,11 +398,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                 <AngelNotes all />
                 <LibrarianNotes all onDone={closeGrimoire} />
                 <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>
-                  {zen.enabled
-                    ? 'Tap a player to manage a private goal or other actions.'
-                    : librarian
-                      ? 'Tap a player if they broke silence or need to leave.'
-                      : 'Someone has to leave? Tap them.'}
+                  {modern
+                    ? 'Tap a player for their character guide and actions.'
+                    : zen.enabled
+                      ? 'Tap a player to manage a private goal or other actions.'
+                      : librarian
+                        ? 'Tap a player if they broke silence or need to leave.'
+                        : 'Someone has to leave? Tap them.'}
                 </p>
                 {selected && (
                   <Sheet label="Player actions" onClose={() => setSelected(null)}>
@@ -381,6 +416,18 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                         Close
                       </button>
                     </div>
+                    {modern && state.players[selected]?.characterId && (
+                      <button
+                        onClick={() => {
+                          const characterId = state.players[selected]!.characterId!;
+                          setSelected(null);
+                          closeGrimoire();
+                          navigate({ name: 'characterGuide', characterId });
+                        }}
+                      >
+                        {getCharacter(state.players[selected]!.characterId!).name} · Full guide
+                      </button>
+                    )}
                     <LibrarianNotes playerId={selected} onDone={closeGrimoire} />
                     <ZenomancerAction
                       playerId={selected}

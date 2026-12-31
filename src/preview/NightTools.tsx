@@ -31,6 +31,7 @@ type Hand =
       ordered: boolean;
       done: (ids: string[]) => void;
     }
+  | { kind: 'goal'; text: string; clue: boolean; done: () => void }
   | { kind: 'arrival'; role: string; alignment: 'good' | 'evil'; demon?: string; done: () => void }
   | {
       kind: 'matron';
@@ -142,6 +143,7 @@ function SwapSeats({
     <div className="finn-picker">
       <h1>Swap seats</h1>
       <ChoiceCircle
+        animate
         players={players}
         picked={first ? [first] : []}
         allowed={(id) => pairs.length < hand.limit && !!players.find((p) => p.id === id)?.movable}
@@ -232,7 +234,12 @@ export function OtherPass({
         )
       ) : (
         <>
-          {hand.kind === 'arrival' ? (
+          {hand.kind === 'goal' ? (
+            <div className="goal-card">
+              <small>{hand.clue ? 'Your clue' : 'Your private goal'}</small>
+              <h2>{hand.text}</h2>
+            </div>
+          ) : hand.kind === 'arrival' ? (
             <div className="arrival">
               <Art id={hand.role} />
               <h2>You are the {getCharacter(hand.role).name}</h2>
@@ -480,7 +487,12 @@ export function NightBook({ reading, controls }: Props) {
             ) : view === 'leave' ? (
               <Resolution state={state} record={record} start={{ kind: 'leave', playerId: id }} />
             ) : (
-              <NoteTool state={state} record={record} goal={view === 'goal'} />
+              <NoteTool
+                share={controls.share}
+                state={state}
+                record={record}
+                goal={view === 'goal'}
+              />
             )}
           </div>
         </Panel>

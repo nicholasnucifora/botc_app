@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { useState, type FormEvent } from 'react';
 import { readTheme, saveTheme } from '../../app/appearance';
 import { timeUpAlert, unlockAudio } from '../../app/alerts';
@@ -26,6 +27,7 @@ export function SettingsScreen() {
           ‹
         </button>
         <h1>Settings</h1>
+        <DesignSwitch />
       </header>
 
       <section className="card settings-group">

@@ -6,6 +6,7 @@ import { TROUBLE_BREWING } from '../data/scripts';
 import { makeExample } from './bagExamples';
 import { nightReading, vortoxSheet } from './situations';
 import { cleared, reviewGroups, popupTable } from './popupExamples';
+import { Resolution } from './DayActions';
 import { OtherPass } from './NightTools';
 import type { DayAction } from '../engine/day/actions';
 import { preview } from '../ui/screens/day/dayActions';
@@ -276,10 +277,12 @@ function day(
   scene: Situations['day'] = 'current',
   elapsed = 0,
   changes: import('../engine/model/events').GameEvent[] = [],
+  high?: number,
 ) {
   return (
     renderToStaticMarkup(
       createElement(Day, {
+        high,
         table: dayTable(scene, nominations, changes),
         record: ignore,
         width: 390,
@@ -422,11 +425,12 @@ it('keeps optional daytime tools private and shows script-specific voting contro
     'Timed nomination',
     'Demon voted',
     'Minion nominated',
-    'Record nomination',
     'Execution',
     'End the day',
   ])
     expect(vote).toContain(label);
+  expect(vote).not.toContain('Record nomination');
+  expect(vote).toContain('Edit highest vote total');
   expect(day(true, true, 3)).not.toContain('Record nomination');
   expect(day(true, false, 3, 'moon')).toContain('Gossip was true');
   const busy = day(true, false, 3, 'busy');
@@ -730,7 +734,7 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
   const pending = reviewGroups.flatMap((g) => g.examples);
   const all = [...pending, ...cleared];
   expect(new Set(all.map((x) => x.label)).size).toBe(all.length);
-  for (const kind of ['vote', 'savant', 'juggler', 'join']) {
+  for (const kind of ['goal', 'savant', 'juggler', 'join']) {
     expect(pending.some((x) => x.tool === kind)).toBe(true);
     expect(cleared.some((x) => x.tool === kind)).toBe(false);
   }
@@ -746,6 +750,10 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
       item.label,
     ).toBe(true);
   }
+  expect(cleared.map((x) => x.label)).toEqual(['Broke silence']);
+  const witch = dayTable('violets', true).notices.find((n) => n.act?.kind === 'witch')?.act;
+  expect(witch).toBeDefined();
+  if (witch) seen.add(witch.kind);
   const expected: Record<DayAction['kind'], true> = {
     slayer: true,
     virgin: true,
@@ -831,5 +839,45 @@ it('only names people present when inventing a pair of bluff statements', () => 
     const ideas = bluffIdeas(names);
     expect(ideas.length).toBeGreaterThanOrEqual(2);
     expect(ideas.join(' ')).not.toContain('undefined');
+  }
+});
+
+it('uses only a high and a separate timer in nominations, respecting Voudon and private flags', () => {
+  const marked = day(true, true, 0, 'violets', 0, [], 6);
+  expect(marked).toContain('7 to lead');
+  expect(marked).toContain('6 to tie');
+  expect(marked).toContain('Edit nomination timer');
+  expect(marked).toContain('Demon voted');
+  expect(marked).toContain('Minion nominated');
+  expect(marked).not.toContain('Record nomination');
+  expect(day(false, true, 0, 'violets', 0, [], 6)).not.toMatch(/Demon voted|Minion nominated/);
+  expect(day(true, true, 0, 'voudon', 0, [], 6)).not.toMatch(/Edit highest vote total|to lead/);
+  expect(day(true, false, 0)).not.toMatch(/Edit highest vote total|Edit nomination timer/);
+});
+it('distinguishes a safe Virgin nomination, spending the ability and an execution', () => {
+  const ruling = (playerId: string) =>
+    renderToStaticMarkup(
+      createElement(Resolution, {
+        state: dayTable('virgin', true).state,
+        record: ignore,
+        start: { kind: 'virgin', actorId: 'isla', playerId },
+      }),
+    );
+  expect(ruling('jade')).toContain('outcome survives');
+  expect(ruling('jade')).toContain('outcome caution');
+  expect(ruling('maya')).toContain('outcome loss');
+});
+it("keeps the Zenomancer's handoff to just the player's own message", () => {
+  for (const clue of [false, true]) {
+    const html = renderToStaticMarkup(
+      createElement(OtherPass, {
+        width: 390,
+        close: ignore,
+        hand: { kind: 'goal', clue, text: 'Private words', done: ignore },
+      }),
+    );
+    expect(html).toContain(clue ? 'Your clue' : 'Your private goal');
+    expect(html).toContain('Private words');
+    expect(html).not.toMatch(/Zenomancer|Minions|Grimoire|Robin|Day actions/);
   }
 });

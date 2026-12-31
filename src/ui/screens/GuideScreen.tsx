@@ -1,3 +1,5 @@
+import { DesignSwitch } from '../components/DesignSwitch';
+import { useRedesign } from '../redesign';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useGameStore } from '../../app/gameStore';
 import { gameScript } from '../../engine/setup/bootlegger';
@@ -17,6 +19,8 @@ import { searchGuide, type GuideHit } from '../../data/guide/search';
 import { TERMS } from '../../data/guide/terms';
 import type { Team } from '../../data/schema';
 import { useScriptLibrary } from '../../app/scriptLibrary';
+import { Reference, type Browse } from '../Reference';
+import { editions } from '../../data/scripts/custom';
 import { getScript } from '../../data/scripts';
 import { CharacterToken } from '../components/CharacterToken';
 import { InstallSteps } from '../components/InstallSteps';
@@ -38,14 +42,78 @@ const TRY = ['dusk', 'drunk', 'register as', 'mad', 'execution', 'Poisoner'];
  */
 export function GuideScreen({ open, scriptId }: { open?: string; scriptId?: string }) {
   const back = useNavigation((s) => s.back);
-  const [query, setQuery] = useState('');
+
+  const modern = useRedesign();
+  const [browse, setBrowse] = useState<Browse>(() => ({
+    group:
+      open === 'install'
+        ? 'links'
+        : open === 'running'
+          ? 'run'
+          : open === 'characters'
+            ? 'characters'
+            : open === 'bags' || SCRIPT_ADVICE.some((a) => a.scriptId === open)
+              ? 'bags'
+              : 'script',
+    query: '',
+  }));
+  const query = browse.query;
+  const setQuery = (query: string) => setBrowse({ ...browse, query });
+  const source = useNavigation((s) => s.stack.at(-2));
+  const game = useGameStore((s) => s.state);
+  const navigate = useNavigation((s) => s.navigate);
+  const library = useScriptLibrary();
+  const current =
+    source &&
+    (source.name === 'game' || source.name === 'setup') &&
+    game?.id === source.gameId &&
+    game.scriptId === scriptId
+      ? game
+      : null;
+  const catalog = [...editions, ...(library ?? [])].map((script, i) => ({
+    script,
+    icon: ['imp', 'zombuul', 'vortox'][i] ?? script.characterIds[0]!,
+  }));
+  const script = current
+    ? gameScript(current)
+    : (catalog.find((c) => c.script.id === scriptId)?.script ?? editions[0]!);
+  useEffect(() => {
+    if (modern && open && SCRIPT_ADVICE.some((a) => a.scriptId === open))
+      document.getElementById('guide-' + open)?.scrollIntoView();
+  }, [modern, open]);
+  if (modern)
+    return (
+      <main className="screen redesigned design-guide">
+        <Reference
+          state={browse}
+          change={(next, scroll = true) => {
+            setBrowse(next);
+            if (scroll) window.scrollTo(0, 0);
+          }}
+          script={script}
+          catalog={catalog}
+          read={(characterId) => navigate({ name: 'characterGuide', characterId })}
+          back={back}
+          origin={source?.name === 'game' ? 'Game' : 'Back'}
+          toolbar={<DesignSwitch />}
+          extra={
+            current?.bootlegger &&
+            current.bootlegger.rules.length + current.bootlegger.characterIds.length > 0 && (
+              <SheetAdditions script={script} extra={current.bootlegger} />
+            )
+          }
+        />
+      </main>
+    );
+
   return (
     <main className="screen">
       <header className="screen-header">
         <button className="back-button" onClick={back} aria-label="Back">
           ‹
         </button>
-        <h1>Storyteller’s guide</h1>
+        <h1 className="grow">Storyteller’s guide</h1>
+        <DesignSwitch />
       </header>
       <section className="guide-search-card">
         <label className="guide-search-box">

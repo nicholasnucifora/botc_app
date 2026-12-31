@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../../components/DesignSwitch';
 import { useEffect, useMemo, useState } from 'react';
 import { useFriends } from '../../../app/friends';
 import { formatTimeOfDay, gameStart } from '../../../app/gameLog';
@@ -69,6 +70,7 @@ export function MoveScreen({ gameId, hostId }: { gameId: string; hostId: string 
             </p>
           )}
         </div>
+        <DesignSwitch />
       </header>
       {missing && !moving ? (
         <p className="card">This game isn't here any more. It's been moved or deleted.</p>

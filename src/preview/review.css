@@ -330,7 +330,7 @@
   height: auto;
   filter: drop-shadow(0 2px 2px #14091a45);
 }
-.circle .seat-mark.virgin {
+.circle .seat .seat-mark {
   top: 57%;
   font-size: clamp(0.64rem, 3.15cqw, 0.87rem);
   padding: 2px 7px;
@@ -345,48 +345,6 @@
   color: #fff;
   text-decoration: line-through;
   text-decoration-color: #fbc8bd;
-}
-.day-layout[data-style='1'] .seat-mark.virgin {
-  clip-path: none;
-  border-radius: 4px;
-  outline: 1px solid var(--base);
-  background: #1a453e;
-  color: #d8f5dd;
-}
-.day-layout[data-style='1'] .seat-mark[data-status='spent'] {
-  background: #4c2d35;
-  color: #f6b0b0;
-}
-.day-layout[data-style='2'] .seat-mark.virgin {
-  clip-path: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  top: -2%;
-  right: -7%;
-  width: 21px;
-  height: 21px;
-  font-size: 0;
-  padding: 0;
-  translate: none;
-}
-.day-layout[data-style='2'] .seat-mark.virgin:before {
-  content: '✓';
-  font: 700 15px/1 system-ui;
-}
-.day-layout[data-style='2'] .seat-mark[data-status='spent']:before {
-  content: '–';
-}
-.day-layout[data-style='3'] .seat-mark.virgin {
-  background: #ade3c4;
-  color: #133931;
-}
-.day-layout[data-style='3'] .seat-mark[data-status='spent'] {
-  background: #484350;
-  color: #ede5df;
-  text-decoration: none;
-  clip-path: none;
-  border-radius: 3px;
 }
 
 .choice-summary {
@@ -644,15 +602,15 @@
   background: var(--sky);
 }
 .spotlight .hero.art-1 {
-  --sky: #020b2c;
+  --sky: #080d1b;
   border-color: #6486a7;
 }
 .spotlight .hero.art-2 {
-  --sky: #020e29;
+  --sky: #090c18;
   border-color: #6694ad;
 }
 .spotlight .hero.art-3 {
-  --sky: #1c0a22;
+  --sky: #150a1a;
   border-color: #bf7a5f;
 }
 .spotlight .hero:not(.art-0):before {
@@ -1930,5 +1888,203 @@
   }
   .tuning-day .pick-layout {
     display: block;
+  }
+}
+
+/* A tally is independent of the speakers' clocks. */
+.circle .nomination-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 1px;
+  width: 41%;
+  z-index: 1;
+}
+.circle .nomination-dial button {
+  padding: 0;
+  background: none;
+  min-height: 0;
+  line-height: 1.15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nomination-dial button:first-child {
+  gap: 4px;
+  font: 600 clamp(0.63rem, 3.25cqw, 0.84rem) var(--title);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--gold);
+  height: 7cqw;
+}
+.nomination-dial .round-time {
+  font: 500 clamp(1.5rem, 9.3cqw, 3.3rem) var(--title);
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+}
+.round-time small {
+  font: 700 0.65rem system-ui;
+  color: var(--muted);
+}
+.circle .nomination-dial .round-target {
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 0;
+  border-radius: 0;
+  border-top: 1px solid var(--rule);
+  font-size: clamp(0.72rem, 3.7cqw, 1rem);
+  color: var(--muted);
+}
+.round-target strong {
+  font-size: clamp(0.92rem, 4.7cqw, 1.21rem);
+  color: var(--ink);
+}
+.circle .nomination-dial button:hover {
+  color: var(--gold);
+}
+.round-editor {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+.round-editor button {
+  min-height: 44px;
+  padding: 6px;
+  color: var(--gold);
+}
+.round-editor strong {
+  font: 600 1.55rem var(--title);
+}
+.high-input {
+  display: grid;
+  text-align: center;
+  gap: 10px;
+}
+.high-input input {
+  border: 1px solid var(--rule);
+  background: var(--base);
+  color: var(--ink);
+  font: 600 2rem var(--title);
+  border-radius: 8px;
+  min-height: 55px;
+  width: 100%;
+  text-align: center;
+}
+.circle .seat-mark[data-poison='true'] {
+  background: #dcb0ff;
+  color: #311346;
+}
+.circle .seat.dead .vote-dot {
+  z-index: 4;
+  right: -15%;
+  bottom: 8%;
+}
+.circle .seat .seat-mark {
+  max-width: 22cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.6rem, 3.1cqw, 0.82rem);
+}
+.circle[data-crowded] .seat .seat-mark {
+  max-width: 17cqw;
+  font-size: clamp(0.56rem, 2.65cqw, 0.72rem);
+  padding-inline: 4px;
+}
+.day-layout[data-style='1'] .note-action {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  box-shadow: inset 3px 0 var(--gold);
+  background: linear-gradient(90deg, var(--highlight), transparent);
+}
+.day-layout[data-style='2'] .note-action {
+  width: 100%;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--gold);
+  border-radius: 25px;
+}
+.day-layout[data-style='3'] .note-action {
+  border: 0;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, var(--highlight), transparent);
+}
+.bag-layout .check-note {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--evil);
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--evil) 13%, var(--paper)),
+    var(--paper)
+  );
+  border-radius: 2px 9px 9px 2px;
+  padding: 10px 12px;
+  margin-top: 12px;
+}
+.check-note strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  font-size: 0.94rem;
+}
+.check-note strong svg {
+  flex: none;
+}
+.tool-content .early-guesses:not(:disabled) {
+  border: 1px solid var(--rule);
+  color: var(--gold);
+  background: var(--highlight);
+  font-size: 0.94rem;
+  min-height: 44px;
+}
+.tool-content button.guess {
+  justify-content: center;
+  gap: 9px;
+}
+.tool-content button.guess .art {
+  margin: 0;
+}
+.tool-content .outcome {
+  font-weight: 600;
+}
+.outcome:is(.survives, .good) {
+  color: var(--mint);
+  display: block;
+}
+.outcome:is(.loss, .evil) {
+  color: var(--evil);
+}
+.outcome.caution {
+  color: var(--gold);
+}
+.tool-content button[data-win='good'] {
+  color: #102d25;
+  background: #98e3bf;
+}
+.tool-content button[data-win='evil'] {
+  color: #3a1118;
+  background: #ffa29c;
+}
+.goal-card {
+  max-height: 65dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-align: center;
+}
+.goal-card small {
+  color: var(--gold);
+}
+.goal-card h2 {
+  font: 500 1.6rem/1.45 var(--title);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pick-circle[data-swapping='true'] > button {
+    transition:
+      top 0.54s cubic-bezier(0.32, 0, 0.18, 1),
+      left 0.54s cubic-bezier(0.32, 0, 0.18, 1);
   }
 }

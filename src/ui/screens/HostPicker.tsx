@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { HostInfo } from '../../../server/protocol';
 import {
@@ -77,6 +78,7 @@ export function HostPicker() {
             Blood on the Clocktower companion
           </p>
         </div>
+        <DesignSwitch />
       </header>
 
       <section>
@@ -148,6 +150,7 @@ function Page({
           ‹
         </button>
         <h1 className="grow">{title}</h1>
+        <DesignSwitch />
       </header>
       {children}
     </main>

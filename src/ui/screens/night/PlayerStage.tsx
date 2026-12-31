@@ -406,6 +406,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         storytellerSlot={state.storytellerSlot}
         selfId={ctx.actor.id}
         count={count}
+        ordered={!tor && !!behaviour.sequential}
         allowSelf={behaviour.allowSelf}
         canChoose={(id) =>
           !hasLeft(state, id) &&

@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../../components/DesignSwitch';
 import { useLayoutEffect } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { useNavigation } from '../../../app/navigation';
@@ -29,6 +30,7 @@ export function GameOverScreen() {
         <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
           Undo
         </button>
+        <DesignSwitch />
       </header>
       <section className={`card win-card ${result.winner}`} style={{ textAlign: 'center' }}>
         <h2 className="game-over">{result.winner === 'good' ? 'Good wins!' : 'Evil wins!'}</h2>

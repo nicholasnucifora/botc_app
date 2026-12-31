@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { liveQuery } from 'dexie';
 import { checkForChanges, checkNewGame, useBackgroundSync } from '../../app/backgroundSync';
@@ -392,6 +393,7 @@ function HostHeader() {
           <button className="chip" onClick={leaveHost}>
             Switch
           </button>
+          <DesignSwitch />
         </header>
         <section
           className="notice info"
@@ -427,6 +429,7 @@ function HostHeader() {
             {host?.name ?? (onThisPhoneOnly ? 'This device only' : '')}
           </p>
         </div>
+        <DesignSwitch />
         <div className="host-actions">
           <button className="chip" onClick={leaveHost}>
             Switch

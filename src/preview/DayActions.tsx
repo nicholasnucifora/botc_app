@@ -5,14 +5,6 @@ import { getCharacter } from '../data/characters';
 import { GUIDE_GROUPS } from '../data/guide/characters';
 import { dayActors, dayIsOver, proposeDayAction } from '../engine/day/actions';
 import { doomsayerCallers } from '../engine/day/doomsayer';
-import {
-  canNominate,
-  canBeNominated,
-  canVote,
-  nominationsOn,
-  voteCount,
-  tracksNominations,
-} from '../engine/day/nominations';
 import { seatedPlayers } from '../engine/selectors/players';
 import { canEndExtra, storytellerGroups } from '../engine/setup/storytellerChoices';
 import { allAnswered, type Answers } from '../engine/resolution/decisions';
@@ -51,7 +43,6 @@ type Props = {
 export type Tool =
   | { kind: 'matron'; actorId: string }
   | ActionStart
-  | 'vote'
   | 'join'
   | 'rules'
   | 'savant'
@@ -133,6 +124,36 @@ export function Decisions({
     </>
   );
 }
+// These colours annotate the engine's explanation. They never affect its ruling.
+function outcomeTone(text: string, events: GameEvent[]) {
+  if (
+    /used up|spent|loses? (the|their) (ability|vote)|no ability|no longer|once per game|ability is used/i.test(
+      text,
+    )
+  )
+    return 'caution';
+  if (
+    /nothing happens|not (a |an )?townsfolk|not executed|nobody is executed|survive|stays alive|does(n.t| not) die|does(n.t| not) register|no one dies|cannot die|protected|is safe|saved|no death|still alive/i.test(
+      text,
+    )
+  )
+    return 'survives';
+  if (/dies|is executed|is killed|has left|leaves|exiled|is dead|was executed/i.test(text))
+    return 'loss';
+  if (
+    /uses? |used |is marked|loses|has (given|used)|spent|poison|drunk|changes|cursed|gains?/i.test(
+      text,
+    )
+  )
+    return 'caution';
+  if (
+    events.some(
+      (e) => e.type === 'PlayerDied' || e.type === 'TravellerLeft' || e.type === 'Executed',
+    )
+  )
+    return 'loss';
+  return 'caution';
+}
 export function Resolution({
   start,
   state,
@@ -173,12 +194,14 @@ export function Resolution({
   return (
     <>
       <strong>{actionTitle(state, start, target)}</strong>
-      {p.blocked && <p>{p.blocked}</p>}
+      {p.blocked && <p className="outcome caution">{p.blocked}</p>}
       <Decisions state={state} decisions={p.decisions} answers={answers} answer={answer} />
       {p.lines.map((line, i) => (
-        <p key={i}>{line.text}</p>
+        <p className={'outcome ' + outcomeTone(line.text, p.events)} key={i}>
+          {line.text}
+        </p>
       ))}
-      {p.win && <p>{p.win.reason}</p>}
+      {p.win && <p className={'outcome ' + p.win.winner}>{p.win.reason}</p>}
       {!p.blocked && (
         <button
           className="primary"
@@ -199,118 +222,6 @@ export function Resolution({
           Choose again
         </button>
       )}
-    </>
-  );
-}
-
-function Vote({ table: { day, state }, record, privateView }: Props) {
-  const [by, setBy] = useState('');
-  const [who, setWho] = useState('');
-  const [hands, change] = useState<GameEvent[]>([]);
-  const players = seatedPlayers(state);
-  if (!by || !who)
-    return (
-      <>
-        <ChoiceCircle
-          players={players}
-          marks={by ? [{ id: by, label: 'Nominator', kind: 'by' }] : []}
-          choose={by ? setWho : setBy}
-          allowed={(id) => (by ? canBeNominated(state, id, day) : canNominate(state, id, day))}
-        >
-          {by ? (
-            <>
-              <strong className="by">{state.players[by]!.name}</strong>
-              <small>nominated whom?</small>
-            </>
-          ) : (
-            'Who nominated?'
-          )}
-        </ChoiceCircle>
-        {by && (
-          <button className="secondary" onClick={() => setBy('')}>
-            Change nominator
-          </button>
-        )}
-      </>
-    );
-  const nominationId =
-    'sample-' +
-    (state.nominations.reduce((max, n) => Math.max(max, Number(n.id.split('-')[1]) || 0), 0) + 1);
-  const events: GameEvent[] = [
-    { type: 'NominationMade', nominationId, nominatorId: by, nomineeId: who },
-    ...hands,
-  ];
-  const next = apply(state, ...events);
-  const vote = next.nominations.at(-1)!;
-  return (
-    <>
-      <p>Tap each person who raised a hand. Tap again to undo.</p>
-      <ChoiceCircle
-        players={players}
-        marks={
-          by === who
-            ? [{ id: by, label: 'Self-nomination', kind: 'both' }]
-            : [
-                { id: by, label: 'Nominator', kind: 'by' },
-                { id: who, label: 'Nominee', kind: 'target' },
-              ]
-        }
-        picked={vote.voterIds}
-        allowed={(id) => canVote(next, vote, id)}
-        choose={(voterId) =>
-          change([
-            ...hands,
-            {
-              type: 'VoteRecorded',
-              nominationId,
-              voterId,
-              voted: !vote.voterIds.includes(voterId),
-              fixedRound: true,
-            },
-          ])
-        }
-      >
-        <span className="vote-pair">
-          <b className="by">{state.players[by]!.name}</b> <small>nominated</small>{' '}
-          <b className="target">{state.players[who]!.name}</b>
-        </span>
-        <b>
-          {voteCount(next, vote)} {voteCount(next, vote) === 1 ? 'vote' : 'votes'}
-        </b>
-      </ChoiceCircle>
-      {privateView && (
-        <div className="vote-flags">
-          {holders(state, 'towncrier').length > 0 && (
-            <span>
-              <Art id="towncrier" />
-              Town Crier ·{' '}
-              {next.dayFlags[day]?.minionNominated
-                ? 'Minion nominated'
-                : 'No Minion nomination yet'}
-            </span>
-          )}
-          {holders(state, 'flowergirl').length > 0 && (
-            <span>
-              <Art id="flowergirl" />
-              Flowergirl · {next.dayFlags[day]?.demonVoted ? 'Demon voted' : 'No Demon vote yet'}
-            </span>
-          )}
-        </div>
-      )}
-      <div className="vote-buttons">
-        <button
-          className="secondary"
-          onClick={() => {
-            setWho('');
-            change([]);
-          }}
-        >
-          Change nominee
-        </button>
-        <button className="primary" onClick={() => record(events)}>
-          Record vote
-        </button>
-      </div>
     </>
   );
 }
@@ -488,13 +399,14 @@ export function Rules({ state, record }: { state: Table['state']; record: Record
 }
 
 export function DayActions({
+  usedButcher = false,
   table,
   share,
   record,
   width,
   light,
   privateView,
-}: Props & { width: number; light: boolean }) {
+}: Props & { width: number; light: boolean; usedButcher?: boolean }) {
   const [panel, open] = useState<{ tool: Tool; label: string } | null>(null);
   useEffect(() => {
     const hide = () => {
@@ -505,10 +417,8 @@ export function DayActions({
   }, []);
   const { state, day, rules } = table;
   const actors = dayActors(state);
-  const over = dayIsOver(state);
+  const over = dayIsOver(state) || usedButcher;
   const nominations = state.nominationsOpen;
-  const voting = nominations && (tracksNominations(state) || !!actors.butcher);
-  const votes = nominationsOn(state, day);
   const props = {
     table,
     share,
@@ -528,7 +438,7 @@ export function DayActions({
               : 'Evil wins'
             : 'Night ' + (day + 1)}
         </strong>
-        <p>
+        <p className={state.result ? 'outcome ' + state.result.winner : undefined}>
           {state.result?.reason ?? 'The day has ended. Use Undo to return or open a Night example.'}
         </p>
       </div>
@@ -592,28 +502,6 @@ export function DayActions({
         ))}
       {visits.length > 0 && (
         <div className="tool-grid">{visits.map((t) => button(t.label, t.kind, t.kind))}</div>
-      )}
-      {voting && !over && !actors.butcher?.nomination && (
-        <div className="tool-grid">
-          {button(actors.butcher ? 'Butcher nomination' : 'Record nomination', 'vote')}
-        </div>
-      )}
-      {voting && votes.length > 0 && (
-        <details className="day-tools">
-          <summary>
-            Votes today · {votes.length}
-            <Icon name="down" />
-          </summary>
-          {votes.map((n) => (
-            <div className="vote-entry" key={n.id}>
-              {state.players[n.nominatorId]!.name} → {state.players[n.nomineeId]!.name} ·{' '}
-              {voteCount(state, n)}
-              <button onClick={() => record([{ type: 'NominationRemoved', nominationId: n.id }])}>
-                Remove
-              </button>
-            </div>
-          ))}
-        </details>
       )}
       {privateView && (
         <>
@@ -754,9 +642,7 @@ export function DayTool({ tool, ...props }: Props & { tool: Tool }) {
       ) : tool === 'contest' ? (
         <Contest state={state} record={props.record} />
       ) : tool === 'silence' || tool === 'goal' ? (
-        <NoteTool state={state} record={props.record} goal={tool === 'goal'} />
-      ) : tool === 'vote' ? (
-        <Vote {...props} />
+        <NoteTool share={props.share} state={state} record={props.record} goal={tool === 'goal'} />
       ) : tool === 'join' ? (
         <Join {...props} />
       ) : tool === 'rules' ? (
@@ -765,7 +651,9 @@ export function DayTool({ tool, ...props }: Props & { tool: Tool }) {
         <Duchess {...props} />
       ) : tool === 'dusk' ? (
         <>
-          <p>{win?.reason ?? 'Finish nominations and put the town to sleep?'}</p>
+          <p className={win ? 'outcome ' + win.winner : undefined}>
+            {win?.reason ?? 'Finish nominations and put the town to sleep?'}
+          </p>
           <button
             className="primary"
             onClick={() =>

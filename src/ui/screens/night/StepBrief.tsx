@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { ZenomancerGoals } from '../game/Zenomancer';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { oneOfTwoRegistrationProblem } from '../../../engine/characters/storyteller/revolutionary';
@@ -52,6 +53,7 @@ export function StepBrief({
   notices: Notice[];
   onGoal: (id?: string) => void;
 }) {
+  const modern = useRedesign();
   const { dispatch } = useGame();
   const { step, behaviour, ctx, night, runner } = env;
   const { issues } = useSetup(
@@ -59,6 +61,17 @@ export function StepBrief({
     ctx?.revolutionary ? ctx.state : undefined,
   );
   const announceAngelRemoval = step.kind === 'dawn' && angelAtDawn(env.state) === 'announce';
+  // The redesigned Empath header renders the same living neighbours as portraits.
+  // Keep every other notice, including registration choices and impairment.
+  const shownNotices =
+    modern &&
+    step.kind === 'character' &&
+    step.characterId === 'empath' &&
+    ctx &&
+    behaviour?.kind === 'number' &&
+    behaviour.highlights?.(ctx).length
+      ? notices.filter((n) => n.tone !== 'info' || !n.text.startsWith('Alive neighbours: '))
+      : notices;
   const actorName = ctx?.actor.name;
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
   if (step.kind === 'storyteller' && step.characterId === 'stormcatcher' && !env.state.stormCatcher)
@@ -197,7 +210,10 @@ export function StepBrief({
           />
         );
         primary = {
-          label: `Show ${actorName} the number`,
+          label:
+            modern && value !== null
+              ? `Show ${actorName} ${value}`
+              : `Show ${actorName} the number`,
           enabled: value !== null,
           onClick: () => env.set({ stage: 'player', answer: value }),
         };
@@ -545,11 +561,23 @@ export function StepBrief({
     };
   }
   const showActions = !sequential || primary?.enabled !== false;
+  const contextCircle = (
+    <BriefGrimoire
+      state={env.state}
+      step={step}
+      night={night}
+      {...(picking && {
+        selected: picking.selected,
+        onPlayerTap: picking.onTap,
+        ...(picking.canPick && { canPick: picking.canPick }),
+      })}
+    />
+  );
   return (
     <>
-      {notices.length > 0 && (!sequential || !Object.keys(runner.decisions).length) && (
+      {shownNotices.length > 0 && (!sequential || !Object.keys(runner.decisions).length) && (
         <ul className="issue-list">
-          {notices.map((n, i) => (
+          {shownNotices.map((n, i) => (
             <li key={i} className={`notice night-note ${n.tone}`}>
               {n.parts ? <NoteParts parts={n.parts} state={env.state} roleIcons={false} /> : n.text}
             </li>
@@ -570,18 +598,17 @@ export function StepBrief({
         </div>
       )}
       {/* The 1-of-2 info editor has its own grimoire to pick on. */}
-      {step.kind !== 'dusk' && behaviour?.kind !== 'oneOfTwo' && !sequential && (
-        <BriefGrimoire
-          state={env.state}
-          step={step}
-          night={night}
-          {...(picking && {
-            selected: picking.selected,
-            onPlayerTap: picking.onTap,
-            ...(picking.canPick && { canPick: picking.canPick }),
-          })}
-        />
-      )}
+      {step.kind !== 'dusk' &&
+        behaviour?.kind !== 'oneOfTwo' &&
+        !sequential &&
+        (modern && behaviour?.kind === 'number' && !picking ? (
+          <details key={step.id} className="number-context">
+            <summary>Highlighted grimoire</summary>
+            {contextCircle}
+          </details>
+        ) : (
+          contextCircle
+        ))}
       {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
         <>
           <NightFibbin env={env} />

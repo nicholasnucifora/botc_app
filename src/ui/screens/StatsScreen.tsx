@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
@@ -74,6 +75,7 @@ export function StatsScreen() {
             Storytellers
           </button>
         </div>
+        <DesignSwitch />
       </header>
       {all === null ? (
         <p className="muted">Adding up your games…</p>

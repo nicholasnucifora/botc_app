@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { useContext, type ReactNode } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { Avatar } from '../../components/Avatar';
@@ -47,7 +48,7 @@ export function PlayerMode({
 }: Props) {
   return (
     <div
-      className="player-mode"
+      className={useRedesign() ? 'player-mode design-player' : 'player-mode'}
       role="dialog"
       aria-modal="true"
       aria-label={message ?? title}

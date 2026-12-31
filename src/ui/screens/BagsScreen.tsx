@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { BagAdvice } from '../components/BagAdvice';
 import { SheetSizes } from '../components/SheetSizes';
 import { adjustCopies, bluffAvailable } from '../../engine/setup/pope';
@@ -82,6 +83,7 @@ export function BagsScreen({ script }: { script: Script }) {
             ‹
           </button>
           <h1 className="grow">{script.name} bags</h1>
+          <DesignSwitch />
         </header>
         {friends === null ? (
           <p className="muted">Loading…</p>
@@ -148,6 +150,7 @@ export function BagsScreen({ script }: { script: Script }) {
           ‹
         </button>
         <h1 className="grow">{script.name} bags</h1>
+        <DesignSwitch />
       </header>
       <div className="row">
         <Avatar name={me.name} {...(me.photo && { photo: me.photo })} size={32} />
@@ -386,6 +389,7 @@ function BagEditor({
             {me.name}'s bag{scriptId.startsWith('custom-') && ' · ' + base.name}
           </p>
         </div>
+        <DesignSwitch />
       </header>
       <div className="row" style={{ justifyContent: 'center', gap: 16 }}>
         <button

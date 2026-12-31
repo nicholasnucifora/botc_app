@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
 import { Avatar } from '../components/Avatar';
@@ -56,6 +57,7 @@ export function PlayersScreen() {
           ‹
         </button>
         <h1 className="grow">Players</h1>
+        <DesignSwitch />
       </header>
       {!viewing && (
         <section>

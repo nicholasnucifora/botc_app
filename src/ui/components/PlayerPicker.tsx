@@ -1,3 +1,4 @@
+import { useRedesign } from '../redesign';
 import { usePlayerPhotos } from '../../app/friends';
 import type { PlayerState } from '../../engine/model/state';
 import { appearsAlive } from '../../engine/selectors/players';
@@ -11,6 +12,7 @@ interface Props {
   /** The player holding the phone (labelled "You"). */
   selfId: PlayerId;
   count: number;
+  ordered?: boolean;
   allowSelf: boolean;
   /** Who may be chosen (default: anyone). The rest are greyed out. */
   canChoose?: (id: PlayerId) => boolean;
@@ -32,6 +34,7 @@ export function PlayerPicker({
   storytellerSlot,
   selfId,
   count,
+  ordered,
   allowSelf,
   canChoose = () => true,
   hint,
@@ -39,6 +42,7 @@ export function PlayerPicker({
   onChange,
   storytellerName,
 }: Props) {
+  const modern = useRedesign();
   const photos = usePlayerPhotos(players);
   const allowed = (id: PlayerId) => (id !== selfId || allowSelf) && canChoose(id);
   const toggle = (id: PlayerId) => {
@@ -58,6 +62,11 @@ export function PlayerPicker({
           name: p.id === selfId ? `${p.name} (you)` : p.name,
           seatNumber: i + 1,
           highlight: selected.includes(p.id),
+          ...(modern &&
+            ordered &&
+            selected.includes(p.id) && {
+              badge: <span className="pick-number">{selected.indexOf(p.id) + 1}</span>,
+            }),
           // The Zombuul after its first death looks dead to everyone.
           dead: !appearsAlive(p),
           disabled: !allowed(p.id),

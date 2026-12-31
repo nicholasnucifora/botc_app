@@ -7,6 +7,7 @@ export function ChoiceCircle({
   picked = [],
   marks = [],
   ordered = false,
+  animate = false,
   allowed = () => true,
   choose,
   children,
@@ -15,12 +16,13 @@ export function ChoiceCircle({
   picked?: string[];
   marks?: { id: string; label: string; kind: 'by' | 'target' | 'both' }[];
   ordered?: boolean;
+  animate?: boolean;
   allowed?: (id: string) => boolean;
   choose: (id: string) => void;
   children?: ReactNode;
 }) {
   return (
-    <div className="pick-circle">
+    <div className="pick-circle" data-swapping={animate || undefined}>
       {players.map(({ id, name, alive }, i) => {
         const angle = Math.PI + (2 * Math.PI * (i + 1)) / (players.length + 1);
         const selected = picked.includes(id);

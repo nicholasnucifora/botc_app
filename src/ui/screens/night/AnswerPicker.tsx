@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import type { Answer } from '../../../engine/night/behaviour';
 import { RichText } from '../../components/RichText';
 
@@ -26,6 +27,7 @@ export function AnswerPicker<T extends number | boolean>({
   onChange,
   format,
 }: Props<T>) {
+  const modern = useRedesign();
   const avoid = answer.avoid ?? [];
   // Under the Vortox every value might be the truth's only alternative: make room for one more.
   const shown =
@@ -41,9 +43,22 @@ export function AnswerPicker<T extends number | boolean>({
   const suggested = (v: T) => answer.suggestions?.some((s) => s.value === v) ?? false;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div className="night-answer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="section-title" style={{ margin: 0 }}>
-        What to tell them
+        {modern ? (
+          <>
+            {typeof values[0] === 'number' ? 'Give a number' : 'Give an answer'}{' '}
+            <strong>
+              {answer.truth !== null && answer.options.length === 0
+                ? 'Required · ' + format(answer.truth)
+                : avoid.length
+                  ? 'Must be false'
+                  : 'Your choice'}
+            </strong>
+          </>
+        ) : (
+          'What to tell them'
+        )}
       </div>
       <div className="chip-row">
         {shown.map((v) => {
@@ -52,13 +67,14 @@ export function AnswerPicker<T extends number | boolean>({
             <button
               key={String(v)}
               className={`chip${value === v ? ' selected' : ''}${suggested(v) ? ' suggested' : ''}`}
+              data-alternative={!legal.has(v)}
               aria-pressed={value === v}
               disabled={forbidden}
               onClick={() => onChange(v)}
               style={{ minWidth: 64, fontSize: '1.1rem' }}
             >
               {format(v)}
-              {answer.truth === v && ' ✓'}
+              {!modern && answer.truth === v && ' ✓'}
             </button>
           );
         })}
@@ -81,7 +97,7 @@ export function AnswerPicker<T extends number | boolean>({
         </>
       ) : (
         <>
-          <p className="notice ok">
+          <p hidden={modern && !registered && answer.options.length === 0} className="notice ok">
             {registered ? 'With Revolutionary' : 'True answer'}: {format(answer.truth)}
           </p>
           {answer.options.map((o) => (

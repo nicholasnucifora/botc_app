@@ -1,0 +1,371 @@
+:where(.design-guide, .canvas) {
+  .reference {
+    max-width: 960px;
+    margin: auto;
+    container: book / inline-size;
+    line-height: 1.58;
+  }
+  .guide-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 18px;
+  }
+  .guide-head h1 {
+    font-size: clamp(1.34rem, 6cqw, 2rem);
+    overflow-wrap: anywhere;
+  }
+  .guide-head button {
+    font-size: 0.86rem;
+    border-radius: 0;
+    border-right: 1px solid var(--rule);
+    color: var(--gold);
+    padding: 0 12px 0 0;
+    gap: 5px;
+  }
+  .reference .find {
+    display: flex;
+    margin: 0 0 10px;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    color: var(--gold);
+    background: linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--gold) 5%, transparent),
+      transparent 75%
+    );
+    border-radius: 0;
+    padding-inline: 6px;
+  }
+  .reference .find:focus-within {
+    border-color: var(--gold);
+  }
+  .reference .find input::placeholder {
+    font-family: 'Source Serif 4', serif;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .reference .abilities[aria-pressed='true'] {
+    border-color: transparent;
+    background: transparent;
+  }
+  .reference input,
+  .reference select {
+    min-width: 0;
+    font: inherit;
+    color: var(--ink);
+  }
+  .reference input[type='search'] {
+    font-size: 1rem;
+  }
+  .reference details input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--bar);
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+  .shelves,
+  .chapters {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+    width: 100%;
+  }
+  .shelves button,
+  .chapters button {
+    color: var(--muted);
+    border-radius: 0;
+    padding: 4px 2px;
+    flex: 1;
+    font-size: 0.87rem;
+  }
+  .reference :is(.shelves, .chapters) [aria-pressed='true'] {
+    border-bottom: 2px solid var(--gold);
+    color: var(--gold);
+  }
+  .shelves button {
+    min-height: 44px;
+    flex: auto;
+  }
+  .chapters {
+    display: grid;
+    gap: 0;
+  }
+  .chapters button {
+    display: flex;
+    justify-content: space-between;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line);
+    font-size: 1rem;
+  }
+  .guide-sheet {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    gap: 4px;
+    margin: 14px auto 0;
+    max-width: 490px;
+  }
+  .guide-sheet button {
+    height: 44px;
+    color: var(--gold);
+  }
+  .guide-sheet .sheet-name {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+  }
+  .guide-sheet .sheet-name strong {
+    font: 500 clamp(1.1rem, 5cqw, 1.5rem)/1.15 var(--title);
+    overflow-wrap: anywhere;
+  }
+  .guide-sheet .sheet-name svg {
+    color: var(--gold);
+    flex: none;
+  }
+  .reference .guide-sheet .art {
+    width: 38px;
+    height: 38px;
+  }
+  .categories {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .categories button {
+    padding: 4px 9px;
+    min-height: 40px;
+    border: 1px solid transparent;
+    font-size: 0.87rem;
+  }
+  .categories button[aria-pressed='true'] {
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .reference .rule {
+    margin: 24px 0 12px;
+  }
+  .guide-roles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(110px, 30%), 1fr));
+    gap: 5px;
+    margin: 12px 0;
+  }
+  .reference-role {
+    flex-direction: column;
+    align-items: center;
+    justify-content: start;
+    font-size: 0.91rem;
+    font-weight: 600;
+    gap: 4px;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    line-height: 1.3;
+    padding: 7px 2px;
+  }
+  .reference button:hover {
+    background-color: var(--hover);
+  }
+  .reference .art {
+    width: 54px;
+    height: 54px;
+    flex: none;
+  }
+  .reference-role small {
+    display: block;
+    text-transform: none;
+    line-height: 1.45;
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .book-1 .guide-roles {
+    grid-template-columns: 1fr;
+    gap: 0 16px;
+  }
+  .book-1 .reference-role {
+    flex-direction: row;
+    text-align: left;
+    gap: 10px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+    font-size: 1rem;
+  }
+  .reference-role svg {
+    margin-left: auto;
+    color: var(--gold);
+  }
+  .reference details {
+    border-bottom: 1px solid var(--line);
+    padding: 6px 0;
+  }
+  .reference summary {
+    padding: 10px 0;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .reference summary::marker {
+    color: var(--gold);
+  }
+  .reference li {
+    padding: 3px 0;
+  }
+  .reference ul,
+  .reference ol {
+    margin: 10px 0 18px;
+    padding-inline-start: 22px;
+  }
+  .reference li::marker {
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .reference p {
+    margin: 8px 0 16px;
+  }
+  .reference a {
+    display: block;
+    color: var(--good);
+    margin: 16px 0;
+  }
+  article.reference {
+    max-width: 680px;
+  }
+
+  .reference .guide-intro {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding-block: 14px;
+    border-block: 1px solid var(--rule);
+    margin-bottom: 14px;
+  }
+  .guide-intro p {
+    font:
+      500 1.08rem/1.45 'Source Serif 4',
+      serif;
+    margin: 8px 0;
+  }
+  .guide-intro .art {
+    width: clamp(60px, 20cqw, 96px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .reference aside {
+    border-left: 3px solid var(--gold);
+    background: var(--paper);
+    padding: 14px 16px;
+  }
+  .reference aside p {
+    margin-bottom: 0;
+  }
+  @container book (min-width:660px) {
+    .book-1 .guide-roles {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @container book (max-width:345px) {
+    .shelves button {
+      font-size: 0.79rem;
+    }
+    .guide-sheet .sheet-name {
+      gap: 5px;
+    }
+    .categories button {
+      padding: 4px 6px;
+    }
+  }
+  .reference {
+    overflow-anchor: none;
+  }
+  .reference .art .token {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .reference .art img {
+    aspect-ratio: 1;
+    object-fit: contain;
+  }
+  .reference .sheet-name:hover {
+    background: transparent;
+    color: var(--gold);
+  }
+  .guide-sheet .sheet-name {
+    height: auto;
+    min-height: 60px;
+    color: var(--ink);
+  }
+  .guide-sheet .sheet-name[aria-expanded='true'] > svg {
+    transform: rotate(180deg);
+  }
+  .sheet-library {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 0 18px;
+    max-width: 780px;
+    margin: 8px auto 16px;
+    border-block: 1px solid var(--rule);
+  }
+  .sheet-library button {
+    gap: 12px;
+    justify-content: flex-start;
+    min-height: 58px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 5px 8px;
+  }
+  .sheet-library strong {
+    font: 500 1.07rem/1.2 var(--title);
+  }
+  .sheet-library .art {
+    width: 40px;
+    height: 40px;
+  }
+  .sheet-library button[aria-pressed='true'] {
+    color: var(--gold);
+    background: linear-gradient(90deg, var(--highlight), transparent);
+  }
+  .sheet-library button > svg {
+    margin-left: auto;
+  }
+  .guide-display {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .reference .guide-display .rule {
+    flex: 1;
+    margin: 0;
+  }
+  .guide-display .abilities {
+    margin-left: auto;
+    white-space: nowrap;
+    gap: 5px;
+    color: var(--gold);
+    font-size: 0.88rem;
+    min-height: 42px;
+  }
+  .book-0 .guide-roles {
+    grid-auto-rows: 1fr;
+  }
+  .reference .art {
+    overflow: hidden;
+    contain: layout paint;
+    border-radius: 50%;
+  }
+}

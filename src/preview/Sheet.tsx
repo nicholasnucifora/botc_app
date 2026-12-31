@@ -7,28 +7,8 @@ import { Icon } from './Art';
 
 type Team = (typeof sheetTeams)[number];
 
-export function Abilities({
-  show,
-  change,
-  scope = 'every team on this sheet',
-}: {
-  show: boolean;
-  change: (value: boolean) => void;
-  scope?: string;
-}) {
-  return (
-    <button
-      className="abilities"
-      aria-description={'Applies to ' + scope}
-      aria-pressed={show}
-      onClick={() => change(!show)}
-    >
-      <Icon name="book" size={17} />
-      {show ? 'Hide' : 'Show'} abilities
-    </button>
-  );
-}
-
+import { Abilities } from '../ui/components/GuideControls';
+export { Abilities };
 export function TokenChoice({
   id,
   abilities,

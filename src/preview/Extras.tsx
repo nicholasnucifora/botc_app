@@ -1,3 +1,5 @@
+import { HoldButton } from '../ui/components/HoldButton';
+import type { NightControls } from './NightTools';
 import { useState } from 'react';
 import { apply } from '../engine/testing/builders';
 import { seatedPlayers } from '../engine/selectors/players';
@@ -57,8 +59,8 @@ export function Contest({ state, record }: Props) {
   return (
     <>
       <p>
-        Count hands for each player separately. Everyone can vote for either, both or neither. Evil
-        wins ties.
+        Allow a minute or two to talk, then count hands for each player to win. Everyone can vote
+        for either, both or neither. Evil wins ties.
       </p>
       {pair.map((p, i) => (
         <label className="guess" key={p.id}>
@@ -77,16 +79,29 @@ export function Contest({ state, record }: Props) {
       ))}
       <button
         className="primary"
+        data-win={win ? win.winner : undefined}
         disabled={!win}
         onClick={() => win && record([...events, { type: 'GameEnded', ...win }])}
       >
-        Confirm result
+        {win
+          ? Number(counts[0]) === Number(counts[1])
+            ? 'Tie · Evil wins'
+            : pair[Number(counts[0]) > Number(counts[1]) ? 0 : 1]!.name +
+              ' wins · ' +
+              (win.winner === 'good' ? 'Good' : 'Evil') +
+              ' wins'
+          : 'Enter both totals'}
       </button>
     </>
   );
 }
 
-export function NoteTool({ state, record, goal }: Props & { goal: boolean }) {
+export function NoteTool({
+  state,
+  record,
+  goal,
+  share,
+}: Props & { goal: boolean; share: NightControls['share'] }) {
   const [id, pick] = useState('');
   const [text, write] = useState('');
   if (!id)
@@ -103,6 +118,12 @@ export function NoteTool({ state, record, goal }: Props & { goal: boolean }) {
   const due = existing?.stage === 'achieved';
   const note = text.trim();
   const player = state.players[id]!;
+  const given = () =>
+    record([
+      due
+        ? { type: 'ZenomancerClueGiven', playerId: id, clue: note }
+        : { type: 'ZenomancerGoalSet', playerId: id, goal: note, given: true },
+    ]);
   return (
     <>
       <strong>{player.name}</strong>
@@ -118,16 +139,16 @@ export function NoteTool({ state, record, goal }: Props & { goal: boolean }) {
           <button
             className="primary"
             disabled={!note}
-            onClick={() =>
-              record([
-                due
-                  ? { type: 'ZenomancerClueGiven', playerId: id, clue: note }
-                  : { type: 'ZenomancerGoalSet', playerId: id, goal: note, given: true },
-              ])
-            }
+            onClick={() => share({ kind: 'goal', clue: due, text: note, done: given })}
           >
-            {due ? 'Clue given in person' : 'Goal given in person'}
+            Show {player.name} on the phone
           </button>
+          {note && (
+            <HoldButton
+              label={due ? 'Clue given in person' : 'Goal given in person'}
+              onComplete={given}
+            />
+          )}
           {existing?.stage === 'active' && (
             <button
               className="secondary"

@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../../components/DesignSwitch';
 import { useEffect, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
 import { NotOpened } from '../game/NotOpened';
@@ -109,6 +110,7 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
             Game setup
           </div>
         </div>
+        <DesignSwitch />
         <button
           className="icon-button info-button"
           onClick={() => navigate({ name: 'guide', scriptId: script.id })}

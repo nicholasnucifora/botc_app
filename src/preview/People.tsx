@@ -1,16 +1,7 @@
 import { guests } from './sample';
-import { getCharacter } from '../data/characters';
-import { CharacterToken } from '../ui/components/CharacterToken';
 import { Icon } from './Art';
 
-export function Art({ id }: { id: string }) {
-  return (
-    <span className="art" aria-hidden="true">
-      <CharacterToken character={getCharacter(id)} tight size="100%" />
-    </span>
-  );
-}
-
+export { Art } from '../ui/components/GuideControls';
 export function GameHeader({
   title,
   script = 'Trouble Brewing',

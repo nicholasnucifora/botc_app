@@ -16,6 +16,15 @@ export type Example = {
 
 export const cleared: Example[] = [
   {
+    label: 'Broke silence',
+    role: 'hellslibrarian',
+    scene: 'busy',
+    tool: 'silence',
+    detail: 'Leave a private consequence for the next night.',
+  },
+];
+const returning: Example[] = [
+  {
     label: 'Virgin nominated',
     role: 'virgin',
     scene: 'virgin',
@@ -79,14 +88,7 @@ export const reviewGroups: { group: string; examples: Example[] }[] = [
   {
     group: 'Updated',
     examples: [
-      {
-        label: 'Record nomination',
-        role: 'flowergirl',
-        scene: 'violets',
-        tool: 'vote',
-        detail: 'Have Theo nominate Sam and Ella vote. Check Town Crier and Flowergirl.',
-        nominations: true,
-      },
+      ...returning,
       {
         label: 'Savant visit',
         role: 'savant',
@@ -121,53 +123,11 @@ export const reviewGroups: { group: string; examples: Example[] }[] = [
         detail: 'Pick a caller, then decide who dies. Try Owen for a registration choice.',
       },
       {
-        label: 'Broke silence',
-        role: 'hellslibrarian',
-        scene: 'busy',
-        tool: 'silence',
-        detail: 'Leave a private consequence for the next night.',
-      },
-      {
         label: 'Fiddler contest',
         role: 'fiddler',
         scene: 'busy',
         tool: 'contest',
         detail: 'Record Ella’s secret opponent and count both votes. Try a tie.',
-      },
-      {
-        label: 'Cursed nomination',
-        role: 'witch',
-        scene: 'violets',
-        nominations: true,
-        tool: { kind: 'witch', playerId: 'sam' },
-        events: [
-          {
-            type: 'ReminderAdded',
-            reminderId: 'curse',
-            playerId: 'sam',
-            sourcePlayerId: 'theo',
-            sourceCharacterId: 'witch',
-            label: 'Cursed',
-            expires: 'dusk',
-          },
-        ],
-        detail: 'Sam nominates while cursed by Theo.',
-      },
-      {
-        label: 'Butcher nomination',
-        role: 'butcher',
-        scene: 'butcher',
-        nominations: true,
-        tool: 'vote',
-        detail: 'After the first execution only Owen may nominate.',
-      },
-      {
-        label: 'Final three',
-        role: 'mayor',
-        scene: 'final',
-        nominations: true,
-        tool: 'dusk',
-        detail: 'End the day with Sam alive and nobody executed.',
       },
       {
         label: 'Klutz choice',

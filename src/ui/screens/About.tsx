@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { useNavigation } from '../../app/navigation';
 import { OFFICIAL_META } from '../../data/characters';
 import { CheckForUpdates } from '../components/UpdateBanner';
@@ -15,6 +16,7 @@ export function About() {
           ‹
         </button>
         <h1>About</h1>
+        <DesignSwitch />
       </header>
       <CheckForUpdates />
 

@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { useState } from 'react';
 import { currentHost } from '../../app/hosts';
 import { newId } from '../../app/ids';
@@ -108,6 +109,7 @@ function Builder({
         >
           Save sheet
         </button>
+        <DesignSwitch />
       </header>
       <div className="folio-title">
         <input

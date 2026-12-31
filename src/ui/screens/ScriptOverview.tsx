@@ -1,3 +1,4 @@
+import { DesignSwitch } from '../components/DesignSwitch';
 import { useState } from 'react';
 import { useNavigation } from '../../app/navigation';
 import { getCharacter } from '../../data/characters';
@@ -30,6 +31,7 @@ export function ScriptOverview({ script, archived }: { script: Script; archived:
           <h1>{script.name}</h1>
           {script.author && <em>by {script.author}</em>}
         </div>
+        <DesignSwitch />
       </header>
 
       <MissingRoles script={script} />

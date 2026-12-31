@@ -590,54 +590,6 @@
   align-items: stretch;
   gap: 16px;
 }
-.spotlight .hero {
-  --sky: #191728;
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  justify-content: center;
-  padding: clamp(16px, 3cqw, 28px);
-  min-height: 205px;
-  border-radius: 14px;
-  background: var(--sky);
-}
-.spotlight .hero.art-1 {
-  --sky: #080d1b;
-  border-color: #6486a7;
-}
-.spotlight .hero.art-2 {
-  --sky: #090c18;
-  border-color: #6694ad;
-}
-.spotlight .hero.art-3 {
-  --sky: #150a1a;
-  border-color: #bf7a5f;
-}
-.spotlight .hero:not(.art-0):before {
-  background-image: url(./evening.webp);
-  background-size: auto 302%;
-  background-position: 73% 0.15%;
-  mask-image: linear-gradient(to right, transparent, black 50%);
-}
-.spotlight .hero.art-2:before {
-  background-position: 91% center;
-}
-.spotlight .hero.art-3:before {
-  background-position: 91% 99.85%;
-}
-.spotlight .hero.art-0:before {
-  background-position: 84% center;
-}
-.spotlight .hero:after {
-  background:
-    linear-gradient(
-      90deg,
-      var(--sky),
-      color-mix(in srgb, var(--sky) 86%, transparent) 29%,
-      transparent 70%
-    ),
-    linear-gradient(0deg, var(--sky), transparent 42%);
-}
 .spotlight .hero h2 {
   max-width: 66%;
   overflow-wrap: anywhere;
@@ -663,11 +615,6 @@
 .spotlight .hero-actions button {
   padding-inline: 12px;
 }
-.spotlight .next-game {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
 @container reviews (max-width:799px) {
   .home-layout .spotlight {
     display: grid;
@@ -684,15 +631,6 @@
   .home-layout .roster > span {
     font-size: 0.8rem;
     gap: 2px;
-  }
-  .spotlight .next-game {
-    padding: 8px 16px 14px;
-  }
-  .spotlight .hero:has(.idle-copy) {
-    min-height: 160px;
-  }
-  .spotlight .hero {
-    min-height: 186px;
   }
   .spotlight .hero p span {
     display: block;

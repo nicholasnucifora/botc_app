@@ -20,7 +20,7 @@ import { dayTable } from './situations';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { CHARACTERS, getCharacter, NIGHT_SHEET } from '../data/characters';
-import { players, nightStep, defaultArt, type Page } from './sample';
+import { players, nightStep, homeScenes, presets, type Page } from './sample';
 import { Toolbar } from './Controls';
 import { previewLink, readPreviewLink } from './links';
 
@@ -43,13 +43,19 @@ it('keeps saved combinations on the cached preview URL and recognises old player
   }
 });
 it('keeps the fresh preview URL across artwork changes and handoff reloads', () => {
-  const params = new URLSearchParams({ page: 'night', looks: 'BADA', art: 'O' });
+  const params = new URLSearchParams({
+    page: 'night',
+    looks: 'ICAA',
+    art: 'ember',
+    session: 'next',
+  });
   const link = new URL(previewLink('/preview/', params, 0, 'new-build'), 'https://example.org');
   expect(link.search).toBe('?release=new-build');
   const { initial, number } = readPreviewLink(link);
   expect(number).toBe(0);
-  expect(initial.get('art')).toBe('O');
-  expect(initial.get('looks')).toBe('BADA');
+  expect(initial.get('art')).toBe('ember');
+  expect(initial.get('session')).toBe('next');
+  expect(initial.get('looks')).toBe('ICAA');
 });
 it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () => {
   const controls = (page: Page) =>
@@ -67,6 +73,8 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
         setTone: ignore,
         art: -1,
         paint: ignore,
+        betweenGames: false,
+        previewSession: ignore,
         poisoned: false,
         poison: ignore,
         deadMonk: false,
@@ -90,8 +98,15 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
   for (const page of ['bag', 'day', 'night'] as const)
     expect(controls(page)).toContain('Preview situation');
   expect(controls('home')).not.toContain('Background');
-  expect(defaultArt[1]).toBe(0);
-  expect(new Set(defaultArt).size).toBe(4);
+  const home = controls('home');
+  expect(home).toContain('Preview game state');
+  expect(home).toContain('In progress');
+  expect(home).toContain('Next session');
+  expect(home).not.toContain('Skyline');
+  expect(controls('bag')).not.toContain('Preview game state');
+  expect(new Set(homeScenes.map((s) => s.key)).size).toBe(9);
+  expect(new Set(presets.home).size).toBe(9);
+  for (const scene of homeScenes) expect(home).toContain(scene.name);
 });
 
 it('moves from Maya to Finn after handback or Skip, bypassing the Monk only when dead', () => {
@@ -140,27 +155,38 @@ it('keeps the selected wake and the next character clear at the far end of the t
 });
 
 it('keeps all three editions and the example library available with every Home layout', () => {
-  for (const layout of [0, 1, 2, 3]) {
-    const home = renderToStaticMarkup(
-      createElement(Home, {
-        layout,
-        art: defaultArt[layout]!,
-        host: ignore,
-        opened: [TROUBLE_BREWING.id],
-        inspect: ignore,
-        abilities: [TROUBLE_BREWING.id],
-        expand: ignore,
-        saved: [],
-        session: { script: TROUBLE_BREWING, stage: 'day', count: 10 },
-        resume: ignore,
-        coming: players.map((p) => p.name),
-        showPanel: ignore,
-        query: null,
-        search: ignore,
-        added: 0,
-        add: ignore,
-      }),
-    );
+  for (const [layout, name] of presets.home.entries()) {
+    const view = (playing: boolean, art = layout) =>
+      renderToStaticMarkup(
+        createElement(Home, {
+          layout,
+          art,
+          host: ignore,
+          opened: [TROUBLE_BREWING.id],
+          inspect: ignore,
+          abilities: [TROUBLE_BREWING.id],
+          expand: ignore,
+          saved: [],
+          session: playing ? { script: TROUBLE_BREWING, stage: 'day', count: 10 } : null,
+          resume: ignore,
+          coming: players.map((p) => p.name),
+          showPanel: ignore,
+          query: null,
+          search: ignore,
+          added: 0,
+          add: ignore,
+        }),
+      );
+    const home = view(true);
+    const next = view(false);
+    expect(next).toContain('data-session="next"');
+    expect(next).not.toContain('End game');
+    expect(next).toContain('Next session');
+    expect(next).toContain('data-art="' + name + '"');
+    expect(home).toContain('data-session="playing"');
+    const other = (layout + 1) % presets.home.length;
+    expect(view(true, other)).toContain('data-art="' + presets.home[other] + '"');
+    expect(view(false, other)).toContain('data-design="' + name + '"');
     expect(home).toContain('<h1>The Grim Hour</h1>');
     expect(home).toContain('Edit attendance, 10 players');
     expect(home).toContain('End game');
@@ -178,8 +204,8 @@ it('keeps all three editions and the example library available with every Home l
     expect(home).not.toContain('Remove Empath');
     expect(home).not.toContain('Tonight');
     expect(home).toContain('Next game');
-    expect(home).toContain('data-panel="' + layout + '"');
-    expect(home).toContain('hero art-' + defaultArt[layout]);
+    expect(home).toContain('data-design="' + name + '"');
+    expect(home).toContain('data-art="' + name + '"');
     expect(home.indexOf('Next game')).toBeLessThan(home.indexOf('Scripts'));
     expect(home.match(/class="sheet-actions"/g)).toHaveLength(11);
     expect(home.match(/Prepare bag · /g)).toHaveLength(11);

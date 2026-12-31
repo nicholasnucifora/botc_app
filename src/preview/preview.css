@@ -350,7 +350,6 @@ main {
   box-shadow: var(--shadow);
   color: #fff6e6;
   background: #1c1726;
-  border: 1px solid #987046;
 }
 .hero:before,
 .hero:after {
@@ -358,12 +357,6 @@ main {
   position: absolute;
   inset: 0;
   z-index: -1;
-}
-.hero:before {
-  background: url(./skyline.svg) right center/auto 100% no-repeat;
-}
-.hero:after {
-  background: linear-gradient(90deg, #1c1726 2%, #1c1726f7 30%, #1c172682 51%, transparent 73%);
 }
 .hero .eyebrow {
   color: #ffdb9e;
@@ -393,7 +386,6 @@ main {
 }
 /* Keep the illustration's night sky continuous across both themes. */
 [data-tone='light'] .hero {
-  border-color: #ac8157;
   --ink: #fff6e6;
   --paper: #261e2e;
   --rule: #a18667;
@@ -737,12 +729,6 @@ main {
   .hero {
     padding: 28px;
   }
-  .hero:before {
-    background-position: right -64px center;
-  }
-  .hero:after {
-    background: linear-gradient(90deg, #1c1726 1%, #1c1726e8 30%, #1c172671 59%, transparent 77%);
-  }
 }
 @container (max-width:575px) {
   h1 {
@@ -774,15 +760,7 @@ main {
     padding: 23px 18px;
     border-radius: 16px;
   }
-  .hero:before {
-    background-position: right -91px center;
-  }
 
-  .hero:after {
-    background:
-      linear-gradient(90deg, #1c1726fa 0%, #1c1726cc 48%, transparent 79%),
-      linear-gradient(0deg, #1c1726aa 0%, transparent 80%);
-  }
   .hero h2 {
     font-size: clamp(1.7rem, 6.4cqw, 2rem);
     line-height: 1.02;
@@ -854,9 +832,6 @@ main {
   }
 }
 @container (max-width:389px) {
-  .hero:before {
-    background-position: right -104px center;
-  }
   .hero h2 {
     max-width: 160px;
   }
@@ -882,9 +857,6 @@ main {
   }
   .hero p span b {
     display: none;
-  }
-  .hero:before {
-    background-position: right -126px center;
   }
   .hero .primary {
     font-size: 0.9rem;

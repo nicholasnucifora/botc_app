@@ -35,10 +35,9 @@ import { Panel, Toolbar } from './Controls';
 import {
   players,
   nightStep,
-  artKeys,
+  homeScenes,
   readSituations,
   type Situations,
-  defaultArt,
   presets,
   pages,
   letters,
@@ -57,6 +56,7 @@ const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
   return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BCAAAA'[i]!) : chosen;
 });
+const sampleSession: Session = { script: TROUBLE_BREWING, stage: 'day', count: players.length };
 const firstExamples = readSituations(initial);
 function startsInNominations(scene: Situations['day']) {
   return (
@@ -106,7 +106,7 @@ export function Preview() {
   const both = compare && desktop;
   const [looks, setLooks] = useState(defaultLooks);
   const layout = looks[pages.indexOf(page)]!;
-  const [art, paint] = useState(artKeys.indexOf(initial.get('art') ?? ''));
+  const [art, paint] = useState(() => homeScenes.findIndex((s) => s.key === initial.get('art')));
   const [size, device] = useState(sizes.includes(width) ? width : 0);
   const phone = desktop ? size : 0;
   const [tokens, mark] = useState(!initial.has('quiet'));
@@ -130,11 +130,10 @@ export function Preview() {
   const [panel, setPanel] = useState<HomeAction | { kind: 'clear' } | null>(null);
   const [reference, read] = useState(browse);
   const [from, returnTo] = useState<Page>('home');
-  const [session, setSession] = useState<Session | null>({
-    script: TROUBLE_BREWING,
-    stage: 'day',
-    count: players.length,
-  });
+  // Switching illustrations in the studio must not cancel a sample game or its setup.
+  const [activeSession, setActiveSession] = useState(sampleSession);
+  const [betweenGames, setBetweenGames] = useState(initial.get('session') === 'next');
+  const session = betweenGames ? null : activeSession;
   type Editor = SampleBag & { maker: string; editing: number | null; purpose?: 'prepare' | 'host' };
   const fresh = (type: Situations['bag']): Editor => ({
     ...makeExample(type),
@@ -288,7 +287,8 @@ export function Preview() {
     for (const [key, scene] of Object.entries(examples))
       if (scene !== 'current') params.set(key, scene);
     if (size) params.set('mobile', String(size));
-    if (art >= 0) params.set('art', artKeys[art]!);
+    if (art >= 0) params.set('art', homeScenes[art]!.key);
+    if (betweenGames) params.set('session', 'next');
     if (other) params.set('private', '1');
     if (pass) params.set('finn', pass);
     if (pass && pass !== 'choose') params.set('pair', choice.pair.join(','));
@@ -311,6 +311,7 @@ export function Preview() {
     looks,
     size,
     art,
+    betweenGames,
     poisoned,
     absent,
     tokens,
@@ -399,12 +400,13 @@ export function Preview() {
     index?: number,
   ) {
     if (task === 'host' && session) return;
-    if (task === 'prepare' && current.purpose === 'host' && session?.stage === 'setup')
+    if (task === 'prepare' && current.purpose === 'host' && activeSession.stage === 'setup')
       remember(current);
     if (task === 'host') {
-      setSession({ script: s, stage: 'setup', count: total });
-      if (index !== undefined)
-        setSaved(saved.map((b, i) => (i === index ? { ...b, inUse: true } : b)));
+      setActiveSession({ script: s, stage: 'setup', count: total });
+      setBetweenGames(false);
+      remember(null);
+      setSaved(saved.map((b, i) => (i === index || b.inUse ? { ...b, inUse: i === index } : b)));
     }
     const row = index !== undefined ? saved[index] : null;
     const start =
@@ -644,7 +646,7 @@ export function Preview() {
             abilities={homeAbilities}
             expand={(id) => showAbilities(toggleId(homeAbilities, id))}
             add={() => append(added + 1)}
-            art={art < 0 ? defaultArt[layout]! : art}
+            art={art < 0 ? layout : art}
             coming={invited}
             showPanel={(action) => {
               panelTheme(tone === 'light');
@@ -796,6 +798,11 @@ export function Preview() {
   return (
     <div className="studio" data-tone={light && !both ? 'light' : 'dark'}>
       <Toolbar
+        betweenGames={betweenGames}
+        previewSession={(next) => {
+          setBetweenGames(next);
+          top();
+        }}
         examples={examples}
         choose={(value) => {
           if (page === 'bag') {
@@ -937,7 +944,8 @@ export function Preview() {
             className="secondary confirm-end"
             onClick={() => {
               setPanel(null);
-              setSession(null);
+              setActiveSession(sampleSession);
+              setBetweenGames(true);
               setSaved(saved.map((b) => (b.inUse ? { ...b, inUse: false } : b)));
               remember(null);
               if (current.purpose === 'host') edit(fresh('current'));

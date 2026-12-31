@@ -2,13 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Art';
 import { published, watchReleases } from '../app/releases';
 import {
-  artStyles,
   maybe,
   finished,
   defaults,
   situations,
   type Situations,
-  defaultArt,
   letters,
   inReview,
   presets,
@@ -125,6 +123,8 @@ export function Toolbar({
   setTone,
   art,
   paint,
+  betweenGames,
+  previewSession,
   poisoned,
   poison,
   deadMonk,
@@ -146,6 +146,8 @@ export function Toolbar({
   setTone: (s: string) => void;
   art: number;
   paint: (i: number) => void;
+  betweenGames: boolean;
+  previewSession: (next: boolean) => void;
   poisoned: boolean;
   poison: () => void;
   deadMonk: boolean;
@@ -246,42 +248,60 @@ export function Toolbar({
             <div className="layouts" role="group" aria-label="Layout preset">
               <span>Preset</span>
               {options.map((name, i) => (
-                <button key={name} aria-pressed={layout === i} onClick={() => change(i)}>
+                <button
+                  key={name}
+                  aria-pressed={layout === i}
+                  onClick={() => change(i)}
+                  title={page === 'home' ? name : undefined}
+                  aria-label={page === 'home' ? letters[i] + ' · ' + name : undefined}
+                >
                   <b>{letters[i]}</b>
-                  {name}
+                  <span>{name}</span>
                 </button>
               ))}
             </div>
-            <select
-              className="pick-layout"
-              aria-label="Layout preset"
-              value={layout}
-              onChange={(e) => change(Number(e.target.value))}
-            >
-              {options.map((name, i) => (
-                <option key={name} value={i}>
-                  {letters[i]} · {name}
-                </option>
-              ))}
-            </select>
+            {page !== 'home' && (
+              <select
+                className="pick-layout"
+                aria-label="Layout preset"
+                value={layout}
+                onChange={(e) => change(Number(e.target.value))}
+              >
+                {options.map((name, i) => (
+                  <option key={name} value={i}>
+                    {letters[i]} · {name}
+                  </option>
+                ))}
+              </select>
+            )}
           </>
         )}
         {page === 'home' && (
-          <label className="paint">
-            Art
-            <select
-              aria-label="Home artwork"
-              value={art}
-              onChange={(e) => paint(Number(e.target.value))}
-            >
-              <option value="-1">Auto · {artStyles[defaultArt[layout]!]}</option>
-              {artStyles.map((name, i) => (
-                <option key={name} value={i}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <>
+            <label className="paint">
+              <span>Art</span>
+              <select
+                aria-label="Home artwork"
+                value={art}
+                onChange={(e) => paint(Number(e.target.value))}
+              >
+                <option value="-1">Auto · {options[layout]}</option>
+                {options.map((name, i) => (
+                  <option key={name} value={i}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="session-view" role="group" aria-label="Preview game state">
+              <button aria-pressed={!betweenGames} onClick={() => previewSession(false)}>
+                In progress
+              </button>
+              <button aria-pressed={betweenGames} onClick={() => previewSession(true)}>
+                Next session
+              </button>
+            </div>
+          </>
         )}
         {page === 'day' && tokens !== null && (
           <button aria-pressed={tokens} className="example" onClick={mark}>

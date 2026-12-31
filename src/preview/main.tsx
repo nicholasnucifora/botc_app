@@ -4,6 +4,7 @@ import '@fontsource/source-serif-4/latin-500.css';
 import './preview.css';
 import './variants.css';
 import './review.css';
+import './home.css';
 import './reference.css';
 import '../ui/reference.css';
 

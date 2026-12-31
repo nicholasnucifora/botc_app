@@ -1,9 +1,8 @@
 import type { Script } from '../data/scripts';
-import { catalog } from './sample';
+import { catalog, guests, presets } from './sample';
 import { Brand, Icon } from './Art';
 import { Art, Face } from './People';
 import { Sheet } from './Sheet';
-import { guests } from './sample';
 import { readyFor, type Saved } from './bagExamples';
 
 export type Session = { script: Script; count: number; stage: 'day' | 'setup' };
@@ -78,7 +77,7 @@ export function Home({
   );
   const edit = () => showPanel({ kind: 'guests' });
   const nextGame = (
-    <section className="next-game" data-panel={layout}>
+    <section className="next-game">
       <div className="row section-head">
         <h2 className="rule">Next game</h2>
       </div>
@@ -264,7 +263,11 @@ export function Home({
     </section>
   );
   const hero = (
-    <section className={'hero art-' + art}>
+    <section
+      className="hero"
+      data-art={presets.home[art]}
+      data-session={session ? 'playing' : 'next'}
+    >
       {session ? (
         <>
           <div className="eyebrow">
@@ -311,7 +314,7 @@ export function Home({
     </section>
   );
   return (
-    <div className="home-layout" data-design={layout}>
+    <div className="home-layout" data-design={presets.home[layout]}>
       <div className="mast">
         <Brand layout={layout} />
         <h1>The Grim Hour</h1>

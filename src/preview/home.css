@@ -1,0 +1,457 @@
+/* The controls are in the studio, never in the Home mock-up. Keep every preset one tap away. */
+.tuning-home .layouts {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.tuning-home .layouts > span {
+  display: none;
+}
+.tuning-home .layouts button {
+  flex: 1 0 auto;
+  padding-inline: 7px;
+  gap: 5px;
+  font-size: 0.81rem;
+}
+.tuning-home .layouts b {
+  padding-right: 5px;
+}
+.tuning-home .paint {
+  min-width: 0;
+  gap: 6px;
+}
+.tuning-home .paint select {
+  max-width: 100%;
+  font-size: 0.81rem;
+  cursor: pointer;
+}
+.session-view {
+  display: flex;
+  background: var(--base);
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.session-view button {
+  white-space: nowrap;
+  border-color: transparent;
+  font-size: 0.81rem;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 7px;
+}
+.session-view button[aria-pressed='true'] {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.tuning-home button:enabled:hover {
+  color: var(--gold);
+}
+@media (max-width: 1279px) {
+  .tuning-home .layouts button span {
+    display: none;
+  }
+  .tuning-home .layouts b {
+    padding: 0;
+    border: 0;
+    font-size: 0.85rem;
+  }
+  .tuning-home .layouts button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 799px) {
+  .tuning-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px;
+    padding-block: 6px;
+  }
+  .tuning-home .layouts {
+    grid-column: 1 / -1;
+  }
+  .tuning-home .paint select {
+    flex: 1;
+    min-width: 0;
+  }
+  .tuning-home .session-view button {
+    min-height: 34px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 426px) {
+  .tuning-home .paint span {
+    display: none;
+  }
+  .tuning-home .session-view button {
+    font-size: 0.78rem;
+    padding-inline: 6px;
+  }
+  .tuning-home .paint select {
+    font-size: 0.77rem;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 360px) {
+  .tuning-home .session-view button {
+    font-size: 0.72rem;
+    padding-inline: 4px;
+  }
+  .tuning-home .paint select {
+    font-size: 0.73rem;
+  }
+  .tuning-home .layouts {
+    gap: 2px;
+  }
+}
+
+/* Each sheet is a stack of wide illustrations. A small overscan keeps adjoining
+   strips out at fractional phone widths. The focal point stays at the right
+   even when the panel is much wider than the artwork. */
+.spotlight .hero {
+  --sky: #190c1b;
+  --focus: 75%;
+  --frame: url(./vespers.webp);
+  --size: 403%;
+  --still: 0.13%;
+  --next: 33.38%;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  padding: clamp(16px, 3cqw, 28px);
+  min-height: 210px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sky);
+}
+.hero:is([data-art='Raven'], [data-art='Belfry'], [data-art='Rookery']) {
+  --size: 302%;
+  --frame: url(./changeover.webp);
+  --sky: #100c1b;
+}
+.hero:is([data-art='Raven'], [data-art='Belfry'])[data-session='next'],
+.hero[data-art='Rookery'][data-session='playing'] {
+  --frame: url(./evening.webp);
+}
+.hero[data-art='Raven'] {
+  --still: 0.15%;
+  --next: 0.15%;
+  --focus: 73%;
+}
+.hero[data-art='Belfry'] {
+  --still: 50%;
+  --next: 50%;
+  --focus: 91%;
+}
+.hero[data-art='Rookery'] {
+  --still: 99.85%;
+  --next: 99.85%;
+  --focus: 91%;
+  --sky: #150a1a;
+}
+.hero:is([data-art='Hourglass'], [data-art='Vigil']) {
+  --frame: url(./wick.webp);
+}
+.hero:is([data-art='Familiar'], [data-art='Gatehouse']) {
+  --frame: url(./portal.webp);
+}
+.hero:is([data-art='Vigil'], [data-art='Gatehouse'], [data-art='Ember']) {
+  --still: 66.62%;
+  --next: 99.87%;
+}
+.hero[data-art='Ember'] {
+  --focus: 81%;
+}
+.hero[data-art='Familiar'] {
+  --focus: 70%;
+}
+.hero[data-art='Vespers'][data-session='next'] {
+  --focus: 65%;
+}
+.spotlight .hero:before {
+  background-image: var(--frame);
+  background-size: auto var(--size);
+  background-repeat: no-repeat;
+  background-position: max(100%, var(--focus)) var(--still);
+  mask-image: linear-gradient(to right, transparent, black 51%);
+}
+.spotlight .hero[data-session='next']:before {
+  background-position-y: var(--next);
+}
+.spotlight .hero:after {
+  background:
+    linear-gradient(
+      90deg,
+      var(--sky),
+      color-mix(in srgb, var(--sky) 88%, transparent) 35%,
+      transparent 70%
+    ),
+    linear-gradient(0deg, var(--sky), transparent 40%);
+}
+@container reviews (max-width: 389px) {
+  .spotlight .hero {
+    min-height: 222px;
+  }
+  .spotlight .hero h2 {
+    max-width: 58%;
+    margin: 8px 0 6px;
+  }
+  .spotlight .hero-actions {
+    margin-top: 16px;
+  }
+  .spotlight .hero:after {
+    background:
+      linear-gradient(
+        90deg,
+        var(--sky),
+        color-mix(in srgb, var(--sky) 85%, transparent) 42%,
+        transparent 71%
+      ),
+      linear-gradient(0deg, var(--sky), transparent 42%);
+  }
+}
+.home-layout:is([data-design='Ember'], [data-design='Gatehouse']) .hero {
+  border-radius: 0;
+  clip-path: var(--cut);
+}
+.home-layout:is([data-design='Vespers'], [data-design='Belfry'], [data-design='Vigil']) .hero {
+  border-radius: 5px;
+}
+
+/* Evaluate the Next game finishes separately from the art. Keep every mark
+   behind the faces and preserve the entire guest list as one touch target. */
+.home-layout {
+  --cut: polygon(
+    12px 0,
+    calc(100% - 12px) 0,
+    100% 12px,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    12px 100%,
+    0 calc(100% - 12px),
+    0 12px
+  );
+  --night: #171928;
+  --bronze: #62402a;
+  --wine: #542332;
+  --smoke: #343141;
+  --metal: #efbb70;
+  --grain: soft-light;
+  --dots: #ffd09033;
+  --spacing: 4px;
+  --wash: linear-gradient(115deg, var(--bronze), var(--night) 90%);
+  --fade: linear-gradient(120deg, black, transparent 57%);
+}
+[data-tone='light'] .home-layout {
+  --night: #f5ecde;
+  --bronze: #e5c18e;
+  --wine: #e4b2a3;
+  --smoke: #e9d8c7;
+  --metal: #955328;
+  --grain: soft-light;
+  --dots: #89532030;
+}
+.home-layout .next-game {
+  --muted: color-mix(in srgb, var(--ink) 90%, var(--night));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  padding: 12px 16px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: url(./grain.svg), var(--wash), var(--night);
+  background-blend-mode: var(--grain), normal;
+}
+@container reviews (max-width:799px) {
+  .home-layout .next-game {
+    padding: 8px 16px 14px;
+  }
+}
+.next-game:before,
+.next-game:after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+}
+.next-game:before {
+  background: radial-gradient(circle, var(--dots) 0.8px, transparent 1px) 0 0 / var(--spacing)
+    var(--spacing);
+  mask-image: var(--fade);
+}
+.spotlight .next-game .rule {
+  color: var(--gold);
+  flex: 1;
+  justify-content: center;
+}
+.spotlight .next-game .rule:before,
+.spotlight .next-game .rule:after {
+  content: none;
+}
+
+/* Raven — twilight, feathered lamplight. */
+.home-layout[data-design='Raven'] {
+  --wash: radial-gradient(
+    ellipse at 0 -20%,
+    color-mix(in srgb, var(--bronze) 72%, var(--smoke)),
+    var(--smoke) 43%,
+    var(--night)
+  );
+  --fade: linear-gradient(154deg, black 5%, transparent 54%);
+  --spacing: 3px;
+}
+.home-layout[data-design='Raven'] .next-game {
+  clip-path: var(--cut);
+  border-radius: 0;
+}
+
+/* Vespers — red to violet, short glints at the edges instead of a hairline frame. */
+.home-layout[data-design='Vespers'] {
+  --wash: linear-gradient(
+    150deg,
+    var(--wine),
+    color-mix(in srgb, var(--wine) 32%, var(--night)) 54%,
+    var(--night)
+  );
+  --fade: radial-gradient(ellipse at top right, black, transparent 70%);
+}
+.home-layout[data-design='Vespers'] .next-game {
+  border-radius: 5px;
+}
+.home-layout[data-design='Vespers'] .next-game:after {
+  background: linear-gradient(90deg, transparent 12%, var(--metal), transparent 88%) center top /
+    100% 2px no-repeat;
+}
+
+/* Belfry — four little corner engravings on warm slate. */
+.home-layout[data-design='Belfry'] {
+  --wash: linear-gradient(124deg, var(--smoke), var(--night) 76%);
+  --fade: linear-gradient(-120deg, black, transparent 45%);
+}
+.home-layout[data-design='Belfry'] .next-game {
+  border-radius: 4px;
+}
+.home-layout[data-design='Belfry'] .next-game:after {
+  --bracket: linear-gradient(var(--metal) 0 0);
+  inset: 6px;
+  opacity: 0.68;
+  border-radius: 0;
+  background:
+    var(--bracket) top left,
+    var(--bracket) top right,
+    var(--bracket) bottom left,
+    var(--bracket) bottom right,
+    var(--bracket) top left,
+    var(--bracket) top right,
+    var(--bracket) bottom left,
+    var(--bracket) bottom right;
+  background-size:
+    11px 2px,
+    11px 2px,
+    11px 2px,
+    11px 2px,
+    2px 11px,
+    2px 11px,
+    2px 11px,
+    2px 11px;
+  background-repeat: no-repeat;
+}
+
+/* Rookery — original D's grain and cut corners, without an outline. */
+.home-layout[data-design='Rookery'] .next-game {
+  border-radius: 0;
+  clip-path: var(--cut);
+  background: linear-gradient(120deg, #cb874233, transparent 95%), url(./grain.svg), var(--paper);
+  background-blend-mode: normal, var(--grain);
+}
+.home-layout[data-design='Rookery'] .next-game:before {
+  content: none;
+}
+[data-tone='light'] .home-layout[data-design='Rookery'] .next-game {
+  background:
+    linear-gradient(120deg, #cb87422b, transparent 95%), linear-gradient(#fff8e89e, #fff8e899),
+    url(./grain.svg), var(--paper);
+  background-blend-mode: normal, normal, multiply;
+}
+
+/* Ember — a field of warm dots falling into the dark. */
+.home-layout[data-design='Ember'] {
+  --wash: linear-gradient(
+    131deg,
+    var(--bronze) -9%,
+    color-mix(in srgb, var(--wine) 44%, var(--night)) 42%,
+    var(--night) 81%
+  );
+  --fade: linear-gradient(155deg, black 10%, transparent 67%);
+  --spacing: 3.5px;
+}
+.home-layout[data-design='Ember'] .next-game {
+  clip-path: var(--cut);
+  border-radius: 0;
+}
+
+/* Hourglass — mirrored dust, concentrated at the ends. */
+.home-layout[data-design='Hourglass'] {
+  --wash: linear-gradient(
+    99deg,
+    color-mix(in srgb, var(--bronze) 62%, var(--night)),
+    var(--night) 43% 57%,
+    color-mix(in srgb, var(--bronze) 62%, var(--night))
+  );
+  --fade: linear-gradient(90deg, black, transparent 36% 64%, black);
+  --spacing: 4.5px;
+}
+.home-layout[data-design='Hourglass'] .next-game:after {
+  background:
+    linear-gradient(90deg, transparent, var(--metal), transparent) center top / 38% 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--metal), transparent) center bottom / 38% 2px no-repeat;
+}
+
+/* Vigil — soft pool of candlelight. */
+.home-layout[data-design='Vigil'] {
+  --wash: radial-gradient(
+    ellipse 67% 104% at 48% -23%,
+    var(--bronze),
+    var(--wine) 47%,
+    var(--night)
+  );
+  --fade: radial-gradient(ellipse at top, black, transparent 65%);
+  --spacing: 3px;
+}
+.home-layout[data-design='Vigil'] .next-game {
+  border-radius: 5px;
+}
+
+/* Familiar — moonlit stipple. */
+.home-layout[data-design='Familiar'] {
+  --wash: radial-gradient(circle at 100% 7%, var(--bronze), var(--wine) 30%, var(--night) 71%);
+  --fade: radial-gradient(circle at 98% 0%, black 24%, transparent 56%);
+  --spacing: 5px;
+}
+.home-layout[data-design='Familiar'] .next-game:before {
+  background-image: radial-gradient(circle, var(--dots) 1.2px, transparent 1.45px);
+  transform: scaleX(-1);
+}
+
+/* Gatehouse — a little gold light spilling up from the threshold. */
+.home-layout[data-design='Gatehouse'] {
+  --wash: radial-gradient(ellipse at 50% 123%, var(--bronze), var(--wine) 36%, var(--night) 77%);
+  --fade: linear-gradient(0deg, black, transparent 55%);
+}
+.home-layout[data-design='Gatehouse'] .next-game {
+  border-radius: 0;
+  clip-path: var(--cut);
+}
+.home-layout[data-design='Gatehouse'] .next-game:after {
+  background: linear-gradient(90deg, transparent 10%, var(--metal), transparent 90%) center bottom /
+    100% 3px no-repeat;
+}

@@ -62,8 +62,20 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
 }
 
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
+// Artwork links use stable keys. R, S and T also work in older preview URLs.
+export const homeScenes = [
+  { key: 'R', name: 'Raven' },
+  { key: 'vespers', name: 'Vespers' },
+  { key: 'S', name: 'Belfry' },
+  { key: 'T', name: 'Rookery' },
+  { key: 'ember', name: 'Ember' },
+  { key: 'hourglass', name: 'Hourglass' },
+  { key: 'vigil', name: 'Vigil' },
+  { key: 'familiar', name: 'Familiar' },
+  { key: 'gate', name: 'Gatehouse' },
+];
 export const presets = {
-  home: ['Raven', 'Skyline', 'Belfry', 'Rookery'],
+  home: homeScenes.map((s) => s.name),
   bag: ['Brass', 'Silk', 'Pennant', 'Velvet'],
   day: ['Outline', 'Inset', 'Seal', 'Ribbon'],
   night: ['Dashes'],
@@ -72,10 +84,6 @@ export const presets = {
 };
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const artStyles = ['Skyline', 'Raven', 'Belfry', 'Rookery'];
-// Keep Skyline's original link. Retired artwork links fall back to the preset.
-export const artKeys = ['A', 'R', 'S', 'T'];
-export const defaultArt = [1, 0, 2, 3];
 export type Page = keyof typeof presets;
 // Links store the choices in this order, independent of review status.
 export const pages = Object.keys(presets) as Page[];
@@ -132,7 +140,7 @@ export function readSituations(params: URLSearchParams): Situations {
   }
   return { bag: read('bag'), day: read('day'), night: read('night') };
 }
-export const letters = ['A', 'B', 'C', 'D'];
+export const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
 // Bluff ideas can use public names, never the game state, its roles or true statements.
 export function bluffIdeas(names: string[]) {

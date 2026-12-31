@@ -16,13 +16,20 @@ button.design-switch {
   flex: none;
 }
 .design-switch small {
-  font-size: 0.64rem;
+  display: flex;
+  gap: 5px;
+  font-size: 0.68rem;
   font-weight: 600;
   color: var(--text-muted);
   line-height: 1.15;
   white-space: nowrap;
 }
-.design-switch[aria-checked='true'] small {
+.design-switch small b {
+  font-weight: 500;
+}
+.design-switch[aria-checked='false'] small b:first-child,
+.design-switch[aria-checked='true'] small b:last-child {
+  font-weight: 750;
   color: var(--accent);
 }
 .design-switch span {
@@ -139,7 +146,7 @@ button.design-switch {
   max-width: 992px;
 }
 :where(.design-guide .reference) button:where(:not(.design-switch)),
-.design-night :is(.night-header, .night-book) button,
+.design-night :is(.night-header, .night-book) button:where(:not(.design-switch)),
 .design-night .night-book {
   display: flex;
   align-items: center;
@@ -216,14 +223,14 @@ button.design-switch {
 .design-night .night-header {
   gap: 12px;
 }
-.design-night .night-header button,
+.design-night .night-header button:where(:not(.design-switch)),
 .design-night .night-book {
   color: var(--gold);
   min-width: 40px;
   border-radius: 24px;
   font-size: 0.86rem;
 }
-.design-night .night-header button:hover,
+.design-night .night-header button:hover:where(:not(.design-switch)),
 .design-night .night-book:hover {
   background: var(--hover);
 }
@@ -233,6 +240,17 @@ button.design-switch {
 }
 .design-night .screen-header strong {
   font: 500 1.55rem var(--title);
+}
+@media (max-width: 380px) {
+  .design-night .screen-header .grow {
+    padding-left: 6px;
+  }
+  .design-night .screen-header strong {
+    font-size: clamp(1rem, calc(10vw - 16px), 1.4rem);
+  }
+  .design-night .screen-header:has(.design-switch) button:not(.design-switch) {
+    padding-inline: 3px;
+  }
 }
 .night-order {
   display: grid;

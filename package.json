@@ -12,6 +12,7 @@
     "dev:api": "wrangler d1 migrations apply botc-storyteller --local && wrangler pages dev public --port 8788",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host",
+    "publish:sites": "git push --atomic origin main:main main:cloud-hosts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.server.json",
     "lint": "eslint .",
     "format": "prettier --write .",

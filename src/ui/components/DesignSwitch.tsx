@@ -1,6 +1,8 @@
 import { useNavigation } from '../../app/navigation';
 import { useRedesign, toggleRedesign } from '../redesign';
 
+export const designPages = 'Bag, Day, Night and Info';
+
 /** Only mount in the app toolbar, never in a reveal or a player's choice. */
 export function DesignSwitch() {
   const on = useRedesign();
@@ -13,11 +15,14 @@ export function DesignSwitch() {
       role="switch"
       aria-label="New design"
       aria-checked={on}
-      title={on ? 'Switch to classic design' : 'Try the new design'}
+      title={(on ? 'Use the old design for ' : 'Try the new design for ') + designPages}
       onClick={toggleRedesign}
     >
       <span aria-hidden="true" />
-      <small aria-hidden="true">New design</small>
+      <small aria-hidden="true">
+        <b>Old</b>
+        <b>New</b>
+      </small>
     </button>
   );
 }

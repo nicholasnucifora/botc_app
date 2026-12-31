@@ -1,5 +1,7 @@
 import { canOfferUpdate, checkAppUpdate, useAppUpdate } from '../../app/appUpdates';
 import { useNavigation } from '../../app/navigation';
+import { useRedesign } from '../redesign';
+import { designPages } from './DesignSwitch';
 
 /** Only the tab that chooses Update reloads. Keep the prompt out of games and handoffs. */
 export function UpdateBanner() {
@@ -21,14 +23,21 @@ export function UpdateBanner() {
 }
 
 export function CheckForUpdates() {
+  const newLook = useRedesign();
+  const home = useNavigation((s) => s.stack.at(-1)?.name === 'home');
   const { phase, ready } = useAppUpdate();
   if (!import.meta.env.PROD) return null;
+  const live = 'botc-storyteller.pages.dev';
+  const site =
+    location.hostname === live ? 'Live' : location.hostname.endsWith('.' + live) ? 'Test' : null;
   const busy = phase === 'downloading' || phase === 'applying' || phase === 'checking';
   const prompt = !!ready;
   return (
     <div className="app-version">
       <div className="row">
-        <span className="muted">App {__BUILD_ID__}</span>
+        <span className="muted">
+          {site && site + ' · '}App {__BUILD_ID__}
+        </span>
 
         <button
           className="quiet-link"
@@ -49,12 +58,16 @@ export function CheckForUpdates() {
       </div>
       <span role="status">
         {phase === 'current'
-          ? 'This app is up to date.'
+          ? site === 'Test'
+            ? 'This test site is up to date.'
+            : 'This app is up to date.'
           : phase === 'error'
             ? 'Couldn’t check for updates. Check your connection and try again.'
             : ready && !busy
               ? `Version ${ready} is ready.`
-              : ''}
+              : newLook && home && !busy
+                ? 'New design on ' + designPages + '.'
+                : ''}
       </span>
     </div>
   );

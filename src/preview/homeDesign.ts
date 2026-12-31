@@ -1,53 +1,24 @@
-// Keep each choice independent. The first entry is the default in a fresh preview.
-export const scenes = [
-  'Belfry',
-  'Rookery',
-  'Vigil',
-  'Eclipse',
-  'Vespers',
-  'Hourglass',
-  'Ember',
-] as const;
 export const clocks = [
-  'Quarters',
-  'Hours',
-  'Compass',
-  'Blocks',
-  'Double',
-  'Chime',
-  'Garnet',
   'Gothic',
+  'Chime',
+  'Lancet',
+  'Ember',
+  'Chapel',
+  'Cardinal',
+  'Ruby',
+  'Thorn',
+  'Roman',
+  'Belfry',
+  'Eclipse',
+  'Wick',
 ] as const;
-export const frames = ['Rose', 'Facets', 'Cove', 'Steps', 'Arch', 'Folio'] as const;
+export type Clock = (typeof clocks)[number];
 export interface HomeDesign {
-  art: (typeof scenes)[number];
-  clock: (typeof clocks)[number];
-  frame: (typeof frames)[number];
+  clock: Clock;
 }
 
-function choice<T extends string>(options: readonly T[], key?: string | null): T {
-  return options.find((option) => option.toLowerCase() === key?.toLowerCase()) ?? options[0]!;
-}
-
+// An old link may also request a scene or a frame. Home now always uses Vigil and Rose.
 export function readHomeDesign(params: URLSearchParams): HomeDesign {
-  // Old links either pinned an illustration or followed a lettered preset.
-  const oldScenes: Record<string, string> = {
-    B: 'Vespers',
-    C: 'Belfry',
-    D: 'Rookery',
-    E: 'Ember',
-    F: 'Hourglass',
-    G: 'Vigil',
-    I: 'Eclipse',
-  };
-  const pinned = params.get('art');
-  const art =
-    pinned === 'T'
-      ? 'Rookery'
-      : (pinned ?? oldScenes[params.get('looks')?.charAt(0).toUpperCase() ?? '']);
-  return {
-    art: choice(scenes, art),
-    clock: choice(clocks, params.get('clock')),
-    frame: choice(frames, params.get('frame')),
-  };
+  const key = params.get('clock')?.toLowerCase();
+  return { clock: clocks.find((name) => name.toLowerCase() === key) ?? 'Gothic' };
 }

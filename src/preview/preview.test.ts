@@ -20,7 +20,7 @@ import { dayTable } from './situations';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { CHARACTERS, getCharacter, NIGHT_SHEET } from '../data/characters';
-import { clocks, scenes, frames, readHomeDesign, type HomeDesign } from './homeDesign';
+import { clocks, readHomeDesign, type HomeDesign } from './homeDesign';
 import { players, nightStep, type Page } from './sample';
 import { Toolbar } from './Controls';
 import { previewLink, readPreviewLink } from './links';
@@ -101,13 +101,12 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
   expect(home).toContain('Next session');
   expect(home).not.toContain('Skyline');
   expect(home).not.toContain('Midnight');
-  expect(home).toContain('Rose');
+  expect(home).not.toMatch(/Cycle artwork|Cycle next game|Artwork|Keep ·/);
   expect(controls('bag')).not.toContain('Preview game state');
   expect(home).not.toMatch(/Raven|Auto ·|Keep ·/);
-  expect(home).toMatch(/Clock.*Artwork.*Next game.*In progress/);
-  for (const option of [...clocks, ...scenes, ...frames])
-    expect(home).toContain('>' + option + '</option>');
-  expect(home.match(/class="home-picker"/g)).toHaveLength(3);
+  expect(home).toMatch(/Previous clock.*Clock face.*Next clock.*All clocks.*In progress/);
+  for (const option of clocks) expect(home).toContain('>' + option + '</option>');
+  expect(home.match(/class="home-picker"/g)).toHaveLength(1);
   expect(controls('night')).not.toContain('home-picker');
 });
 
@@ -156,7 +155,7 @@ it('keeps the selected wake and the next character clear at the far end of the t
   expect(html).toContain('Undo');
 });
 
-it('keeps all three editions and the example library available with every Home layout', () => {
+it('keeps Vigil, Rose and the example library fixed while comparing the Home clocks', () => {
   const view = (playing: boolean, design: HomeDesign) =>
     renderToStaticMarkup(
       createElement(Home, {
@@ -178,49 +177,30 @@ it('keeps all three editions and the example library available with every Home l
       }),
     );
   const clockArt = (html: string) => html.match(/<svg class="timepiece".*?<\/svg>/s)?.[0];
-  const base = readHomeDesign(new URLSearchParams());
   const marks = new Set<string>();
   for (const clock of clocks) {
-    const mark = clockArt(view(true, { ...base, clock }))!;
-    expect(mark).toContain('data-dial="' + clock + '"');
-    expect(clockArt(view(false, { clock, art: 'Eclipse', frame: 'Steps' }))).toBe(mark);
-    marks.add(mark.replace(/id="[^"]+"|url\(#[^)]+\)|data-dial="[^"]+"/g, ''));
-  }
-  expect(marks.size).toBe(clocks.length);
-  for (const frame of frames) {
-    expect(view(true, { ...base, frame })).toContain('data-design="' + frame + '"');
-    expect(view(false, { ...base, frame })).toContain('data-design="' + frame + '"');
-  }
-  for (const name of scenes) {
-    const design = { ...base, art: name };
+    const design = { clock };
     const home = view(true, design);
     const next = view(false, design);
     expect(next).toContain('data-session="next"');
     expect(next).not.toContain('End game');
     expect(next).toContain('Next session');
-    expect(next).toContain('data-art="' + name + '"');
+    const mark = clockArt(home)!;
+    expect(mark).toContain('data-dial="' + clock + '"');
+    expect(mark).toMatch(/data-hand="hour" transform="rotate\((90|120) 50 50\)"/);
+    expect(mark).toContain('<g data-hand="minute">');
+    if (clock === 'Gothic')
+      expect(mark).toContain('data-hand="hour" transform="rotate(120 50 50)"');
+    expect(mark).not.toContain('<image');
+    expect(clockArt(next)).toBe(mark);
+    marks.add(mark.replace(/id="[^"]+"|url\(#[^)]+\)|data-dial="[^"]+"/g, ''));
+    expect(next).toContain('data-art="Vigil"');
+    expect(next).toContain('data-design="Rose"');
     expect(home).toContain('data-session="playing"');
     expect(home).toContain('<h1>The Grim Hour</h1>');
     expect(home).toMatch(/Resume.*class="end-sample">End game/);
-    // Both states must keep the same scenery. Only a local detail changes.
-    const artwork = (html: string) => html.match(/<svg class="session-scene".*?<\/svg>/s)?.[0];
-    const background = (html: string) => artwork(html)?.match(/<image [^>]*>/)?.[0];
-    expect(background(home)).toBeDefined();
-    expect(background(next)).toEqual(background(home));
-    expect(artwork(home)).not.toEqual(artwork(next));
-    if (name === 'Belfry' || name === 'Vespers') {
-      expect(artwork(home)).toContain('data-bell="ringing"');
-      expect(artwork(next)).toContain('data-bell="still"');
-    }
-    if (name === 'Eclipse') {
-      expect(artwork(next)).toContain('data-sky="totality"');
-      expect(artwork(next)).toContain('radialGradient');
-      expect(artwork(home)).not.toContain('data-sky="totality"');
-    }
-    if (name === 'Rookery') expect(artwork(next)).toContain('data-sky="roost"');
-    expect(artwork(view(true, { ...design, clock: 'Hours', frame: 'Facets' }))).toEqual(
-      artwork(home),
-    );
+    expect(home).toMatch(/class="session-scene".*?y="-768"/);
+    expect(next).toMatch(/class="session-scene".*?y="-1152"/);
     expect(home).toContain('Edit attendance, 10 players');
     expect(home).toContain('End game');
     expect(home).not.toContain('type="search"');
@@ -238,7 +218,7 @@ it('keeps all three editions and the example library available with every Home l
     expect(home).not.toContain('Tonight');
     expect(home).toContain('Next game');
     expect(home).toContain('data-design="Rose"');
-    expect(home).toContain('data-art="' + name + '"');
+    expect(home).toContain('data-art="Vigil"');
     expect(home.indexOf('Next game')).toBeLessThan(home.indexOf('Scripts'));
     expect(home.match(/class="sheet-actions"/g)).toHaveLength(11);
     expect(home.match(/Prepare bag · /g)).toHaveLength(11);
@@ -246,6 +226,7 @@ it('keeps all three editions and the example library available with every Home l
     expect(home.indexOf('Night Shift')).toBeLessThan(home.indexOf('Changing Hands'));
     expect(home).not.toMatch(/\d+ characters/);
   }
+  expect(marks.size).toBe(clocks.length);
 });
 
 it('displays picks in team and printed sheet order without changing how the bag was made', () => {
@@ -939,17 +920,10 @@ it("keeps the Zenomancer's handoff to just the player's own message", () => {
   }
 });
 
-it('keeps Home controls independent across saved preview links including the older scene selector', () => {
+it('restores only the chosen clock and ignores retired artwork and frame parameters', () => {
   const parse = (s: string) => readHomeDesign(new URLSearchParams(s));
-  const defaults = { clock: 'Quarters', art: 'Belfry', frame: 'Rose' };
-  expect(parse('')).toEqual(defaults);
-  expect(parse('looks=DAAAAA&clock=nope')).toEqual({ ...defaults, art: 'Rookery' });
-  expect(parse('art=T&looks=CAAAAA')).toEqual({ ...defaults, art: 'Rookery' });
-  expect(parse('art=R&looks=HAAAAA')).toEqual(defaults);
-  expect(parse('art=midnight')).toEqual(defaults);
-  expect(parse('art=Vigil&clock=compass&frame=Arch&session=next')).toEqual({
-    art: 'Vigil',
-    clock: 'Compass',
-    frame: 'Arch',
-  });
+  expect(parse('')).toEqual({ clock: 'Gothic' });
+  expect(parse('looks=BAAA&art=T&frame=Steps&clock=quarters')).toEqual({ clock: 'Gothic' });
+  for (const clock of clocks)
+    expect(parse('art=eclipse&frame=arch&clock=' + clock.toLowerCase())).toEqual({ clock });
 });

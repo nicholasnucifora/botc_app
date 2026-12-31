@@ -271,10 +271,9 @@ export function Home({
       )}
     </section>
   );
-  const scene = design.art;
   const hero = (
-    <section className="hero" data-art={scene} data-session={session ? 'playing' : 'next'}>
-      <SessionScene name={scene} next={!session} />
+    <section className="hero" data-art="Vigil" data-session={session ? 'playing' : 'next'}>
+      <SessionScene next={!session} />
       {session ? (
         <>
           <div className="eyebrow">
@@ -321,7 +320,7 @@ export function Home({
     </section>
   );
   return (
-    <div className="home-layout" data-design={design.frame}>
+    <div className="home-layout" data-design="Rose">
       <div className="mast">
         <Brand dial={design.clock} />
         <h1>The Grim Hour</h1>

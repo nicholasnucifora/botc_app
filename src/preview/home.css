@@ -1,39 +1,68 @@
-/* Keep the three comparisons separate from the controls in the sample. */
-.tuning-home {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  gap: clamp(7px, 2vw, 28px);
-}
+/* The clock is the only design choice still open on Home. */
 .home-picker,
-.home-picker label {
-  min-width: 0;
+.session-view {
   display: flex;
   align-items: center;
 }
-.home-picker label {
-  flex: 1;
-  gap: 9px;
-}
 .home-picker span {
-  color: var(--muted);
-  white-space: nowrap;
+  margin-right: 10px;
 }
 .home-picker select {
-  flex: 1;
-  min-width: 0;
+  border-inline: none;
+  border-radius: 0;
+  min-height: 40px;
+  width: 128px;
   cursor: pointer;
-  height: 38px;
-  border-radius: 7px 0 0 7px;
-  font-size: 0.86rem;
+  font-size: 0.87rem;
 }
 .home-picker button {
-  border-radius: 0 7px 7px 0;
-  border-left: none;
+  min-height: 40px;
+  min-width: 40px;
   padding: 0;
-  width: 38px;
+}
+.home-picker button:first-of-type {
+  border-radius: 8px 0 0 8px;
+}
+.home-picker button:first-of-type svg {
+  transform: rotate(180deg);
+}
+.home-picker button:nth-of-type(2) {
+  border-radius: 0 8px 8px 0;
+}
+.home-picker .all-clocks {
+  margin-left: 10px;
+  padding-inline: 12px;
+  color: var(--gold);
+}
+.dial-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.dial-gallery button {
+  min-width: 0;
+  padding: 10px 0;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-color: transparent;
+  font-size: 0.85rem;
+}
+.inspector:has(.dial-gallery) {
+  container-type: inline-size;
+}
+.dial-gallery .timepiece {
+  width: clamp(37px, 10.7cqw, 47px);
+  height: auto;
+}
+.dial-gallery button:is(:hover, :focus-visible) {
+  border-color: var(--rule);
+}
+.dial-gallery button[aria-pressed='true'] {
+  border-color: var(--gold);
 }
 .session-view {
-  display: flex;
   background: var(--base);
   padding: 2px;
   border-radius: 9px;
@@ -55,73 +84,42 @@
 .tuning-home button:enabled:hover {
   color: var(--gold);
 }
-@media (max-width: 1020px) {
+.tuning-home .inspector button.primary,
+.tuning-home .inspector button.primary:enabled:hover {
+  color: var(--on-cta);
+  background: var(--cta);
+  border-color: transparent;
+}
+@media (max-width: 649px) {
   .tuning-home {
-    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
   }
-  .home-picker label {
-    gap: 5px;
+  .home-picker,
+  .session-view {
+    flex: 1 0 100%;
+    max-width: 400px;
   }
   .home-picker select {
-    font-size: 0.8rem;
-    padding-inline: 5px;
+    flex: 1;
+    min-width: 0;
+    width: auto;
   }
-  .home-picker button {
-    width: 32px;
-  }
-}
-@media (max-width: 899px) {
-  .tuning-home {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px 10px;
-  }
-  .session-view {
-    grid-column: 1/-1;
-    justify-self: center;
-  }
-  .tuning-home .session-view button {
-    min-height: 32px;
-    padding-block: 3px;
-  }
-}
-@media (max-width: 669px) {
-  .home-picker label {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-  .home-picker {
-    align-items: end;
-  }
-  .home-picker span {
-    font-size: 0.73rem;
-    padding-left: 3px;
-  }
-  .home-picker button {
-    min-height: 38px;
-  }
-}
-@media (max-width: 479px) {
-  .tuning-home {
-    gap: 5px;
-  }
-  .home-picker button {
-    display: none;
-  }
-  .home-picker select {
-    border-radius: 7px;
-    width: 100%;
-    font-size: clamp(0.74rem, 3.4vw, 0.84rem);
-    padding-inline: 3px;
-  }
-  .session-view {
-    justify-self: stretch;
+  .home-picker .all-clocks {
+    padding-inline: 9px;
   }
   .session-view button {
     flex: 1;
   }
 }
-
+@media (max-width: 359px) {
+  .home-picker span {
+    display: none;
+  }
+  .dial-gallery button {
+    font-size: 0.77rem;
+  }
+}
 /* Crop the whole stage together. The moon and architecture keep their position
    even when the two session states have different foreground elements. */
 .spotlight .hero {
@@ -162,28 +160,8 @@
     linear-gradient(to right, transparent, black 30%), linear-gradient(black 86%, transparent);
   mask-composite: intersect;
 }
-.hero[data-art='Rookery'] {
+.hero[data-art='Vigil'] {
   --focus: 25%;
-}
-.hero:is([data-art='Hourglass'], [data-art='Vigil']) {
-  --focus: 25%;
-}
-.hero[data-art='Eclipse'] {
-  --focus: 24%;
-}
-.hero:is([data-art='Rookery'], [data-art='Hourglass']) {
-  --clearance: 30px;
-}
-.hero[data-art='Vespers'] {
-  --focus: 26.6%;
-}
-.hero[data-art='Vespers'] .session-scene {
-  max-height: clamp(145px, 45.5cqw, 214px);
-}
-.hero[data-art='Ember'] {
-  --clearance: 34px;
-}
-.hero:is([data-art='Belfry'], [data-art='Vigil']) {
   --clearance: 21px;
 }
 @container scenery (max-width: 445px) {
@@ -381,78 +359,19 @@
   }
 }
 
-/* Keep Rose's fading double rule and hover on every cut. */
+/* Rose's corner cutouts are identical on both cards. */
 .home-layout .spotlight :is(.hero, .next-game) {
-  border-radius: var(--corners, 0);
-  clip-path: var(--edge, none);
+  border-radius: 0;
+  --notch: transparent 94%, black;
+  mask:
+    radial-gradient(circle 11px at 0 0, var(--notch)),
+    radial-gradient(circle 11px at 100% 0, var(--notch)),
+    radial-gradient(circle 11px at 100% 100%, var(--notch)),
+    radial-gradient(circle 11px at 0 100%, var(--notch));
+  mask-composite: intersect;
 }
 .home-layout .next-game:after {
   background:
     var(--hairline) center top/46% 2px no-repeat,
     var(--hairline) center 5px/23% 1px no-repeat;
-}
-.home-layout[data-design='Rose'] {
-  --bite: 11px;
-}
-.home-layout[data-design='Cove'] {
-  --bite: 21px;
-  --foot: 1px;
-  --corners: 0 0 16px 16px;
-}
-.home-layout:is([data-design='Rose'], [data-design='Cove']) .spotlight :is(.hero, .next-game) {
-  --notch: transparent 94%, black;
-  mask:
-    radial-gradient(circle var(--bite) at 0 0, var(--notch)),
-    radial-gradient(circle var(--bite) at 100% 0, var(--notch)),
-    radial-gradient(circle var(--foot, var(--bite)) at 100% 100%, var(--notch)),
-    radial-gradient(circle var(--foot, var(--bite)) at 0 100%, var(--notch));
-  mask-composite: intersect;
-}
-.home-layout[data-design='Facets'] {
-  --edge: polygon(
-    14px 0,
-    calc(100% - 14px) 0,
-    100% 14px,
-    100% calc(100% - 14px),
-    calc(100% - 14px) 100%,
-    14px 100%,
-    0 calc(100% - 14px),
-    0 14px
-  );
-}
-.home-layout[data-design='Steps'] {
-  --edge: polygon(
-    16px 0,
-    calc(100% - 16px) 0,
-    calc(100% - 16px) 7px,
-    calc(100% - 7px) 7px,
-    calc(100% - 7px) 16px,
-    100% 16px,
-    100% calc(100% - 16px),
-    calc(100% - 7px) calc(100% - 16px),
-    calc(100% - 7px) calc(100% - 7px),
-    calc(100% - 16px) calc(100% - 7px),
-    calc(100% - 16px) 100%,
-    16px 100%,
-    16px calc(100% - 7px),
-    7px calc(100% - 7px),
-    7px calc(100% - 16px),
-    0 calc(100% - 16px),
-    0 16px,
-    7px 16px,
-    7px 7px,
-    16px 7px
-  );
-}
-.home-layout[data-design='Arch'] {
-  --corners: 50% 50% 6px 6px / 22px 22px 6px 6px;
-}
-.home-layout[data-design='Arch'] .next-game:after {
-  background:
-    var(--hairline) center 4px/33% 2px no-repeat,
-    var(--hairline) center 8px/16% 1px no-repeat;
-}
-.home-layout[data-design='Folio'] {
-  --corners: 22px 2px;
-  --edge: polygon(0 0, calc(100% - 23px) 0, 100% 23px, 100% 100%, 23px 100%, 0 calc(100% - 23px));
 }

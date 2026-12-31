@@ -275,7 +275,7 @@ export function Preview() {
     const params = new URLSearchParams({ page });
     if (light) params.set('theme', 'light');
     if (compare) params.set('compare', '1');
-    for (const [key, value] of Object.entries(design)) params.set(key, value.toLowerCase());
+    params.set('clock', design.clock.toLowerCase());
     for (const [key, scene] of Object.entries(examples))
       if (scene !== 'current') params.set(key, scene);
     if (size) params.set('mobile', String(size));

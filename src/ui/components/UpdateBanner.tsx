@@ -2,6 +2,7 @@ import { canOfferUpdate, checkAppUpdate, useAppUpdate } from '../../app/appUpdat
 import { useNavigation } from '../../app/navigation';
 import { useRedesign } from '../redesign';
 import { designPages } from './DesignSwitch';
+import { Icon } from './LineIcon';
 
 /** Only the tab that chooses Update reloads. Keep the prompt out of games and handoffs. */
 export function UpdateBanner() {
@@ -18,6 +19,19 @@ export function UpdateBanner() {
       <button className="primary" disabled={busy} onClick={() => void checkAppUpdate('apply')}>
         {phase === 'error' ? 'Retry' : 'Update'}
       </button>
+    </div>
+  );
+}
+
+/** Open the isolated examples on this site. The phone's Back gesture returns to Home. */
+export function HomeTools() {
+  return (
+    <div className="row home-tools">
+      <CheckForUpdates />
+      <a className="preview-link" href={`${import.meta.env.BASE_URL}preview/`}>
+        <Icon name="eye" size={18} />
+        Design preview
+      </a>
     </div>
   );
 }

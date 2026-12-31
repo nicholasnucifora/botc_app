@@ -36,7 +36,7 @@ import { seatEventsFor, type RememberedSeating } from '../../engine/setup/random
 import type { PlayedGame } from '../../engine/history/stats';
 import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
-import { CheckForUpdates } from '../components/UpdateBanner';
+import { HomeTools } from '../components/UpdateBanner';
 import { CharacterToken } from '../components/CharacterToken';
 import { DeleteGameSheet } from '../components/DeleteGameSheet';
 import { HoldButton } from '../components/HoldButton';
@@ -161,7 +161,7 @@ export function Home() {
     return (
       <main className="screen">
         <HostHeader />
-        <CheckForUpdates />
+        <HomeTools />
         <TonightSummary viewing />
         <PastGames games={games} />
         {loaded && !games.some((g) => g.state?.result) && (
@@ -178,7 +178,7 @@ export function Home() {
   return (
     <main className="screen home-screen">
       <HostHeader />
-      <CheckForUpdates />
+      <HomeTools />
 
       {!starting && <GamesInProgress games={games} remoteGames={remoteGames} onDelete={remove} />}
       {starting && <p role="status">Starting game…</p>}

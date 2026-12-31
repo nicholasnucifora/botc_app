@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import * as appUpdates from '../../app/appUpdates';
 import { DesignSwitch } from './DesignSwitch';
-import { CheckForUpdates } from './UpdateBanner';
+import { CheckForUpdates, HomeTools } from './UpdateBanner';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -28,6 +28,17 @@ it.each([
   state.mockReturnValue({ ...initial, phase: 'ready', ready: 'next' });
   expect(row()).toContain('Update now');
   expect(row()).not.toContain('up to date');
+});
+
+it('opens the same site’s preview from Home without passing any game data', () => {
+  vi.stubEnv('PROD', true);
+  vi.stubGlobal('location', { hostname: 'cloud-hosts.botc-storyteller.pages.dev' });
+  const html = renderToStaticMarkup(createElement(HomeTools));
+  expect(html).toContain('Check for updates');
+  expect(html).toContain(`href="${import.meta.env.BASE_URL}preview/"`);
+  expect(html).toContain('Design preview');
+  expect(html).not.toContain('target=');
+  expect(renderToStaticMarkup(createElement(CheckForUpdates))).not.toContain('Design preview');
 });
 
 it('labels both positions on the design switch and explains which pages change', () => {

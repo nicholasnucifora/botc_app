@@ -1,4 +1,4 @@
-import { CheckForUpdates } from '../components/UpdateBanner';
+import { HomeTools } from '../components/UpdateBanner';
 import { DesignSwitch } from '../components/DesignSwitch';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { HostInfo } from '../../../server/protocol';
@@ -81,7 +81,7 @@ export function HostPicker() {
         </div>
         <DesignSwitch />
       </header>
-      <CheckForUpdates />
+      <HomeTools />
 
       <section>
         <h2 className="section-title">Who's hosting?</h2>

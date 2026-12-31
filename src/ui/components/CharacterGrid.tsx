@@ -112,7 +112,7 @@ export function CharacterGrid({
       )}
       {children}
       {teams.map((team) => (
-        <section key={team}>
+        <section key={team} data-team={team}>
           <h3 className="section-title">{HEADINGS[team] ?? team}</h3>
           {showAbilities ? (
             <div className="list">

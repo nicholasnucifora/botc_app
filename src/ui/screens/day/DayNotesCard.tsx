@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { useState } from 'react';
 import type { DayNotice, NoteAct, NoteMark } from '../../../engine/day/notices';
 import type { GameState } from '../../../engine/model/state';
@@ -20,11 +21,15 @@ export function DayNotesCard({
   onAct: (act: NoteAct) => void;
   onMark: (mark: NoteMark) => void;
 }) {
+  const modern = useRedesign();
   const [open, setOpen] = useState(true);
   if (notes.length === 0) return null;
 
   return (
-    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <section
+      className="card day-notes"
+      style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+    >
       <button
         className="row"
         style={{ background: 'none', border: 'none', padding: 0, minHeight: 0, textAlign: 'left' }}
@@ -32,7 +37,10 @@ export function DayNotesCard({
         aria-expanded={open}
       >
         <strong className="grow">
-          Things to watch{state.nominationsOpen ? ' in nominations' : ''} ({notes.length})
+          Things to watch
+          {modern
+            ? ' · ' + notes.length
+            : (state.nominationsOpen ? ' in nominations' : '') + ' (' + notes.length + ')'}
         </strong>
         <span className="muted" aria-hidden="true">
           {open ? '▲' : '▼'}

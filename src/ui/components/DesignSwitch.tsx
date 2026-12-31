@@ -17,6 +17,7 @@ export function DesignSwitch() {
       onClick={toggleRedesign}
     >
       <span aria-hidden="true" />
+      <small aria-hidden="true">New design</small>
     </button>
   );
 }

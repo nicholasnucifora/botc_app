@@ -1,3 +1,4 @@
+import { CheckForUpdates } from '../components/UpdateBanner';
 import { answerInstall } from '../../app/install';
 import { HoldButton } from '../components/HoldButton';
 import { InstallSteps } from '../components/InstallSteps';
@@ -18,6 +19,7 @@ export function InstallScreen({ onDone }: { onDone: () => void }) {
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={56} height={56} />
         <h1>Put the app on your phone</h1>
       </header>
+      <CheckForUpdates />
       <section className="card">
         <InstallSteps />
       </section>

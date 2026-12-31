@@ -1,0 +1,75 @@
+/* The dial is its own container. Keep the adjustment and vote tap targets separate. */
+.nomination-dial {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  text-align: center;
+  font-size: clamp(0.7rem, 3.4vw, 0.96rem);
+  line-height: 1.2;
+}
+.nomination-dial .nomination-adjust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: -12%;
+  gap: 2px;
+  font: 600 clamp(0.61rem, 7.45cqw, 0.87rem) var(--title, Georgia, serif);
+  color: var(--gold, var(--accent));
+  letter-spacing: 0.045em;
+  font-variant: small-caps;
+}
+.nomination-dial button:is(.round-time, .round-target),
+.nomination-dial .nomination-adjust button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  line-height: 1.12;
+}
+.nomination-dial .nomination-adjust button {
+  font: 600 clamp(0.64rem, 8.3cqw, 0.88rem) system-ui;
+  width: 27%;
+  min-height: clamp(30px, 24cqw, 42px);
+  font-variant-numeric: tabular-nums;
+  font-variant-caps: normal;
+}
+.nomination-dial .nomination-adjust button:disabled {
+  opacity: 0.42;
+}
+.nomination-dial button.round-time {
+  font: 500 clamp(1.48rem, 22cqw, 3.3rem)/1.1 var(--title, Georgia, serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, var(--text));
+  gap: 5px;
+  min-height: clamp(32px, 25cqw, 52px);
+}
+.nomination-dial .round-time small {
+  font: 700 0.65rem system-ui;
+  color: var(--muted, var(--text-muted));
+}
+.nomination-dial .round-time + * {
+  margin-top: clamp(6px, 6cqw, 14px);
+}
+.nomination-dial button.round-target {
+  flex-direction: column;
+  gap: 2px;
+  padding-block: clamp(6px, 6cqw, 14px) 3px;
+  border-radius: 0;
+  border-top: 1px solid var(--rule, var(--border));
+  font-size: clamp(0.68rem, 8.7cqw, 1rem);
+  color: var(--muted, var(--text-muted));
+}
+.nomination-dial .round-target strong {
+  font-size: clamp(0.88rem, 11cqw, 1.25rem);
+  color: var(--ink, var(--text));
+}
+.nomination-dial button:enabled:hover {
+  color: var(--gold, var(--accent));
+}

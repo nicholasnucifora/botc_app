@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
+import { NominationClock } from '../../components/NominationClock';
 import { useEffect, useRef, useState } from 'react';
 import { timeUpAlert, veteransAlert, warningAlert } from '../../../app/alerts';
 import {
@@ -17,6 +20,10 @@ import { discussionMs, formatClock, nominationsMs } from '../../../app/timing';
 import { useWakeLock } from '../../hooks/useWakeLock';
 
 interface Props {
+  /** Move just the controls into the circle without remounting the running timer. */
+  dial?: HTMLDivElement | null | undefined;
+  target?: ReactNode;
+  revealed?: boolean;
   gameId: string;
   day: number;
   /** Sequence number of the dawn that began this day (a re-done dawn starts a fresh timer). */
@@ -38,6 +45,9 @@ const MIN = 60_000;
  * or move on early.
  */
 export function DayTimerPanel({
+  dial,
+  target,
+  revealed,
   gameId,
   day,
   dawnSeq,
@@ -133,6 +143,72 @@ export function DayTimerPanel({
     else update(startStage(current, 'over', 0, Date.now()));
   };
 
+  const label = current.stage === 'discussion' ? 'Discussion timer' : 'Nominations timer';
+  const over = left <= 0;
+  const paused = current.pausedRemaining !== null;
+  // A very short discussion can run out before the two minutes do. Keep its deadline visible.
+  const split = quiet !== null && quiet > 0 && left >= quiet;
+
+  if (dial !== undefined) {
+    const adjust = (seconds: number) => update(extend(current, seconds * 1000, Date.now()));
+    const toggle = () => update(paused ? resume(current, Date.now()) : pause(current, Date.now()));
+    const finished = current.stage === 'over';
+    return (
+      <>
+        {dial &&
+          createPortal(
+            nominationsOpen ? (
+              <div className="nomination-dial">
+                {finished ? (
+                  <button
+                    className="chip"
+                    onClick={() =>
+                      update(startStage(current, 'nominations', nominations ?? 3 * MIN, Date.now()))
+                    }
+                  >
+                    Start timer
+                  </button>
+                ) : (
+                  <NominationClock left={left} running={running} adjust={adjust} pause={toggle} />
+                )}
+                {target}
+              </div>
+            ) : (
+              <button className="discussion-clock" onClick={toggle}>
+                <span>
+                  {quiet === null
+                    ? 'Discussion'
+                    : quiet === 0
+                      ? 'Everyone may speak'
+                      : split
+                        ? 'Veterans listen'
+                        : 'Veterans listen for ' + formatClock(quiet)}
+                </span>
+                <strong>{formatClock(split ? quiet : left)}</strong>
+                {split && left > quiet && <span>Then {formatClock(left - quiet)} for all</span>}
+                <small>
+                  {over ? 'Time’s up · ' : ''}
+                  {paused ? 'Tap to resume' : 'Tap to pause'}
+                </small>
+              </button>
+            ),
+            dial,
+          )}
+        {!nominationsOpen && !revealed && (
+          <div className="day-adjust">
+            <button onClick={() => adjust(-60)}>−1 min</button>
+            <button onClick={() => adjust(60)}>+1 min</button>
+          </div>
+        )}
+        {nominationsOpen && !finished && (
+          <button className="link-button end-nomination-timer" onClick={next}>
+            End timer
+          </button>
+        )}
+      </>
+    );
+  }
+
   if (current.stage === 'over') {
     return (
       <section className="card timer-card">
@@ -150,12 +226,6 @@ export function DayTimerPanel({
       </section>
     );
   }
-
-  const label = current.stage === 'discussion' ? 'Discussion timer' : 'Nominations timer';
-  const over = left <= 0;
-  const paused = current.pausedRemaining !== null;
-  // A very short discussion can run out before the two minutes do. Keep its deadline visible.
-  const split = quiet !== null && quiet > 0 && left >= quiet;
 
   return (
     <section className={`card timer-card${over ? ' over' : ''}`} aria-live="polite">

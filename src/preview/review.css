@@ -293,7 +293,7 @@
 }
 @media (max-width: 879px) {
   .bar-inner nav {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(68px, 1.3fr);
+    grid-template-columns: minmax(0, 4fr) minmax(55px, 1.15fr) minmax(68px, 1.45fr);
   }
   .bar-inner nav .page-group button {
     white-space: nowrap;
@@ -391,24 +391,6 @@
   color: var(--muted);
   padding: 3px 0;
   min-height: 40px;
-}
-.day-layout[data-style='1'] .note-action {
-  justify-content: space-between;
-  border-inline: 0;
-  border-radius: 0;
-  border-color: var(--line);
-  background: var(--highlight);
-}
-.day-layout[data-style='2'] .note-action {
-  width: auto;
-  background: var(--cta);
-  color: var(--on-cta);
-  padding-inline: 15px;
-}
-.day-layout[data-style='3'] .note-action {
-  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
-  background: color-mix(in srgb, var(--gold) 9%, var(--paper));
-  border-radius: 4px;
 }
 
 .note-action:hover,
@@ -1120,10 +1102,7 @@
 .bag-choice .decision-head button {
   flex: none;
 }
-.bag-layout[data-style='0'] .decision-head h3:after {
-  background: linear-gradient(90deg, var(--rule), transparent);
-}
-.bag-layout:not([data-style='0']) .decision-head {
+.bag-layout .decision-head {
   padding: 0 14px 0 7px;
   background: linear-gradient(
     95deg,
@@ -1133,28 +1112,11 @@
   border-left: 2px solid color-mix(in srgb, var(--ribbon) 50%, var(--rule));
   clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
 }
-.bag-layout:not([data-style='0']) .decision-head h3:after {
+.bag-layout .decision-head h3:after {
   content: none;
 }
-.bag-layout[data-style='1'] .decision-head {
-  --ribbon: var(--gold);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
-}
-.bag-layout[data-style='2'] .decision-head {
+.bag-layout .decision-head {
   --ribbon: #ad586a;
-}
-.bag-layout[data-style='3'] .decision-head {
-  --ribbon: #9c85cc;
-  border-block: 1px solid var(--line);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    calc(100% - 6px) 30%,
-    100% 50%,
-    calc(100% - 6px) 70%,
-    100% 100%,
-    0 100%
-  );
 }
 .optional-tools,
 .optional-filter,
@@ -1280,10 +1242,7 @@
   color: var(--ink);
   margin-right: 8px;
 }
-.picked-effects small {
-  display: block;
-  color: var(--muted);
-}
+
 .picked-roles .bag-traveller:not(.bag-traveller + .bag-traveller) {
   margin-left: 5px;
   border-left: 1px solid var(--rule);
@@ -1764,18 +1723,9 @@
 }
 @media (max-width: 679px) {
   .tuning-day .example {
-    font-size: 0;
-    gap: 0;
+    font-size: 0.78rem;
     padding: 4px;
-    width: 38px;
-  }
-  .tuning-day .example:before {
-    content: '⚑';
-    border: 0;
-    background: none;
-    font-size: 18px;
-    height: auto;
-    width: auto;
+    white-space: nowrap;
   }
   .tuning-day .situation {
     flex: 1.55;
@@ -1815,86 +1765,21 @@
     padding-inline: 1px;
   }
   .bar-inner nav {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 64px;
+    grid-template-columns: minmax(0, 4fr) 51px 62px;
   }
   .bar-inner nav .page-group:last-child {
     min-width: 0;
   }
 }
-@media (min-width: 880px) and (max-width: 1020px) {
-  .tuning-day .layouts {
-    display: none;
-  }
-  .tuning-day .pick-layout {
-    display: block;
-  }
-}
 
 /* A tally is independent of the speakers' clocks. */
-.circle .nomination-dial {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 1px;
+.circle .dial.nomination-dial {
   width: 41%;
   z-index: 1;
-}
-.circle .nomination-dial button {
-  padding: 0;
-  background: none;
-  min-height: 0;
-  line-height: 1.15;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.nomination-dial button:first-child {
-  gap: 4px;
-  font: 600 clamp(0.63rem, 3.25cqw, 0.84rem) var(--title);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--gold);
-  height: 7cqw;
-}
-.nomination-dial .round-time {
-  font: 500 clamp(1.5rem, 9.3cqw, 3.3rem) var(--title);
-  font-variant-numeric: tabular-nums;
-  gap: 5px;
-}
-.round-time small {
-  font: 700 0.65rem system-ui;
-  color: var(--muted);
-}
-.circle .nomination-dial .round-target {
-  flex-direction: column;
-  gap: 1px;
-  padding: 5px 0;
+  align-items: stretch;
+  aspect-ratio: auto;
+  height: max-content;
   border-radius: 0;
-  border-top: 1px solid var(--rule);
-  font-size: clamp(0.72rem, 3.7cqw, 1rem);
-  color: var(--muted);
-}
-.round-target strong {
-  font-size: clamp(0.92rem, 4.7cqw, 1.21rem);
-  color: var(--ink);
-}
-.circle .nomination-dial button:hover {
-  color: var(--gold);
-}
-.round-editor {
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  align-items: center;
-}
-.round-editor button {
-  min-height: 44px;
-  padding: 6px;
-  color: var(--gold);
-}
-.round-editor strong {
-  font: 600 1.55rem var(--title);
 }
 .high-input {
   display: grid;
@@ -1931,20 +1816,7 @@
   font-size: clamp(0.56rem, 2.65cqw, 0.72rem);
   padding-inline: 4px;
 }
-.day-layout[data-style='1'] .note-action {
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  box-shadow: inset 3px 0 var(--gold);
-  background: linear-gradient(90deg, var(--highlight), transparent);
-}
-.day-layout[data-style='2'] .note-action {
-  width: 100%;
-  border: 1px solid var(--gold);
-  background: transparent;
-  color: var(--gold);
-  border-radius: 25px;
-}
-.day-layout[data-style='3'] .note-action {
+.day-layout .note-action {
   border: 0;
   border-block: 1px solid var(--rule);
   border-radius: 0;
@@ -1991,7 +1863,6 @@
 }
 .outcome:is(.survives, .good) {
   color: var(--mint);
-  display: block;
 }
 .outcome:is(.loss, .evil) {
   color: var(--evil);
@@ -2026,4 +1897,17 @@
       top 0.54s cubic-bezier(0.32, 0, 0.18, 1),
       left 0.54s cubic-bezier(0.32, 0, 0.18, 1);
   }
+}
+
+.nomination-title,
+.nomination-title span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.nomination-title .face {
+  width: 26px;
+  height: 26px;
 }

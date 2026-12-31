@@ -85,15 +85,15 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
     );
   const night = controls('night');
   expect(night).toMatch(
-    /aria-label="Finished".*?>night<\/button>.*?>info<\/button>.*?aria-label="Maybe".*?>home<\/button>.*?>bag<\/button>.*?>day<\/button>/,
+    /aria-label="Finished".*?>night<\/button>.*?>info<\/button>.*?>bag<\/button>.*?>day<\/button>.*?aria-label="Maybe".*?>home<\/button>/,
   );
   expect(night).toContain('Monk dead');
   expect(night).toContain('Poisoned');
-  for (const page of ['night', 'popups'] as const)
+  for (const page of ['night', 'popups', 'bag', 'day'] as const)
     expect(controls(page)).not.toContain('Layout preset');
   expect(controls('home')).toContain('Layout preset');
-  expect(controls('day')).toContain('Layout preset');
-  expect(controls('bag')).toContain('Layout preset');
+  expect(presets.bag).toEqual(['Pennant']);
+  expect(presets.day).toEqual(['Ribbon']);
   expect(controls('info')).not.toContain('Layout preset');
   for (const page of ['bag', 'day', 'night'] as const)
     expect(controls(page)).toContain('Preview situation');
@@ -315,7 +315,6 @@ it('keeps the four teams visible and blocks saving an incomplete bag with or wit
 function day(
   privateView: boolean,
   nominations: boolean,
-  layout: number,
   scene: Situations['day'] = 'current',
   elapsed = 0,
   changes: import('../engine/model/events').GameEvent[] = [],
@@ -334,7 +333,6 @@ function day(
         info: ignore,
         undo: ignore,
         privateView,
-        layout,
         tokens: true,
 
         nominations,
@@ -361,43 +359,42 @@ function day(
 }
 
 it('keeps roles, private notes and character art off the public timer even with a seat selected', () => {
-  for (const layout of [0, 1, 2, 3])
-    for (const nominations of [true, false]) {
-      const hidden = day(false, nominations, layout);
-      expect(hidden).not.toContain('seat-mark');
-      expect(hidden).toContain('seat-shroud');
-      expect(hidden).toContain('vote-dot used');
-      expect(hidden).toContain('Leo dead vote spent');
-      expect(hidden).toContain('Nina dead vote available');
-      expect(hidden).toContain('Maya');
-      expect(hidden).toContain('Info · Storyteller’s guide');
-      expect(hidden).toContain('Undo');
-      expect(hidden).not.toContain('class="legend"');
-      if (!nominations) expect(hidden).toContain('>−1 min</button><button>+1 min</button>');
-      expect(hidden.includes('class="timer-actions"')).toBe(!nominations);
-      expect(hidden).toContain('Robin, the Storyteller');
-      expect(hidden.indexOf('Robin, the Storyteller')).toBeGreaterThan(
-        hidden.indexOf('class="circle"'),
-      );
-      expect(hidden.includes('<button class="dial"')).toBe(!nominations);
-      expect(hidden.includes('Tap to start')).toBe(!nominations);
-      expect(hidden).toContain('Back to Home');
-      expect(hidden).not.toContain('Things to watch');
-      expect(hidden).not.toContain('characters/');
-      for (const p of players) expect(hidden).not.toContain(getCharacter(p.role).name);
-      const revealed = day(true, nominations, layout);
-      expect(revealed.match(/seat-mark /g)).toHaveLength(2);
-      expect(revealed).toContain('>Poisoned<');
-      expect(revealed).toContain('>Shot ready<');
-      expect(revealed).toContain('Things to watch');
-      expect(revealed).toContain('Robin, the Storyteller');
-      expect(revealed).not.toContain('class="timer-actions"');
-      expect(revealed).not.toContain('class="legend"');
-      expect(revealed.indexOf('Things to watch')).toBeLessThan(
-        revealed.indexOf(nominations ? 'End the day' : 'Open nominations'),
-      );
-      expect(revealed).toContain('Empath');
-    }
+  for (const nominations of [true, false]) {
+    const hidden = day(false, nominations);
+    expect(hidden).not.toContain('seat-mark');
+    expect(hidden).toContain('seat-shroud');
+    expect(hidden).toContain('vote-dot used');
+    expect(hidden).toContain('Leo dead vote spent');
+    expect(hidden).toContain('Nina dead vote available');
+    expect(hidden).toContain('Maya');
+    expect(hidden).toContain('Info · Storyteller’s guide');
+    expect(hidden).toContain('Undo');
+    expect(hidden).not.toContain('class="legend"');
+    if (!nominations) expect(hidden).toContain('>−1 min</button><button>+1 min</button>');
+    expect(hidden.includes('class="timer-actions"')).toBe(!nominations);
+    expect(hidden).toContain('Robin, the Storyteller');
+    expect(hidden.indexOf('Robin, the Storyteller')).toBeGreaterThan(
+      hidden.indexOf('class="circle"'),
+    );
+    expect(hidden.includes('<button class="dial"')).toBe(!nominations);
+    expect(hidden.includes('Tap to start')).toBe(!nominations);
+    expect(hidden).toContain('Back to Home');
+    expect(hidden).not.toContain('Things to watch');
+    expect(hidden).not.toContain('characters/');
+    for (const p of players) expect(hidden).not.toContain(getCharacter(p.role).name);
+    const revealed = day(true, nominations);
+    expect(revealed.match(/seat-mark /g)).toHaveLength(2);
+    expect(revealed).toContain('>Poisoned<');
+    expect(revealed).toContain('>Shot ready<');
+    expect(revealed).toContain('Things to watch');
+    expect(revealed).toContain('Robin, the Storyteller');
+    expect(revealed).not.toContain('class="timer-actions"');
+    expect(revealed).not.toContain('class="legend"');
+    expect(revealed.indexOf('Things to watch')).toBeLessThan(
+      revealed.indexOf(nominations ? 'End the day' : 'Open nominations'),
+    );
+    expect(revealed).toContain('Empath');
+  }
 });
 
 it('keeps the core sheet when a game uses the Vortox variant', () => {
@@ -430,9 +427,9 @@ it('numbers ordered attacks on the circle and keeps the Fortune Teller pair unnu
   expect(view(false)).not.toContain('aria-description="Choice');
 });
 it('keeps private Virgin status out of the public view even after a nomination', () => {
-  const shown = day(true, true, 3, 'virgin');
+  const shown = day(true, true, 'virgin');
   expect(shown).toContain('Virgin nominated');
-  expect(day(false, true, 3, 'virgin')).not.toMatch(/Unused|Virgin nominated/);
+  expect(day(false, true, 'virgin')).not.toMatch(/Unused|Virgin nominated/);
 });
 it('keeps a handback neutral', () => {
   const view = renderToStaticMarkup(createElement(PassBack, { finish: ignore }));
@@ -440,15 +437,15 @@ it('keeps a handback neutral', () => {
   expect(view).not.toMatch(/Robin|Choices locked|return-seal/);
 });
 it('connects the private Virgin reminder to the first nomination only', () => {
-  const discussion = day(true, false, 3, 'busy');
+  const discussion = day(true, false, 'busy');
   expect(discussion).toContain('Unused');
   expect(discussion).not.toContain('Virgin nominated');
-  const nom = day(true, true, 3, 'busy');
+  const nom = day(true, true, 'busy');
   expect(nom).not.toContain('Back to discussion');
   expect(nom.slice(nom.indexOf('Things to watch'), nom.indexOf('Day actions'))).toContain(
     'Virgin nominated',
   );
-  expect(day(false, true, 3, 'busy')).not.toMatch(/Virgin|Unused/);
+  expect(day(false, true, 'busy')).not.toMatch(/Virgin|Unused/);
   expect(nom.slice(nom.indexOf('Day actions'))).not.toMatch(
     /Slayer shot|Virgin nominated|Doomsayer called|Duchess visitors/,
   );
@@ -458,11 +455,11 @@ it('connects the private Virgin reminder to the first nomination only', () => {
   expect(dayTable('busy', true).notices.map((n) => n.mark?.label)).toContain('Hide for this game');
 });
 it('keeps optional daytime tools private and shows script-specific voting controls', () => {
-  const town = day(false, false, 3, 'violets');
+  const town = day(false, false, 'violets');
   expect(town).toContain('Juggler guesses');
   expect(town).not.toMatch(/Demon voted|Minion nominated|Day actions|Savant visit|Execution/);
-  expect(day(true, false, 3, 'violets')).toContain('Savant visit');
-  const vote = day(true, true, 3, 'violets');
+  expect(day(true, false, 'violets')).toContain('Savant visit');
+  const vote = day(true, true, 'violets');
   for (const label of [
     'Timed nomination',
     'Demon voted',
@@ -473,9 +470,9 @@ it('keeps optional daytime tools private and shows script-specific voting contro
     expect(vote).toContain(label);
   expect(vote).not.toContain('Record nomination');
   expect(vote).toContain('Edit highest vote total');
-  expect(day(true, true, 3)).not.toContain('Record nomination');
-  expect(day(true, false, 3, 'moon')).toContain('Gossip was true');
-  const busy = day(true, false, 3, 'busy');
+  expect(day(true, true)).not.toContain('Record nomination');
+  expect(day(true, false, 'moon')).toContain('Gossip was true');
+  const busy = day(true, false, 'busy');
   for (const label of [
     'Day actions',
     'Someone died',
@@ -493,13 +490,13 @@ it('keeps optional daytime tools private and shows script-specific voting contro
 it('makes room on both sides of the grimoire when a Traveller joins', () => {
   for (const privateView of [false, true]) {
     expect(
-      day(privateView, false, 3, 'current', 0, [
+      day(privateView, false, 'current', 0, [
         { type: 'PlayerSeated', playerId: 'ivy', name: 'Ivy', seatIndex: 2 },
         { type: 'CharacterAssigned', playerId: 'ivy', characterId: 'judge' },
         { type: 'TravellerAlignmentSet', playerId: 'ivy', alignment: 'good' },
       ]),
     ).toContain('data-crowded="true"');
-    expect(day(privateView, false, 3)).not.toContain('data-crowded');
+    expect(day(privateView, false)).not.toContain('data-crowded');
   }
 });
 it('matches the shroud and vote status in the public seat details', () => {
@@ -665,26 +662,26 @@ it('blocks saving when four Minions replace two Townsfolk even at the correct to
   expect(html).not.toContain('Save draft');
 });
 it('shows execution and shot consequences only to the Storyteller, suppressing empty lists', () => {
-  expect(day(true, false, 3, 'final')).not.toContain('Things to watch');
-  const end = day(true, true, 3, 'final');
+  expect(day(true, false, 'final')).not.toContain('Things to watch');
+  const end = day(true, true, 'final');
   expect(end).toContain('the game ends and good wins');
   expect(end).toContain('the game ends and evil wins');
   expect(end).toContain('impact ends good-win">the game ends and good wins');
   expect(end).toContain('impact ends">the game ends and evil wins');
-  expect(day(true, false, 3, 'heir')).toContain('impact continues');
-  expect(day(false, true, 3, 'final')).not.toContain('good wins');
-  expect(day(false, false, 3, 'busy')).not.toContain('Red herring');
-  expect(day(true, false, 3, 'busy')).toContain('Red herring');
+  expect(day(true, false, 'heir')).toContain('impact continues');
+  expect(day(false, true, 'final')).not.toContain('good wins');
+  expect(day(false, false, 'busy')).not.toContain('Red herring');
+  expect(day(true, false, 'busy')).toContain('Red herring');
 });
 it('keeps the Buddhist cue inside the clock and the rule tray private', () => {
   for (const visible of [true, false]) {
-    const before = day(visible, false, 3, 'buddhist', 119);
-    const after = day(visible, false, 3, 'buddhist', 120);
+    const before = day(visible, false, 'buddhist', 119);
+    const after = day(visible, false, 'buddhist', 120);
     expect(before).toMatch(/class="dial".*?Veterans listen.*?0:01.*?Tap to start/);
     expect(after).toContain('Everyone may speak');
     expect(after).not.toContain('public-cue');
     expect(after.includes('class="rule-tray"')).toBe(visible);
-    expect(day(visible, true, 3, 'buddhist', 120)).not.toContain('Everyone may speak');
+    expect(day(visible, true, 'buddhist', 120)).not.toContain('Everyone may speak');
   }
 });
 it('lists all official characters in the seven team indexes', () => {
@@ -869,11 +866,11 @@ it('offers each private reminder action once and leaves general controls availab
       { type: 'CharacterAssigned', playerId: 'ivy', characterId: id },
       { type: 'TravellerAlignmentSet', playerId: 'ivy', alignment: 'good' },
     ];
-    const html = day(true, nominations, 3, 'current', 0, changes);
+    const html = day(true, nominations, 'current', 0, changes);
     expect(html.split(label).length, id).toBe(2);
     if (id === 'judge') expect(html).not.toContain('Judge blocks execution');
     expect(html).toContain('Someone died');
-    expect(day(false, nominations, 3, 'current', 0, changes)).not.toContain(label);
+    expect(day(false, nominations, 'current', 0, changes)).not.toContain(label);
   }
 });
 it('only names people present when inventing a pair of bluff statements', () => {
@@ -885,16 +882,18 @@ it('only names people present when inventing a pair of bluff statements', () => 
 });
 
 it('uses only a high and a separate timer in nominations, respecting Voudon and private flags', () => {
-  const marked = day(true, true, 0, 'violets', 0, [], 6);
+  const marked = day(true, true, 'violets', 0, [], 6);
   expect(marked).toContain('7 to lead');
   expect(marked).toContain('6 to tie');
-  expect(marked).toContain('Edit nomination timer');
+  expect(marked).not.toContain('Edit nomination timer');
+  expect(marked).toContain('Add 30 seconds to nominations');
+  expect(marked).toContain('Remove 30 seconds from nominations');
   expect(marked).toContain('Demon voted');
   expect(marked).toContain('Minion nominated');
   expect(marked).not.toContain('Record nomination');
-  expect(day(false, true, 0, 'violets', 0, [], 6)).not.toMatch(/Demon voted|Minion nominated/);
-  expect(day(true, true, 0, 'voudon', 0, [], 6)).not.toMatch(/Edit highest vote total|to lead/);
-  expect(day(true, false, 0)).not.toMatch(/Edit highest vote total|Edit nomination timer/);
+  expect(day(false, true, 'violets', 0, [], 6)).not.toMatch(/Demon voted|Minion nominated/);
+  expect(day(true, true, 'voudon', 0, [], 6)).not.toMatch(/Edit highest vote total|to lead/);
+  expect(day(true, false)).not.toMatch(/Edit highest vote total|Edit nomination timer/);
 });
 it('distinguishes a safe Virgin nomination, spending the ability and an execution', () => {
   const ruling = (playerId: string) =>
@@ -905,9 +904,13 @@ it('distinguishes a safe Virgin nomination, spending the ability and an executio
         start: { kind: 'virgin', actorId: 'isla', playerId },
       }),
     );
-  expect(ruling('jade')).toContain('outcome survives');
+  expect(ruling('jade')).toMatch(/outcome survives">nothing happens/i);
+  expect(ruling('jade')).toContain('class="face"');
+  expect(ruling('jade')).not.toMatch(/outcome [^"]+">[^<]*(Butler|Carry on)/);
+  expect(ruling('jade')).toMatch(/outcome caution">The Virgin.*?used up\.<\/strong> Carry on/);
   expect(ruling('jade')).toContain('outcome caution');
   expect(ruling('maya')).toContain('outcome loss');
+  expect(ruling('maya')).not.toContain('is executed immediately');
 });
 it("keeps the Zenomancer's handoff to just the player's own message", () => {
   for (const clue of [false, true]) {

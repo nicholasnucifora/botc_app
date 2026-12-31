@@ -1,3 +1,6 @@
+import { useRedesign } from '../redesign';
+import { BagSummary, BagPennant } from '../components/BagPresentation';
+import { shuffle } from '../../engine/setup/randomDeal';
 import { DesignSwitch } from '../components/DesignSwitch';
 import { BagAdvice } from '../components/BagAdvice';
 import { SheetSizes } from '../components/SheetSizes';
@@ -285,6 +288,7 @@ function BagEditor({
   defaultCount: number;
   onDone: () => void;
 }) {
+  const modern = useRedesign();
   const [bootlegger, setBootlegger] = useState<Bootlegger | null>(bag?.bootlegger ?? null);
   const [editingBootlegger, setEditingBootlegger] = useState(false);
   const scriptId = base.id;
@@ -372,13 +376,36 @@ function BagEditor({
     setRedHerring(random.extras.redHerring);
     setPicked(random.picked);
   };
+  const clear = () => {
+    setIds([]);
+    setOutsiderChoices({});
+    setPicks([]);
+    setBluffs([]);
+    setRedHerring(null);
+    setPicked(NO_EXTRAS);
+    setDrunkBelieves(null);
+    setMessage(null);
+  };
+  const saveButton = (
+    <button
+      className="primary"
+      disabled={problem !== null}
+      style={{ opacity: problem ? 0.5 : 1 }}
+      onClick={() => {
+        save(scriptId.startsWith('custom-') ? base : scriptId, contents, me.id, bag?.id);
+        onDone();
+      }}
+    >
+      Save bag
+    </button>
+  );
   const changeCount = (n: number) => {
     setPlayerCount(Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, n)));
     setMessage(null);
   };
 
   return (
-    <main className="screen">
+    <main className={modern ? 'screen redesigned design-bag' : 'screen'}>
       <header className="screen-header">
         <button className="back-button" onClick={onDone} aria-label="Back">
           ‹
@@ -391,7 +418,7 @@ function BagEditor({
         </div>
         <DesignSwitch />
       </header>
-      <div className="row" style={{ justifyContent: 'center', gap: 16 }}>
+      <div className="row bag-size" style={{ justifyContent: 'center', gap: 16 }}>
         <button
           className="icon-button"
           onClick={() => changeCount(playerCount - 1)}
@@ -419,20 +446,8 @@ function BagEditor({
             </strong>{' '}
             <span className="muted">characters</span>
           </p>
-          {ids.length > 0 && (
-            <button
-              className="chip"
-              onClick={() => {
-                setIds([]);
-                setOutsiderChoices({});
-                setPicks([]);
-                setBluffs([]);
-                setRedHerring(null);
-                setPicked(NO_EXTRAS);
-                setDrunkBelieves(null);
-                setMessage(null);
-              }}
-            >
+          {!modern && ids.length > 0 && (
+            <button className="chip" onClick={clear}>
               Clear
             </button>
           )}
@@ -449,7 +464,7 @@ function BagEditor({
             setOutsiderChoices(changeOutsiderChoice(outsiderChoices, id, delta));
           }}
         />
-        <BagAdvice script={script} bag={contents} />
+        {!modern && <BagAdvice script={script} bag={contents} />}
       </div>
       {fabled.includes('bootlegger') && (
         <BootleggerPanel
@@ -481,7 +496,20 @@ function BagEditor({
       />
       {ids.includes('drunk') && (
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <strong>Which Townsfolk token goes in the bag instead of the Drunk?</strong>
+          {modern ? (
+            <BagPennant
+              id="drunk"
+              random={
+                drunkOptions.length
+                  ? () => setDrunkBelieves(shuffle(drunkOptions)[0]!.id)
+                  : undefined
+              }
+            >
+              Drunk thinks they are
+            </BagPennant>
+          ) : (
+            <strong>Which Townsfolk token goes in the bag instead of the Drunk?</strong>
+          )}
           <CharacterGrid
             choices={drunkOptions.map((c) => ({ character: c, selected: drunkBelieves === c.id }))}
             onPick={(c) => setDrunkBelieves(c.id)}
@@ -548,18 +576,34 @@ function BagEditor({
         </p>
       )}
       <div className="sticky-actions">
-        {problem && ids.length > 0 && <p className="notice info">{problem}</p>}
-        <button
-          className="primary"
-          disabled={problem !== null}
-          style={{ opacity: problem ? 0.5 : 1 }}
-          onClick={() => {
-            save(scriptId.startsWith('custom-') ? base : scriptId, contents, me.id, bag?.id);
-            onDone();
-          }}
-        >
-          Save bag
-        </button>
+        {modern && <BagAdvice script={script} bag={contents} />}
+        {problem && (ids.length > 0 || modern) && (
+          <p className={modern ? 'bag-error' : 'notice info'}>
+            {modern && problem.startsWith('Choose ' + playerCount + ' characters (') ? (
+              <strong>
+                {ids.length < playerCount ? 'Choose' : 'Remove'}{' '}
+                {Math.abs(playerCount - ids.length)} {ids.length < playerCount ? 'more' : 'extra'}{' '}
+                {Math.abs(playerCount - ids.length) === 1 ? 'character' : 'characters'} to finish
+                the bag.
+              </strong>
+            ) : (
+              problem
+            )}
+          </p>
+        )}
+        {modern ? (
+          <BagSummary
+            script={script}
+            ids={ids}
+            extras={fabled}
+            clear={clear}
+            remove={(id) => toggle(getCharacter(id), -1)}
+          >
+            {saveButton}
+          </BagSummary>
+        ) : (
+          saveButton
+        )}
         {bag &&
           (confirmDelete ? (
             <div className="row">

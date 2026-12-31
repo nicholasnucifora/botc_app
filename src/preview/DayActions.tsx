@@ -20,7 +20,7 @@ import {
   toAction,
   type ActionStart,
 } from '../ui/screens/day/dayActions';
-import { Art } from './People';
+import { Art, Face } from './People';
 import { evilTeam } from '../engine/night/plan';
 import { hiddenIdentities } from '../engine/selectors/storyteller';
 import { amigoChoices, announceAmigo } from '../engine/day/gnome';
@@ -124,36 +124,53 @@ export function Decisions({
     </>
   );
 }
-// These colours annotate the engine's explanation. They never affect its ruling.
-function outcomeTone(text: string, events: GameEvent[]) {
-  if (
-    /used up|spent|loses? (the|their) (ability|vote)|no ability|no longer|once per game|ability is used/i.test(
-      text,
-    )
-  )
-    return 'caution';
-  if (
-    /nothing happens|not (a |an )?townsfolk|not executed|nobody is executed|survive|stays alive|does(n.t| not) die|does(n.t| not) register|no one dies|cannot die|protected|is safe|saved|no death|still alive/i.test(
-      text,
-    )
-  )
-    return 'survives';
-  if (/dies|is executed|is killed|has left|leaves|exiled|is dead|was executed/i.test(text))
-    return 'loss';
-  if (
-    /uses? |used |is marked|loses|has (given|used)|spent|poison|drunk|changes|cursed|gains?/i.test(
-      text,
-    )
-  )
-    return 'caution';
-  if (
-    events.some(
-      (e) => e.type === 'PlayerDied' || e.type === 'TravellerLeft' || e.type === 'Executed',
-    )
-  )
-    return 'loss';
-  return 'caution';
+// Decoration only. Unrecognised explanations and instructions stay neutral.
+const outcomes = [
+  [
+    'survives',
+    /^(?:nothing happens|nobody is executed|no one dies|nobody dies|(?:is |was )?not executed|does(?:n['’]t| not) die|cannot die|stays alive|survives?|is safe|is protected)\b/i,
+  ],
+  [
+    'caution',
+    /^(?:(?:The (?:Virgin|Judge)['’]s |The )?ability is (?:used up|spent)|call is spent|loses? (?:the|their) (?:ability|vote)|is marked|no longer has (?:a vote|an ability))\b/i,
+  ],
+  [
+    'loss',
+    /^(?:is (?:executed|exiled)(?: and dies| immediately)?|dies|is killed|has left|leaves|they leave|is dead)\b/i,
+  ],
+] as const;
+function Outcome({ text }: { text: string }) {
+  // Start only at a word boundary. A negative clause such as "nobody dies"
+  // must be consumed before we can encounter the word "dies" alone.
+  const pieces = [];
+  let start = 0;
+  for (const match of text.matchAll(/\b[a-z]+/gi)) {
+    const i = match.index;
+    if (i < start) continue;
+    const rest = text.slice(i);
+    for (const [tone, pattern] of outcomes) {
+      const phrase = pattern.exec(rest)?.[0];
+      if (!phrase) continue;
+      const end = i + phrase.length;
+      const punctuated = end + Number(text[end] === '.');
+      pieces.push(
+        text.slice(start, i),
+        <strong key={i} className={'outcome ' + tone}>
+          {text.slice(i, punctuated)}
+        </strong>,
+      );
+      start = punctuated;
+      break;
+    }
+  }
+  return (
+    <>
+      {pieces}
+      {text.slice(start)}
+    </>
+  );
 }
+
 export function Resolution({
   start,
   state,
@@ -191,17 +208,55 @@ export function Resolution({
           answers,
           () => 'preview-' + state.reminders.length + '-' + count++,
         );
+  // The execution itself is given on the following line. Keep any replacement
+  // (for example a Scapegoat) explicit.
+  const lines = p.lines
+    .map((line) => line.text)
+    .filter((text) => !(start.kind === 'slayer' && text === "The Slayer's shot is used up."));
+  if (start.kind === 'virgin' && lines.some((line) => line.includes('is executed and dies'))) {
+    const duplicate = lines.findIndex((line) => line.endsWith(' is executed immediately.'));
+    if (duplicate >= 0)
+      lines[duplicate] = lines[duplicate]!.replace(/\. [^.]+ is executed immediately\.$/, '.');
+  }
+  const title = actionTitle(state, start, target);
+  const nominator = state.players[target]?.name;
+  const virgin = start.actorId && state.players[start.actorId]?.name;
   return (
     <>
-      <strong>{actionTitle(state, start, target)}</strong>
-      {p.blocked && <p className="outcome caution">{p.blocked}</p>}
+      {start.kind === 'virgin' &&
+      nominator &&
+      virgin &&
+      title.startsWith(nominator + ' nominates ') ? (
+        <strong className="nomination-title">
+          <span>
+            <Face name={nominator} />
+            {nominator}
+          </span>{' '}
+          nominates{' '}
+          <span>
+            <Face name={virgin} />
+            {virgin}
+          </span>{' '}
+          (Virgin)
+        </strong>
+      ) : (
+        <strong>{title}</strong>
+      )}
+      {p.blocked && <p>{p.blocked}</p>}
       <Decisions state={state} decisions={p.decisions} answers={answers} answer={answer} />
-      {p.lines.map((line, i) => (
-        <p className={'outcome ' + outcomeTone(line.text, p.events)} key={i}>
-          {line.text}
+      {lines.map((line, i) => (
+        <p key={i}>
+          <Outcome text={line} />
         </p>
       ))}
-      {p.win && <p className={'outcome ' + p.win.winner}>{p.win.reason}</p>}
+      {p.win && (
+        <p>
+          <strong className={'outcome ' + p.win.winner}>
+            {p.win.winner === 'good' ? 'Good' : 'Evil'} wins
+          </strong>{' '}
+          · {p.win.reason}
+        </p>
+      )}
       {!p.blocked && (
         <button
           className="primary"
@@ -438,7 +493,7 @@ export function DayActions({
               : 'Evil wins'
             : 'Night ' + (day + 1)}
         </strong>
-        <p className={state.result ? 'outcome ' + state.result.winner : undefined}>
+        <p>
           {state.result?.reason ?? 'The day has ended. Use Undo to return or open a Night example.'}
         </p>
       </div>
@@ -651,7 +706,12 @@ export function DayTool({ tool, ...props }: Props & { tool: Tool }) {
         <Duchess {...props} />
       ) : tool === 'dusk' ? (
         <>
-          <p className={win ? 'outcome ' + win.winner : undefined}>
+          <p>
+            {win && (
+              <strong className={'outcome ' + win.winner}>
+                {win.winner === 'good' ? 'Good' : 'Evil'} wins ·{' '}
+              </strong>
+            )}
             {win?.reason ?? 'Finish nominations and put the town to sleep?'}
           </p>
           <button

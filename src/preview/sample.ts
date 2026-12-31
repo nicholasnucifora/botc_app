@@ -76,8 +76,8 @@ export const homeScenes = [
 ] as const;
 export const presets = {
   home: homeScenes.map((s) => s.name),
-  bag: ['Brass', 'Silk', 'Pennant', 'Velvet'],
-  day: ['Outline', 'Inset', 'Seal', 'Ribbon'],
+  bag: ['Pennant'],
+  day: ['Ribbon'],
   night: ['Dashes'],
   info: ['Index'],
   popups: ['Classic'],
@@ -87,8 +87,8 @@ export const sizes = Object.keys(heights).map(Number);
 export type Page = keyof typeof presets;
 // Links store the choices in this order, independent of review status.
 export const pages = Object.keys(presets) as Page[];
-export const finished: Page[] = ['night', 'info'];
-export const maybe: Page[] = ['home', 'bag', 'day'];
+export const finished: Page[] = ['night', 'info', 'bag', 'day'];
+export const maybe: Page[] = ['home'];
 export const inReview: Page[] = ['popups'];
 export const situations = {
   bag: {

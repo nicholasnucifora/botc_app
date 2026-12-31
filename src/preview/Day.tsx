@@ -1,3 +1,4 @@
+import { NominationClock } from '../ui/components/NominationClock';
 import { voteTargets } from '../engine/day/votes';
 import { getCharacter } from '../data/characters';
 import { formatClock } from '../app/timing';
@@ -211,7 +212,6 @@ export function Day({
   elapsed = 0,
   restore,
   tokens,
-  layout = 3,
   share,
 }: {
   privateView: boolean;
@@ -231,7 +231,6 @@ export function Day({
   back: () => void;
   info: () => void;
   undo: (() => void) | undefined;
-  layout?: number;
   share: NightControls['share'];
   table: Table;
   record: RecordEvents;
@@ -255,9 +254,8 @@ export function Day({
     spent,
   } = table;
 
-  const [editing, edit] = useState<'clock' | 'votes' | null>(null);
+  const [editing, edit] = useState(false);
   const [draft, write] = useState('');
-  const [timeDraft, changeTime] = useState(seconds);
   const targets =
     high === undefined
       ? initialTargets
@@ -292,22 +290,7 @@ export function Day({
       </div>
     ) : nominations ? (
       <div className="dial nomination-dial">
-        <button
-          aria-label="Edit nomination timer"
-          onClick={() => {
-            changeTime(Math.max(seconds, 0));
-            edit('clock');
-          }}
-        >
-          Nominations <Icon name="edit" size={11} />
-        </button>
-        <button
-          className="round-time"
-          aria-label={running ? 'Pause nominations' : 'Start nominations'}
-          onClick={pause}
-        >
-          {time} <small aria-hidden="true">{running ? 'Ⅱ' : '▶'}</small>
-        </button>
+        <NominationClock left={seconds * 1000} running={running} adjust={adjust} pause={pause} />
         {!targets ? (
           <span className="votes">Voudon</span>
         ) : executed && (!butcher || usedButcher) ? (
@@ -318,7 +301,7 @@ export function Day({
             aria-label="Edit highest vote total"
             onClick={() => {
               write(String((high === undefined ? block?.votes : high) ?? ''));
-              edit('votes');
+              edit(true);
             }}
           >
             <strong>
@@ -497,7 +480,7 @@ export function Day({
     </p>
   );
   return (
-    <div className="day-layout day-3" data-style={layout}>
+    <div className="day-layout day-3">
       <GameHeader title={'Day ' + table.day} script={table.script.name} {...{ back, info, undo }} />
       <div className="row day-heading">
         <h2 className="rule">{privateView ? 'Grimoire' : 'Town Square'}</h2>
@@ -585,78 +568,51 @@ export function Day({
             <Panel
               width={width}
               light={light}
-              title={editing === 'clock' ? 'Nomination timer' : 'Highest vote total'}
-              done={() => edit(null)}
+              title="Highest vote total"
+              done={() => edit(false)}
               closeLabel="Cancel"
             >
               <div className="tool-content">
-                {editing === 'clock' ? (
-                  <>
-                    <div className="round-editor">
-                      <button
-                        disabled={timeDraft <= 30}
-                        onClick={() => changeTime(Math.max(30, timeDraft - 30))}
-                      >
-                        −30 sec
-                      </button>
-                      <strong>{formatClock(timeDraft * 1000)}</strong>
-                      <button onClick={() => changeTime(timeDraft + 30)}>+30 sec</button>
-                    </div>
-                    <button
-                      className="primary"
-                      disabled={timeDraft < 1}
-                      onClick={() => {
-                        adjust(timeDraft - seconds);
-                        edit(null);
-                      }}
-                    >
-                      Set time
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <label className="high-input">
-                      Votes on the block
-                      <input
-                        autoFocus
-                        inputMode="numeric"
-                        type="number"
-                        min={minimum}
-                        max={999}
-                        placeholder={String(minimum)}
-                        value={draft}
-                        onChange={(e) => write(e.target.value)}
-                      />
-                    </label>
-                    <p>
-                      {validHigh
-                        ? draft +
-                          ' to tie · ' +
-                          voteTargets(state, { nomineeId: null, votes: Number(draft) })!.needed +
-                          ' to lead'
-                        : 'At least ' + minimum + ' votes to go on the block.'}
-                    </p>
-                    <button
-                      className="primary"
-                      disabled={!validHigh}
-                      onClick={() => {
-                        setHigh?.(Number(draft));
-                        edit(null);
-                      }}
-                    >
-                      Set highest vote
-                    </button>
-                    <button
-                      className="secondary"
-                      onClick={() => {
-                        setHigh?.(null);
-                        edit(null);
-                      }}
-                    >
-                      Clear highest vote
-                    </button>
-                  </>
-                )}
+                <label className="high-input">
+                  Votes on the block
+                  <input
+                    autoFocus
+                    inputMode="numeric"
+                    type="number"
+                    min={minimum}
+                    max={999}
+                    placeholder={String(minimum)}
+                    value={draft}
+                    onChange={(e) => write(e.target.value)}
+                  />
+                </label>
+                <p>
+                  {validHigh
+                    ? draft +
+                      ' to tie · ' +
+                      voteTargets(state, { nomineeId: null, votes: Number(draft) })!.needed +
+                      ' to lead'
+                    : 'At least ' + minimum + ' votes to go on the block.'}
+                </p>
+                <button
+                  className="primary"
+                  disabled={!validHigh}
+                  onClick={() => {
+                    setHigh?.(Number(draft));
+                    edit(false);
+                  }}
+                >
+                  Set highest vote
+                </button>
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    setHigh?.(null);
+                    edit(false);
+                  }}
+                >
+                  Clear highest vote
+                </button>
               </div>
             </Panel>
           )}

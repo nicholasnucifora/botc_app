@@ -1,3 +1,4 @@
+import { useRedesign } from '../redesign';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getCharacter } from '../../data/characters';
@@ -44,6 +45,7 @@ export function TeamCountsBar({
   guide: Guide | null;
   onChange: Choose;
 }) {
+  const modern = useRedesign();
   const [show, setShow] = useState(false);
   const expected = guide?.expected;
   const modified = guide && guide.changes.length > 0;
@@ -72,6 +74,19 @@ export function TeamCountsBar({
               title={explanation}
               aria-label={`${label} ${actual[team]} of ${expected?.[team] ?? 'unknown'}. Explain counts`}
               onClick={() => setShow(true)}
+            >
+              {content}
+            </button>
+          ) : modern ? (
+            <button
+              key={team}
+              className={`count ${status}`}
+              onClick={(e) =>
+                e.currentTarget
+                  .closest('main')
+                  ?.querySelector('.character-picker [data-team="' + team + '"]')
+                  ?.scrollIntoView({ block: 'start' })
+              }
             >
               {content}
             </button>

@@ -1,3 +1,5 @@
+import { useRedesign } from '../../redesign';
+import { voteTargets } from '../../../engine/day/votes';
 import { DesignSwitch } from '../../components/DesignSwitch';
 import { useZenomancer } from '../game/useZenomancer';
 import { ZenomancerGoals } from '../game/Zenomancer';
@@ -91,6 +93,12 @@ type Tool = { kind: DayTool; playerId: PlayerId };
  */
 export function DayScreen({ day }: { day: number }) {
   const { state, dispatch } = useGame();
+  const modern = useRedesign();
+  const [dial, setDial] = useState<HTMLDivElement | null>(null);
+  // Scratch count for votes taken at the table. Recorded votes always take precedence.
+  const [manual, setManual] = useState<{ dawnSeq: number; votes: number } | null>(null);
+  const [draft, edit] = useState<string | null>(null);
+  const centre = modern ? <div className="day-dial" ref={setDial} /> : undefined;
   const events = useGameStore((s) => s.game?.events);
   const undo = useGameStore((s) => s.undo);
   const canUndo = useCanUndo();
@@ -181,6 +189,8 @@ export function DayScreen({ day }: { day: number }) {
   /** Today’s execution has happened (and the Butcher can’t add one): night is next. */
   const over = dayIsOver(state);
   const changeStage = (event: 'NominationsOpened' | 'NominationsClosed') => {
+    setManual(null);
+    edit(null);
     setSeat(null);
     setAction(null);
     setToolPick(null);
@@ -398,6 +408,18 @@ export function DayScreen({ day }: { day: number }) {
   };
   const block = tracking ? theBlock(state, day) : null;
 
+  const high = manual?.dawnSeq === dawnSeq ? manual.votes : null;
+  const targets =
+    modern && open
+      ? voteTargets(
+          state,
+          block ?? (high === null ? null : { votes: high, nomineeId: null }),
+          voting,
+        )
+      : null;
+  const canEdit = !block && !voting && !execution;
+  const minimum = voteTargets(state, null)?.needed ?? 1;
+  const validHigh = draft !== null && /^\d{1,3}$/.test(draft) && Number(draft) >= minimum;
   if (arrival) return <TravellerArrival playerId={arrival} onClose={() => handoff(null)} />;
   if (matron.draft)
     return (
@@ -412,11 +434,24 @@ export function DayScreen({ day }: { day: number }) {
       />
     );
 
+  const actions = revealed && (
+    <DayActions
+      linked={modern ? notes.flatMap((n) => (n.act ? [n.act] : [])) : []}
+      state={state}
+      actors={actors}
+      over={over}
+      day={day}
+      onAction={startAction}
+      onMatron={matron.start}
+      onJoin={() => setJoining(true)}
+      onFabled={() => setFabled(true)}
+    />
+  );
   return (
     // Room at the bottom so the floating Hide button never covers "End the day".
     <main
       ref={topRef}
-      className="screen"
+      className={modern ? 'screen redesigned design-day' : 'screen'}
       style={handingOver ? { display: 'none' } : revealed ? { paddingBottom: 88 } : undefined}
     >
       <header className="screen-header">
@@ -426,7 +461,7 @@ export function DayScreen({ day }: { day: number }) {
         <div className="grow">
           <h1>Day {day}</h1>
           <div className="day-subtitle">
-            <span className="day-stage">{open ? 'Nominations' : 'Discussion'}</span>
+            {!modern && <span className="day-stage">{open ? 'Nominations' : 'Discussion'}</span>}
             <GameClock />
           </div>
         </div>
@@ -445,6 +480,27 @@ export function DayScreen({ day }: { day: number }) {
       </header>
       <WinCard />
       <DayTimerPanel
+        dial={modern ? dial : undefined}
+        revealed={revealed}
+        target={
+          execution ? (
+            <span>Execution recorded</span>
+          ) : !targets ? (
+            <span>Voudon</span>
+          ) : (
+            <button
+              className="round-target"
+              disabled={!canEdit}
+              aria-label={canEdit ? 'Edit highest vote total' : undefined}
+              onClick={() => edit(high?.toString() ?? '')}
+            >
+              <strong>
+                {targets.needed} {targets.tie ? 'to lead' : 'votes'}
+              </strong>
+              <span>{targets.tie ? targets.tie + ' to tie' : 'to go on the block'}</span>
+            </button>
+          )
+        }
         silenceMs={veteranSilenceMs(state)}
         gameId={state.id}
         day={day}
@@ -455,14 +511,18 @@ export function DayScreen({ day }: { day: number }) {
       />
       {open && (
         <>
-          {!execution && !voting && <VoteLine state={state} block={block} />}
+          {!execution && !voting && (!modern || !targets || block) && (
+            <VoteLine state={state} block={block} />
+          )}
           <SpeechTimerPanel gameId={state.id} dawnSeq={dawnSeq} />
         </>
       )}
       {revealed ? (
         <>
           <section className="card shown-grimoire" ref={privateDay}>
-            <span className="grow">Grimoire shown: roles are visible.</span>
+            <span className="grow">
+              {modern ? 'Grimoire' : 'Grimoire shown: roles are visible.'}
+            </span>
             <button className="primary" onClick={hide}>
               Hide grimoire
             </button>
@@ -494,18 +554,26 @@ export function DayScreen({ day }: { day: number }) {
         </>
       ) : (
         <section className="card hidden-grimoire">
-          <span>
-            Grimoire hidden: safe to leave on the table as a timer.{' '}
-            <span className="muted">
-              Show it for the roles and reminders of what to watch for today.
+          {modern ? (
+            <span className="grow">Town Square</span>
+          ) : (
+            <span>
+              Grimoire hidden: safe to leave on the table as a timer.{' '}
+              <span className="muted">
+                Show it for the roles and reminders of what to watch for today.
+              </span>
             </span>
-          </span>
+          )}
           <button className="primary" onClick={() => setRevealed(true)}>
-            Show grimoire & things to watch
+            {modern ? 'Show grimoire' : 'Show grimoire & things to watch'}
           </button>
         </section>
       )}
-      <div ref={grimoireRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div
+        className="day-board"
+        ref={grimoireRef}
+        style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+      >
         {gnomeActions.map((act) => (
           <div className="notice warning" key={act.actorId}>
             <NoteParts
@@ -556,6 +624,8 @@ export function DayScreen({ day }: { day: number }) {
         )}
         {revealed ? (
           <GrimoireView
+            centre={centre}
+            readyShots={actors.slayers.map((p) => p.id)}
             showGoals
             state={state}
             bluffs="none"
@@ -568,9 +638,9 @@ export function DayScreen({ day }: { day: number }) {
             seat={seatLook}
           />
         ) : (
-          <TownSquare state={state} seat={seatLook} onPlayerTap={tapPlayer} />
+          <TownSquare centre={centre} state={state} seat={seatLook} onPlayerTap={tapPlayer} />
         )}
-        {showTokens && (idleCircle || voting) && (
+        {!modern && showTokens && (idleCircle || voting) && (
           <div className="vote-key">
             Dead votes <span className="vote-token available" />
             Available <span className="vote-token" />
@@ -612,17 +682,13 @@ export function DayScreen({ day }: { day: number }) {
       </div>
       <DayTools state={state} onPickTool={pickTool} />
       {revealed && <RevolutionaryStatus />}
-      {revealed && (
-        <DayActions
-          state={state}
-          actors={actors}
-          over={over}
-          day={day}
-          onAction={startAction}
-          onMatron={matron.start}
-          onJoin={() => setJoining(true)}
-          onFabled={() => setFabled(true)}
-        />
+      {modern && revealed ? (
+        <details className="more-day" key={open ? 'nominations' : 'discussion'} open={open}>
+          <summary>Day actions</summary>
+          {actions}
+        </details>
+      ) : (
+        actions
       )}
       {revealed && butcher && (
         <section className="notice warning" style={{ lineHeight: 1.65 }}>
@@ -670,6 +736,42 @@ export function DayScreen({ day }: { day: number }) {
         </button>
       )}
 
+      {modern && open && targets && canEdit && draft !== null && (
+        <Sheet label="Highest vote total" onClose={() => edit(null)}>
+          <label>
+            Highest vote total
+            <input
+              autoFocus
+              type="text"
+              inputMode="numeric"
+              maxLength={3}
+              value={draft}
+              onChange={(e) => edit(e.target.value)}
+            />
+          </label>
+          <p className="muted">
+            Enter {minimum} or more. This only changes the target on the clock.
+          </p>
+          <button
+            className="primary"
+            disabled={!validHigh}
+            onClick={() => {
+              setManual({ dawnSeq, votes: Number(draft) });
+              edit(null);
+            }}
+          >
+            Set highest vote
+          </button>
+          <button
+            onClick={() => {
+              setManual(null);
+              edit(null);
+            }}
+          >
+            Clear highest vote
+          </button>
+        </Sheet>
+      )}
       {action?.playerId && (
         <Sheet tall={action.kind === 'doomsayer'} label="What happens" onClose={done}>
           <ProposalView
@@ -786,6 +888,7 @@ function DayTools({
 }
 
 function DayActions({
+  linked,
   state,
   actors,
   over,
@@ -797,6 +900,7 @@ function DayActions({
 }: {
   state: GameState;
   actors: DayActors;
+  linked: readonly { kind: string; actorId?: string | undefined }[];
   over: boolean;
   day: number;
   onAction: (start: ActionStart) => void;
@@ -844,27 +948,31 @@ function DayActions({
             {actors.butcher ? 'Butcher execution' : over ? 'Executed today' : 'Execution'}
           </button>
         )}
-        {actors.slayers.map((actor) => (
-          <button
-            key={'slayer-' + actor.id}
-            onClick={() => onAction({ kind: 'slayer', actorId: actor.id })}
-          >
-            Slayer shot
-            <br />
-            <RichText text={playerLabel(state, actor.id)} state={state} />
-          </button>
-        ))}
-        {open &&
-          actors.virgins.map((actor) => (
+        {actors.slayers
+          .filter((p) => !linked.some((a) => a.kind === 'slayer' && a.actorId === p.id))
+          .map((actor) => (
             <button
-              key={'virgin-' + actor.id}
-              onClick={() => onAction({ kind: 'virgin', actorId: actor.id })}
+              key={'slayer-' + actor.id}
+              onClick={() => onAction({ kind: 'slayer', actorId: actor.id })}
             >
-              Virgin nominated
+              Slayer shot
               <br />
               <RichText text={playerLabel(state, actor.id)} state={state} />
             </button>
           ))}
+        {open &&
+          actors.virgins
+            .filter((p) => !linked.some((a) => a.kind === 'virgin' && a.actorId === p.id))
+            .map((actor) => (
+              <button
+                key={'virgin-' + actor.id}
+                onClick={() => onAction({ kind: 'virgin', actorId: actor.id })}
+              >
+                Virgin nominated
+                <br />
+                <RichText text={playerLabel(state, actor.id)} state={state} />
+              </button>
+            ))}
         {open && actors.gunslinger && (
           <button onClick={() => onAction({ kind: 'gunslinger', actorId: actors.gunslinger!.id })}>
             Gunslinger shot

@@ -1,3 +1,5 @@
+import { useRedesign } from '../redesign';
+import { BagPennant } from './BagPresentation';
 import { getCharacter } from '../../data/characters';
 import { pickRedHerring } from '../../engine/setup/preparedBags';
 import { CharacterGrid } from './CharacterGrid';
@@ -20,29 +22,37 @@ export function RedHerringPicker({
   hint: string;
   onChange: (characterId: string | null, random: boolean) => void;
 }) {
+  const modern = useRedesign();
+  const random = () => onChange(pickRedHerring(choices), true);
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div className="row">
-        <CharacterToken character={getCharacter('fortuneteller')} size={40} />
-        <div className="grow">
-          <strong>Fortune Teller red herring</strong>
-          <div className="muted" style={{ fontSize: '0.85rem' }}>
-            {hint}
+      {modern ? (
+        <>
+          <BagPennant id="fortuneteller" random={choices.length ? random : undefined}>
+            Red herring
+          </BagPennant>
+          <div className="muted">{hint}</div>
+        </>
+      ) : (
+        <div className="row">
+          <CharacterToken character={getCharacter('fortuneteller')} size={40} />
+          <div className="grow">
+            <strong>Fortune Teller red herring</strong>
+            <div className="muted" style={{ fontSize: '0.85rem' }}>
+              {hint}
+            </div>
           </div>
         </div>
-      </div>
+      )}
       <CharacterGrid
         choices={choices.map((id) => ({ character: getCharacter(id), selected: chosen === id }))}
         onPick={(c) => onChange(chosen === c.id ? null : c.id, false)}
         firstAction={
-          <button
-            type="button"
-            className="chip"
-            disabled={!choices.length}
-            onClick={() => onChange(pickRedHerring(choices), true)}
-          >
-            Random
-          </button>
+          !modern && (
+            <button type="button" className="chip" disabled={!choices.length} onClick={random}>
+              Random
+            </button>
+          )
         }
       />
     </section>

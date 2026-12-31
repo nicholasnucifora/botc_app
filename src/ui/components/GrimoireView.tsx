@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { abilityUsed } from '../../engine/selectors/status';
 import { useGameStorytellerName } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import { gameScript } from '../../engine/setup/bootlegger';
@@ -39,8 +40,12 @@ export function GrimoireView({
   storytellerName,
   showRoles = false,
   showGoals = false,
+  centre,
+  readyShots,
 }: {
   state: GameState;
+  centre?: ReactNode;
+  readyShots?: readonly PlayerId[];
   /** Private Storyteller circles only. Keep personal goals out of player handoffs. */
   showGoals?: boolean;
   /** A Spy playing with Tor sees the other seats but no label or reminders on their own. */
@@ -72,42 +77,77 @@ export function GrimoireView({
   const extras = scriptExtras(script, state.storytellerCharacters);
   const infoDef = info && extras.includes(info) ? getCharacter(info) : null;
   const spent = fibbinUse(state);
+  const rules = extras.length > 0 && (
+    <div className="storyteller-characters">
+      {extras.map((id) => (
+        <button
+          key={id}
+          type="button"
+          className={`storyteller-character${info === id ? ' selected' : ''}${id === 'fibbin' && spent ? ' spent' : ''}`}
+          onClick={() => setInfo(info === id ? null : id)}
+          aria-label={
+            id === 'fibbin' && spent
+              ? 'Fibbin used (tap for details)'
+              : `${getCharacter(id).name} (tap for its ability)`
+          }
+        >
+          <CharacterToken character={getCharacter(id)} size="100%" />
+        </button>
+      ))}
+    </div>
+  );
 
+  const seats: SeatView[] = players.map((p, i) => {
+    if (p.id === concealId) return { key: p.id, name: p.name, seatNumber: i + 1 };
+    const view = { ...grimoireSeat(p, i, state, showGoals), ...seat?.(p) };
+    if (centre) {
+      const reminders = [...(view.reminders ?? [])];
+      if (p.characterId === 'virgin')
+        reminders.push({
+          key: 'virgin-status',
+          label: abilityUsed(state, p.id, 'virgin') ? 'Spent' : 'Unused',
+          characterId: 'virgin',
+        });
+      if (readyShots?.includes(p.id))
+        reminders.push({ key: 'shot', label: 'Shot ready', characterId: 'slayer' });
+      view.reminders = reminders;
+    }
+    return view;
+  });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
       <SeatCircle
         storytellerSlot={state.storytellerSlot}
         storytellerName={storytellerName ?? gameStoryteller}
         showRoles={showRoles}
-        seats={players.map((p, i) =>
-          p.id === concealId
-            ? { key: p.id, name: p.name, seatNumber: i + 1 }
-            : { ...grimoireSeat(p, i, state, showGoals), ...seat?.(p) },
-        )}
+        seats={seats}
+        compactReminders={!!centre}
         {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
         {...(gaps && { gaps })}
       >
-        {extras.length > 0 && (
-          // Fabled and Loric sit with the Storyteller, in the middle of the circle.
-          <div className="storyteller-characters">
-            {extras.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={`storyteller-character${info === id ? ' selected' : ''}${id === 'fibbin' && spent ? ' spent' : ''}`}
-                onClick={() => setInfo(info === id ? null : id)}
-                aria-label={
-                  id === 'fibbin' && spent
-                    ? 'Fibbin used (tap for details)'
-                    : `${getCharacter(id).name} (tap for its ability)`
-                }
-              >
-                <CharacterToken character={getCharacter(id)} size="100%" />
-              </button>
-            ))}
-          </div>
-        )}
+        {centre ?? rules}
       </SeatCircle>
+      {centre && rules && (
+        <details className="day-extras" open>
+          <summary>Fabled &amp; Loric · {extras.length}</summary>
+          {rules}
+        </details>
+      )}
+      {centre && seats.some((s) => s.reminders?.length) && (
+        <details className="all-day-marks">
+          <summary>Seat reminders</summary>
+          {seats.map((s) =>
+            s.reminders?.length ? (
+              <p key={s.key}>
+                <strong>{s.name}</strong> ·{' '}
+                {s.reminders
+                  .map((r) => r.label + ' (' + getCharacter(r.characterId).name + ')')
+                  .join(', ')}
+              </p>
+            ) : null,
+          )}
+        </details>
+      )}
       {infoDef && (
         <div className="card row" style={{ alignItems: 'flex-start', gap: 10 }}>
           <CharacterToken character={infoDef} size={40} />

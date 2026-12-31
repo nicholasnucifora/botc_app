@@ -1,3 +1,6 @@
+import { useRedesign } from '../redesign';
+import { BagPennant } from './BagPresentation';
+import { shuffle } from '../../engine/setup/randomDeal';
 import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import { bluffChoices } from '../../engine/setup/preparedBags';
@@ -21,6 +24,7 @@ export function BluffPicker({
   drunkBelieves?: string | null;
   onChange: (bluffs: string[]) => void;
 }) {
+  const modern = useRedesign();
   const pope = extras.includes('pope');
   const choices = bluffChoices(script, ids, extras);
   const shown = pope ? bluffChoices(script, []) : choices;
@@ -29,7 +33,16 @@ export function BluffPicker({
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div>
-        <strong>Demon bluffs ({chosen.length}/3)</strong>
+        {modern ? (
+          <BagPennant
+            id={ids.find((id) => getCharacter(id).team === 'demon')}
+            random={choices.length >= 3 ? () => onChange(shuffle(choices).slice(0, 3)) : undefined}
+          >
+            Demon bluffs ({chosen.length}/3)
+          </BagPennant>
+        ) : (
+          <strong>Demon bluffs ({chosen.length}/3)</strong>
+        )}
         <div className="muted" style={{ fontSize: '0.85rem' }}>
           {pope
             ? 'Choose three different good characters. Duplicates can be bluffs, even in play.'

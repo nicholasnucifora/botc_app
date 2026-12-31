@@ -21,19 +21,21 @@ export function UpdateBanner() {
 }
 
 export function CheckForUpdates() {
-  const { phase, ready, dismissed } = useAppUpdate();
+  const { phase, ready } = useAppUpdate();
   if (!import.meta.env.PROD) return null;
   const busy = phase === 'downloading' || phase === 'applying' || phase === 'checking';
-  const prompt = ready && ready === dismissed;
+  const prompt = !!ready;
   return (
     <div className="app-version">
       <div className="row">
         <span className="muted">App {__BUILD_ID__}</span>
+
         <button
           className="quiet-link"
           disabled={busy}
           onClick={() => void checkAppUpdate(prompt ? 'apply' : 'manual')}
         >
+          <span aria-hidden="true">↻ </span>
           {phase === 'checking'
             ? 'Checking…'
             : phase === 'downloading'

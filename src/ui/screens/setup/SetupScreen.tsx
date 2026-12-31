@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { DesignSwitch } from '../../components/DesignSwitch';
 import { useEffect, useState } from 'react';
 import { useCanUndo, useGameStore } from '../../../app/gameStore';
@@ -75,6 +76,7 @@ export function SetupScreen({ gameId, step }: { gameId: string; step: SetupStep 
 }
 
 function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
+  const modern = useRedesign() && step === 'bag';
   const { state, script, issues } = useSetup();
   const saveError = useGameStore((s) => s.saveError);
   const undo = useGameStore((s) => s.undo);
@@ -99,7 +101,7 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
   );
 
   return (
-    <main className="screen">
+    <main className={modern ? 'screen redesigned design-bag' : 'screen'}>
       <header className="screen-header">
         <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
           ‹

@@ -201,10 +201,9 @@ function Ideas({
   const [deck, deal] = useState(generate);
   const [truths, setTruths] = useState([rule !== 'both-false', false]);
   const [kept, keep] = useState([false, false]);
-  const [custom, write] = useState<(string | null)[]>([null, null]);
   const [positions, move] = useState([0, bluff || rule === 'both-false' ? 1 : 0]);
   const pools = truths.map((truth) => deck.filter((idea) => idea.truth === (bluff ? null : truth)));
-  const lines = positions.map((n, i) => custom[i] ?? pools[i]![n]?.text ?? '');
+  const lines = positions.map((n, i) => pools[i]![n]?.text ?? '');
   function next(i: number) {
     const pool = pools[i]!;
     const here = pool.findIndex((t) => t.text === lines[i]);
@@ -238,8 +237,6 @@ function Ideas({
       </p>
       {truths.map((truth, i) => {
         const label = bluff ? 'Idea ' + (i + 1) : truth ? 'True' : 'False';
-        const setCustom = (text: string | null) =>
-          write(custom.map((v, j) => (j === i ? text : v)));
         return (
           <div key={i} className="clue-slot" data-kept={kept[i]}>
             <div>
@@ -248,7 +245,6 @@ function Ideas({
                 <button
                   onClick={() => {
                     setTruths(truths.map((v, j) => (j === i ? !v : v)));
-                    setCustom(null);
                     move(positions.map((n, j) => (i === j ? (positions[1 - i] === 0 ? 1 : 0) : n)));
                   }}
                 >
@@ -270,29 +266,15 @@ function Ideas({
                 )}
               </button>
             </div>
-            {custom[i] !== null ? (
-              <textarea
-                aria-label={label + ' in your words'}
-                value={custom[i] ?? ''}
-                disabled={kept[i]}
-                onChange={(e) => setCustom(e.target.value)}
-              />
-            ) : (
-              <button className="clue-text" disabled={kept[i]} onClick={() => next(i)}>
-                {lines[i] || 'Write your own clue'}
-              </button>
-            )}
+            <button className="clue-text" disabled={kept[i]} onClick={() => next(i)}>
+              {lines[i] || 'No suggestions available'}
+            </button>
             {!kept[i] && (
               <div>
-                <button onClick={() => setCustom(custom[i] === null ? '' : null)}>
-                  {custom[i] === null ? 'Use my own' : 'See ideas'}
+                <button onClick={() => next(i)}>
+                  <Icon name="refresh" size={14} />
+                  Next idea
                 </button>
-                {custom[i] === null && (
-                  <button onClick={() => next(i)}>
-                    <Icon name="refresh" size={14} />
-                    Next idea
-                  </button>
-                )}
               </div>
             )}
           </div>

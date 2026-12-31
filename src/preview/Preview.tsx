@@ -54,7 +54,7 @@ const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BCAAAA'[i]!) : chosen;
+  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BAAAAA'[i]!) : chosen;
 });
 const sampleSession: Session = { script: TROUBLE_BREWING, stage: 'day', count: players.length };
 const firstExamples = readSituations(initial);
@@ -658,7 +658,6 @@ export function Preview() {
         return (
           <Bag
             key={examples.bag}
-            layout={layout}
             {...{
               script,
               purpose,
@@ -713,7 +712,6 @@ export function Preview() {
               nominations,
               seconds,
               running,
-              layout,
               tokens,
             }}
             info={info}

@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { useEffect, useState } from 'react';
 import { timeUpAlert } from '../../../app/alerts';
 import { countdown, extend, remaining, speechDay, useDayTimer } from '../../../app/dayTimer';
@@ -12,6 +13,7 @@ const MIN = 60_000;
  * running when the day ended doesn't carry over to the next day.
  */
 export function SpeechTimerPanel({ gameId, dawnSeq }: { gameId: string; dawnSeq: number }) {
+  const modern = useRedesign();
   const settings = useSettings((s) => s.timer);
   const day = speechDay(gameId, dawnSeq);
   const stored = useDayTimer((s) => s.speech);
@@ -66,8 +68,11 @@ export function SpeechTimerPanel({ gameId, dawnSeq }: { gameId: string; dawnSeq:
         {formatClock(left)}
       </div>
       <div className="row">
-        <button className="grow" onClick={() => setSpeech(extend(speech, MIN, Date.now()))}>
-          +1 min
+        <button
+          className="grow"
+          onClick={() => setSpeech(extend(speech, modern ? MIN / 2 : MIN, Date.now()))}
+        >
+          {modern ? '+30s' : '+1 min'}
         </button>
         {speech.stage === 'accusation' ? (
           <button

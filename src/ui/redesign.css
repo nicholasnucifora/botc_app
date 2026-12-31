@@ -1,4 +1,6 @@
 @import './reference.css';
+@import './bagDesign.css';
+@import './dayDesign.css';
 
 /* Switch only appears in a navigation bar. Never put it on the player surface. */
 button.design-switch {
@@ -7,9 +9,21 @@ button.design-switch {
   background: transparent;
   border: 0;
   padding: 0;
-  min-width: 42px;
+  align-content: center;
+  gap: 3px;
+  min-width: 54px;
   min-height: 44px;
   flex: none;
+}
+.design-switch small {
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.design-switch[aria-checked='true'] small {
+  color: var(--accent);
 }
 .design-switch span {
   position: relative;

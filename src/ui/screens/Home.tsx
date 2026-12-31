@@ -161,6 +161,7 @@ export function Home() {
     return (
       <main className="screen">
         <HostHeader />
+        <CheckForUpdates />
         <TonightSummary viewing />
         <PastGames games={games} />
         {loaded && !games.some((g) => g.state?.result) && (
@@ -169,7 +170,6 @@ export function Home() {
           </p>
         )}
         <GuideLink />
-        <CheckForUpdates />
         <button onClick={() => navigate({ name: 'about' })}>About</button>
       </main>
     );
@@ -178,6 +178,7 @@ export function Home() {
   return (
     <main className="screen home-screen">
       <HostHeader />
+      <CheckForUpdates />
 
       {!starting && <GamesInProgress games={games} remoteGames={remoteGames} onDelete={remove} />}
       {starting && <p role="status">Starting game…</p>}
@@ -341,7 +342,6 @@ export function Home() {
         </button>
       </div>
 
-      <CheckForUpdates />
       {tip && !locked && (
         <KeepAwakeSheet
           name={friends?.find((f) => f.id === tip.storytellerId)?.name ?? 'Storyteller'}

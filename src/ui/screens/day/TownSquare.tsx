@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { useGameStorytellerName } from '../../../app/storyteller';
 import type { GameState, PlayerState } from '../../../engine/model/state';
@@ -12,11 +13,13 @@ import { SeatCircle, type SeatView } from '../../components/SeatCircle';
  */
 export function TownSquare({
   state,
+  centre,
   onPlayerTap,
   onSwap,
   seat,
 }: {
   state: GameState;
+  centre?: ReactNode;
   onPlayerTap?: (playerId: PlayerId) => void;
   onSwap?: (from: PlayerId, to: PlayerId) => void;
   seat?: (player: PlayerState) => Partial<SeatView>;
@@ -41,6 +44,8 @@ export function TownSquare({
         onSeatDrop: (from: number, to: number) => onSwap(players[from]!.id, players[to]!.id),
         dragGhost: 'name' as const,
       })}
-    />
+    >
+      {centre}
+    </SeatCircle>
   );
 }

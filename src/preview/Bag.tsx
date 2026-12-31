@@ -28,7 +28,6 @@ import {
 import { contents, drunkChoices, emptyDetails, type Details } from './bagExamples';
 
 export function Bag({
-  layout = 0,
   script,
   purpose,
   details = emptyDetails,
@@ -46,7 +45,6 @@ export function Bag({
   count,
   save,
 }: {
-  layout?: number;
   script: Script;
   purpose?: 'prepare' | 'host';
   details?: Details;
@@ -350,9 +348,7 @@ export function Bag({
       </div>
       {!!extra.length && (
         <div className="picked-roles picked-effects" aria-label="Extra rules">
-          <span>
-            Fabled &amp; Loric<small>No player seats</small>
-          </span>
+          <span>Fabled &amp; Loric</span>
           {extra.map((id) => (
             <button
               key={id}
@@ -368,7 +364,7 @@ export function Bag({
     </div>
   );
   return (
-    <div className="bag-layout" data-style={layout} ref={area}>
+    <div className="bag-layout" ref={area}>
       <div className="row bag-heading">
         <Heading
           title={

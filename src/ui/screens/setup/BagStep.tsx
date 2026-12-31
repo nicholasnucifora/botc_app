@@ -1,3 +1,6 @@
+import { useRedesign } from '../../redesign';
+import { BagSummary, BagPennant } from '../../components/BagPresentation';
+import { shuffle } from '../../../engine/setup/randomDeal';
 import { BagAdvice } from '../../components/BagAdvice';
 import { SheetSizes } from '../../components/SheetSizes';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
@@ -61,6 +64,7 @@ const saidByGame = new Map<string, Said>();
  * next step, once there's nothing left to answer.
  */
 export function BagStep({ next }: { next: ReactNode }) {
+  const modern = useRedesign();
   const { state, script, issues, dispatch } = useSetup();
   const bag = effectiveBag(state);
   const people = state.seats.length;
@@ -157,6 +161,14 @@ export function BagStep({ next }: { next: ReactNode }) {
     bag.outsiderChoices,
   );
 
+  const drunkChoices = script.characterIds
+    .map(getCharacter)
+    .filter(
+      (c) =>
+        c.team === 'townsfolk' &&
+        bluffAvailable(bag.characterIds, c.id, state.storytellerCharacters),
+    )
+    .map((c) => ({ character: c, selected: bag.drunkBelieves === c.id }));
   // --- Prepared bags ---
   const using = bagForGame(prepared, state);
   const { own, others, smaller } = bagsToOffer(prepared, storyteller?.id, {
@@ -283,7 +295,7 @@ export function BagStep({ next }: { next: ReactNode }) {
               {/* A prepared bag that fits has nothing left to fill in. */}
               {!fits && (
                 <>
-                  {!empty && (
+                  {!modern && !empty && (
                     <button className="chip" onClick={startAgain}>
                       Clear
                     </button>
@@ -305,15 +317,17 @@ export function BagStep({ next }: { next: ReactNode }) {
                 else update({ ...bag, outsiderChoices: choices });
               }}
             />
-            <BagAdvice
-              script={script}
-              bag={{
-                ...bag,
-                playerCount: counted,
-                bluffs: state.bluffs,
-                storytellerCharacters: state.storytellerCharacters,
-              }}
-            />
+            {!modern && (
+              <BagAdvice
+                script={script}
+                bag={{
+                  ...bag,
+                  playerCount: counted,
+                  bluffs: state.bluffs,
+                  storytellerCharacters: state.storytellerCharacters,
+                }}
+              />
+            )}
           </div>
           {!using && (
             <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
@@ -362,16 +376,23 @@ export function BagStep({ next }: { next: ReactNode }) {
 
           {chosen.has('drunk') && (
             <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <strong>Which Townsfolk token went in the bag instead of the Drunk?</strong>
+              {modern ? (
+                <BagPennant
+                  id="drunk"
+                  random={
+                    drunkChoices.length
+                      ? () =>
+                          update({ ...bag, drunkBelieves: shuffle(drunkChoices)[0]!.character.id })
+                      : undefined
+                  }
+                >
+                  Drunk thinks they are
+                </BagPennant>
+              ) : (
+                <strong>Which Townsfolk token went in the bag instead of the Drunk?</strong>
+              )}
               <CharacterGrid
-                choices={script.characterIds
-                  .map(getCharacter)
-                  .filter(
-                    (c) =>
-                      c.team === 'townsfolk' &&
-                      bluffAvailable(bag.characterIds, c.id, state.storytellerCharacters),
-                  )
-                  .map((c) => ({ character: c, selected: bag.drunkBelieves === c.id }))}
+                choices={drunkChoices}
                 onPick={(c) => update({ ...bag, drunkBelieves: c.id })}
               />
             </section>
@@ -392,7 +413,32 @@ export function BagStep({ next }: { next: ReactNode }) {
           <GameBluffs />
 
           <IssueList issues={issues.filter((i) => i.section === 'bag')} />
-          <div className="sticky-actions">{next}</div>
+          <div className="sticky-actions">
+            {modern ? (
+              <>
+                <BagAdvice
+                  script={script}
+                  bag={{
+                    ...bag,
+                    playerCount: counted,
+                    bluffs: state.bluffs,
+                    storytellerCharacters: state.storytellerCharacters,
+                  }}
+                />
+                <BagSummary
+                  script={script}
+                  ids={bag.characterIds}
+                  extras={state.storytellerCharacters}
+                  clear={fits || empty ? undefined : startAgain}
+                  remove={(id) => toggle(getCharacter(id), -1)}
+                >
+                  {next}
+                </BagSummary>
+              </>
+            ) : (
+              next
+            )}
+          </div>
         </>
       )}
     </>

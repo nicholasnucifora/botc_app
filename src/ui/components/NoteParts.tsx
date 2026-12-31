@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { usePlayerPhotos } from '../../app/friends';
 import { getCharacter } from '../../data/characters';
-import { playersOf, type NotePart } from '../../engine/day/note';
+import { playersOf, wins, type NotePart } from '../../engine/day/note';
 import type { GameState } from '../../engine/model/state';
 import { alignmentOf } from '../../engine/selectors/players';
 import { Avatar } from './Avatar';
@@ -28,7 +28,10 @@ export function NoteParts({
       if (typeof part === 'string') return <Fragment key={i}>{part}</Fragment>;
       if ('em' in part) {
         return (
-          <strong key={i} className={`note-em ${part.tone}`}>
+          <strong
+            key={i}
+            className={'note-em ' + part.tone + (part.em.includes(wins('good')) ? ' good-win' : '')}
+          >
             {draw(part.em)}
           </strong>
         );

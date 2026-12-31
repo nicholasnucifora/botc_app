@@ -79,6 +79,7 @@ interface Props {
    * leaves no room for reminders: whoever shows it lists them.
    */
   showRoles?: boolean;
+  compactReminders?: boolean;
   /** Shown in the middle of the circle. */
   children?: ReactNode;
   gaps?: SeatGaps;
@@ -100,6 +101,7 @@ export function SeatCircle({
   dragGhost = 'token',
   storytellerName,
   showRoles = false,
+  compactReminders = false,
   children,
   gaps,
 }: Props) {
@@ -224,10 +226,21 @@ export function SeatCircle({
               />
             )}
             {seat.badge}
+            {compactReminders && seat.reminders?.[0] && (
+              <span
+                className="seat-ribbon"
+                data-label={seat.reminders[0].label}
+                title={seat.reminders.map((r) => r.label).join(', ')}
+              >
+                {seat.reminders[0].label}
+                {seat.reminders.length > 1 ? ' +' + (seat.reminders.length - 1) : ''}
+              </span>
+            )}
           </button>
         );
       })}
       {!showRoles &&
+        !compactReminders &&
         seats.map((seat, i) =>
           (seat.reminders ?? []).map((reminder, k) => {
             // Each reminder sits further towards the middle of the circle.

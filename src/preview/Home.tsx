@@ -1,5 +1,6 @@
 import type { Script } from '../data/scripts';
-import { catalog, guests, presets } from './sample';
+import type { HomeDesign } from './homeDesign';
+import { catalog, guests } from './sample';
 import { Brand, Icon } from './Art';
 import { Art, Face } from './People';
 import { SessionScene } from './SessionScene';
@@ -47,8 +48,7 @@ export function Home({
   resume,
   coming,
   showPanel,
-  layout,
-  art,
+  design,
   query,
   search,
   session,
@@ -64,8 +64,7 @@ export function Home({
   resume: () => void;
   coming: string[];
   showPanel: (action: HomeAction) => void;
-  layout: number;
-  art: number;
+  design: HomeDesign;
   query: string | null;
   search: (s: string | null) => void;
   session: Session | null;
@@ -79,7 +78,6 @@ export function Home({
   const edit = () => showPanel({ kind: 'guests' });
   const nextGame = (
     <section
-      key={layout}
       className="next-game"
       onPointerDown={({ currentTarget, pointerType }) => {
         // On touch screens :active can arrive only after the finger lifts.
@@ -273,7 +271,7 @@ export function Home({
       )}
     </section>
   );
-  const scene = presets.home[art]!;
+  const scene = design.art;
   const hero = (
     <section className="hero" data-art={scene} data-session={session ? 'playing' : 'next'}>
       <SessionScene name={scene} next={!session} />
@@ -323,9 +321,9 @@ export function Home({
     </section>
   );
   return (
-    <div className="home-layout" data-design={presets.home[layout]}>
+    <div className="home-layout" data-design={design.frame}>
       <div className="mast">
-        <Brand layout={layout} />
+        <Brand dial={design.clock} />
         <h1>The Grim Hour</h1>
         <span>
           <Icon name="pin" size={16} />

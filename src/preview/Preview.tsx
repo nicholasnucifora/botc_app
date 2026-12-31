@@ -35,27 +35,21 @@ import { Panel, Toolbar } from './Controls';
 import {
   players,
   nightStep,
-  homeScenes,
   readSituations,
   type Situations,
-  presets,
   pages,
-  letters,
   sizes,
   heights,
   type Page,
 } from './sample';
 
+import { readHomeDesign } from './homeDesign';
 import { readPreviewLink, previewLink } from './links';
 
 const { initial, number: initialNumber } = readPreviewLink(location);
 const initialPass = readPass(initial);
 const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
-const defaultLooks = pages.map((p, i) => {
-  const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('CAAAAA'[i]!) : chosen;
-});
 const sampleSession: Session = { script: TROUBLE_BREWING, stage: 'day', count: players.length };
 const firstExamples = readSituations(initial);
 function startsInNominations(scene: Situations['day']) {
@@ -104,9 +98,7 @@ export function Preview() {
   const [compare, split] = useState(initial.has('compare'));
   const [desktop, resize] = useState(wide.matches);
   const both = compare && desktop;
-  const [looks, setLooks] = useState(defaultLooks);
-  const layout = looks[pages.indexOf(page)]!;
-  const [art, paint] = useState(() => homeScenes.findIndex((s) => s.key === initial.get('art')));
+  const [design, setDesign] = useState(() => readHomeDesign(initial));
   const [size, device] = useState(sizes.includes(width) ? width : 0);
   const phone = desktop ? size : 0;
   const [tokens, mark] = useState(!initial.has('quiet'));
@@ -259,7 +251,7 @@ export function Preview() {
   }
 
   useEffect(() => {
-    // Pasting a different preset into the same tab only changes its fragment.
+    // Pasting a different preview into the same tab only changes its fragment.
     const reopen = () => location.reload();
     window.addEventListener('hashchange', reopen);
     const adapt = () => resize(wide.matches);
@@ -283,11 +275,10 @@ export function Preview() {
     const params = new URLSearchParams({ page });
     if (light) params.set('theme', 'light');
     if (compare) params.set('compare', '1');
-    params.set('looks', looks.map((i) => letters[i]).join(''));
+    for (const [key, value] of Object.entries(design)) params.set(key, value.toLowerCase());
     for (const [key, scene] of Object.entries(examples))
       if (scene !== 'current') params.set(key, scene);
     if (size) params.set('mobile', String(size));
-    if (art >= 0) params.set('art', homeScenes[art]!.key);
     if (betweenGames) params.set('session', 'next');
     if (other) params.set('private', '1');
     if (pass) params.set('finn', pass);
@@ -308,9 +299,8 @@ export function Preview() {
     compare,
     both,
     handoff,
-    looks,
+    design,
     size,
-    art,
     betweenGames,
     poisoned,
     absent,
@@ -342,10 +332,6 @@ export function Preview() {
   function top() {
     window.scrollTo(0, 0);
     document.querySelectorAll('.canvas').forEach((el) => el.scrollTo(0, 0));
-  }
-  function change(i: number) {
-    // Auto follows the preset. An explicit artwork choice stays pinned for comparison.
-    setLooks(looks.map((l, j) => (pages[j] === page ? i : l)));
   }
   function navigate(p: Page) {
     if (p === 'info') {
@@ -622,7 +608,6 @@ export function Preview() {
         return (
           <Info
             state={reference}
-            layout={layout}
             change={(s, scroll = true) => {
               read(s);
               if (scroll) top();
@@ -640,12 +625,11 @@ export function Preview() {
           <Home
             host={(s) => open(s, 'host', invited.length)}
             resume={resume}
-            {...{ layout, query, search, session, added, opened, saved }}
+            {...{ design, query, search, session, added, opened, saved }}
             inspect={(id) => setOpened(toggleId(opened, id))}
             abilities={homeAbilities}
             expand={(id) => showAbilities(toggleId(homeAbilities, id))}
             add={() => append(added + 1)}
-            art={art < 0 ? layout : art}
             coming={invited}
             showPanel={(action) => {
               panelTheme(tone === 'light');
@@ -817,14 +801,12 @@ export function Preview() {
         {...{
           page,
           navigate,
-          layout,
-          change,
+          design,
+          setDesign,
           desktop,
           phone,
           both,
           light,
-          art,
-          paint,
           tokens: privateView ? tokens : null,
           poisoned,
         }}

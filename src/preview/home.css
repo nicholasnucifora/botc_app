@@ -1,30 +1,36 @@
-/* The controls are in the studio, never in the Home mock-up. Keep every preset one tap away. */
-.tuning-home .layouts {
+/* Keep the three comparisons separate from the controls in the sample. */
+.tuning-home {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: clamp(7px, 2vw, 28px);
+}
+.home-picker,
+.home-picker label {
+  min-width: 0;
   display: flex;
-  gap: 4px;
+  align-items: center;
+}
+.home-picker label {
+  flex: 1;
+  gap: 9px;
+}
+.home-picker span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.home-picker select {
   flex: 1;
   min-width: 0;
-}
-.tuning-home .layouts > span {
-  display: none;
-}
-.tuning-home .layouts button {
-  flex: 1 0 auto;
-  padding-inline: 7px;
-  gap: 5px;
-  font-size: 0.81rem;
-}
-.tuning-home .layouts b {
-  padding-right: 5px;
-}
-.tuning-home .paint {
-  min-width: 0;
-  gap: 6px;
-}
-.tuning-home .paint select {
-  max-width: 100%;
-  font-size: 0.81rem;
   cursor: pointer;
+  height: 38px;
+  border-radius: 7px 0 0 7px;
+  font-size: 0.86rem;
+}
+.home-picker button {
+  border-radius: 0 7px 7px 0;
+  border-left: none;
+  padding: 0;
+  width: 38px;
 }
 .session-view {
   display: flex;
@@ -49,63 +55,70 @@
 .tuning-home button:enabled:hover {
   color: var(--gold);
 }
-@media (max-width: 1279px) {
-  .tuning-home .layouts button span {
-    display: none;
-  }
-  .tuning-home .layouts b {
-    padding: 0;
-    border: 0;
-    font-size: 0.85rem;
-  }
-  .tuning-home .layouts button {
-    flex: 1;
-    min-width: 0;
-    padding-inline: 2px;
-  }
-}
-@media (max-width: 799px) {
+@media (max-width: 1020px) {
   .tuning-home {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .home-picker label {
     gap: 5px;
-    padding-block: 6px;
   }
-  .tuning-home .layouts {
-    grid-column: 1 / -1;
+  .home-picker select {
+    font-size: 0.8rem;
+    padding-inline: 5px;
   }
-  .tuning-home .paint select {
-    flex: 1;
-    min-width: 0;
-  }
-  .tuning-home .session-view button {
-    min-height: 34px;
-    padding-inline: 8px;
+  .home-picker button {
+    width: 32px;
   }
 }
-@media (max-width: 426px) {
-  .tuning-home .paint span {
-    display: none;
+@media (max-width: 899px) {
+  .tuning-home {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px 10px;
+  }
+  .session-view {
+    grid-column: 1/-1;
+    justify-self: center;
   }
   .tuning-home .session-view button {
-    font-size: 0.78rem;
-    padding-inline: 6px;
+    min-height: 32px;
+    padding-block: 3px;
   }
-  .tuning-home .paint select {
-    font-size: 0.77rem;
+}
+@media (max-width: 669px) {
+  .home-picker label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .home-picker {
+    align-items: end;
+  }
+  .home-picker span {
+    font-size: 0.73rem;
+    padding-left: 3px;
+  }
+  .home-picker button {
+    min-height: 38px;
+  }
+}
+@media (max-width: 479px) {
+  .tuning-home {
+    gap: 5px;
+  }
+  .home-picker button {
+    display: none;
+  }
+  .home-picker select {
+    border-radius: 7px;
+    width: 100%;
+    font-size: clamp(0.74rem, 3.4vw, 0.84rem);
     padding-inline: 3px;
   }
-}
-@media (max-width: 360px) {
-  .tuning-home .session-view button {
-    font-size: 0.72rem;
-    padding-inline: 4px;
+  .session-view {
+    justify-self: stretch;
   }
-  .tuning-home .paint select {
-    font-size: 0.73rem;
-  }
-  .tuning-home .layouts {
-    gap: 2px;
+  .session-view button {
+    flex: 1;
   }
 }
 
@@ -121,7 +134,6 @@
   /* Reserve room for both the controls and the shorter between-games message. */
   min-height: clamp(222px, 176px + 10cqw, 254px);
   border: 0;
-  border-radius: 12px;
   background: var(--sky);
 }
 .scene-window {
@@ -150,7 +162,7 @@
     linear-gradient(to right, transparent, black 30%), linear-gradient(black 86%, transparent);
   mask-composite: intersect;
 }
-.hero:is([data-art='Rookery'], [data-art='Rose']) {
+.hero[data-art='Rookery'] {
   --focus: 25%;
 }
 .hero:is([data-art='Hourglass'], [data-art='Vigil']) {
@@ -159,16 +171,19 @@
 .hero[data-art='Eclipse'] {
   --focus: 24%;
 }
-.hero[data-art='Raven'] {
-  --clearance: 48px;
-}
 .hero:is([data-art='Rookery'], [data-art='Hourglass']) {
   --clearance: 30px;
 }
-.hero:is([data-art='Vespers'], [data-art='Ember']) {
+.hero[data-art='Vespers'] {
+  --focus: 26.6%;
+}
+.hero[data-art='Vespers'] .session-scene {
+  max-height: clamp(145px, 45.5cqw, 214px);
+}
+.hero[data-art='Ember'] {
   --clearance: 34px;
 }
-.hero:is([data-art='Belfry'], [data-art='Vigil'], [data-art='Rose']) {
+.hero:is([data-art='Belfry'], [data-art='Vigil']) {
   --clearance: 21px;
 }
 @container scenery (max-width: 445px) {
@@ -202,31 +217,12 @@
       linear-gradient(0deg, var(--sky), transparent 42%);
   }
 }
-.home-layout:is([data-design='Ember'], [data-design='Eclipse']) .hero {
-  border-radius: 0;
-  clip-path: var(--cut);
-}
-.home-layout:is([data-design='Vespers'], [data-design='Belfry'], [data-design='Vigil']) .hero {
-  border-radius: 5px;
-}
-
-/* Guest list. Keep the light and engraving separate from the text, including
-   during the transition. A single button covers the heading and margins too. */
+/* Both cards use the same outline. The light and grain sit behind the guest list. */
 .home-layout {
-  --cut: polygon(
-    12px 0,
-    calc(100% - 12px) 0,
-    100% 12px,
-    100% calc(100% - 12px),
-    calc(100% - 12px) 100%,
-    12px 100%,
-    0 calc(100% - 12px),
-    0 12px
-  );
   --night: #201421;
   --bronze: #70422a;
   --wine: #602032;
-  /* Vigil's candlelight stays fixed while the shape and binding change. */
+  /* The light on Rose stays fixed while the shape changes. */
   --wash: radial-gradient(
     ellipse 67% 104% at 48% -23%,
     var(--bronze),
@@ -271,7 +267,6 @@
   padding: 12px 16px 16px;
   border: 0;
   border-radius: 0;
-  clip-path: var(--cut);
   background: var(--wash), var(--night);
 }
 @container reviews (max-width:799px) {
@@ -351,7 +346,8 @@
 .spotlight .hero-actions {
   width: 100%;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: clamp(7px, 2cqw, 17px);
   margin-top: auto;
   padding-top: 16px;
 }
@@ -378,19 +374,6 @@
   color: white;
   text-decoration-color: currentColor;
 }
-.home-layout:is([data-design='Raven'], [data-design='Rookery'], [data-design='Hourglass'])
-  .hero-actions {
-  justify-content: flex-start;
-  gap: clamp(7px, 2cqw, 17px);
-}
-.home-layout:is([data-design='Vespers'], [data-design='Ember'], [data-design='Rose']) .end-sample {
-  text-decoration: none;
-  background: #170b184d;
-  border: 1px solid #f3c78854;
-  border-radius: 4px;
-  font-size: 0.86rem;
-  min-height: 44px;
-}
 @container reviews (max-width:340px) {
   .spotlight .hero-actions .end-sample {
     padding-inline: 6px;
@@ -398,133 +381,78 @@
   }
 }
 
-/* A. A pair of bound corners. */
-[data-design='Raven'] .next-game:after {
+/* Keep Rose's fading double rule and hover on every cut. */
+.home-layout .spotlight :is(.hero, .next-game) {
+  border-radius: var(--corners, 0);
+  clip-path: var(--edge, none);
+}
+.home-layout .next-game:after {
   background:
-    linear-gradient(
-        135deg,
-        transparent 11px,
-        var(--metal) 12px,
-        var(--glint) 14px,
-        transparent 15px
-      )
-      left top,
-    linear-gradient(
-        -45deg,
-        transparent 11px,
-        var(--metal) 12px,
-        var(--glint) 14px,
-        transparent 15px
-      )
-      right bottom;
-  background-size: 24px 24px;
-  background-repeat: no-repeat;
-  opacity: 0.8;
+    var(--hairline) center top/46% 2px no-repeat,
+    var(--hairline) center 5px/23% 1px no-repeat;
 }
-
-/* B. Broad arch with a fine centre highlight. */
-.home-layout[data-design='Vespers'] .next-game {
-  clip-path: none;
-  border-radius: 50% 50% 6px 6px / 24px 24px 6px 6px;
+.home-layout[data-design='Rose'] {
+  --bite: 11px;
 }
-[data-design='Vespers'] .next-game:after {
-  background: var(--hairline) center 5px / 32% 2px no-repeat;
+.home-layout[data-design='Cove'] {
+  --bite: 21px;
+  --foot: 1px;
+  --corners: 0 0 16px 16px;
 }
-
-/* C. Belfry combines four clipped corners with the light from Vigil. */
-[data-design='Belfry'] .next-game:after {
-  background: var(--hairline) center top/72% 3px no-repeat;
+.home-layout:is([data-design='Rose'], [data-design='Cove']) .spotlight :is(.hero, .next-game) {
+  --notch: transparent 94%, black;
+  mask:
+    radial-gradient(circle var(--bite) at 0 0, var(--notch)),
+    radial-gradient(circle var(--bite) at 100% 0, var(--notch)),
+    radial-gradient(circle var(--foot, var(--bite)) at 100% 100%, var(--notch)),
+    radial-gradient(circle var(--foot, var(--bite)) at 0 100%, var(--notch));
+  mask-composite: intersect;
 }
-
-/* D. Stepped corners on the upper edge. */
-.home-layout[data-design='Rookery'] .next-game {
-  clip-path: polygon(
+.home-layout[data-design='Facets'] {
+  --edge: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0 calc(100% - 14px),
+    0 14px
+  );
+}
+.home-layout[data-design='Steps'] {
+  --edge: polygon(
     16px 0,
     calc(100% - 16px) 0,
     calc(100% - 16px) 7px,
     calc(100% - 7px) 7px,
     calc(100% - 7px) 16px,
     100% 16px,
-    100% 100%,
-    0 100%,
+    100% calc(100% - 16px),
+    calc(100% - 7px) calc(100% - 16px),
+    calc(100% - 7px) calc(100% - 7px),
+    calc(100% - 16px) calc(100% - 7px),
+    calc(100% - 16px) 100%,
+    16px 100%,
+    16px calc(100% - 7px),
+    7px calc(100% - 7px),
+    7px calc(100% - 16px),
+    0 calc(100% - 16px),
     0 16px,
     7px 16px,
     7px 7px,
     16px 7px
   );
 }
-[data-design='Rookery'] .next-game:after {
-  background: var(--hairline) center 5px/48% 1px no-repeat;
+.home-layout[data-design='Arch'] {
+  --corners: 50% 50% 6px 6px / 22px 22px 6px 6px;
 }
-
-/* E. A diagonal cut across two opposite corners. */
-.home-layout[data-design='Ember'] .next-game {
-  clip-path: polygon(
-    20px 0,
-    100% 0,
-    100% calc(100% - 20px),
-    calc(100% - 20px) 100%,
-    0 100%,
-    0 20px
-  );
-}
-[data-design='Ember'] .next-game:after {
+.home-layout[data-design='Arch'] .next-game:after {
   background:
-    var(--hairline) left 12px top,
-    var(--hairline) right 12px bottom;
-  background-size: 37% 2px;
-  background-repeat: no-repeat;
+    var(--hairline) center 4px/33% 2px no-repeat,
+    var(--hairline) center 8px/16% 1px no-repeat;
 }
-
-/* F. Twin rules that taper like the sand. */
-.home-layout[data-design='Hourglass'] .next-game {
-  clip-path: none;
-  border-radius: 16px 3px 16px 3px;
-}
-[data-design='Hourglass'] .next-game:after {
-  background:
-    var(--hairline) center top,
-    var(--hairline) center bottom;
-  background-size: 46% 2px;
-  background-repeat: no-repeat;
-}
-
-/* G. Original Vigil silhouette, with the glint from Eclipse at the top. */
-.home-layout[data-design='Vigil'] .next-game {
-  clip-path: none;
-  border-radius: 5px;
-}
-[data-design='Vigil'] .next-game:after {
-  background: var(--hairline) center top/65% 3px no-repeat;
-}
-
-/* H. Inward curves echoing the tracery of the rose window. */
-.home-layout[data-design='Rose'] .next-game {
-  clip-path: none;
-  mask:
-    radial-gradient(circle 11px at 0 0, transparent 94%, black),
-    radial-gradient(circle 11px at 100% 0, transparent 94%, black),
-    radial-gradient(circle 11px at 100% 100%, transparent 94%, black),
-    radial-gradient(circle 11px at 0 100%, transparent 94%, black);
-  mask-composite: intersect;
-}
-[data-design='Rose'] .next-game:after {
-  background:
-    var(--hairline) center top/46% 2px no-repeat,
-    var(--hairline) center 5px/23% 1px no-repeat;
-}
-
-/* I. Keep the lower glint as a comparison. */
-.home-layout[data-design='Eclipse'] .next-game {
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 18px),
-    calc(100% - 18px) 100%,
-    18px 100%,
-    0 calc(100% - 18px)
-  );
-}
-[data-design='Eclipse'] .next-game:after {
-  background: var(--hairline) center bottom/65% 3px no-repeat;
+.home-layout[data-design='Folio'] {
+  --corners: 22px 2px;
+  --edge: polygon(0 0, calc(100% - 23px) 0, 100% 23px, 100% 100%, 23px 100%, 0 calc(100% - 23px));
 }

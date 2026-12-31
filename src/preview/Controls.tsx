@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { clocks, scenes, frames, type HomeDesign } from './homeDesign';
 import { Icon } from './Art';
 import { published, watchReleases } from '../app/releases';
 import {
@@ -7,9 +8,7 @@ import {
   defaults,
   situations,
   type Situations,
-  letters,
   inReview,
-  presets,
   sizes,
   type Page,
 } from './sample';
@@ -113,16 +112,14 @@ function PreviewVersion() {
 export function Toolbar({
   page,
   navigate,
-  layout,
-  change,
+  design,
+  setDesign,
   desktop,
   phone,
   device,
   both,
   light,
   setTone,
-  art,
-  paint,
   betweenGames,
   previewSession,
   poisoned,
@@ -136,16 +133,14 @@ export function Toolbar({
 }: {
   page: Page;
   navigate: (p: Page) => void;
-  layout: number;
-  change: (n: number) => void;
+  design: HomeDesign;
+  setDesign: (design: HomeDesign) => void;
   desktop: boolean;
   phone: number;
   device: (n: number) => void;
   both: boolean;
   light: boolean;
   setTone: (s: string) => void;
-  art: number;
-  paint: (i: number) => void;
   betweenGames: boolean;
   previewSession: (next: boolean) => void;
   poisoned: boolean;
@@ -157,8 +152,32 @@ export function Toolbar({
   examples?: Situations;
   choose?: (example: Situations[keyof Situations]) => void;
 }) {
-  const options = presets[page];
-  const canCompare = options.length > 1;
+  const picker = (key: keyof HomeDesign, label: string, options: readonly string[]) => (
+    <div className="home-picker">
+      <label>
+        <span>{label}</span>
+        <select
+          value={design[key]}
+          onChange={(e) => setDesign({ ...design, [key]: e.target.value })}
+        >
+          {options.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+      </label>
+      <button
+        aria-label={'Cycle ' + label.toLowerCase()}
+        onClick={() =>
+          setDesign({
+            ...design,
+            [key]: options[(options.indexOf(design[key]) + 1) % options.length],
+          })
+        }
+      >
+        <Icon name="next" size={16} />
+      </button>
+    </div>
+  );
   const group = (name: string, items: Page[]) =>
     !items.length ? null : (
       <div className="page-group" role="group" aria-label={name}>
@@ -243,56 +262,11 @@ export function Toolbar({
             </select>
           </label>
         )}
-        {canCompare && (
-          <>
-            <div className="layouts" role="group" aria-label="Layout preset">
-              <span>Preset</span>
-              {options.map((name, i) => (
-                <button
-                  key={name}
-                  aria-pressed={layout === i}
-                  onClick={() => change(i)}
-                  title={page === 'home' ? name : undefined}
-                  aria-label={page === 'home' ? letters[i] + ' · ' + name : undefined}
-                >
-                  <b>{letters[i]}</b>
-                  <span>{name}</span>
-                </button>
-              ))}
-            </div>
-            {page !== 'home' && (
-              <select
-                className="pick-layout"
-                aria-label="Layout preset"
-                value={layout}
-                onChange={(e) => change(Number(e.target.value))}
-              >
-                {options.map((name, i) => (
-                  <option key={name} value={i}>
-                    {letters[i]} · {name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </>
-        )}
         {page === 'home' && (
           <>
-            <label className="paint">
-              <span>Art</span>
-              <select
-                aria-label="Home artwork"
-                value={art}
-                onChange={(e) => paint(Number(e.target.value))}
-              >
-                <option value="-1">Auto · {options[layout]}</option>
-                {options.map((name, i) => (
-                  <option key={name} value={i}>
-                    Keep · {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {picker('clock', 'Clock', clocks)}
+            {picker('art', 'Artwork', scenes)}
+            {picker('frame', 'Next game', frames)}
             <div className="session-view" role="group" aria-label="Preview game state">
               <button aria-pressed={!betweenGames} onClick={() => previewSession(false)}>
                 In progress

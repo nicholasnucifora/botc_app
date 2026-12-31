@@ -94,8 +94,6 @@
   border: 0;
 }
 .tuning,
-.layouts,
-.paint,
 .scenarios,
 .role-note,
 .poison,
@@ -116,20 +114,12 @@
   color: var(--muted);
   font-size: 0.85rem;
 }
-.layouts > span {
-  margin-right: 8px;
-}
 .tuning button {
   min-height: 38px;
   border-radius: 8px;
   border: 1px solid var(--line);
   font-size: 0.86rem;
   padding: 6px 12px;
-}
-.layouts b {
-  font: 600 0.78rem/1 system-ui;
-  border-right: 1px solid var(--line);
-  padding-right: 9px;
 }
 .tuning [aria-pressed='true'] {
   background: var(--highlight);
@@ -145,9 +135,6 @@
 }
 .example[aria-pressed='true']:before {
   background: currentColor;
-}
-.pick-layout {
-  display: none;
 }
 .panes.mobile {
   justify-content: center;
@@ -265,19 +252,11 @@
   }
 }
 @media (min-width: 880px) and (max-width: 980px) {
-  .options button svg,
-  .layouts > span {
+  .options button svg {
     display: none;
   }
 }
 @media (max-width: 879px) {
-  .layouts {
-    display: none;
-  }
-  .pick-layout {
-    display: block;
-    flex: 1;
-  }
   .bar select {
     height: 40px;
   }
@@ -289,7 +268,6 @@
     padding: 4px 0;
     gap: 5px;
   }
-  .paint,
   .scenarios {
     gap: 4px;
   }
@@ -298,9 +276,6 @@
     font-size: 0.8rem;
     padding-inline: 6px;
     flex-shrink: 0;
-  }
-  .tuning .pick-layout {
-    flex-shrink: 1;
   }
   .tuning .example {
     gap: 4px;

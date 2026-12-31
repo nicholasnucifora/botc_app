@@ -20,7 +20,8 @@ import { dayTable } from './situations';
 import { Day, SeatInfo } from './Day';
 import { Night } from './Night';
 import { CHARACTERS, getCharacter, NIGHT_SHEET } from '../data/characters';
-import { players, nightStep, homeScenes, presets, type Page } from './sample';
+import { clocks, scenes, frames, readHomeDesign, type HomeDesign } from './homeDesign';
+import { players, nightStep, type Page } from './sample';
 import { Toolbar } from './Controls';
 import { previewLink, readPreviewLink } from './links';
 
@@ -63,16 +64,14 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
       createElement(Toolbar, {
         page,
         navigate: ignore,
-        layout: 0,
-        change: ignore,
+        design: readHomeDesign(new URLSearchParams()),
+        setDesign: ignore,
         desktop: true,
         phone: 390,
         device: ignore,
         both: false,
         light: false,
         setTone: ignore,
-        art: -1,
-        paint: ignore,
         betweenGames: false,
         previewSession: ignore,
         poisoned: false,
@@ -91,9 +90,7 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
   expect(night).toContain('Poisoned');
   for (const page of ['night', 'popups', 'bag', 'day'] as const)
     expect(controls(page)).not.toContain('Layout preset');
-  expect(controls('home')).toContain('Layout preset');
-  expect(presets.bag).toEqual(['Pennant']);
-  expect(presets.day).toEqual(['Ribbon']);
+  expect(controls('home')).not.toContain('Layout preset');
   expect(controls('info')).not.toContain('Layout preset');
   for (const page of ['bag', 'day', 'night'] as const)
     expect(controls(page)).toContain('Preview situation');
@@ -106,9 +103,12 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
   expect(home).not.toContain('Midnight');
   expect(home).toContain('Rose');
   expect(controls('bag')).not.toContain('Preview game state');
-  expect(new Set(homeScenes.map((s) => s.key)).size).toBe(9);
-  expect(new Set(presets.home).size).toBe(9);
-  for (const scene of homeScenes) expect(home).toContain(scene.name);
+  expect(home).not.toMatch(/Raven|Auto ·|Keep ·/);
+  expect(home).toMatch(/Clock.*Artwork.*Next game.*In progress/);
+  for (const option of [...clocks, ...scenes, ...frames])
+    expect(home).toContain('>' + option + '</option>');
+  expect(home.match(/class="home-picker"/g)).toHaveLength(3);
+  expect(controls('night')).not.toContain('home-picker');
 });
 
 it('moves from Maya to Finn after handback or Skip, bypassing the Monk only when dead', () => {
@@ -157,52 +157,51 @@ it('keeps the selected wake and the next character clear at the far end of the t
 });
 
 it('keeps all three editions and the example library available with every Home layout', () => {
-  const clocks = new Set<string>();
-  for (const [layout, name] of presets.home.entries()) {
-    const view = (playing: boolean, art = layout) =>
-      renderToStaticMarkup(
-        createElement(Home, {
-          layout,
-          art,
-          host: ignore,
-          opened: [TROUBLE_BREWING.id],
-          inspect: ignore,
-          abilities: [TROUBLE_BREWING.id],
-          expand: ignore,
-          saved: [],
-          session: playing ? { script: TROUBLE_BREWING, stage: 'day', count: 10 } : null,
-          resume: ignore,
-          coming: players.map((p) => p.name),
-          showPanel: ignore,
-          query: null,
-          search: ignore,
-          added: 0,
-          add: ignore,
-        }),
-      );
-    const home = view(true);
-    const next = view(false);
+  const view = (playing: boolean, design: HomeDesign) =>
+    renderToStaticMarkup(
+      createElement(Home, {
+        design,
+        host: ignore,
+        opened: [TROUBLE_BREWING.id],
+        inspect: ignore,
+        abilities: [TROUBLE_BREWING.id],
+        expand: ignore,
+        saved: [],
+        session: playing ? { script: TROUBLE_BREWING, stage: 'day', count: 10 } : null,
+        resume: ignore,
+        coming: players.map((p) => p.name),
+        showPanel: ignore,
+        query: null,
+        search: ignore,
+        added: 0,
+        add: ignore,
+      }),
+    );
+  const clockArt = (html: string) => html.match(/<svg class="timepiece".*?<\/svg>/s)?.[0];
+  const base = readHomeDesign(new URLSearchParams());
+  const marks = new Set<string>();
+  for (const clock of clocks) {
+    const mark = clockArt(view(true, { ...base, clock }))!;
+    expect(mark).toContain('data-dial="' + clock + '"');
+    expect(clockArt(view(false, { clock, art: 'Eclipse', frame: 'Steps' }))).toBe(mark);
+    marks.add(mark.replace(/id="[^"]+"|url\(#[^)]+\)|data-dial="[^"]+"/g, ''));
+  }
+  expect(marks.size).toBe(clocks.length);
+  for (const frame of frames) {
+    expect(view(true, { ...base, frame })).toContain('data-design="' + frame + '"');
+    expect(view(false, { ...base, frame })).toContain('data-design="' + frame + '"');
+  }
+  for (const name of scenes) {
+    const design = { ...base, art: name };
+    const home = view(true, design);
+    const next = view(false, design);
     expect(next).toContain('data-session="next"');
     expect(next).not.toContain('End game');
     expect(next).toContain('Next session');
     expect(next).toContain('data-art="' + name + '"');
     expect(home).toContain('data-session="playing"');
-    const other = (layout + 1) % presets.home.length;
-    expect(view(true, other)).toContain('data-art="' + presets.home[other] + '"');
-    expect(view(false, other)).toContain('data-design="' + name + '"');
     expect(home).toContain('<h1>The Grim Hour</h1>');
-    // The clock follows the preset, independently of artwork and session.
-    const clock = home.match(/<svg class="timepiece".*?<\/svg>/s)?.[0];
-    expect(clock).toContain('viewBox="0 0 100 100"');
-    expect(clock).toContain('data-dial="' + name + '"');
-    expect(clock).not.toContain('<image');
-    // Different clock marks, independent of generated gradient ids.
-    const shape = clock!.replace(/id="[^"]+"|url\(#[^)]+\)/g, '').replace(/data-dial="[^"]+"/, '');
-    expect(clocks.has(shape)).toBe(false);
-    clocks.add(shape);
-    expect(next).toContain(clock!);
-    expect(view(true, other)).toContain(clock!);
-
+    expect(home).toMatch(/Resume.*class="end-sample">End game/);
     // Both states must keep the same scenery. Only a local detail changes.
     const artwork = (html: string) => html.match(/<svg class="session-scene".*?<\/svg>/s)?.[0];
     const background = (html: string) => artwork(html)?.match(/<image [^>]*>/)?.[0];
@@ -218,8 +217,10 @@ it('keeps all three editions and the example library available with every Home l
       expect(artwork(next)).toContain('radialGradient');
       expect(artwork(home)).not.toContain('data-sky="totality"');
     }
-    expect(view(true, other)).toContain(background(view(false, other))!);
-    expect(background(view(true, other))).not.toEqual(background(home));
+    if (name === 'Rookery') expect(artwork(next)).toContain('data-sky="roost"');
+    expect(artwork(view(true, { ...design, clock: 'Hours', frame: 'Facets' }))).toEqual(
+      artwork(home),
+    );
     expect(home).toContain('Edit attendance, 10 players');
     expect(home).toContain('End game');
     expect(home).not.toContain('type="search"');
@@ -236,7 +237,7 @@ it('keeps all three editions and the example library available with every Home l
     expect(home).not.toContain('Remove Empath');
     expect(home).not.toContain('Tonight');
     expect(home).toContain('Next game');
-    expect(home).toContain('data-design="' + name + '"');
+    expect(home).toContain('data-design="Rose"');
     expect(home).toContain('data-art="' + name + '"');
     expect(home.indexOf('Next game')).toBeLessThan(home.indexOf('Scripts'));
     expect(home.match(/class="sheet-actions"/g)).toHaveLength(11);
@@ -416,7 +417,6 @@ it('keeps roles, private notes and character art off the public timer even with 
 it('keeps the core sheet when a game uses the Vortox variant', () => {
   const html = renderToStaticMarkup(
     createElement(Info, {
-      layout: 0,
       script: vortoxSheet,
       origin: 'Night',
       back: ignore,
@@ -705,7 +705,6 @@ it('lists all official characters in the seven team indexes', () => {
   const names = groups.flatMap((team) => {
     const html = renderToStaticMarkup(
       createElement(Info, {
-        layout: 0,
         state: { group: 'characters', team, query: '' },
         script: TROUBLE_BREWING,
         origin: 'Night',
@@ -720,48 +719,45 @@ it('lists all official characters in the seven team indexes', () => {
   expect(names.sort()).toEqual(CHARACTERS.map((c) => c.name).sort());
 });
 it('opens the full guide in one tap and separates the script from all seven categories', () => {
-  for (let layout = 0; layout < 4; layout++) {
-    const view = (state: React.ComponentProps<typeof Info>['state']) =>
-      renderToStaticMarkup(
-        createElement(Info, {
-          layout,
-          state,
-          script: TROUBLE_BREWING,
-          origin: 'Night',
-          change: ignore,
-          back: ignore,
-        }),
-      );
-    const guide = view({ group: 'characters', query: 'knaves', role: 'knaves' });
-    expect(guide).not.toContain('Full guide');
-    expect(guide).toContain('How to run it');
-    expect(guide).toContain('What to watch for');
-    expect(guide).toContain('official wiki');
-    const sheet = view({ group: 'script', query: '', scriptId: 'bad-moon-rising' });
-    expect(sheet).toContain('Recommended Travellers');
-    expect(sheet).toContain('Show abilities');
-    expect(sheet).toContain('Choose script · Bad Moon Rising');
-    expect(sheet).not.toContain('<select');
-    const roleText = getCharacter('chef').ability;
-    for (const group of ['script', 'characters']) {
-      expect(view({ group, query: '' })).not.toContain(roleText);
-      expect(view({ group, query: '', abilities: true })).toContain(roleText);
-    }
-    expect(sheet).toContain('Grandmother');
-    expect(sheet).not.toContain('Washerwoman');
-    const loric = view({ group: 'characters', team: 'loric', query: '' });
-    for (const name of [
-      'Townsfolk',
-      'Outsiders',
-      'Minions',
-      'Demons',
-      'Travellers',
-      'Fabled',
-      'Loric',
-      'Knaves',
-    ])
-      expect(loric).toContain(name);
+  const view = (state: React.ComponentProps<typeof Info>['state']) =>
+    renderToStaticMarkup(
+      createElement(Info, {
+        state,
+        script: TROUBLE_BREWING,
+        origin: 'Night',
+        change: ignore,
+        back: ignore,
+      }),
+    );
+  const guide = view({ group: 'characters', query: 'knaves', role: 'knaves' });
+  expect(guide).not.toContain('Full guide');
+  expect(guide).toContain('How to run it');
+  expect(guide).toContain('What to watch for');
+  expect(guide).toContain('official wiki');
+  const sheet = view({ group: 'script', query: '', scriptId: 'bad-moon-rising' });
+  expect(sheet).toContain('Recommended Travellers');
+  expect(sheet).toContain('Show abilities');
+  expect(sheet).toContain('Choose script · Bad Moon Rising');
+  expect(sheet).not.toContain('<select');
+  const roleText = getCharacter('chef').ability;
+  for (const group of ['script', 'characters']) {
+    expect(view({ group, query: '' })).not.toContain(roleText);
+    expect(view({ group, query: '', abilities: true })).toContain(roleText);
   }
+  expect(sheet).toContain('Grandmother');
+  expect(sheet).not.toContain('Washerwoman');
+  const loric = view({ group: 'characters', team: 'loric', query: '' });
+  for (const name of [
+    'Townsfolk',
+    'Outsiders',
+    'Minions',
+    'Demons',
+    'Travellers',
+    'Fabled',
+    'Loric',
+    'Knaves',
+  ])
+    expect(loric).toContain(name);
 });
 it('lets Finn check himself and a second seat without disclosing roles on the choice screen', () => {
   const read = (pair: string[]) => nightReading('fortune', false, null, false, pair);
@@ -941,4 +937,19 @@ it("keeps the Zenomancer's handoff to just the player's own message", () => {
     expect(html).toContain('Private words');
     expect(html).not.toMatch(/Zenomancer|Minions|Grimoire|Robin|Day actions/);
   }
+});
+
+it('keeps Home controls independent across saved preview links including the older scene selector', () => {
+  const parse = (s: string) => readHomeDesign(new URLSearchParams(s));
+  const defaults = { clock: 'Quarters', art: 'Belfry', frame: 'Rose' };
+  expect(parse('')).toEqual(defaults);
+  expect(parse('looks=DAAAAA&clock=nope')).toEqual({ ...defaults, art: 'Rookery' });
+  expect(parse('art=T&looks=CAAAAA')).toEqual({ ...defaults, art: 'Rookery' });
+  expect(parse('art=R&looks=HAAAAA')).toEqual(defaults);
+  expect(parse('art=midnight')).toEqual(defaults);
+  expect(parse('art=Vigil&clock=compass&frame=Arch&session=next')).toEqual({
+    art: 'Vigil',
+    clock: 'Compass',
+    frame: 'Arch',
+  });
 });

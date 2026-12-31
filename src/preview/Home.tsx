@@ -2,6 +2,7 @@ import type { Script } from '../data/scripts';
 import { catalog, guests, presets } from './sample';
 import { Brand, Icon } from './Art';
 import { Art, Face } from './People';
+import { SessionScene } from './SessionScene';
 import { Sheet } from './Sheet';
 import { readyFor, type Saved } from './bagExamples';
 
@@ -77,7 +78,28 @@ export function Home({
   );
   const edit = () => showPanel({ kind: 'guests' });
   const nextGame = (
-    <section className="next-game">
+    <section
+      key={layout}
+      className="next-game"
+      onPointerDown={({ currentTarget, pointerType }) => {
+        // On touch screens :active can arrive only after the finger lifts.
+        if (pointerType !== 'mouse') currentTarget.dataset.pressed = '';
+      }}
+      onPointerUp={({ currentTarget }) => delete currentTarget.dataset.pressed}
+      onPointerCancel={({ currentTarget }) => delete currentTarget.dataset.pressed}
+      onPointerMove={(event) => {
+        if (
+          event.pointerType !== 'mouse' ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+          return;
+        const card = event.currentTarget;
+        const x = event.clientX - card.getBoundingClientRect().left;
+        card.style.setProperty('--shine', x + 'px');
+      }}
+      onPointerLeave={(event) => event.currentTarget.style.removeProperty('--shine')}
+    >
+      <span className="glow" aria-hidden="true" />
       <div className="row section-head">
         <h2 className="rule">Next game</h2>
       </div>
@@ -262,12 +284,10 @@ export function Home({
       )}
     </section>
   );
+  const scene = presets.home[art]!;
   const hero = (
-    <section
-      className="hero"
-      data-art={presets.home[art]}
-      data-session={session ? 'playing' : 'next'}
-    >
+    <section className="hero" data-art={scene} data-session={session ? 'playing' : 'next'}>
+      <SessionScene name={scene} next={!session} />
       {session ? (
         <>
           <div className="eyebrow">

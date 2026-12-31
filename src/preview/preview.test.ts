@@ -188,6 +188,14 @@ it('keeps all three editions and the example library available with every Home l
     expect(view(true, other)).toContain('data-art="' + presets.home[other] + '"');
     expect(view(false, other)).toContain('data-design="' + name + '"');
     expect(home).toContain('<h1>The Grim Hour</h1>');
+    // Both states must keep the same scenery. Only a local detail changes.
+    const artwork = (html: string) => html.match(/<svg class="session-scene".*?<\/svg>/s)?.[0];
+    const background = (html: string) => artwork(html)?.match(/<image [^>]*>/)?.[0];
+    expect(background(home)).toBeDefined();
+    expect(background(next)).toEqual(background(home));
+    expect(artwork(home)).not.toEqual(artwork(next));
+    expect(view(true, other)).toContain(background(view(false, other))!);
+    expect(background(view(true, other))).not.toEqual(background(home));
     expect(home).toContain('Edit attendance, 10 players');
     expect(home).toContain('End game');
     expect(home).not.toContain('type="search"');

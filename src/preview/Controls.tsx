@@ -288,7 +288,7 @@ export function Toolbar({
                 <option value="-1">Auto · {options[layout]}</option>
                 {options.map((name, i) => (
                   <option key={name} value={i}>
-                    {name}
+                    Keep · {name}
                   </option>
                 ))}
               </select>

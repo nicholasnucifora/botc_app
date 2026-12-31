@@ -71,7 +71,7 @@ export const homeScenes = [
   { key: 'ember', name: 'Ember' },
   { key: 'hourglass', name: 'Hourglass' },
   { key: 'vigil', name: 'Vigil' },
-  { key: 'midnight', name: 'Midnight' },
+  { key: 'midnight', name: 'Rose' },
   { key: 'eclipse', name: 'Eclipse' },
 ] as const;
 export const presets = {

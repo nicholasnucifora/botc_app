@@ -103,6 +103,8 @@ it('keeps Home adjustable in Maybe and puts the ability switch inside Info', () 
   expect(home).toContain('In progress');
   expect(home).toContain('Next session');
   expect(home).not.toContain('Skyline');
+  expect(home).not.toContain('Midnight');
+  expect(home).toContain('Rose');
   expect(controls('bag')).not.toContain('Preview game state');
   expect(new Set(homeScenes.map((s) => s.key)).size).toBe(9);
   expect(new Set(presets.home).size).toBe(9);
@@ -191,17 +193,31 @@ it('keeps all three editions and the example library available with every Home l
     expect(home).toContain('<h1>The Grim Hour</h1>');
     // The clock follows the preset, independently of artwork and session.
     const clock = home.match(/<svg class="timepiece".*?<\/svg>/s)?.[0];
-    expect(clock).toContain(`viewBox="${layout % 3} ${Math.floor(layout / 3)} 1 1"`);
+    expect(clock).toContain('viewBox="0 0 100 100"');
+    expect(clock).toContain('data-dial="' + name + '"');
+    expect(clock).not.toContain('<image');
+    // Different clock marks, independent of generated gradient ids.
+    const shape = clock!.replace(/id="[^"]+"|url\(#[^)]+\)/g, '').replace(/data-dial="[^"]+"/, '');
+    expect(clocks.has(shape)).toBe(false);
+    clocks.add(shape);
     expect(next).toContain(clock!);
     expect(view(true, other)).toContain(clock!);
-    expect(clocks.has(clock!)).toBe(false);
-    clocks.add(clock!);
+
     // Both states must keep the same scenery. Only a local detail changes.
     const artwork = (html: string) => html.match(/<svg class="session-scene".*?<\/svg>/s)?.[0];
     const background = (html: string) => artwork(html)?.match(/<image [^>]*>/)?.[0];
     expect(background(home)).toBeDefined();
     expect(background(next)).toEqual(background(home));
     expect(artwork(home)).not.toEqual(artwork(next));
+    if (name === 'Belfry' || name === 'Vespers') {
+      expect(artwork(home)).toContain('data-bell="ringing"');
+      expect(artwork(next)).toContain('data-bell="still"');
+    }
+    if (name === 'Eclipse') {
+      expect(artwork(next)).toContain('data-sky="totality"');
+      expect(artwork(next)).toContain('radialGradient');
+      expect(artwork(home)).not.toContain('data-sky="totality"');
+    }
     expect(view(true, other)).toContain(background(view(false, other))!);
     expect(background(view(true, other))).not.toEqual(background(home));
     expect(home).toContain('Edit attendance, 10 players');

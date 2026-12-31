@@ -4,7 +4,7 @@ import evening from './evening.webp';
 import vespers from './vespers.webp';
 import wick from './wick.webp';
 import town from './town.webp';
-import midnight from './midnight.webp';
+import roost from './roost.webp';
 import type { homeScenes } from './sample';
 
 type Scene = (typeof homeScenes)[number]['name'];
@@ -15,11 +15,11 @@ const plates = {
   Raven: [arches, 0, 512],
   Vespers: [arches, 1024, 512],
   Belfry: [arches, 512, 512],
-  Rookery: [evening, 1024, 512],
+  Rookery: [roost, 0, 627],
   Ember: [vespers, 768, 384],
   Hourglass: [wick, 0, 384],
   Vigil: [wick, 768, 384],
-  Midnight: [town, 0, 627],
+  Rose: [roost, 627, 627],
   Eclipse: [town, 627, 627],
 } as const satisfies Record<Scene, readonly [string, number, number]>;
 
@@ -42,7 +42,10 @@ function Bell({ warm, ringing }: { warm: boolean; ringing: boolean }) {
   // Leave the original timbers and the pin fixed. Only the bell swings.
   const angle = warm ? (ringing ? 21 : -7) : ringing ? 5 : -15;
   return (
-    <g transform={warm ? 'translate(811 89) scale(1.06)' : 'translate(833 67)'}>
+    <g
+      data-bell={ringing ? 'ringing' : 'still'}
+      transform={warm ? 'translate(811 89) scale(1.06)' : 'translate(833 67)'}
+    >
       {ringing && (
         <path
           fill="#ffcf83"
@@ -85,35 +88,80 @@ function Bell({ warm, ringing }: { warm: boolean; ringing: boolean }) {
   );
 }
 
+function WindowLight({ dim }: { dim: boolean }) {
+  const light = useId();
+  return (
+    <g>
+      <defs>
+        <radialGradient id={light}>
+          <stop stopColor={dim ? '#180d20' : '#ffcb72'} stopOpacity={dim ? 0.73 : 0.39} />
+          <stop
+            offset=".58"
+            stopColor={dim ? '#160920' : '#f89842'}
+            stopOpacity={dim ? 0.72 : 0.16}
+          />
+          <stop offset="1" stopColor={dim ? '#100817' : '#c45a2b'} stopOpacity={dim ? 0.24 : 0} />
+        </radialGradient>
+      </defs>
+      <circle cx="933" cy="251" r="510" fill={'url(#' + light + ')'} />
+    </g>
+  );
+}
+
+function Flock() {
+  return (
+    <g fill="#230d17">
+      {[
+        [829, 133, 1],
+        [894, 116, 0.72],
+        [871, 74, 0.58],
+      ].map(([x, y, scale]) => (
+        <path
+          key={x}
+          transform={`translate(${x} ${y}) scale(${scale})`}
+          d="M-33 -12Q-12 -13 0 0Q8 -16 31 -18Q14 -9 7 4L8 10L1 7Q-10 -6 -33 -12"
+        />
+      ))}
+    </g>
+  );
+}
+
+function Totality() {
+  const corona = useId();
+  // Cover the orange disk precisely. The halo lights the inner edge of the
+  // surrounding sky while the roofs and the windows fall into shadow.
+  return (
+    <g data-sky="totality" transform="translate(918 225)">
+      <defs>
+        <radialGradient id={corona}>
+          <stop stopColor="#fff5c5" />
+          <stop offset=".46" stopColor="#fff8ce" />
+          <stop offset=".49" stopColor="#ffc576" stopOpacity=".91" />
+          <stop offset=".56" stopColor="#ff722c" stopOpacity=".60" />
+          <stop offset=".72" stopColor="#fe5326" stopOpacity=".23" />
+          <stop offset="1" stopColor="#c22b23" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect x="-918" y="-225" width="1254" height="627" fill="#0d081b" opacity=".70" />
+      <circle r="337" fill={'url(#' + corona + ')'} />
+      <circle r="151" cy="-2" fill="#100a18" />
+      <path d="M-130 83Q-80 164 19 154Q-80 174 -130 83" fill="#fff7d6" />
+    </g>
+  );
+}
+
 function Detail({ name, next }: { name: Scene; next: boolean }) {
   if (name === 'Vespers' || name === 'Belfry')
-    return <Bell warm={name === 'Vespers'} ringing={next} />;
-  if (name === 'Midnight')
-    return (
-      <g transform="translate(983 295)" fill="#260f1a">
-        <path
-          transform={next ? 'rotate(-7)' : 'rotate(-60)'}
-          d="M-5 10V-45L-11-59L0-91L11-59L5-45V10Z"
-        />
-        <path
-          transform={next ? 'rotate(0)' : 'rotate(54)'}
-          d="M-4 10V-78L-9-86L0-119L9-86L4-78V10Z"
-        />
-        <circle r="11" />
-      </g>
-    );
+    return <Bell warm={name === 'Vespers'} ringing={!next} />;
+  if (name === 'Rose') return <WindowLight dim={next} />;
+  if (name === 'Rookery')
+    return next ? <rect width="1254" height="627" fill="#18091c" opacity=".22" /> : <Flock />;
   if (!next) return null;
   switch (name) {
     case 'Raven':
       return (
         <Cutout outline="M678 84Q684 63 716 56Q748 30 790 69L798 79L844 104L827 100L868 131L855 124L906 181L891 175L927 223L915 217L932 247L911 240L927 289L889 255L825 207L814 201L806 214L818 220L798 217L795 209L801 202L794 195L781 210L760 215L776 203L785 192Q752 169 739 140L738 147L733 123L728 136L725 116L717 125L722 100L713 106L723 89Q719 69 678 84Z">
           <image href={evening} width="1024" height="1536" />
-        </Cutout>
-      );
-    case 'Rookery':
-      return (
-        <Cutout outline="M788 327L786 290L828 297L849 324L851 273H876L878 320L931 278L944 303L894 350L889 370H844L826 337Z">
-          <image href={midnight} x="780" y="266" width="170" height="170" />
         </Cutout>
       );
     case 'Ember':
@@ -135,17 +183,17 @@ function Detail({ name, next }: { name: Scene; next: boolean }) {
         </Cutout>
       );
     case 'Eclipse':
-      return <circle cx="925" cy="219" r="142" fill="#200c1b" />;
+      return <Totality />;
   }
 }
 
 export function SessionScene({ name, next }: { name: Scene; next: boolean }) {
   const [source, top, height] = plates[name];
-  const width = source === town ? 1254 : 1024;
+  const width = height === 627 ? 1254 : 1024;
   return (
     <div className="scene-window" aria-hidden="true">
       <svg className="session-scene" viewBox={`0 1 ${width} ${height - 2}`}>
-        <image href={source} y={-top} width={width} height={source === town ? 1254 : 1536} />
+        <image href={source} y={-top} width={width} height={height === 627 ? 1254 : 1536} />
         <Detail name={name} next={next} />
       </svg>
     </div>

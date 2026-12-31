@@ -150,8 +150,8 @@
     linear-gradient(to right, transparent, black 30%), linear-gradient(black 86%, transparent);
   mask-composite: intersect;
 }
-.hero[data-art='Rookery'] {
-  --focus: 16%;
+.hero:is([data-art='Rookery'], [data-art='Rose']) {
+  --focus: 25%;
 }
 .hero:is([data-art='Hourglass'], [data-art='Vigil']) {
   --focus: 25%;
@@ -159,27 +159,21 @@
 .hero[data-art='Eclipse'] {
   --focus: 24%;
 }
-.hero:is([data-art='Raven'], [data-art='Hourglass'], [data-art='Rookery']) {
-  --clearance: 67px;
+.hero[data-art='Raven'] {
+  --clearance: 48px;
+}
+.hero:is([data-art='Rookery'], [data-art='Hourglass']) {
+  --clearance: 30px;
 }
 .hero:is([data-art='Vespers'], [data-art='Ember']) {
   --clearance: 34px;
 }
-.hero:is([data-art='Belfry'], [data-art='Vigil'], [data-art='Midnight']) {
+.hero:is([data-art='Belfry'], [data-art='Vigil'], [data-art='Rose']) {
   --clearance: 21px;
 }
 @container scenery (max-width: 445px) {
   .session-scene {
     height: calc(100% - var(--clearance, 0px));
-  }
-}
-@container reviews (max-width: 939px) {
-  .spotlight .hero[data-session='playing'] .eyebrow {
-    margin-top: auto;
-  }
-  .spotlight .hero-actions {
-    margin-top: auto;
-    padding-top: 16px;
   }
 }
 .spotlight .hero:after {
@@ -232,25 +226,30 @@
   --night: #201421;
   --bronze: #70422a;
   --wine: #602032;
-  --smoke: #432435;
+  /* Vigil's candlelight stays fixed while the shape and binding change. */
+  --wash: radial-gradient(
+    ellipse 67% 104% at 48% -23%,
+    var(--bronze),
+    var(--wine) 47%,
+    var(--night)
+  );
+  --fade: radial-gradient(ellipse at top, black, transparent 53%);
+  --lights: radial-gradient(ellipse 52% 68% at top, var(--warm), transparent 85%);
   --label: #ffdfa3;
   --metal: #e7ac5c;
   --glint: #ffe1a0;
   --dots: #ffcd875c;
   --warm: #ff812421;
-  --gleam: #ffc86e20;
 }
 [data-tone='light'] .home-layout {
   --night: #f8eee0;
   --bronze: #ebc492;
   --wine: #edb5a9;
-  --smoke: #e6d4c3;
   --label: #623212;
   --metal: #9c5623;
   --glint: #94310b;
   --dots: #90461754;
   --warm: #dc531a20;
-  --gleam: #f9971826;
 }
 .home-layout .next-game {
   --muted: color-mix(in srgb, var(--ink) 90%, var(--night));
@@ -271,7 +270,8 @@
   isolation: isolate;
   padding: 12px 16px 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 0;
+  clip-path: var(--cut);
   background: var(--wash), var(--night);
 }
 @container reviews (max-width:799px) {
@@ -333,18 +333,7 @@
 }
 .spotlight .next-game .rule:before,
 .spotlight .next-game .rule:after {
-  content: '';
-  flex: 0 1 56px;
-  height: 10px;
-  background: linear-gradient(90deg, transparent, var(--metal) 70%, var(--glint));
-  clip-path: var(--flourish, polygon(0 50%, 87% 42%, 92% 8%, 100% 50%, 92% 92%, 87% 58%));
-  transform-origin: right;
-  opacity: var(--ornament, 0);
-  scale: 0.54 1;
-}
-.spotlight .next-game .rule:after {
-  transform-origin: left;
-  transform: scaleX(-1) translateX(-100%);
+  display: none;
 }
 /* Only the wash of light changes. Even the trim stays still. */
 @media (prefers-reduced-motion: no-preference) {
@@ -357,224 +346,185 @@
   }
 }
 
-/* Raven — cut brass corners and a pair of pools of lamplight. */
-.home-layout[data-design='Raven'] {
-  --wash: radial-gradient(
-    ellipse 88% 93% at 3% -24%,
-    var(--bronze) 6%,
-    var(--smoke) 61%,
-    var(--night)
-  );
-  --fade: linear-gradient(157deg, black, transparent 49%);
-  --lights:
-    radial-gradient(ellipse 60% 75% at 8% 0, var(--gleam), transparent),
-    radial-gradient(ellipse 55% 88% at 100% 100%, var(--warm), transparent);
-  --ornament: 0.7;
+/* The action can still be tapped across its full height. The usual
+   confirmation stays in place after the tap. */
+.spotlight .hero-actions {
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 16px;
 }
-.home-layout:is(
-    [data-design='Raven'],
-    [data-design='Rookery'],
-    [data-design='Ember'],
-    [data-design='Eclipse']
-  )
-  .next-game {
-  clip-path: var(--cut);
-  border-radius: 0;
+.spotlight .hero[data-session='playing'] .eyebrow {
+  margin-top: auto;
 }
+.spotlight .hero-actions .end-sample {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding-inline: 9px;
+  color: #ffeed6;
+  text-shadow:
+    0 1px 4px #140610,
+    0 0 8px #140610;
+  min-height: 46px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: #e4b88180;
+  text-underline-offset: 5px;
+}
+.spotlight .hero-actions .end-sample:enabled:is(:hover, :focus-visible) {
+  color: white;
+  text-decoration-color: currentColor;
+}
+.home-layout:is([data-design='Raven'], [data-design='Rookery'], [data-design='Hourglass'])
+  .hero-actions {
+  justify-content: flex-start;
+  gap: clamp(7px, 2cqw, 17px);
+}
+.home-layout:is([data-design='Vespers'], [data-design='Ember'], [data-design='Rose']) .end-sample {
+  text-decoration: none;
+  background: #170b184d;
+  border: 1px solid #f3c78854;
+  border-radius: 4px;
+  font-size: 0.86rem;
+  min-height: 44px;
+}
+@container reviews (max-width:340px) {
+  .spotlight .hero-actions .end-sample {
+    padding-inline: 6px;
+    font-size: 0.82rem;
+  }
+}
+
+/* A. A pair of bound corners. */
 [data-design='Raven'] .next-game:after {
   background:
     linear-gradient(
         135deg,
         transparent 11px,
         var(--metal) 12px,
-        var(--glint) 15px,
-        transparent 16px
+        var(--glint) 14px,
+        transparent 15px
       )
       left top,
     linear-gradient(
         -45deg,
         transparent 11px,
         var(--metal) 12px,
-        var(--glint) 15px,
-        transparent 16px
+        var(--glint) 14px,
+        transparent 15px
       )
       right bottom;
   background-size: 24px 24px;
   background-repeat: no-repeat;
-  opacity: 0.6;
+  opacity: 0.8;
 }
 
-/* Vespers — a bell of warm light spreading out from the top. */
-.home-layout[data-design='Vespers'] {
-  --wash: linear-gradient(
-    150deg,
-    var(--wine),
-    color-mix(in srgb, var(--wine) 32%, var(--night)) 54%,
-    var(--night)
-  );
-  --fade: radial-gradient(ellipse at top right, black, transparent 60%);
-  --lights: radial-gradient(ellipse at 50% -15%, var(--gleam), var(--warm) 34%, transparent 72%);
-}
-.home-layout:is([data-design='Vespers'], [data-design='Vigil']) .next-game {
-  border-radius: 5px;
+/* B. Broad arch with a fine centre highlight. */
+.home-layout[data-design='Vespers'] .next-game {
+  clip-path: none;
+  border-radius: 50% 50% 6px 6px / 24px 24px 6px 6px;
 }
 [data-design='Vespers'] .next-game:after {
-  background: var(--hairline) center top / 66% 2px no-repeat;
+  background: var(--hairline) center 5px / 32% 2px no-repeat;
 }
 
-/* Belfry — four small corner engravings. */
-.home-layout[data-design='Belfry'] {
-  --wash: linear-gradient(124deg, var(--smoke), var(--night) 76%);
-  --fade: linear-gradient(-120deg, black, transparent 45%);
-  --lights: linear-gradient(123deg, var(--gleam), transparent 41% 68%, var(--warm));
-}
-.home-layout[data-design='Belfry'] .next-game {
-  border-radius: 4px;
-}
+/* C. Belfry combines four clipped corners with the light from Vigil. */
 [data-design='Belfry'] .next-game:after {
-  --bracket: linear-gradient(var(--metal) 0 0);
-  --horizontal: 11px 2px;
-  --vertical: 2px 11px;
-  inset: 6px;
-  opacity: 0.68;
-  border-radius: 0;
-  background:
-    var(--bracket) top left,
-    var(--bracket) top right,
-    var(--bracket) bottom left,
-    var(--bracket) bottom right,
-    var(--bracket) top left,
-    var(--bracket) top right,
-    var(--bracket) bottom left,
-    var(--bracket) bottom right;
-  background-size:
-    var(--horizontal), var(--horizontal), var(--horizontal), var(--horizontal), var(--vertical),
-    var(--vertical), var(--vertical), var(--vertical);
-  background-repeat: no-repeat;
+  background: var(--hairline) center top/72% 3px no-repeat;
 }
 
-/* Rookery — a band of sunset against midnight, with a pair of clock arcs. */
-.home-layout[data-design='Rookery'] {
-  --wash:
-    radial-gradient(ellipse 80% 105% at 103% -17%, var(--bronze), var(--wine) 49%, transparent 94%),
-    linear-gradient(133deg, var(--smoke), var(--night) 65%);
-  --fade: radial-gradient(ellipse at top right, black, transparent 60%);
-  --lights:
-    radial-gradient(ellipse 65% 90% at 100% 0%, var(--gleam), transparent),
-    linear-gradient(30deg, var(--warm), transparent 54%);
-  --ornament: 0.68;
-  --flourish: polygon(
-    0 50%,
-    74% 45%,
-    79% 18%,
-    84% 43%,
-    89% 40%,
-    92% 0,
-    100% 50%,
-    92% 100%,
-    89% 60%,
-    84% 57%,
-    79% 82%,
-    74% 55%
+/* D. Stepped corners on the upper edge. */
+.home-layout[data-design='Rookery'] .next-game {
+  clip-path: polygon(
+    16px 0,
+    calc(100% - 16px) 0,
+    calc(100% - 16px) 7px,
+    calc(100% - 7px) 7px,
+    calc(100% - 7px) 16px,
+    100% 16px,
+    100% 100%,
+    0 100%,
+    0 16px,
+    7px 16px,
+    7px 7px,
+    16px 7px
   );
 }
 [data-design='Rookery'] .next-game:after {
-  --ticks: repeating-conic-gradient(
-    from 0deg at 100% 0,
-    var(--metal) 0 1.5deg,
-    transparent 1.5deg 7.5deg
-  );
-  background: var(--ticks);
-  mask-image: radial-gradient(
-    circle at right top,
-    transparent 26px,
-    black 27px 33px,
-    transparent 34px
-  );
-  opacity: 0.65;
+  background: var(--hairline) center 5px/48% 1px no-repeat;
 }
 
-/* Ember — two diagonal glints on opposite corners. */
-.home-layout[data-design='Ember'] {
-  --wash: linear-gradient(
-    131deg,
-    var(--bronze) -9%,
-    color-mix(in srgb, var(--wine) 44%, var(--night)) 42%,
-    var(--night) 81%
+/* E. A diagonal cut across two opposite corners. */
+.home-layout[data-design='Ember'] .next-game {
+  clip-path: polygon(
+    20px 0,
+    100% 0,
+    100% calc(100% - 20px),
+    calc(100% - 20px) 100%,
+    0 100%,
+    0 20px
   );
-  --fade: linear-gradient(155deg, black 6%, transparent 55%);
-  --lights:
-    radial-gradient(ellipse at 0 0, var(--warm), transparent 65%),
-    radial-gradient(ellipse at 100% 100%, var(--warm), transparent 55%);
 }
 [data-design='Ember'] .next-game:after {
   background:
-    var(--hairline) left top,
-    var(--hairline) right bottom;
-  background-size: 31% 2px;
+    var(--hairline) left 12px top,
+    var(--hairline) right 12px bottom;
+  background-size: 37% 2px;
   background-repeat: no-repeat;
 }
 
-/* Hourglass — mirrored sand at the edges, away from the portraits. */
-.home-layout[data-design='Hourglass'] {
-  --wash: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--bronze) 57%, var(--night)),
-    var(--night) 40% 60%,
-    color-mix(in srgb, var(--bronze) 57%, var(--night))
-  );
-  --fade: linear-gradient(90deg, black, transparent 17% 83%, black);
-  --lights: linear-gradient(90deg, var(--gleam), transparent 24% 76%, var(--gleam));
+/* F. Twin rules that taper like the sand. */
+.home-layout[data-design='Hourglass'] .next-game {
+  clip-path: none;
+  border-radius: 16px 3px 16px 3px;
 }
 [data-design='Hourglass'] .next-game:after {
   background:
     var(--hairline) center top,
     var(--hairline) center bottom;
-  background-size: 38% 2px;
+  background-size: 46% 2px;
   background-repeat: no-repeat;
 }
 
-/* Vigil — soft candlelight under the heading. */
-.home-layout[data-design='Vigil'] {
-  --wash: radial-gradient(
-    ellipse 67% 104% at 48% -23%,
-    var(--bronze),
-    var(--wine) 47%,
-    var(--night)
-  );
-  --fade: radial-gradient(ellipse at top, black, transparent 53%);
-  --lights: radial-gradient(ellipse 52% 68% at top, var(--warm), transparent 85%);
+/* G. Original Vigil silhouette, with the glint from Eclipse at the top. */
+.home-layout[data-design='Vigil'] .next-game {
+  clip-path: none;
+  border-radius: 5px;
+}
+[data-design='Vigil'] .next-game:after {
+  background: var(--hairline) center top/65% 3px no-repeat;
 }
 
-/* Midnight — the same fine stipple on both sides, with reflected light below. */
-.home-layout[data-design='Midnight'] {
-  --wash: linear-gradient(
-    175deg,
-    var(--wine) -13%,
-    var(--night) 58%,
-    color-mix(in srgb, var(--wine) 50%, var(--night)) 112%
-  );
-  --fade: linear-gradient(180deg, black, transparent 29% 75%, #0008);
-  --lights:
-    radial-gradient(ellipse 86% 49% at bottom, var(--gleam), transparent),
-    linear-gradient(180deg, var(--warm), transparent 37%);
+/* H. Inward curves echoing the tracery of the rose window. */
+.home-layout[data-design='Rose'] .next-game {
+  clip-path: none;
+  mask:
+    radial-gradient(circle 11px at 0 0, transparent 94%, black),
+    radial-gradient(circle 11px at 100% 0, transparent 94%, black),
+    radial-gradient(circle 11px at 100% 100%, transparent 94%, black),
+    radial-gradient(circle 11px at 0 100%, transparent 94%, black);
+  mask-composite: intersect;
 }
-[data-design='Midnight'] .next-game:after {
+[data-design='Rose'] .next-game:after {
   background:
-    var(--hairline) 33% calc(100% - 6px),
-    var(--hairline) 69% calc(100% - 3px);
-  background-size:
-    42% 1px,
-    25% 1px;
-  background-repeat: no-repeat;
+    var(--hairline) center top/46% 2px no-repeat,
+    var(--hairline) center 5px/23% 1px no-repeat;
 }
 
-/* Eclipse — a rising glow and a sliver of gold. */
-.home-layout[data-design='Eclipse'] {
-  --wash: radial-gradient(ellipse at 50% 123%, var(--bronze), var(--wine) 36%, var(--night) 77%);
-  --fade: linear-gradient(0deg, black, transparent 40%);
-  --lights: radial-gradient(ellipse at bottom, var(--warm), transparent 74%);
+/* I. Keep the lower glint as a comparison. */
+.home-layout[data-design='Eclipse'] .next-game {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    18px 100%,
+    0 calc(100% - 18px)
+  );
 }
 [data-design='Eclipse'] .next-game:after {
-  background: var(--hairline) center bottom / 65% 3px no-repeat;
+  background: var(--hairline) center bottom/65% 3px no-repeat;
 }

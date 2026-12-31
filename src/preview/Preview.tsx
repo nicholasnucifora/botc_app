@@ -54,7 +54,7 @@ const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
 const defaultLooks = pages.map((p, i) => {
   const chosen = letters.indexOf(initial.get('looks')?.toUpperCase().charAt(i) ?? '');
-  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('BAAAAA'[i]!) : chosen;
+  return chosen < 0 || chosen >= presets[p].length ? letters.indexOf('CAAAAA'[i]!) : chosen;
 });
 const sampleSession: Session = { script: TROUBLE_BREWING, stage: 'day', count: players.length };
 const firstExamples = readSituations(initial);
@@ -344,8 +344,7 @@ export function Preview() {
     document.querySelectorAll('.canvas').forEach((el) => el.scrollTo(0, 0));
   }
   function change(i: number) {
-    // A new Home concept includes its illustration. Art can then override it.
-    if (page === 'home') paint(-1);
+    // Auto follows the preset. An explicit artwork choice stays pinned for comparison.
     setLooks(looks.map((l, j) => (pages[j] === page ? i : l)));
   }
   function navigate(p: Page) {

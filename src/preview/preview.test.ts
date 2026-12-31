@@ -155,6 +155,7 @@ it('keeps the selected wake and the next character clear at the far end of the t
 });
 
 it('keeps all three editions and the example library available with every Home layout', () => {
+  const clocks = new Set<string>();
   for (const [layout, name] of presets.home.entries()) {
     const view = (playing: boolean, art = layout) =>
       renderToStaticMarkup(
@@ -188,6 +189,13 @@ it('keeps all three editions and the example library available with every Home l
     expect(view(true, other)).toContain('data-art="' + presets.home[other] + '"');
     expect(view(false, other)).toContain('data-design="' + name + '"');
     expect(home).toContain('<h1>The Grim Hour</h1>');
+    // The clock follows the preset, independently of artwork and session.
+    const clock = home.match(/<svg class="timepiece".*?<\/svg>/s)?.[0];
+    expect(clock).toBeDefined();
+    expect(next).toContain(clock!);
+    expect(view(true, other)).toContain(clock!);
+    expect(clocks.has(clock!)).toBe(false);
+    clocks.add(clock!);
     // Both states must keep the same scenery. Only a local detail changes.
     const artwork = (html: string) => html.match(/<svg class="session-scene".*?<\/svg>/s)?.[0];
     const background = (html: string) => artwork(html)?.match(/<image [^>]*>/)?.[0];

@@ -326,8 +326,11 @@
   }
 }
 .mast > svg.timepiece {
-  width: clamp(37px, 10.7cqw, 47px);
+  --diameter: clamp(37px, 10.7cqw, 47px);
+  width: var(--diameter);
   height: auto;
+  /* Centre the dial on the title and let the drops hang into the gap. */
+  margin-bottom: calc(var(--diameter) / -3);
   filter: drop-shadow(0 2px 2px #14091a45);
 }
 .circle .seat .seat-mark {

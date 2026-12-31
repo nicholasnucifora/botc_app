@@ -716,8 +716,10 @@ export function Preview() {
             info={info}
             undo={days.length ? undoDay : undefined}
             adjust={(n) => {
-              rememberDay({ secondsAdded: n });
-              tick((s) => s + n);
+              const next = Math.max(0, Math.max(0, seconds) + n);
+              if (next === seconds || (seconds <= 0 && n < 0)) return;
+              rememberDay({ secondsAdded: next - seconds });
+              tick(next);
             }}
             pause={() => {
               rememberDay({ running });

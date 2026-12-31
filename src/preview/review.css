@@ -131,16 +131,6 @@
   font-size: 1.25rem;
   line-height: 1.2;
 }
-.speech-start {
-  display: flex;
-  margin: 4px auto;
-  min-height: 38px;
-  color: var(--gold);
-  font-size: 0.95rem;
-}
-.situation-note .speech-start {
-  margin: 0;
-}
 @container reviews (min-width:820px) {
   .script-choices li .ready-line {
     max-width: 460px;
@@ -356,27 +346,6 @@
   background: none;
   border: none;
 }
-.reminders > div > div {
-  flex: 1;
-  min-width: 0;
-}
-.note-action {
-  width: 100%;
-  padding: 7px 12px;
-  min-height: 42px;
-  justify-content: center;
-  margin-top: 8px;
-  background: var(--base);
-  border: 1px solid var(--rule);
-  border-radius: 7px;
-}
-.note-mark {
-  font-size: 0.87rem;
-  color: var(--muted);
-  padding: 3px 0;
-  min-height: 40px;
-}
-
 .note-action:hover,
 .ideas .rethink:hover {
   color: var(--ink);
@@ -777,9 +746,7 @@
 }
 /* Situational prompts use the same available line width as the regular controls. */
 .situation-note,
-.public-cue,
-.bag-tips,
-.check-note {
+.public-cue {
   background: var(--paper);
   border-block: 1px solid var(--rule);
   padding: 12px 14px;
@@ -792,8 +759,6 @@
 }
 .situation-note > strong,
 .public-cue strong,
-.bag-tips summary,
-.check-note,
 .optional-rules summary small {
   color: var(--gold);
 }
@@ -806,8 +771,7 @@
   margin-top: 6px;
 }
 .situation-note summary,
-.optional-rules summary,
-.bag-tips summary {
+.optional-rules summary {
   cursor: pointer;
 }
 .numbers button:disabled {
@@ -899,23 +863,9 @@
   color: var(--mint);
 }
 .rule-tray p,
-.bag-option p,
-.bag-tips p {
+.bag-option p {
   margin: 6px 0;
   font-size: 0.91rem;
-  line-height: 1.45;
-}
-.more-notes {
-  padding: 7px 0 0;
-  color: var(--gold);
-  min-height: 40px;
-  font-size: 0.88rem;
-}
-.more-notes[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.day-layout .reminders > div {
-  align-items: start;
   line-height: 1.45;
 }
 .bag-layout .counts em,
@@ -940,42 +890,6 @@
   min-width: 42px;
   min-height: 42px;
   padding: 6px;
-}
-.bag-tips {
-  margin-top: 12px;
-  padding: 0 12px;
-  background: linear-gradient(105deg, var(--highlight), var(--paper));
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--gold);
-  border-radius: 2px 9px 9px 2px;
-}
-.bag-tips summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 6px 0;
-}
-.bag-tips summary strong {
-  white-space: nowrap;
-}
-.bag-tips summary span {
-  color: var(--ink);
-  font-size: 0.86rem;
-}
-.bag-tips summary svg:last-child {
-  margin-left: auto;
-}
-.bag-tips[open] summary svg:last-child {
-  transform: rotate(180deg);
-}
-.bag-tips p {
-  border-top: 1px solid var(--line);
-  padding: 8px 0;
-}
-.bag-tips p strong {
-  display: block;
-  color: var(--gold);
 }
 .bag-section {
   text-align: center;
@@ -1204,33 +1118,6 @@
   transform: rotate(180deg);
 }
 
-.check-note {
-  margin-top: 18px;
-  border: 1px solid color-mix(in srgb, var(--evil) 45%, transparent);
-  border-left: 4px solid var(--evil);
-  background: color-mix(in srgb, var(--evil) 8%, var(--paper));
-  color: var(--ink);
-  border-radius: 3px 10px 10px 3px;
-}
-.check-note strong {
-  color: var(--evil);
-  font-size: 1rem;
-}
-.check-note > div {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 14px;
-  margin-top: 5px;
-}
-.check-note button {
-  gap: 4px;
-  min-height: 40px;
-  font-size: 0.89rem;
-}
-.check-note button svg {
-  transform: rotate(180deg);
-  color: var(--evil);
-}
 .bag-actions .primary:disabled {
   background: var(--paper);
   color: var(--muted);
@@ -1242,7 +1129,6 @@
   padding: 7px 0;
   flex-wrap: wrap;
 }
-.bag-tips summary::-webkit-details-marker,
 .rule-tray summary::-webkit-details-marker,
 .optional-rules summary::-webkit-details-marker {
   display: none;
@@ -1720,34 +1606,7 @@
   width: 100%;
   text-align: center;
 }
-.day-layout .note-action {
-  border: 0;
-  border-block: 1px solid var(--rule);
-  border-radius: 0;
-  background: linear-gradient(90deg, transparent, var(--highlight), transparent);
-}
-.bag-layout .check-note {
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--evil);
-  background: linear-gradient(
-    105deg,
-    color-mix(in srgb, var(--evil) 13%, var(--paper)),
-    var(--paper)
-  );
-  border-radius: 2px 9px 9px 2px;
-  padding: 10px 12px;
-  margin-top: 12px;
-}
-.check-note strong {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  text-align: left;
-  font-size: 0.94rem;
-}
-.check-note strong svg {
-  flex: none;
-}
+
 .tool-content .early-guesses:not(:disabled) {
   border: 1px solid var(--rule);
   color: var(--gold);

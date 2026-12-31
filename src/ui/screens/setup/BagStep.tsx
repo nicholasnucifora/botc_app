@@ -451,7 +451,7 @@ export function BagStep({ next }: { next: ReactNode }) {
             </>
           )}
 
-          <IssueList issues={issues.filter((i) => i.section === 'bag')} />
+          {!modern && <IssueList issues={issues.filter((i) => i.section === 'bag')} />}
           <div className="sticky-actions">
             {modern ? (
               <>
@@ -464,6 +464,7 @@ export function BagStep({ next }: { next: ReactNode }) {
                     storytellerCharacters: state.storytellerCharacters,
                   }}
                 />
+                <IssueList modern issues={issues.filter((i) => i.section === 'bag')} />
                 <BagSummary
                   count={people}
                   script={script}

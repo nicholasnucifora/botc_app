@@ -129,6 +129,7 @@
     overflow-wrap: anywhere;
   }
   .guide-sheet .sheet-name svg {
+    margin-left: auto;
     color: var(--gold);
     flex: none;
   }

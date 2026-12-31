@@ -605,8 +605,13 @@ export function StepBrief({
       {step.kind !== 'dusk' &&
         behaviour?.kind !== 'oneOfTwo' &&
         !sequential &&
-        // Number clues have their highlights in the private Grimoire at the foot of the page.
-        !(modern && behaviour?.kind === 'number' && !picking) &&
+        // The same highlights are available in the private Grimoire at the foot of the page.
+        !(
+          modern &&
+          !picking &&
+          (behaviour?.kind === 'number' ||
+            (behaviour?.kind === 'choose' && step.characterId === 'fortuneteller'))
+        ) &&
         contextCircle}
       {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
         <>

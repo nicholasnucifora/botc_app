@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { OtherWake, NightBook, type NightControls } from './NightTools';
 import { Fortune, SpeakerChoice } from './Fortune';
-import { alignmentOf } from '../engine/selectors/players';
+import { WakeBrief } from '../ui/components/WakeBrief';
 import { getCharacter } from '../data/characters';
 import { Art, Face, GameHeader } from './People';
 import { Icon, Drape } from './Art';
@@ -201,36 +201,14 @@ export function Night({
   );
   const read = (
     <section className="reading">
-      <div className="wake">
-        <div className="wake-title">
-          <Face name={active.name} />
-          <h2 className="who">
-            {picked ? 'Tell' : 'Wake'} {active.name}
-          </h2>
-          <Art id={active.role} />
-          <span className="wake-character">{character.name}</span>
-        </div>
-        {!picked && <p>{character.ability}</p>}
-        {empath && (
-          <div className="neighbours">
-            {neighbours.map((player) => {
-              const { name, characterId: role } = player;
-              return (
-                <div key={name}>
-                  <Face name={name} />
-                  <span>
-                    {name}
-                    <small className={alignmentOf(player) === 'good' ? 'good' : 'evil'}>
-                      <Art id={role!} />
-                      {getCharacter(role!).name}
-                    </small>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <WakeBrief
+        title={(picked ? 'Tell ' : 'Wake ') + active.name}
+        role={character}
+        portrait={<Face name={active.name} />}
+        showAbility={!picked}
+        neighbours={empath ? neighbours : []}
+        face={(n) => <Face name={n.name} />}
+      />
       {absent ? (
         <p>
           Skip this wake. {active.name} {actor.alive ? 'changed characters.' : 'is dead.'}

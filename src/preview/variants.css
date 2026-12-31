@@ -791,44 +791,6 @@
   transform: translateX(-50%);
   filter: drop-shadow(1px 2px 1px #0009);
 }
-.day-layout .reminders {
-  margin: 0;
-  padding: 12px clamp(12px, 4cqw, 22px) 15px;
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-}
-.reminders p {
-  color: inherit;
-}
-.reminders h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font:
-    500 1.2rem/1.25 'Source Serif 4',
-    var(--title);
-  color: var(--gold);
-}
-.reminders > div + div {
-  border-top: 1px solid var(--line);
-  padding-top: 9px;
-}
-.day-3 .reminders {
-  margin-top: 14px;
-  padding-top: 0;
-  border-block: 3px double var(--rule);
-  border-inline: 0;
-}
-.day-3 .reminders h3 {
-  margin: -18px auto 8px;
-  width: max-content;
-  padding: 5px 25px;
-  background: #743342;
-  color: #fff4da;
-  border-block: 1px solid #c09357;
-  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
-}
 /* Night */
 .night-layout {
   max-width: 610px;
@@ -1021,59 +983,7 @@
 .timeline .current button {
   font-weight: 750;
 }
-.wake-title {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  grid-template-areas: 'face who who' 'face role character';
-  align-items: center;
-  justify-items: start;
-  gap: 0 8px;
-  width: max-content;
-  margin: auto;
-}
-.wake-title .who {
-  grid-area: who;
-  font: 500 clamp(1.55rem, 8.2cqw, 2.3rem)/1.13 var(--title);
-  margin: 0;
-}
-.wake-title .face {
-  grid-area: face;
-  width: 54px;
-  margin-right: 4px;
-}
-.wake-title .art {
-  grid-area: role;
-  width: 28px;
-}
-.wake-title .face,
-.wake-title .art {
-  height: auto;
-  aspect-ratio: 1;
-}
-.wake-character {
-  grid-area: character;
-  color: var(--muted);
-  font-size: 0.99rem;
-  font-weight: 600;
-}
-.wake p {
-  text-align: center;
-  max-width: 34ch;
-  margin: 12px auto 16px;
-}
 @container (max-width:370px) {
-  .neighbours .face {
-    width: 30px;
-    height: 30px;
-  }
-  .neighbours {
-    gap: 6px;
-  }
-  .neighbours small .art {
-    width: 17px;
-    height: 17px;
-  }
-
   .poison {
     padding-left: 9px;
     gap: 10px;

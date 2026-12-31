@@ -12,8 +12,26 @@ export function NominationClock({
   adjust: (seconds: number) => void;
   pause: () => void;
 }) {
+  const time = formatClock(left);
   return (
     <>
+      <button
+        className="round-time"
+        data-running={running || undefined}
+        aria-label={running ? 'Pause nominations' : 'Start nominations'}
+        aria-description={time}
+        onClick={pause}
+      >
+        <span className="nomination-label">Nominations</span>
+        <span
+          className="round-digits"
+          data-expired={left <= 0 || undefined}
+          data-long={time.length > 6 || undefined}
+        >
+          {time}
+        </span>
+        <small>{running ? 'Tap to pause' : 'Tap to resume'}</small>
+      </button>
       <div className="nomination-adjust">
         <button
           aria-label="Remove 30 seconds from nominations"
@@ -22,19 +40,48 @@ export function NominationClock({
         >
           −30s
         </button>
-        <span>Nominations</span>
         <button aria-label="Add 30 seconds to nominations" onClick={() => adjust(30)}>
           +30s
         </button>
       </div>
-      <button
-        className="round-time"
-        aria-label={running ? 'Pause nominations' : 'Start nominations'}
-        aria-description={formatClock(left)}
-        onClick={pause}
-      >
-        {formatClock(left)} <small aria-hidden="true">{running ? 'Ⅱ' : '▶'}</small>
-      </button>
     </>
+  );
+}
+
+// The two speeches are independent of the overall nominations countdown.
+export function TimedNomination({
+  stage,
+  left,
+  advance,
+  close,
+  extend,
+}: {
+  stage: '' | 'Accusation' | 'Defence';
+  left: number;
+  advance: () => void;
+  close: () => void;
+  extend: () => void;
+}) {
+  if (!stage)
+    return (
+      <button className="speech-start" onClick={advance}>
+        Timed nomination
+      </button>
+    );
+  return (
+    <section className="timed-speech" aria-label="Timed nomination">
+      <div className="row">
+        <strong>
+          {stage} · <span data-expired={left <= 0 || undefined}>{formatClock(left)}</span>
+        </strong>
+        <button className="speech-start" onClick={close}>
+          Close
+        </button>
+      </div>
+      <div className="speech-actions">
+        <button onClick={extend}>+30 sec</button>
+        <button onClick={advance}>{stage === 'Accusation' ? 'Defence' : 'Done'}</button>
+      </div>
+    </section>
   );
 }

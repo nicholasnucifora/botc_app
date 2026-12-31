@@ -1,3 +1,4 @@
+import { TimedNomination } from '../../components/NominationClock';
 import { useRedesign } from '../../redesign';
 import { useEffect, useState } from 'react';
 import { timeUpAlert } from '../../../app/alerts';
@@ -35,15 +36,41 @@ export function SpeechTimerPanel({ gameId, dawnSeq }: { gameId: string; dawnSeq:
     }
   }, [speech, now, settings, setSpeech]);
 
+  function start(stage: 'accusation' | 'defence') {
+    const at = Date.now();
+    setNow(at);
+    setSpeech({ stage, day, ...countdown(length, at) });
+  }
+
+  if (modern)
+    return (
+      <TimedNomination
+        stage={!speech ? '' : speech.stage === 'accusation' ? 'Accusation' : 'Defence'}
+        left={speech ? remaining(speech, now) : length}
+        close={() => setSpeech(null)}
+        extend={() => {
+          if (speech) {
+            const at = Date.now();
+            setNow(at);
+            setSpeech(extend(speech, MIN / 2, at));
+          }
+        }}
+        advance={() =>
+          !speech
+            ? start('accusation')
+            : speech.stage === 'accusation'
+              ? start('defence')
+              : setSpeech(null)
+        }
+      />
+    );
+
   if (!speech) {
     return (
       <button
         className="chip"
         style={{ alignSelf: 'flex-start' }}
-        onClick={() => {
-          setNow(Date.now());
-          setSpeech({ stage: 'accusation', day, ...countdown(length, Date.now()) });
-        }}
+        onClick={() => start('accusation')}
       >
         Timed nomination ({settings.speechMinutes} min each side)
       </button>
@@ -68,20 +95,11 @@ export function SpeechTimerPanel({ gameId, dawnSeq }: { gameId: string; dawnSeq:
         {formatClock(left)}
       </div>
       <div className="row">
-        <button
-          className="grow"
-          onClick={() => setSpeech(extend(speech, modern ? MIN / 2 : MIN, Date.now()))}
-        >
-          {modern ? '+30s' : '+1 min'}
+        <button className="grow" onClick={() => setSpeech(extend(speech, MIN, Date.now()))}>
+          +1 min
         </button>
         {speech.stage === 'accusation' ? (
-          <button
-            className="grow primary"
-            onClick={() => {
-              setNow(Date.now());
-              setSpeech({ stage: 'defence', day, ...countdown(length, Date.now()) });
-            }}
-          >
+          <button className="grow primary" onClick={() => start('defence')}>
             Defence
           </button>
         ) : (

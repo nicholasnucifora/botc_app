@@ -7,7 +7,8 @@ import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/LineIcon';
 import { Drape } from '../../components/Drape';
 import { Art } from '../../components/GuideControls';
-import { appearsAlive, alignmentOf } from '../../../engine/selectors/players';
+import { WakeBrief } from '../../components/WakeBrief';
+import { appearsAlive } from '../../../engine/selectors/players';
 import type { StepEnv } from './stepEnv';
 
 // This strip is a read-only view of the actual plan. Scrolling never changes the current turn.
@@ -53,7 +54,7 @@ export function NightOrder({
         ))}
       </div>
       <button aria-label="Scroll to earlier steps" onClick={() => slide(-1)}>
-        <Icon name="back" size={15} />
+        <Icon name="next" size={15} />
       </button>
       <div className="order-strip" ref={track}>
         {plan.map((s, i) => {
@@ -111,43 +112,19 @@ export function WakeTitle({ env: { state, step, ctx, behaviour, runner } }: { en
     ctx && role.id === 'empath' && behaviour?.kind === 'number'
       ? (behaviour.highlights?.(ctx) ?? [])
       : [];
+  const tell =
+    runner.stage === 'result' && behaviour?.kind === 'choose' && role.id === 'fortuneteller';
   return (
-    <>
-      <div className="current-wake">
-        <Avatar name={p.name} {...(photos[p.id] && { photo: photos[p.id] })} size={54} />
-        <div>
-          <h1>
-            {runner.stage === 'brief' ? 'Wake ' : ''}
-            {p.name}
-          </h1>
-          <div>
-            <Art id={role.id} />
-            {stepTitle(step)}
-          </div>
-        </div>
-      </div>
-      <p className="wake-ability">{role.ability}</p>
-      {neighbours.length > 0 && (
-        <div className="wake-neighbours" role="group" aria-label="Alive neighbours">
-          {neighbours.map(({ playerId: id }) => {
-            const n = state.players[id]!;
-            return (
-              <div key={id}>
-                <Avatar name={n.name} {...(photos[id] && { photo: photos[id] })} size={30} />
-                <div>
-                  <strong>{n.name}</strong>
-                  {n.characterId && (
-                    <small className={alignmentOf(n) ?? undefined}>
-                      <Art id={n.characterId} />
-                      {getCharacter(n.characterId).name}
-                    </small>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+    <WakeBrief
+      title={(runner.stage === 'brief' ? 'Wake ' : tell ? 'Tell ' : '') + p.name}
+      role={role}
+      roleLabel={stepTitle(step)}
+      portrait={<Avatar name={p.name} {...(photos[p.id] && { photo: photos[p.id] })} size={54} />}
+      showAbility={runner.stage === 'brief'}
+      neighbours={neighbours.map(({ playerId }) => state.players[playerId]!)}
+      face={(n) => (
+        <Avatar name={n.name} {...(photos[n.id] && { photo: photos[n.id] })} size={40} />
       )}
-    </>
+    />
   );
 }

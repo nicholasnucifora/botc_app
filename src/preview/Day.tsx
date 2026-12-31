@@ -1,4 +1,5 @@
-import { NominationClock } from '../ui/components/NominationClock';
+import { DayReminders } from '../ui/components/DayReminders';
+import { TimedNomination, NominationClock } from '../ui/components/NominationClock';
 import { voteTargets } from '../engine/day/votes';
 import { getCharacter } from '../data/characters';
 import { formatClock } from '../app/timing';
@@ -156,40 +157,25 @@ export function SeatInfo({
 }
 
 function SpeechClock() {
-  const [stage, switchTo] = useState('');
-  const [seconds, set] = useState(60);
+  const [stage, switchTo] = useState<'' | 'Accusation' | 'Defence'>('');
+  const [seconds, set] = useState(120);
   useEffect(() => {
     if (!stage) return;
-    const timer = setInterval(() => set((n) => Math.max(0, n - 1)), 1000);
+    const timer = setInterval(() => set((n) => n - 1), 1000);
     return () => clearInterval(timer);
   }, [stage]);
-  const start = (name: string) => {
+  const start = (name: typeof stage) => {
     switchTo(name);
-    set(60);
+    set(120);
   };
-  if (!stage)
-    return (
-      <button className="speech-start" onClick={() => start('Accusation')}>
-        Timed nomination
-      </button>
-    );
   return (
-    <section className="situation-note">
-      <div className="row">
-        <strong>
-          {stage} · {formatClock(seconds * 1000)}
-        </strong>
-        <button className="speech-start" onClick={() => start('')}>
-          Close
-        </button>
-      </div>
-      <div className="tool-grid">
-        <button onClick={() => set(seconds + 30)}>+30 sec</button>
-        <button onClick={() => start(stage === 'Accusation' ? 'Defence' : '')}>
-          {stage === 'Accusation' ? 'Defence' : 'Done'}
-        </button>
-      </div>
-    </section>
+    <TimedNomination
+      stage={stage}
+      left={seconds * 1000}
+      advance={() => start(!stage ? 'Accusation' : stage === 'Accusation' ? 'Defence' : '')}
+      close={() => start('')}
+      extend={() => set((s) => Math.max(0, s) + 30)}
+    />
   );
 }
 export function Day({
@@ -267,7 +253,6 @@ export function Day({
       : voteTargets(state, high === null ? null : { nomineeId: null, votes: high });
   const minimum = voteTargets(state, null)?.needed ?? 1;
   const validHigh = /^\d{1,3}$/.test(draft) && Number(draft) >= minimum;
-  const [expanded, more] = useState(false);
   const [shownRule, inspect] = useState<string | null>(null);
   const [action, begin] = useState<NoteAct | null>(null);
   const extra = notices
@@ -279,8 +264,6 @@ export function Day({
         Number(!!b.act) - Number(!!a.act),
     );
   const poisoned = marks.filter((m) => m.icon === 'poisoner');
-  const lead = extra.slice(0, Math.max(0, 3 - poisoned.length));
-  const remaining = extra.length - lead.length;
   const time = formatClock(seconds * 1000);
   const waiting = elapsed < silence;
   const cue = silence ? (waiting ? 'Veterans listen' : 'Everyone may speak') : '';
@@ -324,11 +307,12 @@ export function Day({
         cue={cue + countdown}
         waiting={waiting}
         low={seconds <= 60}
+        expired={seconds <= 0}
         caption={justFinished ? <span className="cue-now">2 minutes up</span> : undefined}
       />
     );
   const actions = !state.result && state.phase.kind === 'day' && !privateView && !nominations && (
-    <MinuteControls adjust={adjust} />
+    <MinuteControls adjust={adjust} expired={seconds <= 0} />
   );
   const next = !nominations && <OpenNominations open={switchStage} />;
   const circle = (
@@ -358,52 +342,25 @@ export function Day({
     </DayTable>
   );
   const notes = privateView ? (
-    extra.length + poisoned.length === 0 ? null : (
-      <section className="reminders">
-        <h3>Things to watch{remaining > 0 ? ' · ' + (poisoned.length + extra.length) : ''}</h3>
-        {poisoned.map((r) => (
-          <div key={r.name}>
-            <Art id={r.icon} />
-            <p>
+    <DayReminders
+      items={[
+        ...poisoned.map((r) => ({
+          icon: r.icon,
+          priority: true,
+          content: (
+            <>
               <strong>
                 {r.name} · {r.label}
               </strong>
               {r.text}
-            </p>
-          </div>
-        ))}
-        {(expanded ? extra : lead).map(({ icon, act, parts, mark }, i) => {
-          return (
-            <div key={icon + i}>
-              <Art id={icon} />
-              <div>
-                <p>{draw(parts, state)}</p>
-                {act && (
-                  <button className="note-action" onClick={() => begin(act)}>
-                    {act.label}
-                    <Icon name="arrow" size={16} />
-                  </button>
-                )}
-                {mark && (
-                  <button
-                    className="note-mark"
-                    onClick={() => record(mark.events(() => crypto.randomUUID()))}
-                  >
-                    {mark.label}
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-        {remaining > 0 && (
-          <button className="more-notes" aria-expanded={expanded} onClick={() => more(!expanded)}>
-            {expanded ? 'Show fewer reminders' : 'Show ' + remaining + ' more reminders'}
-            <Icon name="down" size={15} />
-          </button>
-        )}
-      </section>
-    )
+            </>
+          ),
+        })),
+        ...extra.map((n) => ({ ...n, content: draw(n.parts, state) })),
+      ]}
+      onAct={begin}
+      onMark={(mark) => record(mark.events(() => crypto.randomUUID()))}
+    />
   ) : (
     <TableSafe />
   );

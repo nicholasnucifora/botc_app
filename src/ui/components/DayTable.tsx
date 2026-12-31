@@ -140,6 +140,7 @@ export function DiscussionDial({
   cue,
   waiting,
   low,
+  expired,
   caption,
   extra,
 }: {
@@ -149,12 +150,14 @@ export function DiscussionDial({
   cue?: string;
   waiting?: boolean;
   low?: boolean;
+  expired?: boolean;
   caption?: ReactNode;
   extra?: ReactNode;
 }) {
   return (
     <button
       className="dial"
+      data-running={running || undefined}
       onClick={toggle}
       aria-description={cue ? time + ' · ' + cue : time}
       aria-label={running ? 'Pause discussion' : 'Start discussion'}
@@ -166,11 +169,18 @@ export function DiscussionDial({
       ) : (
         <span className="eyebrow">Discussion</span>
       )}
-      <strong data-long={time.length > 6 || undefined} className={low ? 'time low' : 'time'}>
+      <strong
+        data-expired={expired || undefined}
+        data-long={time.length > 6 || undefined}
+        className={low ? 'time low' : 'time'}
+      >
         {time}
       </strong>
       {extra}
-      <small>{caption ?? (running ? 'Tap to pause' : 'Tap to start')}</small>
+      <small>
+        {expired ? 'Time’s up · ' : ''}
+        {caption ?? (running ? 'Tap to pause' : 'Tap to start')}
+      </small>
     </button>
   );
 }
@@ -195,10 +205,18 @@ export function DayHeading({
   );
 }
 
-export function MinuteControls({ adjust }: { adjust: (s: number) => void }) {
+export function MinuteControls({
+  adjust,
+  expired,
+}: {
+  adjust: (s: number) => void;
+  expired: boolean;
+}) {
   return (
     <div className="timer-actions">
-      <button onClick={() => adjust(-60)}>−1 min</button>
+      <button disabled={expired} onClick={() => adjust(-60)}>
+        −1 min
+      </button>
       <button onClick={() => adjust(60)}>+1 min</button>
     </div>
   );

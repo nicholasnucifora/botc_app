@@ -13,7 +13,9 @@ import { seatEvents, until } from '../../engine/testing/builders';
 import { BagSummary } from './BagPresentation';
 import { GrimoireView } from './GrimoireView';
 import { TownSquare } from '../screens/day/TownSquare';
-import { NominationClock } from './NominationClock';
+import { NominationClock, TimedNomination } from './NominationClock';
+import { MinuteControls } from './DayTable';
+import { DayReminders } from './DayReminders';
 
 it('shows the deal in team and sheet order, keeping duplicates and the separate table rules', () => {
   const ids = ['imp', 'chef', 'baron', 'chef', 'recluse', 'washerwoman', 'matron'];
@@ -68,7 +70,8 @@ it('uses the same clock in private and public circles without exposing roles or 
     expect(view).toContain('class="circle"');
     expect(view).toContain('class="story-seat"');
     expect(view.match(/class="medal"/g)).toHaveLength(6);
-    expect(view).toContain('4:30');
+    expect(view).toMatch(/Nominations.*4:30.*Tap to pause.*−30s.*\+30s/);
+    expect(view).not.toMatch(/▶|Ⅱ|Start timer|End timer/);
     expect(view).toContain('Add 30 seconds');
     expect(view).toContain('Remove 30 seconds');
   }
@@ -125,4 +128,50 @@ it("uses the full reference entry with live tools, including the script's jinxes
   expect(guide).toMatch(
     /Back to Info.*guide-intro.*How to run it.*What to watch for.*Find a jinx.*official wiki/,
   );
+});
+
+it('keeps extra time available in overtime and starts both speeches separately from the day clock', () => {
+  const noop = () => {};
+  const buttons = renderToStaticMarkup(
+    createElement(MinuteControls, { expired: true, adjust: noop }),
+  );
+  expect(buttons).toMatch(/<button disabled="">−1 min<\/button><button>\+1 min/);
+  const speech = (stage: '' | 'Accusation' | 'Defence') =>
+    renderToStaticMarkup(
+      createElement(TimedNomination, {
+        stage,
+        left: 120000,
+        advance: noop,
+        close: noop,
+        extend: noop,
+      }),
+    );
+  expect(speech('')).toContain('>Timed nomination</button>');
+  expect(speech('')).not.toMatch(/each side|Accusation|Defence/);
+  expect(speech('Accusation')).toMatch(/Accusation.*2:00.*\+30 sec.*Defence/);
+  expect(speech('Defence')).toMatch(/Defence.*2:00.*Done/);
+});
+
+it('keeps urgent private decisions in view when the reminders are folded', () => {
+  const html = renderToStaticMarkup(
+    createElement(DayReminders, {
+      items: [
+        { icon: 'duchess', content: 'Visitors' },
+        { icon: 'angel', content: 'Protection' },
+        { icon: 'baron', content: 'Extra Outsiders' },
+        { icon: 'mayor', content: 'Final three', priority: true },
+        {
+          icon: 'virgin',
+          content: 'First nomination',
+          act: { label: 'Virgin nominated', kind: 'virgin', actorId: 'isla' },
+        },
+      ],
+      onAct: () => {},
+      onMark: () => {},
+    }),
+  );
+  expect(html).toMatch(
+    /Things to watch · 5.*Virgin nominated.*Final three.*Visitors.*Show 2 more reminders/,
+  );
+  expect(html).not.toMatch(/Protection|Extra Outsiders/);
 });

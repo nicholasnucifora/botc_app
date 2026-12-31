@@ -1,3 +1,4 @@
+import { DayReminders } from '../../components/DayReminders';
 import { useRedesign } from '../../redesign';
 import { useState } from 'react';
 import type { DayNotice, NoteAct, NoteMark } from '../../../engine/day/notices';
@@ -24,6 +25,20 @@ export function DayNotesCard({
   const modern = useRedesign();
   const [open, setOpen] = useState(true);
   if (notes.length === 0) return null;
+  if (modern)
+    return (
+      <DayReminders
+        items={notes.map((n) => ({
+          icon: n.characterId,
+          act: n.act,
+          mark: n.mark,
+          priority: n.tone === 'warning',
+          content: <NoteParts parts={n.parts} state={state} roleIcons={false} />,
+        }))}
+        onAct={onAct}
+        onMark={onMark}
+      />
+    );
 
   return (
     <section
@@ -38,9 +53,7 @@ export function DayNotesCard({
       >
         <strong className="grow">
           Things to watch
-          {modern
-            ? ' · ' + notes.length
-            : (state.nominationsOpen ? ' in nominations' : '') + ' (' + notes.length + ')'}
+          {(state.nominationsOpen ? ' in nominations' : '') + ' (' + notes.length + ')'}
         </strong>
         <span className="muted" aria-hidden="true">
           {open ? '▲' : '▼'}

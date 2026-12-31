@@ -822,8 +822,7 @@
   bottom: -4px;
 }
 .design-day .quiet-return,
-.design-day .day-bluffs,
-.design-day .end-nomination-timer {
+.design-day .day-bluffs {
   display: block;
   width: 100%;
   font-weight: 550;
@@ -846,4 +845,386 @@
   background: transparent;
   border-radius: 10px;
   border-color: var(--line);
+}
+
+.day-layout .reminders {
+  margin: 0;
+  padding: 12px clamp(12px, 4cqw, 22px) 15px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+.reminders p {
+  color: inherit;
+}
+.reminders h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    500 1.2rem/1.25 'Source Serif 4',
+    var(--title);
+  color: var(--gold);
+}
+.reminders > div + div {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.day-3 .reminders {
+  margin-top: 14px;
+  padding-top: 0;
+  border-block: 3px double var(--rule);
+  border-inline: 0;
+}
+.day-3 .reminders h3 {
+  margin: -18px auto 8px;
+  width: max-content;
+  padding: 5px 25px;
+  background: #743342;
+  color: #fff4da;
+  border-block: 1px solid #c09357;
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+.reminders > div {
+  margin-top: 10px;
+  gap: 12px;
+  font-size: 0.93rem;
+}
+.reminders strong {
+  display: block;
+  color: var(--ink);
+}
+.reminders .art {
+  width: 40px;
+  height: 40px;
+}
+.reminders > div > div {
+  flex: 1;
+  min-width: 0;
+}
+.note-action {
+  width: 100%;
+  padding: 7px 12px;
+  min-height: 42px;
+  justify-content: center;
+  margin-top: 8px;
+  background: var(--base);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+}
+.note-mark {
+  font-size: 0.87rem;
+  color: var(--muted);
+  padding: 3px 0;
+  min-height: 40px;
+}
+
+.more-notes {
+  padding: 7px 0 0;
+  color: var(--gold);
+  min-height: 40px;
+  font-size: 0.88rem;
+}
+.more-notes[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.day-layout .reminders > div {
+  align-items: start;
+  line-height: 1.45;
+}
+.day-layout .note-action {
+  border: 0;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, var(--highlight), transparent);
+}
+
+.day-layout .reminders > div {
+  display: flex;
+}
+.day-layout .reminders p {
+  margin: 0;
+}
+.day-layout .reminders > div > .art {
+  display: inline-grid;
+  flex: none;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+.day-layout .reminders > div > .art .token {
+  background: none;
+}
+.day-layout .reminders > div > .art img {
+  width: 133%;
+  height: 133%;
+  max-width: none;
+  object-fit: contain;
+  filter: var(--art);
+}
+.day-layout .reminders button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+}
+.day-layout .reminders .note-action {
+  color: var(--gold);
+  font-size: 0.9rem;
+}
+.day-layout .reminders :is(.note-mark, .more-notes) {
+  background: none;
+  border: 0;
+}
+.day-layout .reminders button:hover {
+  color: var(--ink);
+}
+.day-layout .reminders .note-em {
+  display: inline;
+  color: var(--gold);
+}
+.day-layout .reminders .note-em.ends {
+  color: var(--evil);
+}
+.day-layout .reminders :is(.note-em.good-win, .note-em.continues) {
+  color: var(--mint);
+}
+.day-layout .reminders .note-player strong {
+  display: inline;
+}
+.day-layout .reminders .note-player {
+  vertical-align: baseline;
+}
+.day-layout .reminders .note-player > .avatar {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+
+.bag-guidance {
+  margin-top: 12px;
+  padding: 0 12px;
+  background: linear-gradient(105deg, var(--highlight), var(--paper));
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: 2px 9px 9px 2px;
+}
+.bag-guidance summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 0;
+}
+.bag-guidance summary strong {
+  white-space: nowrap;
+}
+.bag-guidance summary span {
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+.bag-guidance summary svg:last-child {
+  margin-left: auto;
+}
+.bag-guidance[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.bag-guidance p {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.bag-guidance p strong {
+  display: block;
+  color: var(--gold);
+}
+.bag-correction > div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  margin-top: 5px;
+}
+.bag-correction button {
+  gap: 4px;
+  min-height: 40px;
+  font-size: 0.89rem;
+}
+.bag-correction button svg {
+  transform: rotate(180deg);
+  color: var(--evil);
+}
+.bag-correction {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--evil);
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--evil) 13%, var(--paper)),
+    var(--paper)
+  );
+  border-radius: 2px 9px 9px 2px;
+  padding: 10px 12px;
+  margin-top: 12px;
+}
+.bag-correction strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  font-size: 0.94rem;
+}
+.bag-correction strong svg {
+  flex: none;
+}
+.bag-guidance,
+.bag-correction {
+  font-size: 0.92rem;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.bag-guidance summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+.bag-guidance summary::-webkit-details-marker {
+  display: none;
+}
+.bag-guidance > p {
+  margin: 6px 0;
+}
+.bag-correction > strong {
+  color: var(--evil);
+  font-weight: 650;
+}
+.bag-correction > p {
+  margin: 5px 0;
+}
+
+.wake-title {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-areas: 'face who who' 'face role character';
+  align-items: center;
+  justify-items: start;
+  gap: 0 8px;
+  width: max-content;
+  margin: auto;
+}
+.wake-title .who {
+  grid-area: who;
+  font: 500 clamp(1.55rem, 8.2cqw, 2.3rem)/1.13 var(--title);
+  margin: 0;
+}
+.wake-title :is(.face, .avatar) {
+  grid-area: face;
+  width: 54px;
+  margin-right: 4px;
+}
+.wake-title .art {
+  grid-area: role;
+  width: 28px;
+}
+.wake-title :is(.face, .avatar),
+.wake-title .art {
+  height: auto;
+  aspect-ratio: 1;
+}
+.wake-character {
+  grid-area: character;
+  color: var(--muted);
+  font-size: 0.99rem;
+  font-weight: 600;
+}
+
+.wake-brief .wake-title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.wake-brief .who {
+  letter-spacing: -0.025em;
+}
+.wake-brief .art {
+  display: inline-grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex: none;
+}
+.wake-brief .art .token {
+  background: none;
+}
+.wake-brief .art img {
+  width: 133%;
+  height: 133%;
+  object-fit: contain;
+  filter: var(--art);
+}
+.wake-brief > p {
+  font-size: 1.09rem;
+  text-align: center;
+  max-width: 34ch;
+  margin: 12px auto 0;
+}
+.wake-brief .neighbours {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-block: 1px solid var(--line);
+  margin-top: 16px;
+  padding: 16px 0 14px;
+}
+.wake-brief .neighbours > div {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.wake-brief .neighbours :is(.avatar, .face) {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.wake-brief .neighbours small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.wake-brief .neighbours small.good {
+  color: var(--good);
+}
+.wake-brief .neighbours small.evil {
+  color: var(--evil);
+}
+.wake-brief .neighbours small .art {
+  width: 23px;
+  height: 23px;
+}
+@container (max-width:575px) {
+  .wake-brief > p {
+    font-size: 1rem;
+  }
+  .wake-brief .neighbours > div {
+    gap: 6px;
+  }
+  .wake-brief .neighbours small {
+    font-size: 0.82rem;
+  }
+}
+@container (max-width:389px) {
+  .wake-brief .neighbours {
+    gap: 8px;
+  }
+}
+@container (max-width:370px) {
+  .wake-brief .neighbours :is(.face, .avatar) {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .wake-brief .neighbours {
+    gap: 6px;
+  }
+  .wake-brief .neighbours small .art {
+    width: 17px;
+    height: 17px;
+  }
 }

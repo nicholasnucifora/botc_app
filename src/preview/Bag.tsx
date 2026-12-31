@@ -1,3 +1,4 @@
+import { BagGuidance, BagCorrection } from '../ui/components/BagFeedback';
 import { TeamTarget } from '../ui/components/SheetChoices';
 import { useRef, useState } from 'react';
 import type { Script } from '../data/scripts';
@@ -595,30 +596,12 @@ export function Bag({
           )}
         </section>
       )}
-      {tips.length > 0 && (
-        <details className="bag-tips">
-          <summary>
-            <Icon name="book" size={20} />
-            <strong>Bag tips</strong>
-            <span>{tips.length > 1 ? tips.length + ' suggestions' : tips[0]!.title}</span>
-            <Icon name="down" size={16} />
-          </summary>
-          {tips.map((t) => (
-            <p key={t.title}>
-              {tips.length > 1 && <strong>{t.title}</strong>} {t.why}
-            </p>
-          ))}
-        </details>
-      )}
+      <BagGuidance tips={tips} />
       {issue && (
-        <div className="check-note" role="status">
-          <strong>
-            <Icon name="arrow" size={18} />
-            {status}
-          </strong>
+        <BagCorrection message={status}>
           {guide?.problem && missing !== 0 && <p>{guide.problem}</p>}
           {fixes.length > 0 && <div>{fixes}</div>}
-        </div>
+        </BagCorrection>
       )}
       {picked}
       <small className="sample-note">Preview only · Clears on refresh</small>

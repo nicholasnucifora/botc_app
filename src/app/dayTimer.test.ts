@@ -97,6 +97,16 @@ describe('day timer', () => {
     expect(remaining(t, 11 * MIN)).toBe(3 * MIN);
   });
 
+  it('leaves an expired clock alone when subtracting, including when paused', () => {
+    const run = { ...startStage(base, 'discussion', MIN, 0), warned: true, alarmed: true };
+    for (const now of [MIN, MIN + 78000]) {
+      expect(extend(run, -MIN, now)).toBe(run);
+      const stopped = pause(run, now);
+      expect(extend(stopped, -MIN, now + MIN)).toBe(stopped);
+      expect(remaining(extend(stopped, MIN, now), now)).toBe(MIN);
+    }
+  });
+
   it('adds time from now if already over, and re-arms the alarm', () => {
     let t = { ...startStage(base, 'discussion', MIN, 0), warned: true, alarmed: true };
     t = extend(t, 2 * MIN, 3 * MIN); // a minute over, then +2 minutes

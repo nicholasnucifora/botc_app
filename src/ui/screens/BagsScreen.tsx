@@ -1,3 +1,4 @@
+import { BagCorrection } from '../components/BagFeedback';
 import { GameHeader } from '../components/GameHeader';
 import { RandomBag } from '../components/BagPresentation';
 import { useRedesign } from '../redesign';
@@ -608,22 +609,32 @@ function BagEditor({
         </>
       )}
       <div className="sticky-actions">
-        {modern && <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />}
-        {modern && <BagAdvice script={script} bag={contents} />}
-        {problem && (ids.length > 0 || modern) && (
-          <p className={modern ? 'bag-error' : 'notice info'}>
-            {modern && problem.startsWith('Choose ' + playerCount + ' characters (') ? (
-              <strong>
-                {ids.length < playerCount ? 'Choose' : 'Remove'}{' '}
-                {Math.abs(playerCount - ids.length)} {ids.length < playerCount ? 'more' : 'extra'}{' '}
-                {Math.abs(playerCount - ids.length) === 1 ? 'character' : 'characters'} to finish
-                the bag.
-              </strong>
-            ) : (
-              problem
-            )}
-          </p>
+        {modern && (
+          <BagAdvice script={script} bag={contents}>
+            <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />
+          </BagAdvice>
         )}
+        {problem &&
+          (ids.length > 0 || modern) &&
+          (modern ? (
+            <BagCorrection
+              message={
+                problem.startsWith('Choose ' + playerCount + ' characters (') ? (
+                  <>
+                    {ids.length < playerCount ? 'Choose' : 'Remove'}{' '}
+                    {Math.abs(playerCount - ids.length)}{' '}
+                    {ids.length < playerCount ? 'more' : 'extra'}{' '}
+                    {Math.abs(playerCount - ids.length) === 1 ? 'character' : 'characters'} to
+                    finish the bag.
+                  </>
+                ) : (
+                  problem
+                )
+              }
+            />
+          ) : (
+            <p className="notice info">{problem}</p>
+          ))}
         {modern ? (
           <BagSummary
             count={playerCount}

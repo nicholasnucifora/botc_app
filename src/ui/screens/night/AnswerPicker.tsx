@@ -70,6 +70,9 @@ export function AnswerPicker<T extends number | boolean>({
             <button
               key={String(v)}
               className={`chip${value === v ? ' selected' : ''}${suggested(v) ? ' suggested' : ''}`}
+              aria-description={
+                modern && answer.truth !== null && !legal.has(v) ? 'Manual override' : undefined
+              }
               data-alternative={!legal.has(v)}
               aria-pressed={value === v}
               disabled={forbidden}
@@ -112,8 +115,10 @@ export function AnswerPicker<T extends number | boolean>({
         </>
       )}
       {value !== null && !legal.has(value) && answer.truth !== null && (
-        <p className="notice warning">
-          {format(value)} isn't true for a sober, healthy player. Are you sure?
+        <p className={modern ? 'override' : 'notice warning'} role="status">
+          {modern
+            ? 'Manual override. The usual answer is ' + format(answer.truth) + '.'
+            : format(value) + " isn't true for a sober, healthy player. Are you sure?"}
         </p>
       )}
       {value !== null && reasonFor(value) && (

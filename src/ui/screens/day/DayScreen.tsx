@@ -44,6 +44,7 @@ import { duskWin } from '../../../engine/resolution/wins';
 import { livingCounts, deathsDuring } from '../../../engine/selectors/life';
 import { witchCurse } from '../../../engine/selectors/status';
 import { veteranSilenceMs } from '../../../engine/selectors/storyteller';
+import { Icon } from '../../components/LineIcon';
 import { GameClock } from '../../components/GameClock';
 import { NoteParts } from '../../components/NoteParts';
 import { GrimoireView, type SeatExtras } from '../../components/GrimoireView';
@@ -437,12 +438,22 @@ export function DayScreen({ day }: { day: number }) {
       />
     );
 
+  const execute = (open || actors.mad.length > 0 || actors.butcher) && (
+    <button
+      onClick={() =>
+        startAction({ kind: 'execute', playerId: actors.butcher?.nomination?.nomineeId })
+      }
+      disabled={over}
+    >
+      {actors.butcher ? 'Butcher execution' : over ? 'Executed today' : 'Execution'}
+    </button>
+  );
   const actions = revealed && (
     <DayActions
+      execution={modern ? null : execute}
       linked={modern ? notes.flatMap((n) => (n.act ? [n.act] : [])) : []}
       state={state}
       actors={actors}
-      over={over}
       day={day}
       onAction={startAction}
       onMatron={matron.start}
@@ -701,19 +712,30 @@ export function DayScreen({ day }: { day: number }) {
       <DayTools state={state} onPickTool={pickTool} />
       {revealed && <RevolutionaryStatus />}
       {modern && revealed ? (
-        <details className="more-day" key={open ? 'nominations' : 'discussion'} open={open}>
-          <summary>Day actions</summary>
-          {!hiddenIdentities(state) &&
-            state.bluffs.length > 0 &&
-            !picking &&
-            !nominationStep &&
-            !toolPick && (
-              <button className="day-bluffs" onClick={() => setShowingBluffs(true)}>
-                Show the Demon bluffs (if the Demon asks)
+        <>
+          <details className="more-day" key={open ? 'nominations' : 'discussion'}>
+            <summary>Day actions</summary>
+            {!hiddenIdentities(state) &&
+              state.bluffs.length > 0 &&
+              !picking &&
+              !nominationStep &&
+              !toolPick && (
+                <button className="day-bluffs" onClick={() => setShowingBluffs(true)}>
+                  Show the Demon bluffs (if the Demon asks)
+                </button>
+              )}
+            {actions}
+            {open && (
+              <button className="quiet-return" onClick={() => changeStage('NominationsClosed')}>
+                Back to discussion
               </button>
             )}
-          {actions}
-        </details>
+            <footer className="day-duration">
+              <GameClock />
+            </footer>
+          </details>
+          {execute && <div className="day-execution">{execute}</div>}
+        </>
       ) : (
         actions
       )}
@@ -742,26 +764,23 @@ export function DayScreen({ day }: { day: number }) {
         </p>
       )}
       {open || execution ? (
-        <>
-          <EndDay
-            state={state}
-            day={day}
-            hidden={!revealed}
-            hasButcherTurn={!!butcher}
-            onReveal={() => {
-              setRevealed(true);
-              requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
-            }}
-          />
-          {open && (
-            <button
-              className={modern ? 'quiet-return' : undefined}
-              onClick={() => changeStage('NominationsClosed')}
-            >
-              ‹ Back to the day
-            </button>
-          )}
-        </>
+        (!modern || revealed) && (
+          <>
+            <EndDay
+              state={state}
+              day={day}
+              hidden={!revealed}
+              hasButcherTurn={!!butcher}
+              onReveal={() => {
+                setRevealed(true);
+                requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
+              }}
+            />
+            {open && !modern && (
+              <button onClick={() => changeStage('NominationsClosed')}>‹ Back to the day</button>
+            )}
+          </>
+        )
       ) : modern ? (
         <OpenNominations open={() => changeStage('NominationsOpened')} />
       ) : (
@@ -771,11 +790,6 @@ export function DayScreen({ day }: { day: number }) {
       )}
 
       {modern && !revealed && <TableSafe />}
-      {modern && (
-        <footer className="day-duration">
-          <GameClock />
-        </footer>
-      )}
       {modern && open && targets && canEdit && draft !== null && (
         <Sheet label="Highest vote total" onClose={() => edit(null)}>
           <label>
@@ -928,10 +942,10 @@ function DayTools({
 }
 
 function DayActions({
+  execution,
   linked,
   state,
   actors,
-  over,
   day,
   onAction,
   onMatron,
@@ -940,8 +954,8 @@ function DayActions({
 }: {
   state: GameState;
   actors: DayActors;
+  execution: React.ReactNode;
   linked: readonly { kind: string; actorId?: string | undefined }[];
-  over: boolean;
   day: number;
   onAction: (start: ActionStart) => void;
   onMatron: (actor: PlayerId) => void;
@@ -976,18 +990,7 @@ function DayActions({
         </span>
       )}
       <div className="action-grid">
-        {/* Breaking madness can get someone executed before nominations start. */}
-        {(open || actors.mad.length > 0 || actors.butcher) && (
-          <button
-            onClick={() =>
-              onAction({ kind: 'execute', playerId: actors.butcher?.nomination?.nomineeId })
-            }
-            disabled={over}
-            style={{ opacity: over ? 0.5 : 1 }}
-          >
-            {actors.butcher ? 'Butcher execution' : over ? 'Executed today' : 'Execution'}
-          </button>
-        )}
+        {execution}
         {actors.slayers
           .filter((p) => !linked.some((a) => a.kind === 'slayer' && a.actorId === p.id))
           .map((actor) => (
@@ -1099,6 +1102,7 @@ function EndDay({
   onReveal: () => void;
 }) {
   const { dispatch } = useGame();
+  const modern = useRedesign();
   const win = duskWin(state, day);
   const owed = bishopOwed(state);
   if (hidden) {
@@ -1137,8 +1141,17 @@ function EndDay({
     );
   }
   return (
-    <button className="primary" onClick={() => dispatch({ type: 'NightStarted', night: day + 1 })}>
-      End the day: start night {day + 1}
+    <button
+      className={modern ? 'primary day-finish' : 'primary'}
+      onClick={() => dispatch({ type: 'NightStarted', night: day + 1 })}
+    >
+      {modern ? (
+        <>
+          End the day <Icon name="arrow" />
+        </>
+      ) : (
+        'End the day: start night ' + (day + 1)
+      )}
     </button>
   );
 }

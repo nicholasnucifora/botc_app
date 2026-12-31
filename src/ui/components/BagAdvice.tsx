@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react';
+import { useRedesign } from '../redesign';
+import { BagGuidance } from './BagFeedback';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Script } from '../../data/scripts';
@@ -6,9 +9,19 @@ import { bagAdvice, type BagReview } from '../../engine/setup/bagAdvice';
 import { CharacterToken } from './CharacterToken';
 import { Sheet } from './Sheet';
 
-export function BagAdvice({ script, bag }: { script: Script; bag: BagReview }) {
+export function BagAdvice({
+  script,
+  bag,
+  children,
+}: {
+  script: Script;
+  bag: BagReview;
+  children?: ReactNode;
+}) {
+  const modern = useRedesign();
   const [open, show] = useState(false);
   const tips = bagAdvice(script, bag);
+  if (modern) return <BagGuidance tips={tips}>{children}</BagGuidance>;
   if (!tips.length) return null;
   return (
     <>

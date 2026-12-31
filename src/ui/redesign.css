@@ -140,9 +140,9 @@ button.design-switch {
   svg {
   flex: none;
 }
-.design-guide {
+.screen.design-guide {
   display: block;
-  max-width: 992px;
+  max-width: calc(960px + 2 * clamp(14px, 4cqw, 34px));
 }
 :where(.design-guide .reference) button:where(:not(.design-switch)),
 .design-night .night-order button:where(:not(.design-switch)),
@@ -211,13 +211,16 @@ button.design-switch {
 }
 .night-order {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 22px;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
   align-items: center;
-  gap: 12px 1px;
+  gap: 12px 0;
 }
 .design-night .night-order button {
   min-width: 0;
   min-height: 66px;
+}
+.night-order > button:first-of-type svg {
+  transform: rotate(180deg);
 }
 .order-rule {
   grid-column: 1/-1;
@@ -226,7 +229,7 @@ button.design-switch {
 }
 .order-rule i {
   flex: 1;
-  background: var(--line);
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
   height: 2px;
 }
 .order-rule [data-state='done'] {
@@ -241,19 +244,19 @@ button.design-switch {
   display: flex;
   overflow: auto;
   scrollbar-width: none;
-  padding: 7px 0 0;
+  padding: 6px 0 4px;
   overscroll-behavior-x: contain;
 }
 .order-strip > div {
-  flex: 1 0 20%;
-  min-width: 52px;
-  max-width: 110px;
+  flex: 0 0 20%;
+  min-width: 0;
   display: flex;
   align-items: center;
   flex-direction: column;
   gap: 5px;
-  font-size: 0.78rem;
-  font-weight: 650;
+  font-size: clamp(0.82rem, 3.65cqw, 1rem);
+  font-weight: 500;
+  line-height: 1.25;
 }
 .order-strip > div > span {
   max-width: 100%;
@@ -263,8 +266,8 @@ button.design-switch {
   padding-inline: 2px;
 }
 .order-face {
-  width: 42px;
-  height: 42px;
+  width: clamp(36px, 11cqw, 56px);
+  height: clamp(36px, 11cqw, 56px);
   border-radius: 50%;
   position: relative;
   background: var(--hover);
@@ -272,17 +275,23 @@ button.design-switch {
   place-items: center;
   font-size: 1.5rem;
 }
+.order-face .avatar,
+.order-face .avatar-initial {
+  width: 100% !important;
+  height: 100% !important;
+}
 .order-face .art {
   display: block;
   width: 40px;
   height: 40px;
 }
 .order-strip [aria-current] {
+  font-weight: 750;
   color: var(--gold);
 }
 .order-strip [aria-current] .order-face {
   outline: 2px solid var(--gold);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 .order-strip [data-done='true'] .order-face > :not(b) {
   opacity: 0.54;
@@ -312,63 +321,17 @@ button.design-switch {
   position: absolute;
   width: 18px;
   top: -5px;
-  left: 12px;
+  left: calc(50% - 9px);
 }
-.current-wake,
-.current-wake > div > div,
-.wake-neighbours,
-.wake-neighbours > div,
-.wake-neighbours small {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.current-wake {
-  justify-content: center;
-  gap: 14px;
-  margin: 10px 0 0;
-}
-.current-wake h1,
 .night-header > h1 {
   font: 500 1.82rem/1.2 var(--title);
   overflow-wrap: anywhere;
-}
-.current-wake .art,
-.wake-neighbours .art {
-  width: 24px;
-  height: 24px;
-  display: inline-flex;
-}
-.current-wake > div > div,
-.wake-neighbours small {
-  color: var(--muted);
-}
-.wake-neighbours small.good {
-  color: var(--good);
-}
-.wake-neighbours small.evil {
-  color: var(--evil);
-}
-.wake-neighbours small .art {
-  width: 16px;
-  height: 16px;
-}
-.wake-neighbours {
-  border-block: 1px solid var(--line);
-  padding: 12px 0;
-  flex-wrap: wrap;
-}
-.wake-neighbours > div {
-  flex: 1 1 135px;
-  overflow-wrap: anywhere;
-}
-.wake-ability,
-.night-header > h1 {
-  margin: 0;
   text-align: center;
+  margin: 0;
 }
 .design-night .night-answer .section-title {
   margin: 0;
+  font-size: 0.92rem;
   order: 0;
 }
 .design-night .night-answer .section-title:before {
@@ -384,7 +347,7 @@ button.design-switch {
   flex: 1;
   border-radius: 10px;
   background: none;
-  min-height: 52px;
+  min-height: 53px;
 }
 .design-night .night-answer .chip.selected {
   color: var(--ink);
@@ -393,14 +356,29 @@ button.design-switch {
 }
 .design-night .night-answer [data-alternative='true']:not(.selected) {
   border-style: dashed;
-  color: var(--muted);
+  font-weight: 400;
+  color: color-mix(in srgb, var(--muted) 83%, var(--base));
+}
+.design-night .override {
+  margin: 0;
+  color: var(--gold);
+  font-size: 0.93rem;
+}
+.design-night .night-order + .wake-brief {
+  margin-top: 5px;
+}
+.design-night .night-header:has(.neighbours) + .night-answer {
+  margin-top: 8px;
+}
+.design-night .night-answer .chip-row {
+  gap: 10px;
 }
 .design-night .sticky-actions {
   position: static;
   display: grid;
   grid-template-columns: 1fr;
   padding: 0;
-  gap: 8px;
+  gap: 10px;
   background: none;
   box-shadow: none;
 }
@@ -432,6 +410,7 @@ button.design-switch {
 }
 .design-night .night-book {
   align-self: center;
+  margin-top: -9px;
   border-radius: 0;
   font-size: 1rem;
   width: 100%;
@@ -493,7 +472,7 @@ button.design-switch {
 }
 .design-guide .guide-head h1 {
   font-weight: 500;
-  font-size: clamp(1.08rem, 5.4vw, 1.5rem);
+  font-size: clamp(1.08rem, 5.4cqw, 2rem);
 }
 @media (max-width: 349px) {
   .design-guide .book-0 .guide-roles {

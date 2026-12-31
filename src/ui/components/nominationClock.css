@@ -1,27 +1,9 @@
-/* The dial is its own container. Keep the adjustment and vote tap targets separate. */
-.nomination-dial {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  text-align: center;
-  font-size: clamp(0.7rem, 3.4vw, 0.96rem);
+/* Keep all three tap targets independent, even on a narrow public square. */
+.day-layout .nomination-dial {
   line-height: 1.2;
+  justify-content: center;
 }
-.nomination-dial .nomination-adjust {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-inline: -12%;
-  gap: 2px;
-  font: 600 clamp(0.61rem, 7.45cqw, 0.87rem) var(--title, Georgia, serif);
-  color: var(--gold, var(--accent));
-  letter-spacing: 0.045em;
-  font-variant: small-caps;
-}
-.nomination-dial button:is(.round-time, .round-target),
-.nomination-dial .nomination-adjust button {
+.day-layout .nomination-dial button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -30,46 +12,131 @@
   min-height: 0;
   background: none;
   border: 0;
-  color: inherit;
-  line-height: 1.12;
+  border-radius: 0;
+  gap: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
 }
-.nomination-dial .nomination-adjust button {
-  font: 600 clamp(0.64rem, 8.3cqw, 0.88rem) system-ui;
-  width: 27%;
-  min-height: clamp(30px, 24cqw, 42px);
+.nomination-dial .nomination-label {
+  font: small-caps 600 clamp(0.76rem, 9.3cqw, 1.03rem)/1.22 var(--title);
+  color: var(--gold);
+  letter-spacing: 0.035em;
+}
+.day-layout .nomination-dial .round-time {
+  flex-direction: column;
+}
+.nomination-dial .round-digits {
+  font: 500 clamp(1.55rem, 22cqw, 3rem)/1.08 var(--title);
   font-variant-numeric: tabular-nums;
-  font-variant-caps: normal;
 }
-.nomination-dial .nomination-adjust button:disabled {
+.nomination-dial .round-digits[data-long] {
+  font-size: 18cqw;
+}
+.day-layout .nomination-dial .round-time small {
+  font: 450 clamp(0.64rem, 7.8cqw, 0.84rem)/1.16 system-ui;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.day-layout .nomination-adjust {
+  display: flex;
+  justify-content: center;
+  margin-block: 1px 2px;
+}
+.day-layout .nomination-adjust button {
+  color: var(--gold);
+  font: 550 clamp(0.69rem, 8.8cqw, 0.88rem)/1.2 system-ui;
+  width: 46%;
+  min-height: clamp(32px, 23cqw, 40px);
+}
+.nomination-adjust button + button {
+  position: relative;
+}
+.nomination-adjust button + button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 44%;
+  border-inline-start: 1px solid var(--line);
+}
+.day-layout .nomination-adjust button:disabled,
+.day-layout .timer-actions button:disabled {
   opacity: 0.42;
+  cursor: default;
 }
-.nomination-dial button.round-time {
-  font: 500 clamp(1.48rem, 22cqw, 3.3rem)/1.1 var(--title, Georgia, serif);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink, var(--text));
-  gap: 5px;
-  min-height: clamp(32px, 25cqw, 52px);
-}
-.nomination-dial .round-time small {
-  font: 700 0.65rem system-ui;
-  color: var(--muted, var(--text-muted));
-}
-.nomination-dial .round-time + * {
-  margin-top: clamp(6px, 6cqw, 14px);
-}
-.nomination-dial button.round-target {
+.day-layout .nomination-dial .round-target {
   flex-direction: column;
   gap: 2px;
-  padding-block: clamp(6px, 6cqw, 14px) 3px;
-  border-radius: 0;
-  border-top: 1px solid var(--rule, var(--border));
-  font-size: clamp(0.68rem, 8.7cqw, 1rem);
-  color: var(--muted, var(--text-muted));
+  padding-block: clamp(6px, 5cqw, 11px) 3px;
+  border-top: 1px solid var(--rule);
+  font: 500 clamp(0.68rem, 8.7cqw, 1rem)/1.12 system-ui;
+  color: var(--muted);
+  opacity: 1;
 }
-.nomination-dial .round-target strong {
+.day-layout .nomination-dial .round-target strong {
   font-size: clamp(0.88rem, 11cqw, 1.25rem);
-  color: var(--ink, var(--text));
+  color: var(--ink);
+  font-weight: 750;
 }
 .nomination-dial button:enabled:hover {
-  color: var(--gold, var(--accent));
+  color: var(--gold);
+}
+.day-layout .dial [data-expired],
+.day-layout .timed-speech [data-expired] {
+  color: var(--evil);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .day-layout .dial [data-running] [data-expired],
+  .day-layout .dial[data-running] [data-expired],
+  .day-layout .timed-speech [data-expired] {
+    animation: overtime-pulse 1.9s ease-in-out infinite;
+  }
+}
+@keyframes overtime-pulse {
+  50% {
+    opacity: 0.76;
+  }
+}
+.day-layout button.speech-start {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 12px;
+  margin: 4px auto;
+  min-height: 38px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: 550 0.95rem/1.25 system-ui;
+}
+.day-layout .timed-speech {
+  margin-block: 10px;
+  background: var(--paper);
+  border-block: 1px solid var(--rule);
+  padding: 12px 14px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.day-layout .timed-speech .row {
+  justify-content: space-between;
+}
+.day-layout .timed-speech .speech-start {
+  margin: 0;
+}
+.day-layout .speech-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.day-layout .speech-actions button {
+  font: 550 0.94rem/1.2 system-ui;
+  min-height: 45px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.day-layout :is(.speech-actions button, .speech-start):hover {
+  background: var(--highlight);
+  color: var(--gold);
 }

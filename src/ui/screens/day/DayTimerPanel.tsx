@@ -161,14 +161,7 @@ export function DayTimerPanel({
             nominationsOpen ? (
               <div className="dial nomination-dial">
                 {finished ? (
-                  <button
-                    className="chip"
-                    onClick={() =>
-                      update(startStage(current, 'nominations', nominations ?? 3 * MIN, Date.now()))
-                    }
-                  >
-                    Start timer
-                  </button>
+                  <span className="nomination-label">Nominations</span>
                 ) : (
                   <NominationClock left={left} running={running} adjust={adjust} pause={toggle} />
                 )}
@@ -180,6 +173,7 @@ export function DayTimerPanel({
                 toggle={toggle}
                 time={formatClock(split ? quiet : left)}
                 low={left <= MIN}
+                expired={over}
                 waiting={!!quiet}
                 cue={
                   quiet === null
@@ -196,17 +190,12 @@ export function DayTimerPanel({
                     <span className="after-silence">Then {formatClock(left - quiet)} for all</span>
                   )
                 }
-                caption={(over ? 'Time’s up · ' : '') + (paused ? 'Tap to resume' : 'Tap to pause')}
+                caption={paused ? 'Tap to resume' : 'Tap to pause'}
               />
             ),
             dial,
           )}
-        {!nominationsOpen && !revealed && <MinuteControls adjust={adjust} />}
-        {nominationsOpen && !finished && (
-          <button className="link-button end-nomination-timer" onClick={next}>
-            End timer
-          </button>
-        )}
+        {!nominationsOpen && !revealed && <MinuteControls adjust={adjust} expired={over} />}
       </>
     );
   }
@@ -272,6 +261,7 @@ export function DayTimerPanel({
         <button
           className="grow"
           style={{ whiteSpace: 'nowrap', padding: '0 6px' }}
+          disabled={minus && over}
           onClick={() => update(extend(current, minus ? -MIN : MIN, Date.now()))}
         >
           {minus ? '−1 min' : '+1 min'}

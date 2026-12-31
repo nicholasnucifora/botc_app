@@ -128,6 +128,8 @@ export function backToDiscussion(timer: DayTimer, fullMs: number, now: number): 
 export function extend<T extends Countdown>(timer: T, ms: number, now: number): T {
   // Taking time off never goes below zero.
   const before = remaining(timer, now);
+  // A tap can land just as the display crosses zero. Don't reset overtime or re-arm its alarm.
+  if (before <= 0 && ms <= 0) return timer;
   const left = Math.max(0, Math.max(0, before) + ms);
   return {
     ...timer,

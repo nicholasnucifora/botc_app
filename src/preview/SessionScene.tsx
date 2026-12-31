@@ -3,10 +3,8 @@ import arches from './arches.webp';
 import evening from './evening.webp';
 import vespers from './vespers.webp';
 import wick from './wick.webp';
-import passage from './passage.webp';
+import town from './town.webp';
 import midnight from './midnight.webp';
-import sail from './sail.webp';
-import letter from './letter.webp';
 import type { homeScenes } from './sample';
 
 type Scene = (typeof homeScenes)[number]['name'];
@@ -21,8 +19,8 @@ const plates = {
   Ember: [vespers, 768, 384],
   Hourglass: [wick, 0, 384],
   Vigil: [wick, 768, 384],
-  Harbour: [passage, 0, 627],
-  Dispatch: [passage, 627, 627],
+  Midnight: [town, 0, 627],
+  Eclipse: [town, 627, 627],
 } as const satisfies Record<Scene, readonly [string, number, number]>;
 
 function Cutout({ outline, children }: { outline: string; children: ReactNode }) {
@@ -90,6 +88,20 @@ function Bell({ warm, ringing }: { warm: boolean; ringing: boolean }) {
 function Detail({ name, next }: { name: Scene; next: boolean }) {
   if (name === 'Vespers' || name === 'Belfry')
     return <Bell warm={name === 'Vespers'} ringing={next} />;
+  if (name === 'Midnight')
+    return (
+      <g transform="translate(983 295)" fill="#260f1a">
+        <path
+          transform={next ? 'rotate(-7)' : 'rotate(-60)'}
+          d="M-5 10V-45L-11-59L0-91L11-59L5-45V10Z"
+        />
+        <path
+          transform={next ? 'rotate(0)' : 'rotate(54)'}
+          d="M-4 10V-78L-9-86L0-119L9-86L4-78V10Z"
+        />
+        <circle r="11" />
+      </g>
+    );
   if (!next) return null;
   switch (name) {
     case 'Raven':
@@ -122,20 +134,18 @@ function Detail({ name, next }: { name: Scene; next: boolean }) {
           <image href={wick} y="-1152" width="1024" height="1536" />
         </Cutout>
       );
-    case 'Harbour':
-      return <image href={sail} x="911" y="149" width="157" height="158" />;
-    case 'Dispatch':
-      return <image href={letter} x="785" y="353" width="240" height="195" />;
+    case 'Eclipse':
+      return <circle cx="925" cy="219" r="142" fill="#200c1b" />;
   }
 }
 
 export function SessionScene({ name, next }: { name: Scene; next: boolean }) {
   const [source, top, height] = plates[name];
-  const width = source === passage ? 1254 : 1024;
+  const width = source === town ? 1254 : 1024;
   return (
     <div className="scene-window" aria-hidden="true">
       <svg className="session-scene" viewBox={`0 1 ${width} ${height - 2}`}>
-        <image href={source} y={-top} width={width} height={source === passage ? 1254 : 1536} />
+        <image href={source} y={-top} width={width} height={source === town ? 1254 : 1536} />
         <Detail name={name} next={next} />
       </svg>
     </div>

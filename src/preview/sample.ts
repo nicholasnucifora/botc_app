@@ -71,8 +71,8 @@ export const homeScenes = [
   { key: 'ember', name: 'Ember' },
   { key: 'hourglass', name: 'Hourglass' },
   { key: 'vigil', name: 'Vigil' },
-  { key: 'harbour', name: 'Harbour' },
-  { key: 'dispatch', name: 'Dispatch' },
+  { key: 'midnight', name: 'Midnight' },
+  { key: 'eclipse', name: 'Eclipse' },
 ] as const;
 export const presets = {
   home: homeScenes.map((s) => s.name),

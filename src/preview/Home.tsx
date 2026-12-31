@@ -87,17 +87,6 @@ export function Home({
       }}
       onPointerUp={({ currentTarget }) => delete currentTarget.dataset.pressed}
       onPointerCancel={({ currentTarget }) => delete currentTarget.dataset.pressed}
-      onPointerMove={(event) => {
-        if (
-          event.pointerType !== 'mouse' ||
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        )
-          return;
-        const card = event.currentTarget;
-        const x = event.clientX - card.getBoundingClientRect().left;
-        card.style.setProperty('--shine', x + 'px');
-      }}
-      onPointerLeave={(event) => event.currentTarget.style.removeProperty('--shine')}
     >
       <span className="glow" aria-hidden="true" />
       <div className="row section-head">

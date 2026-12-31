@@ -113,7 +113,6 @@
    even when the two session states have different foreground elements. */
 .spotlight .hero {
   --sky: #190c1b;
-  --inset: 0.17;
   display: flex;
   flex-direction: column;
   align-items: start;
@@ -125,36 +124,63 @@
   border-radius: 12px;
   background: var(--sky);
 }
-.hero:is([data-art='Raven'], [data-art='Belfry']) {
-  --sky: #100c1b;
-}
-.hero[data-art='Dispatch'] .session-scene {
-  right: -26cqh;
-}
-.hero[data-art='Raven'] .session-scene {
-  right: -19cqh;
-}
-.hero:is([data-art='Rookery'], [data-art='Belfry'], [data-art='Vespers']) {
-  --inset: 0.07;
-}
 .scene-window {
   position: absolute;
   inset: 0;
   z-index: -2;
   pointer-events: none;
-  container-type: size;
+  container: scenery / size;
   overflow: clip;
   mask-image: linear-gradient(to right, transparent, black 51%);
 }
+/* Pin each focal point to the right of the title. On narrow panels fit the
+   subject above the controls, keeping the same crop between sessions. */
 .session-scene {
   position: absolute;
+  top: 0;
   width: auto;
   max-width: none;
   height: 100%;
-  right: min(0px, (100% - 200cqh) * var(--inset));
+  /* More guests can stretch this row. Keep the scene scaled to its width. */
+  max-height: clamp(211px, 54cqw, 254px);
+  right: 0;
+  /* Never pull the right edge of the print into view. */
+  transform: translateX(max(0px, var(--focus, 20%) - clamp(75px, 21.4cqw, 106px)));
+  mask-image:
+    linear-gradient(to right, transparent, black 30%), linear-gradient(black 86%, transparent);
+  mask-composite: intersect;
 }
-.hero:is([data-art='Ember'], [data-art='Hourglass'], [data-art='Vigil']) .session-scene {
-  right: min(0px, (100% - 268cqh) * var(--inset));
+.hero[data-art='Rookery'] {
+  --focus: 16%;
+}
+.hero:is([data-art='Hourglass'], [data-art='Vigil']) {
+  --focus: 25%;
+}
+.hero[data-art='Eclipse'] {
+  --focus: 24%;
+}
+.hero:is([data-art='Raven'], [data-art='Hourglass'], [data-art='Rookery']) {
+  --clearance: 67px;
+}
+.hero:is([data-art='Vespers'], [data-art='Ember']) {
+  --clearance: 34px;
+}
+.hero:is([data-art='Belfry'], [data-art='Vigil'], [data-art='Midnight']) {
+  --clearance: 21px;
+}
+@container scenery (max-width: 445px) {
+  .session-scene {
+    height: calc(100% - var(--clearance, 0px));
+  }
+}
+@container reviews (max-width: 939px) {
+  .spotlight .hero[data-session='playing'] .eyebrow {
+    margin-top: auto;
+  }
+  .spotlight .hero-actions {
+    margin-top: auto;
+    padding-top: 16px;
+  }
 }
 .spotlight .hero:after {
   background:
@@ -171,9 +197,6 @@
     max-width: 58%;
     margin: 8px 0 6px;
   }
-  .spotlight .hero-actions {
-    margin-top: 16px;
-  }
   .spotlight .hero:after {
     background:
       linear-gradient(
@@ -185,7 +208,7 @@
       linear-gradient(0deg, var(--sky), transparent 42%);
   }
 }
-.home-layout:is([data-design='Ember'], [data-design='Dispatch']) .hero {
+.home-layout:is([data-design='Ember'], [data-design='Eclipse']) .hero {
   border-radius: 0;
   clip-path: var(--cut);
 }
@@ -206,16 +229,16 @@
     0 calc(100% - 12px),
     0 12px
   );
-  --night: #161828;
+  --night: #201421;
   --bronze: #70422a;
   --wine: #602032;
-  --smoke: #333043;
+  --smoke: #432435;
   --label: #ffdfa3;
   --metal: #e7ac5c;
   --glint: #ffe1a0;
   --dots: #ffcd875c;
-  --warm: #ff81242e;
-  --gleam: #ffc86e33;
+  --warm: #ff812421;
+  --gleam: #ffc86e20;
 }
 [data-tone='light'] .home-layout {
   --night: #f8eee0;
@@ -226,8 +249,8 @@
   --metal: #9c5623;
   --glint: #94310b;
   --dots: #90461754;
-  --warm: #dc531a33;
-  --gleam: #f9971847;
+  --warm: #dc531a20;
+  --gleam: #f9971826;
 }
 .home-layout .next-game {
   --muted: color-mix(in srgb, var(--ink) 90%, var(--night));
@@ -272,7 +295,7 @@
     url(./grain.svg);
   mask-image: var(--fade);
   mix-blend-mode: soft-light;
-  opacity: calc(0.7 + var(--lit) * 0.2);
+  opacity: 0.7;
 }
 .next-game .glow {
   background: var(--lights);
@@ -316,43 +339,17 @@
   background: linear-gradient(90deg, transparent, var(--metal) 70%, var(--glint));
   clip-path: var(--flourish, polygon(0 50%, 87% 42%, 92% 8%, 100% 50%, 92% 92%, 87% 58%));
   transform-origin: right;
-  opacity: calc(var(--ornament, 0) + var(--lit));
-  scale: calc(0.54 + var(--lit) * 0.46) 1;
+  opacity: var(--ornament, 0);
+  scale: 0.54 1;
 }
 .spotlight .next-game .rule:after {
   transform-origin: left;
   transform: scaleX(-1) translateX(-100%);
 }
-.next-game .host svg:last-child {
-  translate: calc(var(--lit) * 4px) 0;
-}
-/* A brief reflection along the metal catches the pointer without crossing the names. */
-.next-game .glow:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(ellipse 64px 4px at var(--shine, 50%) top, var(--glint), transparent),
-    radial-gradient(ellipse 110px 16px at var(--shine, 50%) top, var(--gleam), transparent);
-}
-[data-design='Hourglass'] .glow:after,
-[data-design='Dispatch'] .glow:after,
-[data-design='Harbour'] .glow:after {
-  transform: scaleY(-1);
-}
+/* Only the wash of light changes. Even the trim stays still. */
 @media (prefers-reduced-motion: no-preference) {
-  .next-game:before,
-  .next-game .glow,
-  .spotlight .next-game .rule:before,
-  .spotlight .next-game .rule:after,
-  .next-game:after,
-  .next-game .host svg:last-child {
-    transition:
-      opacity 250ms,
-      scale 380ms ease-out,
-      translate 240ms,
-      background-size 430ms ease-out;
+  .next-game .glow {
+    transition: opacity 210ms;
   }
   .next-game[data-pressed] .glow,
   .next-game:has(.attendance:active) .glow {
@@ -360,7 +357,7 @@
   }
 }
 
-/* Raven — cut brass corners and a pair of widening pools of lamplight. */
+/* Raven — cut brass corners and a pair of pools of lamplight. */
 .home-layout[data-design='Raven'] {
   --wash: radial-gradient(
     ellipse 88% 93% at 3% -24%,
@@ -378,7 +375,7 @@
     [data-design='Raven'],
     [data-design='Rookery'],
     [data-design='Ember'],
-    [data-design='Dispatch']
+    [data-design='Eclipse']
   )
   .next-game {
   clip-path: var(--cut);
@@ -404,7 +401,7 @@
       right bottom;
   background-size: 24px 24px;
   background-repeat: no-repeat;
-  opacity: calc(0.6 + 0.4 * var(--lit));
+  opacity: 0.6;
 }
 
 /* Vespers — a bell of warm light spreading out from the top. */
@@ -422,10 +419,10 @@
   border-radius: 5px;
 }
 [data-design='Vespers'] .next-game:after {
-  background: var(--hairline) center top / calc(66% + var(--lit) * 34%) 2px no-repeat;
+  background: var(--hairline) center top / 66% 2px no-repeat;
 }
 
-/* Belfry — the four corner engravings extend into the slate. */
+/* Belfry — four small corner engravings. */
 .home-layout[data-design='Belfry'] {
   --wash: linear-gradient(124deg, var(--smoke), var(--night) 76%);
   --fade: linear-gradient(-120deg, black, transparent 45%);
@@ -436,10 +433,10 @@
 }
 [data-design='Belfry'] .next-game:after {
   --bracket: linear-gradient(var(--metal) 0 0);
-  --horizontal: calc(11px + var(--lit) * 27px) 2px;
-  --vertical: 2px calc(11px + var(--lit) * 12px);
+  --horizontal: 11px 2px;
+  --vertical: 2px 11px;
   inset: 6px;
-  opacity: calc(0.68 + var(--lit) * 0.32);
+  opacity: 0.68;
   border-radius: 0;
   background:
     var(--bracket) top left,
@@ -494,9 +491,7 @@
     black 27px 33px,
     transparent 34px
   );
-  opacity: calc(0.65 + var(--lit) * 0.35);
-  transform-origin: top right;
-  scale: calc(1 + var(--lit) * 0.21);
+  opacity: 0.65;
 }
 
 /* Ember — two diagonal glints on opposite corners. */
@@ -516,7 +511,7 @@
   background:
     var(--hairline) left top,
     var(--hairline) right bottom;
-  background-size: calc(31% + var(--lit) * 39%) 2px;
+  background-size: 31% 2px;
   background-repeat: no-repeat;
 }
 
@@ -535,7 +530,7 @@
   background:
     var(--hairline) center top,
     var(--hairline) center bottom;
-  background-size: calc(38% + 51% * var(--lit)) 2px;
+  background-size: 38% 2px;
   background-repeat: no-repeat;
 }
 
@@ -549,11 +544,10 @@
   );
   --fade: radial-gradient(ellipse at top, black, transparent 53%);
   --lights: radial-gradient(ellipse 52% 68% at top, var(--warm), transparent 85%);
-  --flourish: polygon(0 50%, 82% 43%, 87% 0, 89% 40%, 100% 50%, 89% 60%, 87% 100%, 82% 57%);
 }
 
-/* Harbour — the same fine stipple on both sides, with reflected light below. */
-.home-layout[data-design='Harbour'] {
+/* Midnight — the same fine stipple on both sides, with reflected light below. */
+.home-layout[data-design='Midnight'] {
   --wash: linear-gradient(
     175deg,
     var(--wine) -13%,
@@ -565,22 +559,22 @@
     radial-gradient(ellipse 86% 49% at bottom, var(--gleam), transparent),
     linear-gradient(180deg, var(--warm), transparent 37%);
 }
-[data-design='Harbour'] .next-game:after {
+[data-design='Midnight'] .next-game:after {
   background:
     var(--hairline) 33% calc(100% - 6px),
     var(--hairline) 69% calc(100% - 3px);
   background-size:
-    calc(42% + var(--lit) * 34%) 1px,
-    calc(25% + var(--lit) * 38%) 1px;
+    42% 1px,
+    25% 1px;
   background-repeat: no-repeat;
 }
 
-/* Dispatch — a rising glow and a glint of sealing wax. */
-.home-layout[data-design='Dispatch'] {
+/* Eclipse — a rising glow and a sliver of gold. */
+.home-layout[data-design='Eclipse'] {
   --wash: radial-gradient(ellipse at 50% 123%, var(--bronze), var(--wine) 36%, var(--night) 77%);
   --fade: linear-gradient(0deg, black, transparent 40%);
   --lights: radial-gradient(ellipse at bottom, var(--warm), transparent 74%);
 }
-[data-design='Dispatch'] .next-game:after {
-  background: var(--hairline) center bottom / calc(65% + var(--lit) * 35%) 3px no-repeat;
+[data-design='Eclipse'] .next-game:after {
+  background: var(--hairline) center bottom / 65% 3px no-repeat;
 }

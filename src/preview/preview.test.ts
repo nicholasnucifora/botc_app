@@ -191,7 +191,7 @@ it('keeps all three editions and the example library available with every Home l
     expect(home).toContain('<h1>The Grim Hour</h1>');
     // The clock follows the preset, independently of artwork and session.
     const clock = home.match(/<svg class="timepiece".*?<\/svg>/s)?.[0];
-    expect(clock).toBeDefined();
+    expect(clock).toContain(`viewBox="${layout % 3} ${Math.floor(layout / 3)} 1 1"`);
     expect(next).toContain(clock!);
     expect(view(true, other)).toContain(clock!);
     expect(clocks.has(clock!)).toBe(false);

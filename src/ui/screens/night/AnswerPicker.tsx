@@ -43,7 +43,10 @@ export function AnswerPicker<T extends number | boolean>({
   const suggested = (v: T) => answer.suggestions?.some((s) => s.value === v) ?? false;
 
   return (
-    <div className="night-answer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div
+      className="night-answer"
+      style={{ display: 'flex', flexDirection: 'column', gap: modern ? 16 : 10 }}
+    >
       <div className="section-title" style={{ margin: 0 }}>
         {modern ? (
           <>
@@ -71,7 +74,7 @@ export function AnswerPicker<T extends number | boolean>({
               aria-pressed={value === v}
               disabled={forbidden}
               onClick={() => onChange(v)}
-              style={{ minWidth: 64, fontSize: '1.1rem' }}
+              style={{ minWidth: 64, fontSize: modern ? '1.5rem' : '1.1rem' }}
             >
               {format(v)}
               {!modern && answer.truth === v && ' ✓'}

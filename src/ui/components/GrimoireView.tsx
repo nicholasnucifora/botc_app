@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { abilityUsed } from '../../engine/selectors/status';
-import { useGameStorytellerName } from '../../app/storyteller';
+import { DayTable } from './DayTable';
+import { useGameStoryteller, useGameStorytellerName } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
 import { gameScript } from '../../engine/setup/bootlegger';
 import { publicJinxes, scriptExtras } from '../../engine/setup/jinxes';
@@ -42,9 +43,11 @@ export function GrimoireView({
   showGoals = false,
   centre,
   readyShots,
+  nightTable = false,
 }: {
   state: GameState;
   centre?: ReactNode;
+  nightTable?: boolean;
   readyShots?: readonly PlayerId[];
   /** Private Storyteller circles only. Keep personal goals out of player handoffs. */
   showGoals?: boolean;
@@ -70,6 +73,7 @@ export function GrimoireView({
   legend?: ReadonlyArray<LegendItem>;
 }) {
   const players = seatedPlayers(state);
+  const storyteller = useGameStoryteller(state);
   const gameStoryteller = useGameStorytellerName(state);
   /** A Fabled or Loric tapped for its ability. */
   const [info, setInfo] = useState<string | null>(null);
@@ -116,24 +120,42 @@ export function GrimoireView({
   });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
-      <SeatCircle
-        storytellerSlot={state.storytellerSlot}
-        storytellerName={storytellerName ?? gameStoryteller}
-        showRoles={showRoles}
-        seats={seats}
-        compactReminders={!!centre}
-        {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
-        {...(gaps && { gaps })}
-      >
-        {centre ?? rules}
-      </SeatCircle>
-      {centre && rules && (
+      {(centre || nightTable) && !gaps && !showRoles ? (
+        <div className={nightTable ? 'day-layout night-table' : undefined}>
+          <DayTable
+            storytellerSlot={state.storytellerSlot}
+            storytellerName={storytellerName ?? gameStoryteller}
+            portrait={
+              !storytellerName && storyteller?.photo ? (
+                <img className="face" src={storyteller.photo} alt="" />
+              ) : undefined
+            }
+            seats={seats}
+            choose={onPlayerTap ? (i) => onPlayerTap(players[i]!.id) : undefined}
+          >
+            {centre}
+          </DayTable>
+        </div>
+      ) : (
+        <SeatCircle
+          storytellerSlot={state.storytellerSlot}
+          storytellerName={storytellerName ?? gameStoryteller}
+          showRoles={showRoles}
+          seats={seats}
+          compactReminders={!!centre}
+          {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
+          {...(gaps && { gaps })}
+        >
+          {centre ?? rules}
+        </SeatCircle>
+      )}
+      {(centre || nightTable) && rules && (
         <details className="day-extras" open>
           <summary>Fabled &amp; Loric · {extras.length}</summary>
           {rules}
         </details>
       )}
-      {centre && seats.some((s) => s.reminders?.length) && (
+      {(centre || nightTable) && seats.some((s) => s.reminders?.length) && (
         <details className="all-day-marks">
           <summary>Seat reminders</summary>
           {seats.map((s) =>

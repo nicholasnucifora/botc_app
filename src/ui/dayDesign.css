@@ -1,76 +1,56 @@
-/* Keep the real seat pickers, nomination tools and reminders. Only the timer moves
-   into the shared centre of the public square and private grimoire. */
 .screen.design-day {
-  gap: 14px;
+  max-width: calc(570px + 2 * clamp(14px, 4cqw, 34px));
+  gap: 0;
 }
-.design-day > .screen-header,
-.design-day > .win-card {
+.design-day > :is(.game-header, .win-card) {
   order: -5;
 }
-.design-day > :is(.hidden-grimoire, .shown-grimoire) {
+.design-day > .day-heading {
   order: -4;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  border: 0;
-  background: none;
-  padding: 0;
 }
-.design-day > :is(.hidden-grimoire, .shown-grimoire) > span {
-  font: 1.35rem var(--title);
-  color: var(--gold);
-}
-.design-day > :is(.hidden-grimoire, .shown-grimoire) > button {
-  font-size: 0.9rem;
-  min-height: 40px;
-  border-radius: 4px;
+.design-day .day-heading:has([aria-pressed='true']) {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--base);
 }
 .design-day > .day-board {
   order: -3;
+  margin-top: 12px;
+  scroll-margin-top: 60px;
 }
-.design-day > .day-adjust {
+.design-day > .timer-actions {
   order: -2;
-  display: flex;
-  justify-content: center;
+  margin-top: 14px;
 }
-.design-day .day-adjust button {
-  background: none;
-  border: none;
-  border-radius: 0;
-  padding: 0 28px;
-  min-height: 40px;
+.design-day > .day-notes {
+  order: -1;
 }
-.design-day .day-adjust button + button {
-  border-left: 1px solid var(--rule);
+.design-day
+  > :not(
+    .game-header,
+    .day-heading,
+    .day-board,
+    .timer-actions,
+    .day-notes,
+    .open-nominations,
+    .safe,
+    .sheet-backdrop
+  ) {
+  margin-top: 14px;
+}
+.design-day .hide-grimoire-fab {
+  display: none;
+}
+.design-day .day-duration {
+  text-align: center;
+  color: var(--muted);
+}
+.design-day .after-silence {
+  font-size: clamp(0.68rem, 7cqw, 0.9rem);
 }
 .design-day .day-dial {
-  width: 100%;
-  container-type: inline-size;
-  color: var(--ink);
-}
-.design-day .day-board .seat-circle-center {
-  inset: 29%;
-}
-.design-day .discussion-clock {
-  width: 100%;
-  display: grid;
-  gap: 3px;
-  justify-items: center;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--gold);
-  font: 600 clamp(0.72rem, 9cqw, 1.1rem) var(--title);
-}
-.design-day .discussion-clock strong {
-  font: 500 clamp(1.55rem, 26cqw, 3.5rem)/1.1 var(--title);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.design-day .discussion-clock small {
-  color: var(--muted);
-  font: 500 clamp(0.68rem, 8cqw, 0.88rem) system-ui;
+  display: contents;
 }
 .design-day .day-extras summary,
 .design-day .more-day summary {
@@ -129,9 +109,7 @@
   border: 0;
   padding-top: 0;
 }
-.design-day .day-board .nomination-adjust {
-  margin-inline: -6%;
-}
+
 .design-day .day-notes .day-note {
   background: none;
   border: 0;
@@ -161,89 +139,4 @@
 }
 .design-day .end-nomination-timer {
   align-self: center;
-}
-
-.design-day .day-board .seat-circle {
-  container-type: inline-size;
-}
-.design-day .day-board .storyteller-seat {
-  font-size: clamp(0.55rem, 3cqw, 0.74rem);
-  padding: 3px;
-  max-width: 19%;
-  border-radius: 4px;
-  line-height: 1.15;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: 0;
-}
-.design-day .day-board .seat-label {
-  max-width: 17%;
-  padding-inline: 4px;
-  background: none;
-  border: 0;
-  font-weight: 600;
-}
-.design-day .day-board .seat-ribbon {
-  position: absolute;
-  bottom: -2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 18cqw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
-  padding: 2px 5px;
-  background: #ebbd78;
-  color: #22191b;
-  font: 700 clamp(0.48rem, 2.4cqw, 0.7rem)/1.12 system-ui;
-}
-.design-day .day-board .seat-ribbon[data-label='Spent'] {
-  background: #514b52;
-  color: #eee;
-}
-.design-day .day-board .seat-ribbon[data-label*='poison' i] {
-  background: #633d83;
-  color: #fff;
-}
-.design-day .day-board .vote-token {
-  z-index: 2;
-}
-.design-day .all-day-marks summary {
-  cursor: pointer;
-  color: var(--muted);
-  text-align: center;
-  padding: 6px;
-}
-.design-day .shown-grimoire {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: var(--bg);
-  padding-block: 4px;
-}
-.design-day > .day-notes {
-  order: -1;
-}
-.design-day .day-board {
-  scroll-margin-top: 60px;
-}
-.design-day .hide-grimoire-fab {
-  display: none;
-}
-.design-day .day-extras {
-  margin-top: 4px;
-}
-@media (max-width: 370px) {
-  .screen-header:has(.design-switch) .day-stage {
-    font-size: 0.66rem;
-    letter-spacing: -0.01em;
-    padding-inline: 3px;
-  }
-}
-
-.design-day .day-board .seat-label.selected {
-  color: var(--gold);
 }

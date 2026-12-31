@@ -1,3 +1,6 @@
+import { BagOptionPanel } from './BagOptionPanel';
+import { useRedesign } from '../redesign';
+import { Icon } from './LineIcon';
 import { useRef, useState, type ReactNode } from 'react';
 import type { CharacterDef } from '../../data/schema';
 import type { StorytellerGroup } from '../../engine/setup/storytellerChoices';
@@ -30,6 +33,8 @@ export function CharactersPicker({
   onToggle: (character: CharacterDef) => void;
   onClose: () => void;
 }) {
+  const modern = useRedesign();
+  const [type, filter] = useState('all');
   const [show, setShow] = useState(false);
   const [scope, setScope] = useState('all');
   const body = useRef<HTMLDivElement>(null);
@@ -39,6 +44,54 @@ export function CharactersPicker({
   const changes =
     inPlay &&
     (inPlay.some((id) => !chosen.includes(id)) || chosen.some((id) => !inPlay.includes(id)));
+  if (modern && !inPlay) {
+    const options = visible
+      .flatMap((g) => g.items)
+      .filter(({ character: c }) => type === 'all' || c.team === type);
+    return (
+      <BagOptionPanel
+        title={title}
+        close={onClose}
+        pick={(id) => {
+          const row = options.find(({ character: c }) => c.id === id);
+          if (row) onToggle(row.character);
+        }}
+        choices={options.map(({ character, hint }) => {
+          const selected = chosen.includes(character.id),
+            reason = selected && locked?.(character.id);
+          return { character, selected, disabled: !!reason, note: reason || hint };
+        })}
+        filters={
+          <div className="option-filters">
+            <div role="group" aria-label="Character type">
+              {['All', 'Fabled', 'Loric'].map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={type === t.toLowerCase()}
+                  onClick={() => filter(t.toLowerCase())}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Browse by purpose"
+              value={scope}
+              onChange={(e) => setScope(e.target.value)}
+            >
+              <option value="all">Purpose</option>
+              {groups.map((g) => (
+                <option key={g.title}>{g.title}</option>
+              ))}
+            </select>
+          </div>
+        }
+      >
+        {children}
+        {jinxes}
+      </BagOptionPanel>
+    );
+  }
   return (
     <div className="overlay extra-picker" role="dialog" aria-modal="true" aria-label={title}>
       <div className="extra-header">
@@ -133,6 +186,7 @@ export function CharactersPicker({
 
 /** The ones chosen, small, with a button to change them (in a pop-up). */
 export function ChosenCharacters({
+  picker,
   title,
   hint,
   chosen,
@@ -141,11 +195,34 @@ export function ChosenCharacters({
 }: {
   title: string;
   children?: ReactNode;
+  picker?: ReactNode;
   /** What they are, while there aren't any. */
   hint: string;
   chosen: readonly CharacterDef[];
   onEdit: () => void;
 }) {
+  const modern = useRedesign();
+  if (modern)
+    return (
+      <div className="bag-extra">
+        {picker || (
+          <button
+            className="bag-option"
+            onClick={onEdit}
+            aria-label={(chosen.length ? 'Change ' : 'Add ') + title}
+            aria-expanded={false}
+          >
+            <strong>{title}</strong>
+            {chosen.slice(0, 3).map((c) => (
+              <CharacterToken key={c.id} character={c} size={24} />
+            ))}
+            {chosen.length ? chosen.length + ' selected' : '+ Add'}
+            <Icon name="down" size={16} />
+          </button>
+        )}
+        {children}
+      </div>
+    );
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="row">
@@ -169,6 +246,7 @@ export function ChosenCharacters({
         </div>
       )}
       {children}
+      {picker}
     </section>
   );
 }

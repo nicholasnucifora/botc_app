@@ -89,64 +89,63 @@ button.design-switch {
     font-size: 0.87rem;
   }
 }
-.screen.redesigned {
-  --bg: #15141b;
-  --surface: #211f29;
-  --surface-2: #302d39;
-  --border: #46404a;
-  --text: #faf3e8;
-  --text-muted: #c1b9b4;
-  --gold: #ecc17d;
-  --rule: #766049;
-  --highlight: #382e27;
-  --cta: #efc580;
-  --on-cta: #281d12;
-  --mint: #8edabc;
-  --ink: var(--text);
-  --muted: var(--text-muted);
-  --line: var(--border);
-  --hover: var(--surface-2);
-  --bar: var(--surface);
-  --accent: var(--gold);
-  --title: Georgia, serif;
-  color: var(--ink);
+
+/* The canvas and the live pages inherit the palette from finished.css. */
+:root:has(.screen-keep:not([hidden]) > .redesigned) {
   font-size: 16px;
-  line-height: 1.45;
-}
-:root[data-theme='light'] .screen.redesigned {
-  --bg: #f6f0e3;
-  --surface: #fffaf1;
-  --surface-2: #efe6d4;
-  --border: #d9cbb5;
-  --text: #271e21;
-  --text-muted: #68594f;
-  --gold: #80521c;
-  --rule: #ad8d63;
-  --highlight: #f3e3c8;
-  --cta: #762e38;
-  --on-cta: #fffaf1;
-  --mint: #176547;
 }
 .screen-keep:not([hidden]):has(> .redesigned) {
   display: block;
-  background:
-    radial-gradient(
-      ellipse at top,
-      color-mix(in srgb, var(--accent) 6%, transparent),
-      transparent 65vh
-    ),
-    #15141b;
+  container-type: inline-size;
   min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 0, var(--glow), transparent 64%), var(--base);
 }
-:root[data-theme='light'] .screen-keep:has(> .redesigned) {
-  background: #f6f0e3;
+.screen.redesigned {
+  --bg: var(--base);
+  --surface: var(--paper);
+  --surface-2: var(--hover);
+  --border: var(--line);
+  --text: var(--ink);
+  --text-muted: var(--muted);
+  --accent: var(--gold);
+  --title: Georgia, 'Times New Roman', serif;
+  color: var(--ink);
+  font:
+    16px/1.45 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  padding: clamp(18px, 3cqw, 33px) clamp(14px, 4cqw, 34px) calc(40px + env(safe-area-inset-bottom));
+}
+.screen.redesigned .primary:not(.danger) {
+  background: var(--cta);
+  color: var(--on-cta);
+  border: 1px solid transparent;
+  font-weight: 680;
+  line-height: 1.25;
+  min-height: 48px;
+  box-shadow: 0 3px 10px #17081917;
+}
+.screen.redesigned
+  :is(
+    .game-header,
+    .day-heading,
+    .safe,
+    .timer-actions,
+    .open-nominations,
+    .heading,
+    .dial,
+    .circle .seat
+  )
+  svg {
+  flex: none;
 }
 .design-guide {
   display: block;
   max-width: 992px;
 }
 :where(.design-guide .reference) button:where(:not(.design-switch)),
-.design-night :is(.night-header, .night-book) button:where(:not(.design-switch)),
+.design-night .night-order button:where(:not(.design-switch)),
 .design-night .night-book {
   display: flex;
   align-items: center;
@@ -186,77 +185,35 @@ button.design-switch {
   background: var(--rule);
   flex: 1;
 }
-.design-guide .art,
-.design-entry .screen-header .token {
+.design-guide .art {
   display: inline-flex;
   border-radius: 50%;
   background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
   box-shadow: 0 2px 4px #150c1230;
 }
-.design-guide .art img {
-  width: 90%;
-  height: 90%;
-  display: block;
-}
-.design-entry .role-case {
-  background: linear-gradient(90deg, var(--highlight), transparent);
-  border: none;
-  border-left: 3px solid var(--gold);
-  border-radius: 0;
-}
-.design-entry h2 {
-  font:
-    600 1rem Georgia,
-    serif;
-  color: var(--gold);
-}
-.design-entry .back-button {
-  background: none;
-  color: var(--gold);
-  border: 0;
-  border-right: 1px solid var(--rule);
-  border-radius: 0;
-}
-.design-night {
-  gap: 15px;
+.screen.design-night {
+  max-width: calc(610px + 2 * clamp(14px, 4cqw, 34px));
+  gap: 16px;
 }
 .design-night .night-header {
-  gap: 12px;
+  gap: 16px;
 }
-.design-night .night-header button:where(:not(.design-switch)),
+.design-night .night-order button:where(:not(.design-switch)),
 .design-night .night-book {
   color: var(--gold);
   min-width: 40px;
   border-radius: 24px;
   font-size: 0.86rem;
 }
-.design-night .night-header button:hover:where(:not(.design-switch)),
+.design-night .night-order button:hover:where(:not(.design-switch)),
 .design-night .night-book:hover {
   background: var(--hover);
-}
-.design-night .screen-header .grow {
-  border-left: 1px solid var(--line);
-  padding-left: 12px;
-}
-.design-night .screen-header strong {
-  font: 500 1.55rem var(--title);
-}
-@media (max-width: 380px) {
-  .design-night .screen-header .grow {
-    padding-left: 6px;
-  }
-  .design-night .screen-header strong {
-    font-size: clamp(1rem, calc(10vw - 16px), 1.4rem);
-  }
-  .design-night .screen-header:has(.design-switch) button:not(.design-switch) {
-    padding-inline: 3px;
-  }
 }
 .night-order {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) 22px;
   align-items: center;
-  gap: 8px 1px;
+  gap: 12px 1px;
 }
 .design-night .night-order button {
   min-width: 0;
@@ -369,7 +326,7 @@ button.design-switch {
 .current-wake {
   justify-content: center;
   gap: 14px;
-  margin: 7px 0 0;
+  margin: 10px 0 0;
 }
 .current-wake h1,
 .night-header > h1 {
@@ -386,6 +343,16 @@ button.design-switch {
 .wake-neighbours small {
   color: var(--muted);
 }
+.wake-neighbours small.good {
+  color: var(--good);
+}
+.wake-neighbours small.evil {
+  color: var(--evil);
+}
+.wake-neighbours small .art {
+  width: 16px;
+  height: 16px;
+}
 .wake-neighbours {
   border-block: 1px solid var(--line);
   padding: 12px 0;
@@ -399,15 +366,6 @@ button.design-switch {
 .night-header > h1 {
   margin: 0;
   text-align: center;
-}
-.design-night .number-context {
-  color: var(--muted);
-  font-size: 0.87rem;
-}
-.number-context summary {
-  padding: 8px 0;
-  text-align: center;
-  cursor: pointer;
 }
 .design-night .night-answer .section-title {
   margin: 0;
@@ -447,11 +405,13 @@ button.design-switch {
   box-shadow: none;
 }
 .design-night .sticky-actions button {
-  min-height: 51px;
+  min-height: 48px;
+  border-radius: 10px;
 }
 .design-night .sticky-actions button:not(.primary) {
   background: none;
-  color: var(--muted);
+  color: var(--ink);
+  font-weight: 600;
 }
 .design-night .primary {
   color: var(--on-cta);
@@ -473,7 +433,7 @@ button.design-switch {
 .design-night .night-book {
   align-self: center;
   border-radius: 0;
-  border-top: 1px solid var(--line);
+  font-size: 1rem;
   width: 100%;
   font-weight: 600;
 }
@@ -498,16 +458,38 @@ button.design-switch {
 }
 
 .design-guide .reference.book-0 .reference-role {
-  font-size: 0.835rem;
   padding-inline: 1px;
+}
+.design-guide .reference h1 {
+  font-family: var(--title);
+  line-height: 1.13;
+}
+.design-guide .reference .rule:after {
+  background: linear-gradient(to right, var(--rule) calc(100% - 6px), transparent 0);
+}
+.design-guide .reference .rule:before {
+  content: '';
+  height: 4px;
+  width: 4px;
+  order: 2;
+  background: var(--rule);
+  margin-left: -14px;
+  opacity: 0.65;
+}
+.design-guide .guide-intro .eyebrow {
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: 0.1em;
 }
 .design-guide .art .token,
 .design-night .art .token {
   background: none;
 }
 .design-guide .art img {
-  width: 124%;
-  height: 124%;
+  width: 133%;
+  height: 133%;
+  flex: none;
 }
 .design-guide .guide-head h1 {
   font-weight: 500;

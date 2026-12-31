@@ -1,50 +1,7 @@
 import { guests } from './sample';
-import { Icon } from './Art';
 
 export { Art } from '../ui/components/GuideControls';
-export function GameHeader({
-  title,
-  script = 'Trouble Brewing',
-  back,
-  info,
-  undo,
-}: {
-  title: string;
-  script?: string;
-  back: () => void;
-  info: () => void;
-  undo: (() => void) | undefined;
-}) {
-  return (
-    <div className="row game-header">
-      <Heading title={title} sub={script} back={back} />
-      <div>
-        <button aria-label="Info · Storyteller’s guide" onClick={info}>
-          <Icon name="info" size={21} />
-        </button>
-        <button disabled={!undo} onClick={undo}>
-          <Icon name="undo" size={17} />
-          Undo
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function Heading({ title, sub, back }: { title: string; sub: string; back: () => void }) {
-  return (
-    <div className="heading">
-      <button className="back" aria-label="Back to Home" onClick={back}>
-        <Icon name="home" size={21} />
-      </button>
-      <div>
-        <h1>{title}</h1>
-        <p>{sub}</p>
-      </div>
-    </div>
-  );
-}
-
+export { GameHeader, Heading } from '../ui/components/GameHeader';
 // Draw the same invented portrait everywhere a guest appears. No host photos or external URLs.
 const portraits = [
   ['#a97477', '#e7a876', '#38222a', '#5b303b'],

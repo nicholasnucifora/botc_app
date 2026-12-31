@@ -1,3 +1,5 @@
+import { sheetTeams } from '../../engine/setup/sheets';
+import { TokenChoice, TeamRule, TeamTarget, type BagTargets } from './SheetChoices';
 import { useState, type ReactNode } from 'react';
 import { canCopy } from '../../engine/setup/pope';
 import type { CharacterDef, Team } from '../../data/schema';
@@ -41,6 +43,7 @@ export function CharacterGrid({
   compact = false,
   firstAction,
   copies,
+  bagView,
   children,
 }: {
   choices: readonly CharacterChoice[];
@@ -50,6 +53,7 @@ export function CharacterGrid({
   compact?: boolean;
   /** Optional action before manual choices, beside Show abilities. */
   firstAction?: ReactNode;
+  bagView?: BagTargets | 'choice' | undefined;
   copies?: {
     ids: readonly string[];
     extras: readonly string[];
@@ -83,6 +87,47 @@ export function CharacterGrid({
       </div>
     );
   };
+  if (bagView) {
+    const tokens = (list: readonly CharacterChoice[]) => (
+      <div className={showAbilities ? 'role-list' : 'tokens'}>
+        {list.map((c) =>
+          cell(
+            c,
+            <TokenChoice
+              key={c.character.id}
+              id={c.character.id}
+              note={c.note}
+              abilities={showAbilities}
+              selected={!!c.selected}
+              disabled={!!c.disabled}
+              onClick={() => onPick(c.character)}
+            />,
+          ),
+        )}
+      </div>
+    );
+    return (
+      <div className="script-sheet selectable" id={pope ? 'pope-characters' : undefined}>
+        {bagView === 'choice'
+          ? tokens(choices)
+          : sheetTeams.map((team) => {
+              const options = choices.filter((c) => c.character.team === team);
+              return (
+                <section data-team={team} key={team}>
+                  <TeamRule
+                    team={team}
+                    target={<TeamTarget team={team} {...bagView} />}
+                    count={options.length}
+                    abilities={showAbilities}
+                    change={setShowAbilities}
+                  />
+                  {options.length ? tokens(options) : <p className="muted">None on this script</p>}
+                </section>
+              );
+            })}
+      </div>
+    );
+  }
   const teams = [...new Set(choices.map((c) => c.character.team))];
   // A whole script needs a little more squeezing to fit.
   const tokenSize = !tight && !compact ? 52 : choices.length > 20 ? 38 : 44;

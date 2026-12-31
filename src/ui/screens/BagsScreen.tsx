@@ -1,3 +1,5 @@
+import { GameHeader } from '../components/GameHeader';
+import { RandomBag } from '../components/BagPresentation';
 import { useRedesign } from '../redesign';
 import { BagSummary, BagPennant } from '../components/BagPresentation';
 import { shuffle } from '../../engine/setup/randomDeal';
@@ -399,25 +401,72 @@ function BagEditor({
       Save bag
     </button>
   );
+  const optionalCharacters = (
+    <>
+      {!modern && <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />}
+      <FabledLoricRow
+        picker={
+          pickingFabled && (
+            <FabledLoricPicker
+              script={script}
+              chosen={fabled}
+              chosenNote="In the bag"
+              bagIds={ids}
+              editBootlegger={() => setEditingBootlegger(true)}
+              bootleggerInUse={
+                requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs, stormCatcher)
+                  .length > 0
+              }
+              onToggle={(id) => {
+                setMessage(null);
+                if (id === 'stormcatcher' && fabled.includes(id)) setStormCatcher(null);
+                if (id === 'bootlegger' && fabled.includes(id)) setBootlegger(null);
+                if (fabled.includes(id))
+                  setOutsiderChoices(changeOutsiderChoice(outsiderChoices, id, undefined));
+                setFabled(fabled.includes(id) ? fabled.filter((f) => f !== id) : [...fabled, id]);
+              }}
+              onClose={() => setPickingFabled(false)}
+            />
+          )
+        }
+        stormCatcher={stormCatcher}
+        onStorm={setStormCatcher}
+        script={script}
+        playerCount={playerCount}
+        chosen={fabled}
+        onEdit={() => setPickingFabled(true)}
+      />
+    </>
+  );
   const changeCount = (n: number) => {
     setPlayerCount(Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, n)));
     setMessage(null);
   };
 
   return (
-    <main className={modern ? 'screen redesigned design-bag' : 'screen'}>
-      <header className="screen-header">
-        <button className="back-button" onClick={onDone} aria-label="Back">
-          ‹
-        </button>
-        <div className="grow">
-          <h1>{bag ? 'Change bag' : 'New bag'}</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            {me.name}'s bag{scriptId.startsWith('custom-') && ' · ' + base.name}
-          </p>
-        </div>
-        <DesignSwitch />
-      </header>
+    <main className={modern ? 'screen redesigned design-bag bag-layout' : 'screen'}>
+      {modern ? (
+        <GameHeader
+          title={bag ? 'Change bag' : 'Prepare a bag'}
+          script={base.name + ' · ' + me.name}
+          backLabel="Back"
+          back={onDone}
+          tools={<DesignSwitch />}
+        />
+      ) : (
+        <header className="screen-header">
+          <button className="back-button" onClick={onDone} aria-label="Back">
+            ‹
+          </button>
+          <div className="grow">
+            <h1>{bag ? 'Change bag' : 'New bag'}</h1>
+            <p className="muted" style={{ margin: 0 }}>
+              {me.name}'s bag{scriptId.startsWith('custom-') && ' · ' + base.name}
+            </p>
+          </div>
+          <DesignSwitch />
+        </header>
+      )}
       <div className="row bag-size" style={{ justifyContent: 'center', gap: 16 }}>
         <button
           className="icon-button"
@@ -436,25 +485,28 @@ function BagEditor({
         >
           +
         </button>
+        {modern && <RandomBag random={randomise} />}
       </div>
       {!fabled.length && <SheetSizes script={script} count={playerCount} />}
       <div className="bag-counts-pinned">
-        <div className="row">
-          <p className="grow" style={{ margin: 0 }}>
-            <strong>
-              {ids.length}/{playerCount}
-            </strong>{' '}
-            <span className="muted">characters</span>
-          </p>
-          {!modern && ids.length > 0 && (
-            <button className="chip" onClick={clear}>
-              Clear
+        {!modern && (
+          <div className="row">
+            <p className="grow" style={{ margin: 0 }}>
+              <strong>
+                {ids.length}/{playerCount}
+              </strong>{' '}
+              <span className="muted">characters</span>
+            </p>
+            {!modern && ids.length > 0 && (
+              <button className="chip" onClick={clear}>
+                Clear
+              </button>
+            )}
+            <button className="chip" onClick={randomise}>
+              Random legal bag
             </button>
-          )}
-          <button className="chip" onClick={randomise}>
-            Random legal bag
-          </button>
-        </div>
+          </div>
+        )}
         {message && <p className="notice warning">{message}</p>}
         <TeamCountsBar
           actual={actual}
@@ -479,7 +531,9 @@ function BagEditor({
           }}
         />
       )}
+      {modern && <h2 className="bag-section">Script</h2>}
       <CharacterGrid
+        bagView={modern ? { counts: actual, guide } : undefined}
         choices={scriptCharacters.map((c) => ({
           character: c,
           selected: ids.includes(c.id),
@@ -511,41 +565,13 @@ function BagEditor({
             <strong>Which Townsfolk token goes in the bag instead of the Drunk?</strong>
           )}
           <CharacterGrid
+            bagView={modern ? 'choice' : undefined}
             choices={drunkOptions.map((c) => ({ character: c, selected: drunkBelieves === c.id }))}
             onPick={(c) => setDrunkBelieves(c.id)}
           />
         </section>
       )}
-      <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />
-      <FabledLoricRow
-        stormCatcher={stormCatcher}
-        onStorm={setStormCatcher}
-        script={script}
-        playerCount={playerCount}
-        chosen={fabled}
-        onEdit={() => setPickingFabled(true)}
-      />
-      {pickingFabled && (
-        <FabledLoricPicker
-          script={script}
-          chosen={fabled}
-          chosenNote="In the bag"
-          bagIds={ids}
-          editBootlegger={() => setEditingBootlegger(true)}
-          bootleggerInUse={
-            requiredExtras(bootlegger, ids, drunkBelieves, contents.bluffs, stormCatcher).length > 0
-          }
-          onToggle={(id) => {
-            setMessage(null);
-            if (id === 'stormcatcher' && fabled.includes(id)) setStormCatcher(null);
-            if (id === 'bootlegger' && fabled.includes(id)) setBootlegger(null);
-            if (fabled.includes(id))
-              setOutsiderChoices(changeOutsiderChoice(outsiderChoices, id, undefined));
-            setFabled(fabled.includes(id) ? fabled.filter((f) => f !== id) : [...fabled, id]);
-          }}
-          onClose={() => setPickingFabled(false)}
-        />
-      )}
+      {!modern && optionalCharacters}
       {withFortuneTeller && (
         <RedHerringPicker
           choices={redHerringChoices(ids)}
@@ -575,7 +601,14 @@ function BagEditor({
           {noBluffsReason(fabled)}
         </p>
       )}
+      {modern && (
+        <>
+          <h2 className="bag-section">Optional characters</h2>
+          {optionalCharacters}
+        </>
+      )}
       <div className="sticky-actions">
+        {modern && <BagTips scriptId={scriptId} characterIds={ids} playerCount={playerCount} />}
         {modern && <BagAdvice script={script} bag={contents} />}
         {problem && (ids.length > 0 || modern) && (
           <p className={modern ? 'bag-error' : 'notice info'}>
@@ -593,6 +626,7 @@ function BagEditor({
         )}
         {modern ? (
           <BagSummary
+            count={playerCount}
             script={script}
             ids={ids}
             extras={fabled}

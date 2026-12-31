@@ -94,7 +94,7 @@ export function GuideScreen({ open, scriptId }: { open?: string; scriptId?: stri
           catalog={catalog}
           read={(characterId) => navigate({ name: 'characterGuide', characterId })}
           back={back}
-          origin={source?.name === 'game' ? 'Game' : 'Back'}
+          origin={source?.name === 'game' ? 'Game' : source?.name === 'home' ? 'Home' : 'Back'}
           toolbar={<DesignSwitch />}
           extra={
             current?.bootlegger &&

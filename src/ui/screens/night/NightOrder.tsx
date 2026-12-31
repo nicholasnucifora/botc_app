@@ -7,7 +7,7 @@ import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/LineIcon';
 import { Drape } from '../../components/Drape';
 import { Art } from '../../components/GuideControls';
-import { appearsAlive } from '../../../engine/selectors/players';
+import { appearsAlive, alignmentOf } from '../../../engine/selectors/players';
 import type { StepEnv } from './stepEnv';
 
 // This strip is a read-only view of the actual plan. Scrolling never changes the current turn.
@@ -133,11 +133,11 @@ export function WakeTitle({ env: { state, step, ctx, behaviour, runner } }: { en
             const n = state.players[id]!;
             return (
               <div key={id}>
-                <Avatar name={n.name} {...(photos[id] && { photo: photos[id] })} size={38} />
+                <Avatar name={n.name} {...(photos[id] && { photo: photos[id] })} size={30} />
                 <div>
                   <strong>{n.name}</strong>
                   {n.characterId && (
-                    <small>
+                    <small className={alignmentOf(n) ?? undefined}>
                       <Art id={n.characterId} />
                       {getCharacter(n.characterId).name}
                     </small>

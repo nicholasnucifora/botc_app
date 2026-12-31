@@ -1,3 +1,4 @@
+import { TeamTarget } from '../ui/components/SheetChoices';
 import { useRef, useState } from 'react';
 import type { Script } from '../data/scripts';
 import { getCharacter } from '../data/characters';
@@ -264,18 +265,7 @@ export function Bag({
   };
   const area = useRef<HTMLDivElement>(null);
   function target(t: (typeof sheetTeams)[number]) {
-    const wanted = guide?.expected?.[t];
-    return (
-      <strong className={wanted !== undefined && counts[t] > wanted ? 'evil' : ''}>
-        {counts[t]} <span>/ {wanted ?? '–'}</span>
-        {guide && wanted !== undefined && wanted !== guide.base[t] && (
-          <em>
-            {wanted > guide.base[t] ? '+' : ''}
-            {wanted - guide.base[t]}
-          </em>
-        )}
-      </strong>
-    );
+    return <TeamTarget team={t} counts={counts} guide={guide} />;
   }
   function jump(t: (typeof sheetTeams)[number]) {
     const section = area.current?.querySelector<HTMLElement>('[data-team="' + t + '"]');
@@ -453,7 +443,7 @@ export function Bag({
         selection={{ bag, toggle, target }}
       />
       {changeDetails && (
-        <section className="sheet selectable bag-options">
+        <section className="sheet script-sheet selectable bag-options">
           {extra.includes('pope') && (
             <section className="bag-choice">
               <div className="decision-head">

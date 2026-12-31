@@ -1,3 +1,6 @@
+import { hiddenIdentities } from '../../../engine/selectors/storyteller';
+import { GameHeader } from '../../components/GameHeader';
+import { DayHeading, TableSafe, OpenNominations } from '../../components/DayTable';
 import { useRedesign } from '../../redesign';
 import { voteTargets } from '../../../engine/day/votes';
 import { DesignSwitch } from '../../components/DesignSwitch';
@@ -92,7 +95,7 @@ type Tool = { kind: DayTool; playerId: PlayerId };
  * only shows once the Storyteller reveals it, and hides again when the screen turns off.
  */
 export function DayScreen({ day }: { day: number }) {
-  const { state, dispatch } = useGame();
+  const { state, script, dispatch } = useGame();
   const modern = useRedesign();
   const [dial, setDial] = useState<HTMLDivElement | null>(null);
   // Scratch count for votes taken at the table. Recorded votes always take precedence.
@@ -451,34 +454,52 @@ export function DayScreen({ day }: { day: number }) {
     // Room at the bottom so the floating Hide button never covers "End the day".
     <main
       ref={topRef}
-      className={modern ? 'screen redesigned design-day' : 'screen'}
+      className={modern ? 'screen redesigned design-day day-layout day-3' : 'screen'}
       style={handingOver ? { display: 'none' } : revealed ? { paddingBottom: 88 } : undefined}
     >
-      <header className="screen-header">
-        <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
-          ‹
-        </button>
-        <div className="grow">
-          <h1>Day {day}</h1>
-          <div className="day-subtitle">
-            {!modern && <span className="day-stage">{open ? 'Nominations' : 'Discussion'}</span>}
-            <GameClock />
+      {modern ? (
+        <GameHeader
+          title={'Day ' + day}
+          script={script.name}
+          back={() => reset({ name: 'home' })}
+          info={() => navigate({ name: 'guide', scriptId: state.scriptId })}
+          undo={canUndo ? undo : undefined}
+          tools={<DesignSwitch />}
+        />
+      ) : (
+        <header className="screen-header">
+          <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
+            ‹
+          </button>
+          <div className="grow">
+            <h1>Day {day}</h1>
+            <div className="day-subtitle">
+              <span className="day-stage">{open ? 'Nominations' : 'Discussion'}</span>
+              <GameClock />
+            </div>
           </div>
-        </div>
 
-        <DesignSwitch />
-        <button
-          className="icon-button info-button"
-          onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}
-          aria-label="Storyteller’s guide"
-        >
-          ⓘ
-        </button>
-        <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
-          Undo
-        </button>
-      </header>
+          <DesignSwitch />
+          <button
+            className="icon-button info-button"
+            onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}
+            aria-label="Storyteller’s guide"
+          >
+            ⓘ
+          </button>
+          <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
+            Undo
+          </button>
+        </header>
+      )}
       <WinCard />
+      {modern && (
+        <DayHeading
+          shown={revealed}
+          toggle={revealed ? hide : () => setRevealed(true)}
+          headingRef={privateDay}
+        />
+      )}
       <DayTimerPanel
         dial={modern ? dial : undefined}
         revealed={revealed}
@@ -519,14 +540,14 @@ export function DayScreen({ day }: { day: number }) {
       )}
       {revealed ? (
         <>
-          <section className="card shown-grimoire" ref={privateDay}>
-            <span className="grow">
-              {modern ? 'Grimoire' : 'Grimoire shown: roles are visible.'}
-            </span>
-            <button className="primary" onClick={hide}>
-              Hide grimoire
-            </button>
-          </section>
+          {!modern && (
+            <section className="card shown-grimoire" ref={privateDay}>
+              <span className="grow">Grimoire shown: roles are visible.</span>
+              <button className="primary" onClick={hide}>
+                Hide grimoire
+              </button>
+            </section>
+          )}
           <TravellerCount state={state} />
           {gnome && <GnomeAnnouncement key={gnome.id} actor={gnome} />}
           <Ferryman />
@@ -552,20 +573,16 @@ export function DayScreen({ day }: { day: number }) {
           />
           <DayFlagsCard state={state} day={day} />
         </>
-      ) : (
+      ) : modern ? null : (
         <section className="card hidden-grimoire">
-          {modern ? (
-            <span className="grow">Town Square</span>
-          ) : (
-            <span>
-              Grimoire hidden: safe to leave on the table as a timer.{' '}
-              <span className="muted">
-                Show it for the roles and reminders of what to watch for today.
-              </span>
+          <span>
+            Grimoire hidden: safe to leave on the table as a timer.{' '}
+            <span className="muted">
+              Show it for the roles and reminders of what to watch for today.
             </span>
-          )}
+          </span>
           <button className="primary" onClick={() => setRevealed(true)}>
-            {modern ? 'Show grimoire' : 'Show grimoire & things to watch'}
+            Show grimoire &amp; things to watch
           </button>
         </section>
       )}
@@ -629,7 +646,8 @@ export function DayScreen({ day }: { day: number }) {
             showGoals
             state={state}
             bluffs="none"
-            {...(!picking &&
+            {...(!modern &&
+              !picking &&
               !nominationStep &&
               !toolPick && {
                 onShowBluffs: () => setShowingBluffs(true),
@@ -659,7 +677,7 @@ export function DayScreen({ day }: { day: number }) {
             )}
           </div>
         )}
-        {!showTokens && revealed && !picking && !nominationStep && !toolPick && (
+        {!modern && !showTokens && revealed && !picking && !nominationStep && !toolPick && (
           <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
             Tap a player to record what happened to them.
           </p>
@@ -685,6 +703,15 @@ export function DayScreen({ day }: { day: number }) {
       {modern && revealed ? (
         <details className="more-day" key={open ? 'nominations' : 'discussion'} open={open}>
           <summary>Day actions</summary>
+          {!hiddenIdentities(state) &&
+            state.bluffs.length > 0 &&
+            !picking &&
+            !nominationStep &&
+            !toolPick && (
+              <button className="day-bluffs" onClick={() => setShowingBluffs(true)}>
+                Show the Demon bluffs (if the Demon asks)
+              </button>
+            )}
           {actions}
         </details>
       ) : (
@@ -727,15 +754,28 @@ export function DayScreen({ day }: { day: number }) {
             }}
           />
           {open && (
-            <button onClick={() => changeStage('NominationsClosed')}>‹ Back to the day</button>
+            <button
+              className={modern ? 'quiet-return' : undefined}
+              onClick={() => changeStage('NominationsClosed')}
+            >
+              ‹ Back to the day
+            </button>
           )}
         </>
+      ) : modern ? (
+        <OpenNominations open={() => changeStage('NominationsOpened')} />
       ) : (
         <button className="primary" onClick={() => changeStage('NominationsOpened')}>
           Proceed to nominations
         </button>
       )}
 
+      {modern && !revealed && <TableSafe />}
+      {modern && (
+        <footer className="day-duration">
+          <GameClock />
+        </footer>
+      )}
       {modern && open && targets && canEdit && draft !== null && (
         <Sheet label="Highest vote total" onClose={() => edit(null)}>
           <label>

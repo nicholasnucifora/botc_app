@@ -9,9 +9,11 @@ import { adoptTypedStoryteller } from './app/storyteller';
 import { PublicHandout } from './ui/screens/PlayerSheet';
 import { App } from './ui/App';
 import { applyTheme, readTheme } from './app/appearance';
+import '@fontsource/source-serif-4/latin-500.css';
 import './ui/theme.css';
 import './ui/appearance.css';
 import './ui/redesign.css';
+import './ui/finished.css';
 
 applyTheme(readTheme());
 

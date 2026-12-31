@@ -51,6 +51,7 @@ export function BluffPicker({
         </div>
       </div>
       <CharacterGrid
+        bagView={modern ? 'choice' : undefined}
         choices={shown.map((id) => {
           const selected = chosen.includes(id);
           const eligible = choices.includes(id);

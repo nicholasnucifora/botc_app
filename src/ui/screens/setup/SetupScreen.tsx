@@ -1,3 +1,4 @@
+import { GameHeader } from '../../components/GameHeader';
 import { useRedesign } from '../../redesign';
 import { DesignSwitch } from '../../components/DesignSwitch';
 import { useEffect, useState } from 'react';
@@ -101,29 +102,40 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
   );
 
   return (
-    <main className={modern ? 'screen redesigned design-bag' : 'screen'}>
-      <header className="screen-header">
-        <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
-          ‹
-        </button>
-        <div className="grow">
-          <h1 style={{ fontSize: '1.3rem' }}>{script.name}</h1>
-          <div className="muted" style={{ fontSize: '0.85rem' }}>
-            Game setup
+    <main className={modern ? 'screen redesigned design-bag bag-layout' : 'screen'}>
+      {modern ? (
+        <GameHeader
+          title="Game setup"
+          script={script.name + ' · ' + state.seats.length + ' players'}
+          back={() => reset({ name: 'home' })}
+          tools={<DesignSwitch />}
+          info={() => navigate({ name: 'guide', scriptId: script.id })}
+          undo={canUndo ? undo : undefined}
+        />
+      ) : (
+        <header className="screen-header">
+          <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
+            ‹
+          </button>
+          <div className="grow">
+            <h1 style={{ fontSize: '1.3rem' }}>{script.name}</h1>
+            <div className="muted" style={{ fontSize: '0.85rem' }}>
+              Game setup
+            </div>
           </div>
-        </div>
-        <DesignSwitch />
-        <button
-          className="icon-button info-button"
-          onClick={() => navigate({ name: 'guide', scriptId: script.id })}
-          aria-label="Storyteller’s guide"
-        >
-          ⓘ
-        </button>
-        <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
-          Undo
-        </button>
-      </header>
+          <DesignSwitch />
+          <button
+            className="icon-button info-button"
+            onClick={() => navigate({ name: 'guide', scriptId: script.id })}
+            aria-label="Storyteller’s guide"
+          >
+            ⓘ
+          </button>
+          <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
+            Undo
+          </button>
+        </header>
+      )}
 
       {saveError && <p className="issue error">Couldn't save to this device: {saveError}</p>}
 

@@ -1,7 +1,7 @@
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { torPickPrompt } from '../../../engine/characters/storyteller/tor';
 import { useState } from 'react';
-import { useGameStorytellerName } from '../../../app/storyteller';
+import { useGameStorytellerName, useGameStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
 import { evilInfoCard } from '../../../engine/night/brief';
@@ -319,6 +319,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
   const [stage, setStage] = useState<'players' | 'character'>('players');
   // Older games didn't note their Storyteller: whoever's storytelling on this phone.
   const storytellerName = useGameStorytellerName(state);
+  const storyteller = useGameStoryteller(state);
   if (behaviour?.kind !== 'choose' || !ctx) return null;
   // Only what they know: at night, who's dead is who was dead at dusk (deaths tonight are
   // announced at dawn), and that's also who they may choose.
@@ -423,6 +424,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
           else handBack(next, null);
         }}
         storytellerName={storytellerName}
+        storytellerPhoto={storyteller?.photo}
       />
     </PlayerMode>
   );

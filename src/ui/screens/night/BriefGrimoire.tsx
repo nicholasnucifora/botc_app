@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { newId } from '../../../app/ids';
 import type { GameState } from '../../../engine/model/state';
 import type { HighlightTone } from '../../../engine/night/behaviour';
@@ -14,6 +15,7 @@ export function BriefGrimoire({
   state,
   step,
   night,
+  full,
   selected,
   onPlayerTap,
   canPick,
@@ -22,11 +24,15 @@ export function BriefGrimoire({
   step: NightStep;
   night: number;
   /** Players the Storyteller has picked here (the Sage's 2). */
+  full?: boolean;
   selected?: readonly string[];
   onPlayerTap?: (playerId: string) => void;
   /** Who may be picked (the rest are greyed out). */
   canPick?: (playerId: string) => boolean;
 }) {
+  const modern = useRedesign();
+  if (full && !modern)
+    return <GrimoireView state={state} showGoals {...(onPlayerTap && { onPlayerTap })} />;
   const highlights = stepHighlights(state, step, night, newId);
   const actors = new Set(step.actorIds);
   const tones = new Map<string, HighlightTone>();
@@ -52,7 +58,9 @@ export function BriefGrimoire({
   return (
     <GrimoireView
       state={state}
-      bluffs="none"
+      nightTable={modern}
+      bluffs={full ? 'show' : 'none'}
+      showGoals={!!full}
       seat={(p) => {
         const ring = actors.has(p.id) ? 'actor' : tones.get(p.id);
         return {

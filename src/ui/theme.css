@@ -1534,7 +1534,7 @@ button.timer-clock {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
 }
 
-.seat-shroud path {
+.seat-shroud:has(.seat-shroud-mark) path {
   fill: #121010;
   stroke: #6b6358;
   stroke-width: 1.5;

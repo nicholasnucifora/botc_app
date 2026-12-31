@@ -62,7 +62,7 @@ export function StepBrief({
   );
   const announceAngelRemoval = step.kind === 'dawn' && angelAtDawn(env.state) === 'announce';
   // The redesigned Empath header renders the same living neighbours as portraits.
-  // Keep every other notice, including registration choices and impairment.
+  // Always retain warnings, including registration choices and impairment.
   const shownNotices =
     modern &&
     step.kind === 'character' &&
@@ -70,7 +70,11 @@ export function StepBrief({
     ctx &&
     behaviour?.kind === 'number' &&
     behaviour.highlights?.(ctx).length
-      ? notices.filter((n) => n.tone !== 'info' || !n.text.startsWith('Alive neighbours: '))
+      ? notices.filter(
+          (n) =>
+            !(n.tone === 'info' && n.text.startsWith('Alive neighbours: ')) &&
+            !(n.tone === 'ok' && n.text.endsWith(' is sober and healthy.')),
+        )
       : notices;
   const actorName = ctx?.actor.name;
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
@@ -601,14 +605,9 @@ export function StepBrief({
       {step.kind !== 'dusk' &&
         behaviour?.kind !== 'oneOfTwo' &&
         !sequential &&
-        (modern && behaviour?.kind === 'number' && !picking ? (
-          <details key={step.id} className="number-context">
-            <summary>Highlighted grimoire</summary>
-            {contextCircle}
-          </details>
-        ) : (
-          contextCircle
-        ))}
+        // Number clues have their highlights in the private Grimoire at the foot of the page.
+        !(modern && behaviour?.kind === 'number' && !picking) &&
+        contextCircle}
       {step.kind === 'character' && !step.asleep && behaviour?.kind !== 'choose' && (
         <>
           <NightFibbin env={env} />
@@ -648,7 +647,7 @@ export function StepBrief({
             (step.kind === 'character' && behaviour && !sequential && !step.toymaker)) && (
             <button
               onClick={() => env.complete({ kind: 'done' }, [], [], step.kind !== 'told')}
-              style={{ fontSize: '0.9rem' }}
+              style={{ fontSize: modern ? '1rem' : '0.9rem' }}
             >
               {step.tor || step.otherTwin
                 ? 'I told them privately'
@@ -656,7 +655,9 @@ export function StepBrief({
                   ? 'I showed them by hand'
                   : step.duchess
                     ? `I signalled ${step.duchess.number} by hand`
-                    : 'Skip this step'}
+                    : modern
+                      ? 'Skip'
+                      : 'Skip this step'}
             </button>
           )}
         </div>

@@ -45,6 +45,7 @@ export function RedHerringPicker({
         </div>
       )}
       <CharacterGrid
+        bagView={modern ? 'choice' : undefined}
         choices={choices.map((id) => ({ character: getCharacter(id), selected: chosen === id }))}
         onPick={(c) => onChange(chosen === c.id ? null : c.id, false)}
         firstAction={

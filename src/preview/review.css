@@ -331,22 +331,6 @@
   border-radius: 50%;
   filter: drop-shadow(0 2px 2px #14091a45);
 }
-.circle .seat .seat-mark {
-  top: 57%;
-  font-size: clamp(0.64rem, 3.15cqw, 0.87rem);
-  padding: 2px 7px;
-  translate: 0 -40%;
-  z-index: 2;
-}
-.circle .seat:has([data-status='spent']) .medal {
-  border-color: #7e7586;
-}
-.circle .seat-mark[data-status='spent'] {
-  background: #484552;
-  color: #fff;
-  text-decoration: line-through;
-  text-decoration-color: #fbc8bd;
-}
 
 .choice-summary {
   display: flex;
@@ -856,27 +840,6 @@
 .rule-tray[open] summary svg {
   transform: rotate(180deg);
 }
-.dial .buddhist {
-  color: var(--mint);
-  font-size: clamp(0.77rem, 7.5cqw, 1rem);
-  line-height: 1.18;
-  max-width: 95%;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.dial .cue-now {
-  color: var(--mint);
-  font-weight: 700;
-}
-.dial .buddhist.wait {
-  color: var(--gold);
-}
-.day-layout .dial:has(.buddhist) .time {
-  font-size: 28cqw;
-}
-.dial:has(.buddhist) small {
-  color: var(--muted);
-}
 .rule-tray > div,
 .change-note,
 .change-note > div {
@@ -910,37 +873,6 @@
   padding: 3px 8px;
   margin: 0 0 9px 6px;
   border-radius: 0;
-}
-.day-layout .circle[data-crowded] {
-  aspect-ratio: 1/1.25;
-}
-.circle[data-crowded] .seat .medal {
-  --diameter: 11cqw;
-}
-.day-layout .circle[data-crowded] .seat-name {
-  font-size: clamp(0.75rem, 3.6cqw, 1rem);
-  padding-block: 1px;
-}
-.circle[data-crowded] .seat-mark {
-  font-size: clamp(0.7rem, 3cqw, 0.9rem);
-  padding: 2px 6px;
-}
-.day-layout .circle[data-full] {
-  aspect-ratio: 1/1.4;
-}
-.circle[data-full] .seat .medal {
-  --diameter: 10cqw;
-}
-.circle[data-full] .story-seat .medal {
-  width: 9.5cqw;
-}
-.circle[data-crowded] .seat {
-  min-width: 0;
-  width: 13.5cqw;
-}
-.circle[data-crowded] .seat .vote-dot {
-  width: 15px;
-  height: 15px;
 }
 .home-layout .ready-makers {
   flex-wrap: wrap;
@@ -1773,14 +1705,6 @@
 }
 
 /* A tally is independent of the speakers' clocks. */
-.circle .dial.nomination-dial {
-  width: 41%;
-  z-index: 1;
-  align-items: stretch;
-  aspect-ratio: auto;
-  height: max-content;
-  border-radius: 0;
-}
 .high-input {
   display: grid;
   text-align: center;
@@ -1795,26 +1719,6 @@
   min-height: 55px;
   width: 100%;
   text-align: center;
-}
-.circle .seat-mark[data-poison='true'] {
-  background: #dcb0ff;
-  color: #311346;
-}
-.circle .seat.dead .vote-dot {
-  z-index: 4;
-  right: -15%;
-  bottom: 8%;
-}
-.circle .seat .seat-mark {
-  max-width: 22cqw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: clamp(0.6rem, 3.1cqw, 0.82rem);
-}
-.circle[data-crowded] .seat .seat-mark {
-  max-width: 17cqw;
-  font-size: clamp(0.56rem, 2.65cqw, 0.72rem);
-  padding-inline: 4px;
 }
 .day-layout .note-action {
   border: 0;

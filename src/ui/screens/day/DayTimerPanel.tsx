@@ -1,3 +1,4 @@
+import { DiscussionDial, MinuteControls } from '../../components/DayTable';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { NominationClock } from '../../components/NominationClock';
@@ -158,7 +159,7 @@ export function DayTimerPanel({
         {dial &&
           createPortal(
             nominationsOpen ? (
-              <div className="nomination-dial">
+              <div className="dial nomination-dial">
                 {finished ? (
                   <button
                     className="chip"
@@ -174,32 +175,33 @@ export function DayTimerPanel({
                 {target}
               </div>
             ) : (
-              <button className="discussion-clock" onClick={toggle}>
-                <span>
-                  {quiet === null
-                    ? 'Discussion'
+              <DiscussionDial
+                running={!paused}
+                toggle={toggle}
+                time={formatClock(split ? quiet : left)}
+                low={left <= MIN}
+                waiting={!!quiet}
+                cue={
+                  quiet === null
+                    ? ''
                     : quiet === 0
                       ? 'Everyone may speak'
                       : split
                         ? 'Veterans listen'
-                        : 'Veterans listen for ' + formatClock(quiet)}
-                </span>
-                <strong>{formatClock(split ? quiet : left)}</strong>
-                {split && left > quiet && <span>Then {formatClock(left - quiet)} for all</span>}
-                <small>
-                  {over ? 'Time’s up · ' : ''}
-                  {paused ? 'Tap to resume' : 'Tap to pause'}
-                </small>
-              </button>
+                        : 'Veterans listen for ' + formatClock(quiet)
+                }
+                extra={
+                  split &&
+                  left > quiet && (
+                    <span className="after-silence">Then {formatClock(left - quiet)} for all</span>
+                  )
+                }
+                caption={(over ? 'Time’s up · ' : '') + (paused ? 'Tap to resume' : 'Tap to pause')}
+              />
             ),
             dial,
           )}
-        {!nominationsOpen && !revealed && (
-          <div className="day-adjust">
-            <button onClick={() => adjust(-60)}>−1 min</button>
-            <button onClick={() => adjust(60)}>+1 min</button>
-          </div>
-        )}
+        {!nominationsOpen && !revealed && <MinuteControls adjust={adjust} />}
         {nominationsOpen && !finished && (
           <button className="link-button end-nomination-timer" onClick={next}>
             End timer

@@ -1,0 +1,293 @@
+/* Public sheets and the bag share a baseline, including the ability view. */
+.script-sheet {
+  container-type: inline-size;
+}
+.script-sheet section {
+  margin-top: 12px;
+  scroll-margin-top: 170px;
+}
+.mobile .script-sheet section {
+  scroll-margin-top: 12px;
+}
+.script-sheet section:first-child {
+  margin-top: 0;
+}
+.team-rule {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.script-sheet .team-rule h3 {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.script-sheet .team-rule .abilities {
+  background: none;
+  border-radius: 0;
+  gap: 6px;
+}
+.script-sheet .team-rule .abilities[aria-pressed='true'] {
+  color: var(--ink);
+}
+@container (max-width:350px) {
+  .script-sheet .team-rule h3 {
+    font-size: 0.9rem;
+    letter-spacing: 0;
+    gap: 6px;
+  }
+  .script-sheet .team-rule .abilities {
+    font-size: 0.82rem;
+  }
+}
+@container (max-width:315px) {
+  .script-sheet .abilities svg {
+    display: none;
+  }
+  .script-sheet .team-rule h3 strong {
+    font-size: 0.8rem;
+  }
+}
+.script-sheet h3 {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 8px;
+  color: var(--gold);
+  font: 500 1rem/1.3 var(--title);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.script-sheet h3 strong {
+  font: 600 0.9rem system-ui;
+}
+.script-sheet h3:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--rule);
+}
+.script-sheet h3 span {
+  font-weight: 400;
+}
+.script-sheet .tokens,
+.script-sheet .role-list {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+.script-sheet .tokens > *,
+.script-sheet .role-list > * {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  line-height: 1.2;
+  padding: 6px 2px;
+  font-size: 0.91rem;
+  font-weight: 600;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.script-sheet .tokens .art {
+  width: 50px;
+  height: 50px;
+}
+.script-sheet .role-list {
+  grid-template-columns: 1fr;
+  gap: 4px 20px;
+}
+.script-sheet .role-list > * {
+  text-align: left;
+  flex-direction: row;
+  justify-content: start;
+  padding: 8px 0;
+  gap: 10px;
+  font-size: 1rem;
+}
+.selectable .role-list button {
+  padding: 8px 24px 8px 4px;
+}
+.script-sheet .role-list small {
+  margin-top: 3px;
+  font-size: 0.93rem;
+  font-weight: 400;
+  line-height: 1.34;
+  color: var(--ink);
+}
+.script-sheet .role-list .art {
+  width: clamp(44px, 14cqw, 68px);
+  height: clamp(44px, 14cqw, 68px);
+}
+.script-sheet button {
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.script-sheet :is(.tokens, .role-list) button[aria-pressed='true'] {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 9%, transparent);
+}
+.script-sheet button i {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  background: var(--cta);
+  border-radius: 50%;
+  color: var(--on-cta);
+}
+.script-sheet .role-list button i {
+  top: calc(50% - 9px);
+}
+@container (min-width:670px) {
+  .script-sheet .role-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .script-sheet .tokens .art {
+    width: 60px;
+    height: 60px;
+  }
+}
+@container (max-width:385px) {
+  .script-sheet .tokens {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .script-sheet .tokens > * {
+    font-size: clamp(0.765rem, 3.8cqw, 0.91rem);
+    padding-inline: 0;
+  }
+  .script-sheet .tokens .art {
+    width: 44px;
+    height: 44px;
+  }
+  .script-sheet button i {
+    right: 2px;
+    top: 2px;
+  }
+}
+@container (max-width:278px) {
+  .script-sheet .tokens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Keep the same grid and token diameter when a team has fewer than a row. */
+.bag-layout .tokens {
+  grid-template-columns: repeat(auto-fill, minmax(min(112px, 30%), 1fr));
+}
+.bag-layout .script-sheet :is(.tokens, .role-list) .art {
+  --diameter: clamp(46px, 14cqw, 64px);
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  transition: transform 150ms ease-out;
+}
+:is(.bag-layout :is(.script-sheet, .picked-roles), .reference) .art {
+  background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
+  box-shadow: 0 2px 4px #150c1230;
+  border-radius: 50%;
+}
+:is(.bag-layout :is(.script-sheet, .picked-roles), .reference) .art img {
+  filter: drop-shadow(0 1px 1px #46270c44);
+}
+.picked-roles > button {
+  border-radius: 50%;
+  overflow: hidden;
+}
+.picked-roles > button:hover {
+  background: var(--rule);
+}
+.bag-layout .script-sheet .tokens button {
+  padding-inline: 0;
+}
+.bag-layout .script-sheet .role-list small {
+  letter-spacing: normal;
+  font-family: system-ui, sans-serif;
+}
+.bag-layout .picked-roles .art {
+  width: 38px;
+  height: 38px;
+}
+@container (max-width:355px) {
+  .bag-layout .script-sheet .team-rule h3 {
+    font-size: 0.95rem;
+    letter-spacing: 0;
+  }
+}
+.bag-layout .team-rule h3 {
+  font-size: 1.1rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.bag-layout .team-rule h3:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+}
+.bag-layout .counts button svg {
+  color: var(--gold);
+  flex: none;
+}
+.bag-layout .counts button:enabled:hover {
+  color: var(--gold);
+}
+.selectable :is(.tokens, .role-list) button {
+  border-radius: 0;
+}
+.selectable :is(.tokens, .role-list) button[aria-pressed='true'] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gold) 18%, transparent),
+    color-mix(in srgb, var(--gold) 3%, transparent)
+  );
+  box-shadow: inset 2px 0 var(--gold);
+}
+.selectable button i {
+  color: var(--gold);
+  background: none;
+}
+.selectable button i svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.6;
+}
+.selectable .tokens button[aria-pressed='true'] {
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--gold) 18%, transparent),
+    transparent 92%
+  );
+  box-shadow: inset 0 -2px var(--gold);
+}
+@media (hover: hover) {
+  .selectable :is(.tokens, .role-list) button[aria-pressed='false']:hover {
+    color: var(--gold);
+    background: linear-gradient(90deg, var(--highlight), transparent);
+    box-shadow: inset 2px 0 var(--rule);
+  }
+  .selectable .tokens button[aria-pressed='false']:hover {
+    box-shadow: inset 0 -2px var(--rule);
+    background: linear-gradient(0deg, var(--highlight), transparent);
+  }
+  .selectable button:hover .art {
+    transform: translateY(-1px) scale(1.04);
+  }
+}
+@container (max-width:420px) {
+  .bag-layout .counts button > span {
+    gap: 1px;
+  }
+  .bag-layout .counts button svg {
+    width: 12px;
+    height: 12px;
+  }
+}

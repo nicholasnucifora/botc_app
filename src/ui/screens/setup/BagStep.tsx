@@ -1,3 +1,4 @@
+import { RandomBag } from '../../components/BagPresentation';
 import { useRedesign } from '../../redesign';
 import { BagSummary, BagPennant } from '../../components/BagPresentation';
 import { shuffle } from '../../../engine/setup/randomDeal';
@@ -25,6 +26,7 @@ import {
   bagCounts,
   changeOutsiderChoice,
   MIN_PLAYERS,
+  MAX_PLAYERS,
 } from '../../../engine/setup/counts';
 import {
   emptyBagEvents,
@@ -184,6 +186,8 @@ export function BagStep({ next }: { next: ReactNode }) {
   const fits = using?.playerCount === counted;
   const undecided = using ? !fits : empty;
   const asking = ready && (askAgain || (undecided && said.noFor !== counted));
+  const earlyTravellers =
+    !modern || asking || people > MAX_PLAYERS || (!using && !ready && empty && smaller.length > 0);
   const maker = (id: string | null) => friends?.find((f) => f.id === id);
   const usingMaker = using && maker(using.preparedBy);
 
@@ -224,7 +228,12 @@ export function BagStep({ next }: { next: ReactNode }) {
           Grimoire step to replace or remove them.
         </p>
       )}
-      <TravellersCard smallerBags={!using && !ready && empty ? smaller : []} />
+      <div className={earlyTravellers ? 'early-travellers' : 'late-travellers'}>
+        <TravellersCard
+          compact={!earlyTravellers}
+          smallerBags={!using && !ready && empty ? smaller : []}
+        />
+      </div>
       {!asking &&
         !using &&
         counted >= 5 &&
@@ -285,27 +294,36 @@ export function BagStep({ next }: { next: ReactNode }) {
             </button>
           )}
           <div className="bag-counts-pinned">
-            <div className="row">
-              <p className="grow" style={{ margin: 0 }}>
+            {modern ? (
+              <div className="bag-actions-line">
                 <strong>
-                  {bag.characterIds.length}/{people}
-                </strong>{' '}
-                <span className="muted">characters</span>
-              </p>
-              {/* A prepared bag that fits has nothing left to fill in. */}
-              {!fits && (
-                <>
-                  {!modern && !empty && (
-                    <button className="chip" onClick={startAgain}>
-                      Clear
+                  {bag.characterIds.length} / {people} characters
+                </strong>
+                {!fits && <RandomBag random={randomise} disabled={counted < MIN_PLAYERS} />}
+              </div>
+            ) : (
+              <div className="row">
+                <p className="grow" style={{ margin: 0 }}>
+                  <strong>
+                    {bag.characterIds.length}/{people}
+                  </strong>{' '}
+                  <span className="muted">characters</span>
+                </p>
+                {/* A prepared bag that fits has nothing left to fill in. */}
+                {!fits && (
+                  <>
+                    {!modern && !empty && (
+                      <button className="chip" onClick={startAgain}>
+                        Clear
+                      </button>
+                    )}
+                    <button className="chip" onClick={randomise} disabled={counted < MIN_PLAYERS}>
+                      Random legal bag
                     </button>
-                  )}
-                  <button className="chip" onClick={randomise} disabled={counted < MIN_PLAYERS}>
-                    Random legal bag
-                  </button>
-                </>
-              )}
-            </div>
+                  </>
+                )}
+              </div>
+            )}
             {problem && <p className="notice warning">{problem}</p>}
             <TeamCountsBar
               actual={actual}
@@ -329,7 +347,7 @@ export function BagStep({ next }: { next: ReactNode }) {
               />
             )}
           </div>
-          {!using && (
+          {!using && (!modern || hiddenIdentities(state)) && (
             <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
               Tap the tokens you put in the bag. "Random legal bag" keeps the ones you tapped and
               picks the rest{startingEvilInfo(state) && ", with the Demon's bluffs"}.{' '}
@@ -358,7 +376,9 @@ export function BagStep({ next }: { next: ReactNode }) {
               }}
             />
           )}
+          {modern && <h2 className="bag-section">Script</h2>}
           <CharacterGrid
+            bagView={modern ? { counts: actual, guide } : undefined}
             choices={script.characterIds.map(getCharacter).map((c) => ({
               character: c,
               selected: chosen.has(c.id),
@@ -392,25 +412,44 @@ export function BagStep({ next }: { next: ReactNode }) {
                 <strong>Which Townsfolk token went in the bag instead of the Drunk?</strong>
               )}
               <CharacterGrid
+                bagView={modern ? 'choice' : undefined}
                 choices={drunkChoices}
                 onPick={(c) => update({ ...bag, drunkBelieves: c.id })}
               />
             </section>
           )}
 
-          <StorytellerCharactersRow playerCount={counted} onEdit={() => setPickingFabled(true)} />
-          <KnavesSetup />
-          {pickingFabled && (
-            <StorytellerCharactersPicker
-              editBootlegger={() => setEditingBootlegger(true)}
-              onClose={() => setPickingFabled(false)}
-            />
+          {modern && (
+            <>
+              <GameRedHerring
+                onRandomPick={(id) => setSaid({ picked: { ...said.picked, redHerring: id } })}
+              />
+              <GameBluffs />
+              <h2 className="bag-section">Optional characters</h2>
+            </>
           )}
-
-          <GameRedHerring
-            onRandomPick={(id) => setSaid({ picked: { ...said.picked, redHerring: id } })}
+          <StorytellerCharactersRow
+            picker={
+              pickingFabled && (
+                <StorytellerCharactersPicker
+                  editBootlegger={() => setEditingBootlegger(true)}
+                  onClose={() => setPickingFabled(false)}
+                />
+              )
+            }
+            playerCount={counted}
+            onEdit={() => setPickingFabled(true)}
           />
-          <GameBluffs />
+
+          <KnavesSetup />
+          {!modern && (
+            <>
+              <GameRedHerring
+                onRandomPick={(id) => setSaid({ picked: { ...said.picked, redHerring: id } })}
+              />
+              <GameBluffs />
+            </>
+          )}
 
           <IssueList issues={issues.filter((i) => i.section === 'bag')} />
           <div className="sticky-actions">
@@ -426,6 +465,7 @@ export function BagStep({ next }: { next: ReactNode }) {
                   }}
                 />
                 <BagSummary
+                  count={people}
                   script={script}
                   ids={bag.characterIds}
                   extras={state.storytellerCharacters}

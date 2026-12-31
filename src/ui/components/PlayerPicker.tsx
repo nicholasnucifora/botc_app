@@ -1,3 +1,4 @@
+import { DayTable } from './DayTable';
 import { useRedesign } from '../redesign';
 import { usePlayerPhotos } from '../../app/friends';
 import type { PlayerState } from '../../engine/model/state';
@@ -22,6 +23,7 @@ interface Props {
   onChange: (selected: PlayerId[]) => void;
   /** Whose name goes in the Storyteller's place: this game's Storyteller. */
   storytellerName: string;
+  storytellerPhoto?: string | undefined;
 }
 
 /**
@@ -41,6 +43,7 @@ export function PlayerPicker({
   selected,
   onChange,
   storytellerName,
+  storytellerPhoto,
 }: Props) {
   const modern = useRedesign();
   const photos = usePlayerPhotos(players);
@@ -53,28 +56,44 @@ export function PlayerPicker({
     else onChange([...selected, id].slice(-count));
   };
 
+  const seats = players.map((p, i) => ({
+    key: p.id,
+    name: p.id === selfId && modern ? 'You' : p.id === selfId ? `${p.name} (you)` : p.name,
+    seatNumber: i + 1,
+    highlight: selected.includes(p.id),
+    ...(modern &&
+      ordered &&
+      selected.includes(p.id) && {
+        badge: <span className="pick-number">{selected.indexOf(p.id) + 1}</span>,
+      }),
+    // The Zombuul after its first death looks dead to everyone.
+    dead: !appearsAlive(p),
+    disabled: !allowed(p.id),
+    ...(photos[p.id] && { photo: photos[p.id] }),
+  }));
+  const choose = (index: number) => toggle(players[index]!.id);
   return (
     <>
-      <SeatCircle
-        storytellerSlot={storytellerSlot}
-        seats={players.map((p, i) => ({
-          key: p.id,
-          name: p.id === selfId ? `${p.name} (you)` : p.name,
-          seatNumber: i + 1,
-          highlight: selected.includes(p.id),
-          ...(modern &&
-            ordered &&
-            selected.includes(p.id) && {
-              badge: <span className="pick-number">{selected.indexOf(p.id) + 1}</span>,
-            }),
-          // The Zombuul after its first death looks dead to everyone.
-          dead: !appearsAlive(p),
-          disabled: !allowed(p.id),
-          ...(photos[p.id] && { photo: photos[p.id] }),
-        }))}
-        onSeatTap={(index) => toggle(players[index]!.id)}
-        storytellerName={storytellerName}
-      />
+      {modern ? (
+        <div className="day-layout night-table">
+          <DayTable
+            seats={seats}
+            storytellerSlot={storytellerSlot}
+            storytellerName={storytellerName}
+            portrait={
+              storytellerPhoto ? <img className="face" alt="" src={storytellerPhoto} /> : undefined
+            }
+            choose={choose}
+          />
+        </div>
+      ) : (
+        <SeatCircle
+          storytellerSlot={storytellerSlot}
+          seats={seats}
+          onSeatTap={choose}
+          storytellerName={storytellerName}
+        />
+      )}
       {(hint || !allowSelf) && (
         <div className="muted" style={{ fontSize: '0.9rem' }}>
           {hint ?? "You can't choose yourself."}

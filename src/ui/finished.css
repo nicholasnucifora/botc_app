@@ -1,0 +1,849 @@
+@import './sheetChoices.css';
+[data-tone='dark'],
+.screen-keep:has(> .redesigned),
+.handoff,
+.player-mode.design-player {
+  color-scheme: dark;
+  --base: #15141b;
+  --bar: #1d1c25;
+  --paper: #211f29;
+  --hover: #302d39;
+  --ink: #faf3e8;
+  --muted: #c1b9b4;
+  --gold: #ecc17d;
+  --line: #46404a;
+  --rule: #766049;
+  --highlight: #382e27;
+  --cta: #efc580;
+  --on-cta: #281d12;
+  --good: #94caff;
+  --evil: #ff978d;
+  --mint: #8edabc;
+  --art: brightness(1.16) drop-shadow(0 1px 3px #0a061877);
+  --shadow: 0 6px 18px #09071322;
+  --glow: #a8685018;
+}
+[data-tone='light'],
+:root[data-theme='light'] .screen-keep:has(> .redesigned) {
+  color-scheme: light;
+  --base: #f6f0e3;
+  --bar: #fdf9ef;
+  --paper: #fffaf1;
+  --hover: #efe6d4;
+  --ink: #271e21;
+  --muted: #68594f;
+  --gold: #80521c;
+  --line: #d9cbb5;
+  --rule: #ad8d63;
+  --highlight: #f3e3c8;
+  --cta: #762e38;
+  --on-cta: #fffaf1;
+  --good: #135e94;
+  --evil: #a12626;
+  --mint: #176547;
+  --art: drop-shadow(0 2px 1px #55241329);
+  --shadow: 0 5px 16px #50331209;
+  --glow: #b27b2915;
+}
+.day-layout .circle {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 6px auto 10px;
+  aspect-ratio: 1 / 1.12;
+  container-type: inline-size;
+}
+.day-layout .dial {
+  position: absolute;
+  width: 52%;
+  inset: 0;
+  margin: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  gap: 0;
+  line-height: 1.2;
+  container-type: inline-size;
+}
+.day-layout .dial .eyebrow {
+  margin: 0 0 3px;
+  font-size: clamp(0.73rem, 6.1cqw, 0.96rem);
+}
+.day-layout .time {
+  font: 600 29cqw/1.12 system-ui;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.day-layout .dial small {
+  margin-top: 3px;
+}
+.day-layout .circle .seat {
+  position: absolute;
+  flex-direction: column;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  background: var(--base);
+  border-radius: 40%;
+  padding: 2px 4px;
+  font-size: 0.87rem;
+  gap: 4px;
+  min-width: 46px;
+}
+.day-layout .circle .seat .art {
+  width: 44px;
+  height: 44px;
+}
+.day-layout .circle .seat.dead .face,
+.day-layout .circle .seat.dead .art {
+  filter: grayscale(1);
+}
+.day-layout .circle .seat[aria-pressed='true'] {
+  box-shadow: none;
+  border-radius: 12px;
+}
+.safe {
+  margin: 15px 0 0;
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.89rem;
+}
+.vote-dot {
+  display: inline-block;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  background: #f6bc48;
+  border: 1px solid #87510e;
+  box-shadow:
+    inset 0 0 0 2px #ffe4a0,
+    inset 0 0 0 3px #c38426;
+  position: relative;
+}
+.vote-dot.used {
+  background: #5a2630;
+  border-color: #ffb3a4;
+  box-shadow: none;
+}
+.vote-dot.used:after,
+.vote-dot.used:before {
+  content: '';
+  width: 78%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #fff5e3;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.vote-dot.used:before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.day-layout .circle .seat {
+  padding: 0;
+  border: none;
+  gap: 0;
+  background: none;
+}
+.day-layout .medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: 0 2px 6px #09071333;
+  --diameter: clamp(38px, 13.5cqw, 62px);
+  width: var(--diameter);
+  height: var(--diameter);
+}
+.day-layout .circle .seat .medal .art,
+.day-layout .circle .seat .medal .face {
+  width: 93%;
+  height: 93%;
+}
+.day-layout .medal .art img {
+  transform: translateY(-8%);
+}
+.day-layout .circle .seat-name {
+  font-size: clamp(0.78rem, 3.9cqw, 0.98rem);
+  line-height: 1.25;
+  padding: 2px 3px;
+  z-index: 1;
+}
+.day-layout .circle .seat .vote-dot {
+  position: absolute;
+  right: -3px;
+  bottom: 0;
+  outline: 2px solid var(--base);
+}
+.day-layout .circle .seat.dead .medal {
+  border-color: var(--muted);
+}
+
+.day-layout .seat-mark {
+  position: absolute;
+  top: 100%;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: clamp(0.75rem, 3.65cqw, 0.95rem);
+  padding: 3px 10px;
+  line-height: 1.1;
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  color: #291e16;
+  background: #ffce74;
+  box-shadow: 0 1px 5px #130b2244;
+  outline: 2px solid var(--base);
+}
+.day-layout .seat-mark.poisoner {
+  background: #dcb0ff;
+  color: #311346;
+}
+.day-layout .circle .seat:active {
+  transform: translate(-50%, -50%) scale(0.98);
+}
+.heading .back {
+  position: relative;
+  box-shadow: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-right: 6px;
+}
+.heading .back:after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  width: 1px;
+  height: 80%;
+  background: var(--rule);
+}
+.heading .back:hover {
+  background: var(--hover);
+}
+.game-header > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.game-header button:not(.back, .design-switch) {
+  font-size: 0.9rem;
+  color: var(--gold);
+  gap: 5px;
+  min-width: 44px;
+  padding-inline: 5px;
+}
+.game-header button:hover {
+  background: var(--hover);
+}
+.day-layout .day-heading {
+  margin-top: 12px;
+}
+.day-layout .day-heading .secondary {
+  padding: 6px 9px;
+  font-size: 0.88rem;
+}
+.day-layout .timer-actions button,
+.day-layout .day-heading .secondary {
+  box-shadow: none;
+  color: var(--ink);
+  background: none;
+  border-radius: 0;
+  border: 1px solid var(--rule);
+}
+.day-layout .day-heading button svg {
+  color: var(--gold);
+  flex: none;
+}
+.day-layout .day-heading .secondary[aria-pressed='true'] {
+  background: var(--paper);
+  border-color: var(--gold);
+}
+.day-layout .day-heading .secondary {
+  border-inline: 0;
+}
+.day-layout .timer-actions {
+  border-block: 1px solid var(--rule);
+  position: relative;
+  gap: 0;
+}
+.day-layout .timer-actions button {
+  border: 0;
+}
+.day-layout .timer-actions:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  height: 64%;
+  width: 1px;
+  background: var(--rule);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .day-layout .timer-actions button:hover,
+  .day-layout .day-heading .secondary:hover {
+    background: var(--hover);
+    color: var(--gold);
+  }
+}
+.day-layout .live {
+  margin-top: 12px;
+  gap: 14px;
+}
+
+.day-layout .timer-actions {
+  grid-template-columns: 1fr 1fr;
+}
+
+.day-layout button.dial {
+  font-weight: 400;
+}
+
+.day-layout .dial small {
+  font-size: clamp(0.8rem, 7cqw, 1.02rem);
+  color: var(--gold);
+}
+
+.day-layout .dial:hover small {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The ten player seats start clockwise from the Storyteller, at six o'clock. */
+.day-layout {
+  max-width: 570px;
+  margin-inline: auto;
+}
+.day-layout .story-seat {
+  position: absolute;
+  top: 91%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  color: var(--gold);
+  font-weight: 650;
+  line-height: 1.18;
+}
+.day-layout .story-seat .medal {
+  outline: 1px solid var(--rule);
+  outline-offset: 2px;
+  width: clamp(35px, 11.6cqw, 52px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: 3px;
+}
+.day-layout .story-seat .face {
+  width: 100%;
+  height: auto;
+}
+.day-layout .story-seat .medal > svg:last-child {
+  position: absolute;
+  right: -7px;
+  bottom: -3px;
+  background: var(--base);
+  padding: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.day-layout .story-seat small {
+  font-size: clamp(0.7rem, 3.4cqw, 0.83rem);
+  color: var(--muted);
+  margin: 0;
+  font-weight: 500;
+}
+.day-layout .dead .medal :is(.face, .art) {
+  filter: grayscale(1) brightness(0.74);
+}
+.day-layout .circle .seat .medal {
+  background: radial-gradient(closest-side, #fffcf2, #eed7b1 95%, #8b643a);
+}
+.day-layout {
+  --clock-font: 'Source Serif 4', var(--title);
+}
+
+.day-layout .circle .seat-name {
+  font: 500 clamp(0.86rem, 4.3cqw, 1.08rem)/1.2 var(--clock-font);
+}
+.day-layout .dial .time {
+  font: 500 31cqw/1.15 var(--clock-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.03em;
+}
+.day-layout .circle .seat:has(.seat-mark) .medal {
+  border: 2px solid #e6a742;
+}
+.day-layout .circle .seat:has(.poisoner) .medal {
+  border-color: #bf7fe8;
+}
+@container (max-width:360px) {
+  .day-layout .circle {
+    aspect-ratio: 1/1.17;
+  }
+}
+@container (max-width:390px) {
+  .game-header {
+    gap: 3px;
+  }
+  .game-header > div:last-child {
+    gap: 0;
+  }
+  .day-layout .timer-actions button {
+    font-size: 0.9rem;
+  }
+  .day-layout .seat-mark {
+    padding-inline: 8px;
+  }
+  .safe {
+    font-size: 0.82rem;
+  }
+}
+@container (max-width:355px) {
+  .day-layout .circle .seat-name {
+    padding-inline: 2px;
+    font-size: 0.8rem;
+  }
+  .day-layout .dial .eyebrow {
+    font-size: 0.68rem;
+  }
+  .day-layout :is(.game-header, .day-heading) {
+    gap: 5px;
+  }
+  .day-layout .day-heading .secondary {
+    font-size: 0.79rem;
+    padding: 6px;
+    max-width: none;
+    gap: 4px;
+  }
+  .day-layout .seat-mark {
+    font-size: 0.7rem;
+    padding-inline: 7px;
+  }
+}
+
+.day-layout .circle .seat .seat-mark {
+  top: 57%;
+  font-size: clamp(0.64rem, 3.15cqw, 0.87rem);
+  padding: 2px 7px;
+  translate: 0 -40%;
+  z-index: 2;
+}
+.day-layout .circle .seat:has([data-status='spent']) .medal {
+  border-color: #7e7586;
+}
+.day-layout .circle .seat-mark[data-status='spent'] {
+  background: #484552;
+  color: #fff;
+  text-decoration: line-through;
+  text-decoration-color: #fbc8bd;
+}
+.day-layout .dial .buddhist {
+  color: var(--mint);
+  font-size: clamp(0.77rem, 7.5cqw, 1rem);
+  line-height: 1.18;
+  max-width: 95%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.day-layout .dial .cue-now {
+  color: var(--mint);
+  font-weight: 700;
+}
+.day-layout .dial .buddhist.wait {
+  color: var(--gold);
+}
+.day-layout .dial:has(.buddhist) .time {
+  font-size: 28cqw;
+}
+.day-layout .dial:has(.buddhist) small {
+  color: var(--muted);
+}
+.day-layout .circle[data-crowded] {
+  aspect-ratio: 1/1.25;
+}
+.day-layout .circle[data-crowded] .seat .medal {
+  --diameter: 11cqw;
+}
+.day-layout .circle[data-crowded] .seat-name {
+  font-size: clamp(0.75rem, 3.6cqw, 1rem);
+  padding-block: 1px;
+}
+.day-layout .circle[data-crowded] .seat-mark {
+  font-size: clamp(0.7rem, 3cqw, 0.9rem);
+  padding: 2px 6px;
+}
+.day-layout .circle[data-full] {
+  aspect-ratio: 1/1.4;
+}
+.day-layout .circle[data-full] .seat .medal {
+  --diameter: 10cqw;
+}
+.day-layout .circle[data-full] .story-seat .medal {
+  width: 9.5cqw;
+}
+.day-layout .circle[data-crowded] .seat {
+  min-width: 0;
+  width: 13.5cqw;
+}
+.day-layout .circle[data-crowded] .seat .vote-dot {
+  width: 15px;
+  height: 15px;
+}
+.day-layout .circle .dial.nomination-dial {
+  width: 41%;
+  z-index: 1;
+  align-items: stretch;
+  aspect-ratio: auto;
+  height: max-content;
+  border-radius: 0;
+}
+.day-layout .circle .seat-mark[data-poison='true'] {
+  background: #dcb0ff;
+  color: #311346;
+}
+.day-layout .circle .seat.dead .vote-dot {
+  z-index: 4;
+  right: -15%;
+  bottom: 8%;
+}
+.day-layout .circle .seat .seat-mark {
+  max-width: 22cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.6rem, 3.1cqw, 0.82rem);
+}
+.day-layout .circle[data-crowded] .seat .seat-mark {
+  max-width: 17cqw;
+  font-size: clamp(0.56rem, 2.65cqw, 0.72rem);
+  padding-inline: 4px;
+}
+
+/* Shared game chrome. The live switch sits before Info and stays off handoff screens. */
+.game-header,
+.game-header .heading,
+.day-heading,
+.day-layout .safe,
+.day-layout .open-nominations {
+  display: flex;
+  align-items: center;
+}
+.game-header,
+.day-heading {
+  gap: 10px;
+  justify-content: space-between;
+}
+.game-header .heading {
+  min-width: 0;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.game-header .heading p {
+  margin: 5px 0 0;
+  font-weight: 400;
+  color: var(--muted);
+}
+.game-header h1 {
+  font: 500 2.12rem/1.13 var(--title);
+  letter-spacing: -0.025em;
+}
+.game-header .back {
+  width: 44px;
+  height: 44px;
+  color: var(--gold);
+  flex: none;
+}
+.game-header button:not(.design-switch),
+.day-heading .secondary,
+.day-layout .timer-actions button,
+.day-layout .open-nominations {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  min-height: 44px;
+  line-height: 1.25;
+  gap: 8px;
+}
+.game-header :not(.heading) > button:not(.design-switch) {
+  border: 1px solid transparent;
+  background: none;
+  padding: 9px 5px;
+  gap: 5px;
+  border-radius: 10px;
+}
+.game-header button:not(.design-switch):enabled:hover {
+  background: var(--hover);
+}
+.game-header button:disabled {
+  opacity: 0.54;
+}
+.game-header .back {
+  border-radius: 10px;
+}
+.day-layout .day-heading .rule {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+  font: 600 0.9rem/1.3 var(--title);
+  color: var(--gold);
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.day-layout .day-heading .rule:after {
+  content: '';
+  flex: 1;
+  height: 6px;
+  background:
+    linear-gradient(var(--rule), var(--rule)) left center/calc(100% - 6px) 1px no-repeat,
+    radial-gradient(closest-side, var(--rule) 70%, transparent 80%) right center/6px 6px no-repeat;
+}
+.day-layout .timer-actions {
+  display: grid;
+}
+.day-layout .timer-actions button {
+  padding: 10px 4px;
+}
+.day-layout .circle .seat {
+  aspect-ratio: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 18cqw;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.day-layout .circle .seat-name {
+  position: static;
+  transform: none;
+  margin: 0;
+  width: auto;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: center;
+}
+.day-layout .story-seat {
+  max-width: 22cqw;
+  grid-template-columns: minmax(0, 1fr);
+}
+.day-layout .story-seat .seat-name {
+  width: 100%;
+  max-width: 22cqw;
+}
+.day-layout .story-seat small {
+  white-space: nowrap;
+}
+.day-layout .circle .medal {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.day-layout .circle .face {
+  border-radius: 50%;
+  object-fit: cover;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #6b4156;
+  color: white;
+  box-shadow: inset 0 0 0 1px #ffffff29;
+  font-size: clamp(0.9rem, 4.6cqw, 1.2rem);
+  font-weight: 600;
+}
+.day-layout .medal .seat-shroud {
+  position: absolute;
+  top: -5%;
+  left: 50%;
+  width: 56%;
+  height: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(1px 2px 1px #0009);
+}
+.day-layout .circle .medal > .token {
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.day-layout .circle .medal > .token img {
+  width: 115%;
+  height: 115%;
+  object-fit: contain;
+  flex: none;
+}
+.day-layout .circle .seat.dead .token {
+  filter: grayscale(1) brightness(0.74);
+}
+.day-layout .circle .seat-badge {
+  top: -10%;
+  bottom: auto;
+  z-index: 2;
+  font-size: clamp(0.52rem, 2.5cqw, 0.66rem);
+}
+.day-layout .circle .seat:disabled {
+  opacity: 0.45;
+}
+.day-layout .circle .seat[aria-pressed='true'] .medal {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.day-layout .dial {
+  background: none;
+  color: var(--ink);
+  text-align: center;
+}
+.day-layout .dial .eyebrow {
+  font-family: system-ui;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--gold);
+  letter-spacing: 0.13em;
+}
+.day-layout .dial .time.low {
+  color: var(--evil);
+}
+.day-layout .dial small {
+  font-weight: 450;
+}
+.day-layout .open-nominations {
+  width: 100%;
+  margin-top: 15px;
+  padding: 12px 19px;
+  min-height: 48px;
+  font-weight: 680;
+  border-radius: 10px;
+}
+.day-layout .circle[data-packed] .seat .seat-mark {
+  max-width: 11.5cqw;
+  padding-inline: 2px;
+}
+.day-layout .circle[data-full]:not([data-packed]) .seat .seat-mark {
+  max-width: 15cqw;
+}
+.day-layout .circle[data-packed] {
+  aspect-ratio: 1/1.64;
+}
+.day-layout .circle[data-packed] .seat .medal {
+  --diameter: 9cqw;
+}
+.day-layout .circle[data-packed] .seat-name {
+  max-width: 12cqw;
+  font-size: clamp(0.64rem, 3.2cqw, 0.84rem);
+}
+@container (max-width:575px) {
+  .game-header .heading {
+    gap: 9px;
+  }
+  .game-header .heading p {
+    font-size: 0.86rem;
+  }
+  .game-header h1 {
+    font-size: 1.8rem;
+  }
+}
+@container (max-width:410px) {
+  .game-header {
+    gap: 3px;
+  }
+  .game-header .heading {
+    gap: 5px;
+  }
+  .game-header > div:last-child {
+    gap: 0;
+  }
+  .game-header :not(.heading) > button:not(.design-switch) {
+    padding-inline: 3px;
+    min-width: 40px;
+  }
+}
+@container (max-width:355px) {
+  .game-header:has(.design-switch) h1 {
+    font-size: clamp(1.16rem, 6.5cqw, 1.6rem);
+  }
+  .game-header:has(.design-switch) .heading p {
+    font-size: 0.8rem;
+  }
+}
+@container (max-width:355px) {
+  .day-layout .day-heading .secondary {
+    gap: 4px;
+  }
+  .game-header:has(.design-switch) .heading .back {
+    width: 36px;
+  }
+}
+
+.day-layout .dial .time[data-long] {
+  font-size: 23cqw;
+}
+
+.day-layout .table[data-readonly] .circle .seat:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.day-layout .circle .seat[class*='ring-'] .medal {
+  box-shadow:
+    0 0 0 3px var(--ring),
+    0 0 12px var(--ring);
+}
+.night-table {
+  width: 100%;
+  flex: none;
+  --title: Georgia, serif;
+}
+.night-table .circle .seat[aria-pressed='true'] .medal {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.night-table .seat[aria-pressed='true'] {
+  color: var(--gold);
+}
+.player-mode.design-player {
+  background: var(--base);
+  color: var(--ink);
+}
+.player-mode.design-player .seat-name {
+  line-height: 1.24;
+}
+.design-player .pick-number {
+  z-index: 3;
+  line-height: 22px;
+  right: -10%;
+  bottom: -4px;
+}
+.design-day .quiet-return,
+.design-day .day-bluffs,
+.design-day .end-nomination-timer {
+  display: block;
+  width: 100%;
+  font-weight: 550;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  text-decoration: none;
+}
+.design-day .all-day-marks summary,
+.design-night :is(.day-extras, .all-day-marks) summary {
+  padding-block: 8px;
+  text-align: center;
+  cursor: pointer;
+  font-size: 0.89rem;
+  color: var(--muted);
+}
+.design-day .day-actions button:not(.primary, .danger, .chip),
+.design-night .overlay-body > button:not(.primary, .danger, .chip) {
+  background: transparent;
+  border-radius: 10px;
+  border-color: var(--line);
+}

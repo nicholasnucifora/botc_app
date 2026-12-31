@@ -47,7 +47,8 @@ import {
   stepTitle,
   wokeForAbility,
 } from '../../../engine/night/plan';
-import { GrimoireView } from '../../components/GrimoireView';
+import { BriefGrimoire } from './BriefGrimoire';
+import { GameHeader } from '../../components/GameHeader';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGame } from '../../useGame';
 import { PhoneHolders } from './phoneHolders';
@@ -254,28 +255,43 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   return (
     <main className={modern ? 'screen redesigned design-night' : 'screen'}>
       <header className="night-header">
-        <div className="screen-header">
-          <button className="back-button" onClick={() => reset({ name: 'home' })} aria-label="Home">
-            {modern ? <Icon name="home" /> : '‹'}
-          </button>
-          <div className="grow">
-            <strong>Night {night}</strong>
-            <div className="muted" style={{ fontSize: '0.85rem' }}>
-              {modern ? script.name : 'Step ' + (index + 1) + ' of ' + plan.length}
+        {modern ? (
+          <GameHeader
+            title={'Night ' + night}
+            script={script.name}
+            back={() => reset({ name: 'home' })}
+            info={() => navigate({ name: 'guide', scriptId: state.scriptId })}
+            undo={canUndo ? undo : undefined}
+            tools={<DesignSwitch />}
+          />
+        ) : (
+          <div className="screen-header">
+            <button
+              className="back-button"
+              onClick={() => reset({ name: 'home' })}
+              aria-label="Home"
+            >
+              ‹
+            </button>
+            <div className="grow">
+              <strong>Night {night}</strong>
+              <div className="muted" style={{ fontSize: '0.85rem' }}>
+                {'Step ' + (index + 1) + ' of ' + plan.length}
+              </div>
             </div>
+            <DesignSwitch />
+            <button
+              className="icon-button info-button"
+              onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}
+              aria-label="Storyteller’s guide"
+            >
+              ⓘ
+            </button>
+            <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
+              Undo
+            </button>
           </div>
-          <DesignSwitch />
-          <button
-            className="icon-button info-button"
-            onClick={() => navigate({ name: 'guide', scriptId: state.scriptId })}
-            aria-label="Storyteller’s guide"
-          >
-            {modern ? <Icon name="info" /> : 'ⓘ'}
-          </button>
-          <button onClick={undo} disabled={!canUndo} style={{ opacity: canUndo ? 1 : 0.4 }}>
-            {modern && <Icon name="undo" size={15} />} Undo
-          </button>
-        </div>
+        )}
         {modern ? (
           <>
             <NightOrder plan={plan} state={state} night={night} index={index} />
@@ -371,8 +387,10 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
             ) : (
               <>
                 <TravellerCount state={state} />
-                <GrimoireView
-                  showGoals
+                <BriefGrimoire
+                  step={step}
+                  night={night}
+                  full
                   state={state}
                   onPlayerTap={(id) => {
                     if (

@@ -7,5 +7,6 @@ import './review.css';
 import './home.css';
 import './reference.css';
 import '../ui/reference.css';
+import '../ui/finished.css';
 
 createRoot(document.getElementById('root')!).render(<Preview />);

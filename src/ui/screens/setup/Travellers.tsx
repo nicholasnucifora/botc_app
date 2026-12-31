@@ -1,3 +1,6 @@
+import { BagOptionPanel } from '../../components/BagOptionPanel';
+import { useRedesign } from '../../redesign';
+import { Icon } from '../../components/LineIcon';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
@@ -35,7 +38,13 @@ interface Question {
  * The Travellers in this game and who each one's for, at the top of the Characters step: they
  * change how many characters everyone else needs. Just a question while there aren't any.
  */
-export function TravellersCard({ smallerBags = [] }: { smallerBags?: readonly number[] }) {
+export function TravellersCard({
+  smallerBags = [],
+  compact = false,
+}: {
+  compact?: boolean;
+  smallerBags?: readonly number[];
+}) {
   const { state } = useSetup();
   const [adding, setAdding] = useState(false);
   const [asking, setAsking] = useState<Question | null>(null);
@@ -46,7 +55,17 @@ export function TravellersCard({ smallerBags = [] }: { smallerBags?: readonly nu
 
   return (
     <>
-      {travellers.length === 0 ? (
+      {compact && travellers.length === 0 ? (
+        adding ? null : (
+          <button
+            className="bag-option"
+            aria-label="Add a Traveller"
+            onClick={() => setAdding(true)}
+          >
+            <strong>Travellers</strong> + Add <Icon name="down" size={16} />
+          </button>
+        )
+      ) : travellers.length === 0 ? (
         <div className="travellers-none">
           <div className="row">
             <span className="grow">
@@ -186,6 +205,7 @@ export function TravellerPicker({
 }) {
   const { state, dispatch } = useSetup();
   const [asking, setAsking] = useState<Question | null>(null);
+  const modern = useRedesign();
   const inBag = travellersInBag(state).map((t) => t.id);
   const people = state.seats.length;
   const room = roomForTraveller(state);
@@ -202,6 +222,46 @@ export function TravellerPicker({
     else setAsking({ characterId, about: 'side' });
   };
 
+  const choices = TRAVELLER_CHOICES.map((character) => {
+    const plan = state.travellerPlans[character.id];
+    const chosen = inBag.includes(character.id);
+    const whose = plan?.playerId ? state.players[plan.playerId] : undefined;
+    return {
+      character,
+      selected: chosen,
+      // Someone else's, when it's about one person.
+      disabled: chosen ? !!forPlayer && !!whose && whose.id !== forPlayer.id : !room,
+      ...(chosen && {
+        note: whose?.name ?? (plan ? 'At random' : "Who's it for?"),
+      }),
+    };
+  });
+  const question = (
+    <>
+      {' '}
+      {asking && (
+        <TravellerSheet
+          key={asking.characterId}
+          {...asking}
+          onClose={() => setAsking(null)}
+          onDone={onClose}
+        />
+      )}
+    </>
+  );
+  if (modern && !forPlayer)
+    return (
+      <>
+        <BagOptionPanel title="Travellers" close={onClose} choices={choices} pick={pick}>
+          {!room && (
+            <p className="notice warning">
+              At least {MIN_PLAYERS} people must play as non-Travellers.
+            </p>
+          )}
+        </BagOptionPanel>
+        {question}
+      </>
+    );
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={title}>
       <div className="overlay-header">
@@ -223,32 +283,9 @@ export function TravellerPicker({
             people are playing, and at least {MIN_PLAYERS} of them can’t be Travellers.
           </p>
         )}
-        <CharacterGrid
-          choices={TRAVELLER_CHOICES.map((character) => {
-            const plan = state.travellerPlans[character.id];
-            const chosen = inBag.includes(character.id);
-            const whose = plan?.playerId ? state.players[plan.playerId] : undefined;
-            return {
-              character,
-              selected: chosen,
-              // Someone else's, when it's about one person.
-              disabled: chosen ? !!forPlayer && !!whose && whose.id !== forPlayer.id : !room,
-              ...(chosen && {
-                note: whose?.name ?? (plan ? 'At random' : "Who's it for?"),
-              }),
-            };
-          })}
-          onPick={(c) => pick(c.id)}
-        />
+        <CharacterGrid choices={choices} onPick={(c) => pick(c.id)} />
       </div>
-      {asking && (
-        <TravellerSheet
-          key={asking.characterId}
-          {...asking}
-          onClose={() => setAsking(null)}
-          onDone={onClose}
-        />
-      )}
+      {question}
     </div>
   );
 }

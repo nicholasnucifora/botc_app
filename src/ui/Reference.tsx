@@ -211,61 +211,14 @@ export function Reference({
       {toolbar}
     </div>
   );
-  if (role) {
-    const c = getCharacter(role),
-      guide = characterGuide(role)!,
-      example = EXAMPLES[role]!;
-    const timing = [
-      NIGHT_SHEET.firstNight.includes(role) && 'First night',
-      NIGHT_SHEET.otherNight.includes(role) && 'Other nights',
-    ].filter(Boolean);
-    const tokens = [...new Set([...c.reminders, ...(c.remindersGlobal ?? [])])];
+  if (role)
     return (
-      <article className={'reference book-' + layout}>
-        {nav}
-        <div className="guide-intro">
-          <Art id={role} />
-          <div>
-            <small className="eyebrow">
-              {c.team} · {guideEdition(c)}
-            </small>
-            <p>{c.ability}</p>
-          </div>
-        </div>
-        <p>{guide.tip}</p>
-        <h2 className="rule">How to run it</h2>
-        <ol>
-          {guide.run.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ol>
-        <aside>
-          <strong>{example.situation}</strong>
-          <p>{example.ruling}</p>
-        </aside>
-        <h2 className="rule">What to watch for</h2>
-        <ul>
-          {guide.edge.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-        {timing.length > 0 && (
-          <p>
-            <b>Night order</b> · {timing.join(' · ')}
-          </p>
-        )}
-        {tokens.length > 0 && (
-          <p>
-            <b>Reminders</b> · {tokens.join(', ')}
-          </p>
-        )}
-        <Jinxes key={role} id={role} script={sheet} />
-        <a href={characterWiki(c)} target="_blank" rel="noreferrer">
-          {c.name} on the official wiki ↗
-        </a>
-      </article>
+      <ReferenceEntry
+        role={role}
+        nav={nav}
+        jinxes={<Jinxes key={role} id={role} script={sheet} />}
+      />
     );
-  }
   const hits = query.trim() ? searchGuide(query) : [];
   const ids = hits.flatMap((h) => (h.kind === 'character' ? [h.characterId] : []));
   const category = categories.find((t) => t.id === state.team) ?? categories[0]!;
@@ -462,5 +415,69 @@ export function Reference({
         </>
       )}
     </section>
+  );
+}
+
+export function ReferenceEntry({
+  role,
+  nav,
+  jinxes,
+}: {
+  role: string;
+  nav: ReactNode;
+  jinxes: ReactNode;
+}) {
+  const c = getCharacter(role),
+    guide = characterGuide(role)!,
+    example = EXAMPLES[role]!;
+  const timing = [
+    NIGHT_SHEET.firstNight.includes(role) && 'First night',
+    NIGHT_SHEET.otherNight.includes(role) && 'Other nights',
+  ].filter(Boolean);
+  const tokens = [...new Set([...c.reminders, ...(c.remindersGlobal ?? [])])];
+  return (
+    <article className="reference book-0">
+      {nav}
+      <div className="guide-intro">
+        <Art id={role} />
+        <div>
+          <small className="eyebrow">
+            {c.team} · {guideEdition(c)}
+          </small>
+          <p>{c.ability}</p>
+        </div>
+      </div>
+      <p>{guide.tip}</p>
+      <h2 className="rule">How to run it</h2>
+      <ol>
+        {guide.run.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ol>
+      <aside>
+        <strong>{example.situation}</strong>
+        <p>{example.ruling}</p>
+      </aside>
+      <h2 className="rule">What to watch for</h2>
+      <ul>
+        {guide.edge.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      {timing.length > 0 && (
+        <p>
+          <b>Night order</b> · {timing.join(' · ')}
+        </p>
+      )}
+      {tokens.length > 0 && (
+        <p>
+          <b>Reminders</b> · {tokens.join(', ')}
+        </p>
+      )}
+      {jinxes}
+      <a href={characterWiki(c)} target="_blank" rel="noreferrer">
+        {c.name} on the official wiki ↗
+      </a>
+    </article>
   );
 }

@@ -1,3 +1,6 @@
+import { TeamTarget } from './SheetChoices';
+import { Icon } from './LineIcon';
+import { sheetLabels } from '../../engine/setup/sheets';
 import { useRedesign } from '../redesign';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -54,6 +57,26 @@ export function TeamCountsBar({
     <>
       <div className="counts" aria-label="Character counts">
         {TEAMS.map(([team, label]) => {
+          if (modern)
+            return (
+              <button
+                key={team}
+                className="count"
+                title={'Jump to ' + sheetLabels[team]}
+                onClick={(e) =>
+                  e.currentTarget
+                    .closest('main')
+                    ?.querySelector('.script-sheet [data-team="' + team + '"]')
+                    ?.scrollIntoView({ block: 'start' })
+                }
+              >
+                <span>
+                  {sheetLabels[team]}
+                  <Icon name="jump" size={14} />
+                </span>
+                <TeamTarget team={team} counts={actual} guide={guide} />
+              </button>
+            );
           const status = !expected ? '' : actual[team] === expected[team] ? 'ok' : 'off';
           const interactive = modified && (team === 'outsider' || team === 'townsfolk');
           const delta = expected && guide ? expected[team] - guide.base[team] : 0;
@@ -77,19 +100,6 @@ export function TeamCountsBar({
             >
               {content}
             </button>
-          ) : modern ? (
-            <button
-              key={team}
-              className={`count ${status}`}
-              onClick={(e) =>
-                e.currentTarget
-                  .closest('main')
-                  ?.querySelector('.character-picker [data-team="' + team + '"]')
-                  ?.scrollIntoView({ block: 'start' })
-              }
-            >
-              {content}
-            </button>
           ) : (
             <div key={team} className={`count ${status}`}>
               {content}
@@ -99,22 +109,58 @@ export function TeamCountsBar({
       </div>
       {modified && (
         <>
-          <button
-            className="count-reasons"
-            title={explanation}
-            onClick={() => setShow(true)}
-            aria-haspopup="dialog"
-          >
-            <span>Outsiders</span>
-            {guide.changes.map((c) => (
-              <strong key={c.id}>
-                {c.name} {effect(c.delta)}
-              </strong>
-            ))}
-            <span className="count-arrow" aria-hidden="true">
-              ›
-            </span>
-          </button>
+          {modern ? (
+            <div className="bag-modifiers">
+              {guide.changes.map((c) => (
+                <div key={c.id}>
+                  <button onClick={() => setShow(true)} title={explanation} aria-haspopup="dialog">
+                    <CharacterToken character={getCharacter(c.id)} size={34} />
+                    <span>
+                      <strong>{c.name}</strong>
+                      {c.delta === null
+                        ? 'Outsider count varies'
+                        : c.delta === 0
+                          ? 'Standard count'
+                          : signed(c.delta) +
+                            (Math.abs(c.delta) === 1 ? ' Outsider' : ' Outsiders')}
+                    </span>
+                  </button>
+                  {c.options && (
+                    <div role="group" aria-label={c.name + ' Outsider adjustment'}>
+                      {c.options.map((o) => (
+                        <button
+                          key={o.delta}
+                          title={o.reason ?? undefined}
+                          disabled={!!o.reason}
+                          aria-pressed={c.selected === o.delta}
+                          onClick={() => onChange(c.id, o.delta)}
+                        >
+                          {signed(o.delta)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <button
+              className="count-reasons"
+              title={explanation}
+              onClick={() => setShow(true)}
+              aria-haspopup="dialog"
+            >
+              <span>Outsiders</span>
+              {guide.changes.map((c) => (
+                <strong key={c.id}>
+                  {c.name} {effect(c.delta)}
+                </strong>
+              ))}
+              <span className="count-arrow" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          )}
           {guide.problem && <div className="notice warning">{guide.problem}</div>}
           {show &&
             createPortal(

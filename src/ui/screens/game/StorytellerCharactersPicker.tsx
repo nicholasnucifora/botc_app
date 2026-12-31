@@ -2,7 +2,7 @@ import { StormChoice } from './StormCatcher';
 import { repeated } from '../../../engine/setup/pope';
 import { requiredExtras } from '../../../engine/setup/bootlegger';
 import { effectiveBag } from '../../../engine/setup/bag';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { liveChanges } from '../../../engine/setup/announcements';
 import { LiveAnnouncements } from './LiveAnnouncements';
 import { getCharacter } from '../../../data/characters';
@@ -129,6 +129,7 @@ export function FabledLoricPicker({
 
 /** The Fabled and Loric chosen, small, with a button to change them. */
 export function FabledLoricRow({
+  picker,
   script,
   chosen,
   stormCatcher,
@@ -138,6 +139,7 @@ export function FabledLoricRow({
 }: {
   script: Script;
   chosen: readonly CharacterId[];
+  picker?: ReactNode;
   stormCatcher: string | null;
   onStorm: (id: string) => void;
   playerCount: number;
@@ -146,6 +148,7 @@ export function FabledLoricRow({
   const ivory = chosen.includes('spiritofivory') && ivoryBagNote(playerCount);
   return (
     <ChosenCharacters
+      picker={picker}
       title="Fabled & Loric"
       hint="Browse by purpose, from helping newcomers to speeding up play."
       chosen={scriptExtras(script, chosen).map(getCharacter)}
@@ -235,15 +238,18 @@ export function StorytellerCharactersPicker({
 
 /** This game's Fabled and Loric, small, with a button to change them. */
 export function StorytellerCharactersRow({
+  picker,
   playerCount,
   onEdit,
 }: {
+  picker?: ReactNode;
   playerCount: number;
   onEdit: () => void;
 }) {
   const { state, script, dispatch } = useGame();
   return (
     <FabledLoricRow
+      picker={picker}
       stormCatcher={state.stormCatcher}
       onStorm={(characterId) => dispatch({ type: 'StormCatcherNamed', characterId })}
       script={script}

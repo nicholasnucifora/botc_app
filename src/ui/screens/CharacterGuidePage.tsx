@@ -1,3 +1,5 @@
+import { ReferenceEntry } from '../Reference';
+import { Icon } from '../components/LineIcon';
 import { DesignSwitch } from '../components/DesignSwitch';
 import { useRedesign } from '../redesign';
 import { useState } from 'react';
@@ -24,6 +26,25 @@ export function CharacterGuidePage({ characterId: id }: { characterId: string })
         ? from.scriptId
         : undefined;
   const character = getCharacter(id);
+  if (modern)
+    return (
+      <main className="screen redesigned design-guide">
+        <ReferenceEntry
+          role={id}
+          nav={
+            <div className="guide-head">
+              <button onClick={back}>
+                <Icon name="back" size={17} />
+                {from?.name === 'guide' ? 'Info' : 'Back'}
+              </button>
+              <h1 className="grow">{character.name}</h1>
+              <DesignSwitch />
+            </div>
+          }
+          jinxes={<JinxReference id={id} scriptId={scriptId} />}
+        />
+      </main>
+    );
   const guide = CHARACTER_GUIDE[id]!;
   const example = EXAMPLES[id]!;
   const team = character.team.charAt(0).toUpperCase() + character.team.slice(1);
@@ -33,7 +54,7 @@ export function CharacterGuidePage({ characterId: id }: { characterId: string })
   ].filter(Boolean);
   const tokens = [...new Set([...character.reminders, ...(character.remindersGlobal ?? [])])];
   return (
-    <main className={modern ? 'screen role-guide redesigned design-entry' : 'screen role-guide'}>
+    <main className="screen role-guide">
       <header className="screen-header">
         <button className="back-button" onClick={back} aria-label="Back">
           ‹

@@ -3,6 +3,14 @@ import { voteTargets } from '../engine/day/votes';
 import { getCharacter } from '../data/characters';
 import { formatClock } from '../app/timing';
 import { Art, Face, GameHeader } from './People';
+import {
+  DayTable,
+  DayHeading,
+  MinuteControls,
+  OpenNominations,
+  DiscussionDial,
+  TableSafe,
+} from '../ui/components/DayTable';
 import { Icon, Drape } from './Art';
 import { useState, useEffect } from 'react';
 import { deadVoteChange, workingVoudon } from '../engine/day/nominations';
@@ -141,10 +149,7 @@ export function SeatInfo({
           ))}
         </>
       ) : (
-        <p className="safe">
-          <Icon name="hide" size={16} />
-          Roles hidden · Safe for the table
-        </p>
+        <TableSafe />
       )}
     </>
   );
@@ -312,119 +317,45 @@ export function Day({
         )}
       </div>
     ) : (
-      <button
-        className="dial"
-        onClick={pause}
-        aria-description={cue ? time + ' · ' + cue + countdown : time}
-        aria-label={running ? 'Pause discussion' : 'Start discussion'}
-      >
-        {cue ? (
-          <span className={'buddhist' + (waiting ? ' wait' : '')}>
-            <span role="status">{cue}</span>
-            {countdown}
-          </span>
-        ) : (
-          <span className="eyebrow">Discussion</span>
-        )}
-        <strong className={seconds <= 60 ? 'time low' : 'time'}>{time}</strong>
-        {justFinished ? (
-          <small className="cue-now">2 minutes up</small>
-        ) : (
-          <small>{running ? 'Tap to pause' : 'Tap to start'}</small>
-        )}
-      </button>
+      <DiscussionDial
+        time={time}
+        running={running}
+        toggle={pause}
+        cue={cue + countdown}
+        waiting={waiting}
+        low={seconds <= 60}
+        caption={justFinished ? <span className="cue-now">2 minutes up</span> : undefined}
+      />
     );
   const actions = !state.result && state.phase.kind === 'day' && !privateView && !nominations && (
-    <div className="timer-actions">
-      <button onClick={() => adjust(-60)}>−1 min</button>
-      <button onClick={() => adjust(60)}>+1 min</button>
-    </div>
+    <MinuteControls adjust={adjust} />
   );
-  const next = !nominations && (
-    <button className="primary" onClick={switchStage}>
-      Open nominations
-      <Icon name="arrow" />
-    </button>
-  );
-  const crowded = seats.length > 10;
-  // Leave space beside the top pair even on the public circle, so that
-  // seat positions never give away which players have private reminders.
-  const middle = seats.length / 2;
+  const next = !nominations && <OpenNominations open={switchStage} />;
   const circle = (
-    <div className="table">
-      <div
-        className="circle"
-        data-crowded={crowded || undefined}
-        data-full={seats.length >= 13 || undefined}
-      >
-        {timer}
-        <div className="story-seat" role="img" aria-label="Robin, the Storyteller">
-          <span className="medal">
-            <Face name="Robin" />
-            <Icon name="book" size={16} />
-          </span>
-          <span className="seat-name">Robin</span>
-          <small>Storyteller</small>
-        </div>
-        {seats.map(({ name, dead, role }, i) => {
-          // Seat one is clockwise from Robin, who has a place but no vote.
-          const angle = Math.PI + (2 * Math.PI * (i + 1)) / (seats.length + 1);
-          const radius = 41;
-          const side = Math.sin(angle);
-          const distance = Math.abs(i + 0.5 - middle);
-          const nudge = crowded && distance === 1.5 ? Math.sign(side) * 3 : 0;
-          // Leave space beneath the upper seats for their reminder ribbons.
-          const y = 50 - radius * Math.cos(angle);
-          const room = crowded ? 0 : Math.max(0, 1 - Math.abs(y - 47) / 26) * 6;
-          const personal = privateView && tokens ? marks.filter((r) => r.name === name) : [];
-          const mark = personal[0];
-          return (
-            <button
-              key={name}
-              className={'seat' + (dead ? ' dead' : '')}
-              style={{
-                left: 50 + radius * side + nudge + '%',
-                top: y + room + '%',
-              }}
-              onClick={() => focus(i)}
-              aria-pressed={person === i}
-              aria-haspopup="dialog"
-              aria-label={[
-                name,
-                dead ? 'dead' : 'alive',
-                dead ? (spent.includes(i) ? 'vote spent' : 'vote available') : '',
-                privateView ? getCharacter(role).name : '',
-                ...personal.map((r) => r.label),
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <span className="medal">
-                {privateView ? <Art id={role} /> : <Face name={name} />}
-                {dead && (
-                  <>
-                    <Drape />
-                    <span className={'vote-dot' + (spent.includes(i) ? ' used' : '')} />
-                  </>
-                )}
-              </span>
-              <span className="seat-name">{name}</span>
-              {mark && (
-                <span
-                  className={'seat-mark ' + mark.icon}
-                  data-status={mark.label.toLowerCase()}
-                  data-poison={/poison/i.test(mark.label) || undefined}
-                >
-                  {personal.length > 1
-                    ? mark.label.split(' ')[0] + ' +' + (personal.length - 1)
-                    : mark.label}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <DayTable
+      storytellerName="Robin"
+      portrait={<Face name="Robin" />}
+      selected={person}
+      choose={focus}
+      seats={seats.map(({ name, dead, role }, i) => ({
+        key: name,
+        name,
+        seatNumber: i + 1,
+        dead: !!dead,
+        ...(dead && { voteToken: !spent.includes(i) }),
+        ...(privateView
+          ? { token: <Art id={role} />, description: getCharacter(role).name }
+          : { portrait: <Face name={name} /> }),
+        reminders:
+          privateView && tokens
+            ? marks
+                .filter((m) => m.name === name)
+                .map((m) => ({ key: m.icon, characterId: m.icon, label: m.label }))
+            : [],
+      }))}
+    >
+      {timer}
+    </DayTable>
   );
   const notes = privateView ? (
     extra.length + poisoned.length === 0 ? null : (
@@ -474,21 +405,12 @@ export function Day({
       </section>
     )
   ) : (
-    <p className="safe">
-      <Icon name="hide" size={16} />
-      Roles hidden · Safe for the table
-    </p>
+    <TableSafe />
   );
   return (
     <div className="day-layout day-3">
       <GameHeader title={'Day ' + table.day} script={table.script.name} {...{ back, info, undo }} />
-      <div className="row day-heading">
-        <h2 className="rule">{privateView ? 'Grimoire' : 'Town Square'}</h2>
-        <button className="secondary" aria-pressed={privateView} onClick={hide}>
-          <Icon name={privateView ? 'hide' : 'eye'} />
-          {privateView ? 'Hide' : 'Show'} grimoire
-        </button>
-      </div>
+      <DayHeading shown={privateView} toggle={hide} />
       <div className="columns live">
         {circle}
         <div className="controls">

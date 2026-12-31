@@ -1,9 +1,24 @@
+import { Icon } from './LineIcon';
 import { useState, type ReactNode } from 'react';
 import { getCharacter } from '../../data/characters';
 import type { Script } from '../../data/scripts';
 import { CharacterToken } from './CharacterToken';
 import { Sheet } from './Sheet';
 
+export function RandomBag({ random, disabled }: { random: () => void; disabled?: boolean }) {
+  return (
+    <button
+      className="primary bag-random"
+      disabled={disabled}
+      onClick={random}
+      aria-label="Random legal bag"
+      title="Fill the remaining spaces, keeping your picks"
+    >
+      <Icon name="shuffle" />
+      Random
+    </button>
+  );
+}
 export function BagPennant({
   id,
   children,
@@ -32,12 +47,14 @@ export function BagSummary({
   ids,
   extras,
   clear,
+  count,
   children,
   remove,
 }: {
   script: Script;
   ids: readonly string[];
   extras: readonly string[];
+  count?: number;
   clear?: (() => void) | undefined;
   children: ReactNode;
   remove: (id: string) => void;
@@ -51,7 +68,14 @@ export function BagSummary({
   );
   return (
     <section className="bag-summary">
-      <h2>In the bag</h2>
+      <h2>
+        In the bag{' '}
+        {count != null && (
+          <small>
+            {ids.length} / {count}
+          </small>
+        )}
+      </h2>
       <div className="summary-choices">
         {ordered.map((id, i) => {
           const c = getCharacter(id);

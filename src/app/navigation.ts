@@ -24,7 +24,7 @@ export type Screen =
    * for its bags), with a script's characters first and open (the game being played).
    */
   | { name: 'guide'; open?: string; scriptId?: string }
-  | { name: 'characterGuide'; characterId: string }
+  | { name: 'characterGuide'; characterId: string; scriptId?: string }
   | { name: 'players' }
   | { name: 'settings' }
   /** Stats from every finished game. */
@@ -160,7 +160,11 @@ function isScreen(value: unknown): value is Screen {
     case 'guide':
       return [v.open, v.scriptId].every((id) => id === undefined || typeof id === 'string');
     case 'characterGuide':
-      return typeof v.characterId === 'string' && findCharacter(v.characterId) !== undefined;
+      return (
+        typeof v.characterId === 'string' &&
+        findCharacter(v.characterId) !== undefined &&
+        (v.scriptId === undefined || typeof v.scriptId === 'string')
+      );
     case 'game':
     case 'recap':
     case 'recapSteps':

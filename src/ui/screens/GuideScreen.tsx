@@ -464,7 +464,7 @@ function CharacterPictures({
 }
 
 /** One short stop for search, the picture grid, example bags and the script overview. */
-export function CharacterDetails({ id }: { id: string }) {
+export function CharacterDetails({ id, onRead }: { id: string; onRead?: () => void }) {
   const navigate = useNavigation((s) => s.navigate);
   const character = getCharacter(id);
   const guide = CHARACTER_GUIDE[id];
@@ -481,7 +481,10 @@ export function CharacterDetails({ id }: { id: string }) {
       </div>
       <p className="guide-ability">{character.ability}</p>
       {guide && <p className="muted guide-tip">{guide.tip}</p>}
-      <button className="row" onClick={() => navigate({ name: 'characterGuide', characterId: id })}>
+      <button
+        className="row"
+        onClick={onRead ?? (() => navigate({ name: 'characterGuide', characterId: id }))}
+      >
         <strong className="grow" style={{ textAlign: 'left' }}>
           Full character guide
         </strong>

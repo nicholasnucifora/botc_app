@@ -1,6 +1,7 @@
 @import './reference.css';
 @import './bagDesign.css';
 @import './dayDesign.css';
+@import './homeLive.css';
 
 /* Switch only appears in a navigation bar. Never put it on the player surface. */
 button.design-switch {
@@ -562,18 +563,6 @@ button.design-switch {
   margin: 0;
   padding: 0;
   min-width: 0;
-}
-.design-home .library-tools .script-actions {
-  margin-top: 0;
-}
-.design-home .library-tools .script-actions button {
-  border: 1px solid var(--line);
-  color: var(--gold);
-  background: transparent;
-  min-height: 44px;
-}
-.design-home .library-tools .script-actions button:hover {
-  background: var(--hover);
 }
 @container (max-width:779px) {
   .design-home .home-bar {

@@ -12,6 +12,10 @@ describe('reopening the app where it was', () => {
       [{ name: 'home' }, { name: 'guide' }],
       [
         { name: 'home' },
+        { name: 'characterGuide', characterId: 'recluse', scriptId: 'custom-mix' },
+      ],
+      [
+        { name: 'home' },
         { name: 'game', gameId: 'g1' },
         { name: 'guide', open: 'characters', scriptId: 'trouble-brewing' },
         { name: 'characterGuide', characterId: 'djinn' },
@@ -32,6 +36,7 @@ describe('reopening the app where it was', () => {
     expect(reopened([{ name: 'guide', open: 3 }])).toEqual(home);
     expect(reopened([{ name: 'characterGuide', characterId: 'missing' }])).toEqual(home);
     expect(reopened([{ name: 'characterGuide', characterId: 3 }])).toEqual(home);
+    expect(reopened([{ name: 'characterGuide', characterId: 'imp', scriptId: 3 }])).toEqual(home);
     expect(reopened([{ name: 'setup', gameId: 'g1', step: 'nowhere' }])).toEqual(home);
   });
 });

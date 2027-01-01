@@ -1,0 +1,209 @@
+/* These refinements belong to New Home only. The finished preview stays as approved. */
+:root[data-theme='light'] .design-home .next-game {
+  --night: #3b1824;
+  --ink: #fff7e7;
+  --label: #ffdfa0;
+  --metal: #d69750;
+  --glint: #ffe3a2;
+  --line: #ffdca440;
+  --dots: #ffd39180;
+  --warm: #ff963933;
+  --wash:
+    radial-gradient(ellipse 75% 94% at 50% -26%, #ae6036, #772d3a 50%, transparent),
+    linear-gradient(155deg, #582032, #341724);
+  color: var(--ink);
+}
+:root[data-theme='light'] .design-home .next-game .face {
+  box-shadow: 0 0 0 1px #efc88177;
+}
+
+/* The script tools and footer share the quieter actions beside the script names. */
+.design-home .library-tools {
+  margin-top: -8px;
+}
+.design-home :is(.library-actions, .home-links, .history-heading) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: clamp(10px, 3cqw, 32px);
+}
+.design-home :is(.library-tools, .home-links, .history-heading) button,
+.design-home .home-character button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 5px 6px;
+  background: transparent;
+  border: 0;
+  color: var(--gold);
+  font-size: 0.91rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.design-home .library-tools .archived-sheet {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  justify-content: space-between;
+  font: 500 1.1rem var(--title);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.design-home .history-heading {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.design-home .history-heading button:first-child {
+  flex: 1;
+  text-align: left;
+  padding-inline: 0;
+  text-transform: uppercase;
+  font: 600 0.9rem/1.3 var(--title);
+  letter-spacing: 0.09em;
+}
+.design-home .history-heading button:first-child::after {
+  content: '';
+  flex: 1;
+  height: 4px;
+  background:
+    linear-gradient(var(--rule), var(--rule)) left center / calc(100% - 6px) 1px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) right center / 4px 4px no-repeat;
+}
+@container (max-width: 350px) {
+  .design-home .history-heading {
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .design-home .history-heading button:first-child {
+    flex: initial;
+  }
+  .design-home .history-heading button:first-child::after {
+    display: none;
+  }
+}
+.history-heading button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.design-home .home-history .list-button {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 10px 4px;
+}
+.design-home .home-history .past-game-row {
+  border-left: 1px solid var(--rule);
+  padding-left: 12px;
+  margin-left: 4px;
+}
+.design-home .past-game-actions {
+  align-self: flex-end;
+}
+.design-home .past-game-actions button {
+  background: transparent;
+  border: none;
+  font-size: 0.85rem;
+  padding: 6px;
+}
+.design-home .home-links {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.design-home .home-links button {
+  color: var(--ink);
+}
+.design-home .home-links svg {
+  color: var(--gold);
+}
+@container (max-width: 490px) {
+  .design-home .home-links {
+    justify-content: space-around;
+    column-gap: 0;
+  }
+  .design-home .home-links button {
+    flex-direction: column;
+    font-size: 0.83rem;
+    gap: 5px;
+  }
+  .design-home .history-heading button:first-child {
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* Both the compact and expanded sheet open the same short, public summary. */
+.design-home .public-sheet :is(.tokens, .role-list) button {
+  border-radius: 5px;
+}
+.design-home .public-sheet button[aria-haspopup]:is(:active, :focus-visible) {
+  color: var(--gold);
+  background-color: var(--highlight);
+}
+@media (hover: hover) {
+  .design-home .public-sheet button[aria-haspopup]:hover {
+    color: var(--gold);
+    background-color: color-mix(in srgb, var(--gold) 8%, transparent);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .design-home .public-sheet button[aria-haspopup] .art {
+    transition: transform 150ms ease;
+  }
+  .design-home .public-sheet button[aria-haspopup]:hover .art {
+    transform: translateY(-2px) scale(1.05);
+  }
+}
+.design-home .home-character {
+  width: min(420px, 92vw);
+  max-height: 88dvh;
+  padding: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 16px 64px #0c061344;
+}
+.home-character::backdrop {
+  background: #0c0711a6;
+}
+.design-home .home-character .close-character {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+}
+.home-character .guide-character-header {
+  padding-right: 34px;
+  overflow-wrap: anywhere;
+}
+.home-character .guide-character-header h2 {
+  font: 500 1.55rem/1.15 var(--title);
+}
+.home-character .guide-ability {
+  margin-top: 6px;
+  font-style: normal;
+}
+.home-character .guide-tip {
+  font-size: 0.92rem;
+}
+.design-home .home-character .guide-character-details button {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px 0 0;
+}
+.design-home
+  :is(.library-tools, .home-links, .history-heading, .home-character, .past-game-actions)
+  button:is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 4px;
+}
+.design-home .home-history .list-button:hover {
+  background: var(--hover);
+}

@@ -15,11 +15,13 @@ export function Sheet({
   abilities,
   change,
   selection,
+  read,
 }: {
   script: Script;
   abilities: boolean;
   change?: (show: boolean) => void;
   selection?: { bag: string[]; toggle: (id: string) => void; target: (team: Team) => ReactNode };
+  read?: ((characterId: string) => void) | undefined;
 }) {
   const characters = script.characterIds.map(getCharacter);
   return (
@@ -51,7 +53,19 @@ export function Sheet({
                       </span>
                     </>
                   );
-                  if (!selection) return <div key={c.id}>{content}</div>;
+                  if (!selection)
+                    return read ? (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => read(c.id)}
+                      >
+                        {content}
+                      </button>
+                    ) : (
+                      <div key={c.id}>{content}</div>
+                    );
                   return (
                     <TokenChoice
                       key={c.id}

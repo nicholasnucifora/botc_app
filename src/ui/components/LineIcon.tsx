@@ -1,5 +1,11 @@
 // Line art for the preview toolbar and the Storyteller's clock.
 const marks = {
+  plus: 'M12 4v16M4 12h16',
+  import: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  archive: 'M3 4h18v4H3zM5 8v12h14V8m-10 4h6',
+  stats: 'M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z',
+  settings:
+    'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
   bell: 'M4 17h16l-2-3v-4a6 6 0 1 0-12 0v4zM10 20q2 3 4 0M12 4V2M3 5 1 9m20-4 2 4',
   refresh: 'M20 10a8 8 0 1 0-1 7M20 4v6h-6',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-5h-1m1-4v.4M10.8 16h2.4',

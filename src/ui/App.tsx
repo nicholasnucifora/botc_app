@@ -127,7 +127,7 @@ function screenFor(screen: Screen): ReactNode {
     case 'scriptBuilder':
       return <ScriptBuilder from={screen.from} importing={!!screen.importing} />;
     case 'characterGuide':
-      return <CharacterGuidePage characterId={screen.characterId} />;
+      return <CharacterGuidePage characterId={screen.characterId} scriptId={screen.scriptId} />;
 
     case 'about':
       return <About />;

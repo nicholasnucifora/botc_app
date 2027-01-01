@@ -15,16 +15,23 @@ import { JinxList } from '../components/JinxList';
 import { CharacterToken } from '../components/CharacterToken';
 
 /** Public reference only. Never consult the game, bag, or players to personalise an example. */
-export function CharacterGuidePage({ characterId: id }: { characterId: string }) {
+export function CharacterGuidePage({
+  characterId: id,
+  scriptId: sheet,
+}: {
+  characterId: string;
+  scriptId?: string | undefined;
+}) {
   const modern = useRedesign();
   const back = useNavigation((s) => s.back);
   const from = useNavigation((s) => s.stack.at(-2));
   const scriptId =
-    from?.name === 'guide'
+    sheet ??
+    (from?.name === 'guide'
       ? (from.scriptId ?? from.open)
       : from?.name === 'script'
         ? from.scriptId
-        : undefined;
+        : undefined);
   const character = getCharacter(id);
   if (modern)
     return (

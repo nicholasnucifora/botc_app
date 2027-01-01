@@ -49,6 +49,7 @@ import { KeepAwakeSheet } from '../components/KeepAwake';
 import { StorytellerSheet } from '../components/StorytellerChoices';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
 import { PasswordForm } from './HostPicker';
+import { CharacterDetails } from './GuideScreen';
 import { MovedSheet } from './move/MovedSheet';
 import { MoveGameSheet } from './move/MoveGameSheet';
 import { needsKeepAwakeTip, thisPhone } from '../../app/keepAwake';
@@ -77,6 +78,7 @@ export function Home() {
   const redesigned = useRedesign();
   const [opened, inspect] = useState<string[]>([]);
   const [abilities, expand] = useState<string[]>([]);
+  const [reading, read] = useState<{ scriptId: string; characterId: string } | null>(null);
   const [busyMessage, explain] = useState(false);
   const [location] = useState(() => currentHost()?.name ?? 'This device only');
   const screen = redesigned ? 'screen redesigned design-home' : 'screen home-screen';
@@ -217,43 +219,45 @@ export function Home() {
             No finished games to show yet.
           </p>
         )}
-        <GuideLink />
-        <button onClick={() => navigate({ name: 'about' })}>About</button>
+        <HomeLinks />
       </main>
     );
   }
 
+  const archivedSheets = library?.filter((s) => s.archived) ?? [];
+  const archiveToggle = archivedSheets.length > 0 && (
+    <button
+      className={redesigned ? undefined : 'link-button'}
+      aria-expanded={archived}
+      onClick={() => showArchived(!archived)}
+    >
+      {redesigned && <Icon name="archive" size={17} />}
+      {archived ? 'Hide archived scripts' : 'Archived scripts'}
+    </button>
+  );
   const scriptTools = (
     <>
-      <div className="script-actions">
-        <button onClick={() => navigate({ name: 'scriptBuilder' })}>+ Create script</button>
+      <div className={redesigned ? 'library-actions' : 'script-actions'}>
+        <button onClick={() => navigate({ name: 'scriptBuilder' })}>
+          {redesigned ? <Icon name="plus" size={17} /> : '+ '}Create script
+        </button>
         <button onClick={() => navigate({ name: 'scriptBuilder', importing: true })}>
+          {redesigned && <Icon name="import" size={17} />}
           Import script
         </button>
+        {redesigned && archiveToggle}
       </div>
-      {library?.some((s) => s.archived) && (
-        <>
+      {!redesigned && archiveToggle}
+      {archived &&
+        archivedSheets.map((sheet) => (
           <button
-            className="link-button"
-            aria-expanded={archived}
-            onClick={() => showArchived(!archived)}
+            key={sheet.id}
+            className={redesigned ? 'archived-sheet' : 'list-button'}
+            onClick={() => navigate({ name: 'script', scriptId: sheet.id })}
           >
-            {archived ? 'Hide archived scripts' : 'Archived scripts'}
+            {sheet.name} {redesigned ? <Icon name="next" size={16} /> : '›'}
           </button>
-          {archived &&
-            library
-              .filter((s) => s.archived)
-              .map((sheet) => (
-                <button
-                  key={sheet.id}
-                  className="list-button"
-                  onClick={() => navigate({ name: 'script', scriptId: sheet.id })}
-                >
-                  {sheet.name} ›
-                </button>
-              ))}
-        </>
-      )}
+        ))}
     </>
   );
   return (
@@ -294,6 +298,7 @@ export function Home() {
             count={tonight}
             busy={blocked}
             start={({ id }) => requestHost(id)}
+            read={(scriptId, characterId) => read({ scriptId, characterId })}
             inspect={(id) => inspect((prev) => toggleId(prev, id))}
             expand={(id) => expand((prev) => toggleId(prev, id))}
             rows={scripts.map(({ id, name, script, sizes }) => {
@@ -424,6 +429,7 @@ export function Home() {
         )}
       </div>
       {redesigned && <section className="library-tools">{scriptTools}</section>}
+      {redesigned && reading && <HomeCharacter {...reading} dismiss={() => read(null)} />}
       {busyMessage && blocked && (
         <Sheet label="Game in progress" onClose={() => explain(false)}>
           <h2>Game in progress</h2>
@@ -439,16 +445,7 @@ export function Home() {
       <PastGames games={games} onDelete={remove} />
       <MovedSheet />
 
-      <GuideLink />
-
-      <div className="row">
-        <button className="grow" onClick={() => navigate({ name: 'settings' })}>
-          Settings
-        </button>
-        <button className="grow" onClick={() => navigate({ name: 'about' })}>
-          About
-        </button>
-      </div>
+      <HomeLinks />
 
       {tip && !locked && (
         <KeepAwakeSheet
@@ -788,6 +785,7 @@ function PastGames({
   onDelete?: (id: string) => Promise<void>;
 }) {
   const navigate = useNavigation((s) => s.navigate);
+  const redesigned = useRedesign();
   const [open, setOpen] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<PlayedGame | null>(null);
@@ -797,18 +795,36 @@ function PastGames({
   const total = days.reduce((n, d) => n + d.games.length, 0);
 
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <button className="list-button" onClick={() => navigate({ name: 'stats' })}>
-        <span className="action-text">
-          Stats
-          <span className="action-hint">Who wins, who dies first, records</span>
-        </span>
-        <span aria-hidden="true">›</span>
-      </button>
-      <button className="list-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <span>Previous games ({total})</span>
-        <span className="muted">{open ? 'Hide' : 'Show'}</span>
-      </button>
+    <section
+      className={redesigned ? 'home-history' : undefined}
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+    >
+      {redesigned ? (
+        <div className="history-heading">
+          <button aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            Previous games ({total})
+            <Icon name="down" size={16} />
+          </button>
+          <button onClick={() => navigate({ name: 'stats' })}>
+            <Icon name="stats" size={18} /> Stats
+            <Icon name="next" size={15} />
+          </button>
+        </div>
+      ) : (
+        <>
+          <button className="list-button" onClick={() => navigate({ name: 'stats' })}>
+            <span className="action-text">
+              Stats
+              <span className="action-hint">Who wins, who dies first, records</span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+          <button className="list-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+            <span>Previous games ({total})</span>
+            <span className="muted">{open ? 'Hide' : 'Show'}</span>
+          </button>
+        </>
+      )}
       {open &&
         days.map((day) => (
           <div key={day.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1092,18 +1108,95 @@ function describe({ listing, state }: Saved): string {
   return `${scriptName} · ${counted} players${names.length ? ` · ${names.join(', ')}${players.length > 3 ? '…' : ''}` : ''}`;
 }
 
-/** The Storyteller's guide: words, tips, and making a good bag. */
-function GuideLink() {
+/** Open the public ability first. The full guide can then show this sheet's jinxes. */
+function HomeCharacter({
+  characterId,
+  scriptId,
+  dismiss,
+}: {
+  characterId: string;
+  scriptId: string;
+  dismiss: () => void;
+}) {
   const navigate = useNavigation((s) => s.navigate);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
   return (
-    <button className="list-button" onClick={() => navigate({ name: 'guide' })}>
-      <span className="action-text">
-        Storyteller’s guide
-        <span className="action-hint">
-          New to it? Look anything up, tips, and making a good bag
+    <dialog
+      ref={dialog}
+      closedby="any"
+      className="home-character"
+      aria-label={getCharacter(characterId).name}
+      onClose={dismiss}
+    >
+      <button
+        aria-label="Close"
+        className="close-character"
+        onClick={() => dialog.current?.close()}
+      >
+        <Icon name="close" />
+      </button>
+      <CharacterDetails
+        id={characterId}
+        onRead={() => {
+          dialog.current?.close();
+          navigate({ name: 'characterGuide', characterId, scriptId });
+        }}
+      />
+    </dialog>
+  );
+}
+
+function HomeLinks() {
+  const navigate = useNavigation((s) => s.navigate);
+  const redesigned = useRedesign();
+  const about = () => navigate({ name: 'about' });
+  const settings = () => navigate({ name: 'settings' });
+  const guide = () => navigate({ name: 'guide' });
+  if (redesigned)
+    return (
+      <nav className="home-links" aria-label="Resources">
+        <button onClick={guide}>
+          <Icon name="book" />
+          Storyteller’s guide
+        </button>
+        {!VIEWING && (
+          <button onClick={settings}>
+            <Icon name="settings" />
+            Settings
+          </button>
+        )}
+        <button onClick={about}>
+          <Icon name="info" />
+          About
+        </button>
+      </nav>
+    );
+  return (
+    <>
+      <button className="list-button" onClick={guide}>
+        <span className="action-text">
+          Storyteller’s guide
+          <span className="action-hint">
+            New to it? Look anything up, tips, and making a good bag
+          </span>
         </span>
-      </span>
-      <span aria-hidden="true">›</span>
-    </button>
+        <span aria-hidden="true">›</span>
+      </button>
+      {VIEWING ? (
+        <button onClick={about}>About</button>
+      ) : (
+        <div className="row">
+          <button className="grow" onClick={settings}>
+            Settings
+          </button>
+          <button className="grow" onClick={about}>
+            About
+          </button>
+        </div>
+      )}
+    </>
   );
 }

@@ -8,6 +8,30 @@ const noop = () => undefined;
 const robin = { id: 'r', name: 'Robin', face: null };
 const jade = { id: 'j', name: 'Jade', face: null };
 
+it('opens a character summary from every role with abilities hidden or shown on live Home', () => {
+  const script = TROUBLE_BREWING;
+  const props = {
+    start: noop,
+    rows: [{ id: script.id, name: script.name, script, ready: [], sizes: [10], prepare: noop }],
+    opened: [script.id],
+    busy: false,
+    count: 10,
+    inspect: noop,
+    expand: noop,
+    query: null,
+    search: noop,
+  };
+  for (const abilities of [[], [script.id]]) {
+    const live = renderToStaticMarkup(
+      createElement(ScriptList, { ...props, abilities, read: noop }),
+    );
+    expect(live.match(/aria-haspopup="dialog"/g)).toHaveLength(script.characterIds.length);
+    expect(live.includes('You start knowing')).toBe(abilities.length > 0);
+    const sample = renderToStaticMarkup(createElement(ScriptList, { ...props, abilities }));
+    expect(sample).not.toContain('aria-haspopup="dialog"');
+  }
+});
+
 it('keeps the current game separate from the next guest list', () => {
   const active = renderToStaticMarkup(
     createElement(SessionCard, {

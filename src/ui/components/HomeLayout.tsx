@@ -107,6 +107,7 @@ type Entry = {
 export function ScriptList({
   rows,
   start,
+  read,
   count,
   busy,
   opened,
@@ -119,6 +120,7 @@ export function ScriptList({
 }: {
   rows: Entry[];
   start: (script: Script, sizes: number[], hasBag: boolean) => void;
+  read?: (scriptId: string, characterId: string) => void;
   count: number;
   busy: boolean;
   opened: string[];
@@ -250,7 +252,12 @@ export function ScriptList({
                   )}
                   {isOpen && (
                     <div className="inspect-sheet">
-                      <Sheet script={script} abilities={show} change={() => expand(script.id)} />
+                      <Sheet
+                        script={script}
+                        abilities={show}
+                        change={() => expand(script.id)}
+                        read={read && ((characterId) => read(script.id, characterId))}
+                      />
                       <div className="inspect-links">
                         {details && (
                           <button onClick={details}>

@@ -153,7 +153,7 @@ export function Toolbar({
         <span>{name}</span>
         {items.map((p) => (
           <button key={p} aria-pressed={page === p} onClick={() => navigate(p)}>
-            <Icon name={p === 'popups' ? 'sheets' : p} size={17} />
+            <Icon name={p === 'popups' ? 'sheets' : p === 'install' ? 'phone' : p} size={17} />
             {p === 'popups' ? 'Pop-ups' : p}
           </button>
         ))}
@@ -217,7 +217,7 @@ export function Toolbar({
       <div className={'tuning tuning-' + page}>
         {page !== 'home' && page !== 'info' && page !== 'popups' && (
           <label className="situation">
-            <span>Situation</span>
+            <span>{page === 'install' ? 'Device' : 'Situation'}</span>
             <select
               aria-label="Preview situation"
               value={examples[page]}

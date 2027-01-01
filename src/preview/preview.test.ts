@@ -1,4 +1,5 @@
-import { bluffIdeas } from './sample';
+import { bluffIdeas, readSituations } from './sample';
+import { InstallExample } from './InstallExample';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { it, expect } from 'vitest';
@@ -28,6 +29,30 @@ import { Toolbar } from './Controls';
 import { previewLink, readPreviewLink } from './links';
 
 const ignore = () => undefined;
+
+it('previews installation without the real app controls or browser handoff', () => {
+  const render = (id: string) =>
+    renderToStaticMarkup(
+      createElement(InstallExample, {
+        site: 'https://example.org/',
+        scene: readSituations(new URLSearchParams({ install: id })).install,
+      }),
+    );
+  const apple = render('current');
+  expect(apple).toMatch(
+    /Safari.*install-diagram safari.*Share.*Add to Home Screen.*Open as Web App/,
+  );
+  expect(render('unknown')).toBe(apple);
+  expect(render('menu')).toMatch(/Chrome.*install-diagram chrome.*Install and create shortcut/);
+  expect(render('android')).toContain('Install The Grim Hour');
+  for (const scene of ['messenger', 'androidMessenger']) {
+    const html = render(scene);
+    expect(html).toContain(scene === 'messenger' ? 'Open in Safari' : 'Open in Chrome');
+    expect(html).toContain('Copy link');
+    expect(html).not.toMatch(/<a\b|x-safari-https:|intent:|install-diagram/);
+  }
+  expect(apple).not.toMatch(/Test · App|Check for updates|works with no signal|at the bottom/);
+});
 
 it('keeps saved combinations on the cached preview URL and recognises old player links', () => {
   const base = 'https://example.org/preview/';
@@ -93,8 +118,11 @@ it('keeps Home in Finished with both session states and puts the ability switch 
     expect(controls(page)).not.toContain('Layout preset');
   expect(controls('home')).not.toContain('Layout preset');
   expect(controls('info')).not.toContain('Layout preset');
-  for (const page of ['bag', 'day', 'night'] as const)
+  for (const page of ['bag', 'day', 'night', 'install'] as const)
     expect(controls(page)).toContain('Preview situation');
+  expect(controls('install')).toMatch(
+    /iPhone · Safari.*iPhone · Messenger.*Android · Install button.*Android · Chrome menu.*Android · Messenger/,
+  );
   expect(controls('home')).not.toContain('Background');
   const home = controls('home');
   expect(home).toContain('Preview game state');

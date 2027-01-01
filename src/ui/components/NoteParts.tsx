@@ -58,8 +58,7 @@ export function NoteParts({
           {icon && (
             <CharacterToken character={getCharacter(icon)} alignment={alignment} size={24} tight />
           )}
-          {/* Without the icon, a face (or initial) makes them easy to spot. */}
-          {!icon && <Avatar name={player.name} {...(photo && { photo })} size={24} />}
+          {!icon && photo && <Avatar name={player.name} photo={photo} size={24} />}
           <strong>{player.name}</strong>
           {icon && photo && <Avatar name={player.name} photo={photo} size={24} />}
         </span>

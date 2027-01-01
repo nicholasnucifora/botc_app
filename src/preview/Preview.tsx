@@ -1,3 +1,4 @@
+import { InstallExample } from './InstallExample';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { veteransAlert } from '../app/alerts';
 import { TROUBLE_BREWING, type Script } from '../data/scripts';
@@ -598,6 +599,14 @@ export function Preview() {
   const showScreen = (tone: string) => {
     const info = () => navigate('info');
     switch (page) {
+      case 'install':
+        return (
+          <InstallExample
+            key={examples.install}
+            scene={examples.install}
+            site={location.origin + '/'}
+          />
+        );
       case 'popups':
         return <Popups width={phone} light={tone === 'light'} share={setOther} />;
       case 'info':
@@ -792,7 +801,10 @@ export function Preview() {
             example({ ...examples, bag: selected });
             top();
           } else if (page === 'day') chooseDay(value as Situations['day']);
-          else chooseNight(value as Situations['night']);
+          else if (page === 'install') {
+            example({ ...examples, install: value as Situations['install'] });
+            top();
+          } else chooseNight(value as Situations['night']);
         }}
         {...{
           page,

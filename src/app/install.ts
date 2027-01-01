@@ -19,6 +19,24 @@ export function shouldOfferInstall(phone: PhoneKind, installed: boolean, answere
   return phone !== 'other' && !installed && !answered;
 }
 
+// Treat this as a hint only. Some chat apps use an ordinary browser user agent,
+// so the manual steps also offer the same way out.
+export function needsExternalBrowser(phone: PhoneKind, userAgent: string): boolean {
+  return (
+    /FBAN|FBAV|FB_IAB|Messenger|Instagram|;\s*wv\b|\bLine\/|TikTok/i.test(userAgent) ||
+    (phone === 'apple' && /AppleWebKit/i.test(userAgent) && !/Safari\//i.test(userAgent))
+  );
+}
+
+// These schemes are best effort and only ever used by an explicit tap.
+// Keep a normal link available for copying when a webview blocks the handoff.
+export function openBrowserLink(phone: 'apple' | 'android', url: URL) {
+  if (url.protocol !== 'https:') return undefined;
+  return phone === 'apple'
+    ? 'x-safari-https://' + url.host + '/'
+    : 'intent://' + url.host + '/#Intent;scheme=https;package=com.android.chrome;end';
+}
+
 function answered(): boolean {
   try {
     return localStorage.getItem(KEY) !== null;
@@ -67,10 +85,14 @@ export function listenForInstallPrompt(): void {
 export async function promptInstall(): Promise<boolean> {
   const event = useInstallPrompt.getState().event;
   if (!event) return false;
-  await event.prompt();
-  const { outcome } = await event.userChoice;
-  // It can only be used once.
+  // Only one tap can claim a prompt. If it fails, fall back to the menu steps.
   useInstallPrompt.setState({ event: null });
-  if (outcome === 'accepted') answerInstall('done');
-  return outcome === 'accepted';
+  try {
+    await event.prompt();
+    const { outcome } = await event.userChoice;
+    if (outcome === 'accepted') answerInstall('done');
+    return outcome === 'accepted';
+  } catch {
+    return false;
+  }
 }

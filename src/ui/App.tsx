@@ -72,14 +72,7 @@ export function App() {
   useKeepScroll(stack);
   // A phone in the browser first sees how to put the app on its home screen (until answered).
   const [askInstall, setAskInstall] = useState(needsInstallPage);
-  if (askInstall) {
-    return (
-      <>
-        <UpdateBanner />
-        <InstallScreen onDone={() => setAskInstall(false)} />
-      </>
-    );
-  }
+  if (askInstall) return <InstallScreen onDone={() => setAskInstall(false)} />;
   // Which host is fixed until the app reloads: everything below belongs to that host.
   if (currentHostId() === null) {
     return (

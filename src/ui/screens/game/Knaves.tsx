@@ -22,7 +22,7 @@ function Host({ person }: { person: PersonRef }) {
   const { host: photo } = usePlayerPhotos([{ id: 'host', rosterId: person.rosterId }]);
   return (
     <span className="knave-name">
-      <Avatar name={person.name} size={24} {...(photo && { photo })} />
+      {photo && <Avatar name={person.name} photo={photo} size={24} />}
       <strong>{person.name}</strong>
     </span>
   );

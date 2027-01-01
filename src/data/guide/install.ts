@@ -1,19 +1,18 @@
-/** Putting the app on a phone's home screen, so it opens like any other app. */
+/** How to find the browser's install action, also searchable in the guide. */
 export const INSTALL = {
   title: 'Put the app on your phone',
-  why: 'It gets its own icon on your home screen and opens full screen, without the browser’s bars, like any other app. It works with no signal too.',
+  why: 'Add The Grim Hour to your Home Screen to play offline.',
   android: [
-    'In Chrome, tap ⋮ at the top right.',
-    'Tap "Add to Home screen" (or "Install app"), then "Install".',
-    'Open it from the new icon on your home screen.',
+    'Open this site in Chrome and tap ⋮ beside the address bar.',
+    'Choose “Install and create shortcut” or “Add to Home screen”.',
+    'Tap “Install” or “Add”.',
   ],
   apple: [
-    'In Safari, tap the Share button (the square with an arrow) at the bottom.',
-    'Scroll down, tap "Add to Home Screen", then "Add".',
-    'Open it from the new icon on your home screen.',
+    'Open this site in Safari. Tap the menu beside the address, then scroll to Share. If Share is already visible, tap it directly.',
+    'Scroll down and tap “Add to Home Screen”. If it’s missing, check “Edit Actions”.',
+    'Turn on “Open as Web App” if shown, then tap “Add”.',
   ],
-  /** iPhone home-screen apps don't share what Safari saved. */
   appleNote:
-    'On an iPhone, the app on your home screen doesn’t see what you saved in Safari, so set it up before your first game (or use a host: it backs your games up, and they come across).',
-  other: 'In another browser, look for "Add to Home screen" or "Install" in its menu.',
+    'On iPhone, Safari and the Home Screen app keep separate local saves. Install before your first game or use a location with online backup.',
+  other: 'Opened a link in Messenger? Copy it and paste it into Safari or Chrome.',
 } as const;

@@ -3950,21 +3950,6 @@ button.guide-bag-token {
 
 /* --- Putting the app on a phone ---------------------------------------------------------- */
 
-.install-screen {
-  justify-content: center;
-  min-height: 100dvh;
-}
-
-.install-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.install-header h1 {
-  margin: 0;
-}
-
 .install-steps {
   display: flex;
   flex-direction: column;
@@ -3977,12 +3962,6 @@ button.guide-bag-token {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.install-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 /* Search results: one list, best first. */

@@ -13,7 +13,7 @@ function Holders() {
     <div className="phone-holders">
       {players.map((p) => (
         <span key={p.id} className="phone-holder">
-          <Avatar name={p.name} {...(photos[p.id] && { photo: photos[p.id] })} size={28} />
+          {photos[p.id] && <Avatar name={p.name} photo={photos[p.id]} size={28} />}
           {p.name}
         </span>
       ))}

@@ -27,7 +27,7 @@ function Contestant({ id }: { id: string }) {
   const photos = usePlayerPhotos([player]);
   return (
     <span className="fiddler-name">
-      <Avatar size={32} name={player.name} {...(photos[id] && { photo: photos[id] })} />
+      {photos[id] && <Avatar size={32} name={player.name} photo={photos[id]} />}
       <strong>{playerLabel(state, id)}</strong>
     </span>
   );

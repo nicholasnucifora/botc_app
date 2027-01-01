@@ -1,0 +1,303 @@
+/* One phone layout shared by first launch and the preview panes. */
+:root:has(.install-entry) {
+  font-size: 16px;
+}
+.install-entry,
+.canvas main:has(> .install-guide) {
+  padding: 0;
+  max-width: none;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 50% 0, var(--glow), transparent 64%), var(--base);
+  container-type: inline-size;
+}
+.install-entry {
+  min-height: 100svh;
+}
+.install-guide {
+  width: min(100%, 440px);
+  margin: auto;
+  padding: 32px clamp(18px, 6cqw, 28px) calc(54px + env(safe-area-inset-bottom));
+  font:
+    400 1rem/1.48 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  text-align: center;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.install-guide header {
+  margin-bottom: 28px;
+}
+.install-guide p {
+  margin: 0;
+}
+.install-guide h1 {
+  font:
+    500 clamp(1.9rem, 8.8cqw, 2.25rem)/1.18 'Source Serif 4',
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin: 12px 0 5px;
+}
+.install-guide header p {
+  color: var(--gold);
+  font-weight: 500;
+}
+.install-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.install-emblem::before,
+.install-emblem::after {
+  content: '';
+  height: 7px;
+  width: 27%;
+  background:
+    linear-gradient(90deg, transparent, var(--rule)) left center / calc(100% - 4px) 1px no-repeat,
+    conic-gradient(from 45deg, var(--gold) 25%, transparent 0) right center / 7px 7px no-repeat;
+}
+.install-emblem::after {
+  transform: scaleX(-1);
+}
+.install-emblem img {
+  filter: drop-shadow(0 3px 8px #30111d33);
+}
+.install-guide svg {
+  width: 1.12em;
+  height: 1.12em;
+  vertical-align: -0.19em;
+}
+.install-path {
+  counter-reset: step;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  list-style: none;
+}
+.install-path li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 39px;
+}
+.install-path li + li {
+  margin-top: 20px;
+}
+.install-path li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  color: var(--gold);
+  border: 1px solid var(--rule);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font:
+    500 1rem/26px 'Source Serif 4',
+    Georgia,
+    serif;
+  text-align: center;
+}
+.install-guide strong {
+  font-weight: 650;
+}
+.install-path p + p {
+  margin-top: 6px;
+}
+.install-path svg,
+.install-help svg {
+  color: var(--gold);
+}
+.install-diagram {
+  position: relative;
+  margin: 14px 0 24px -39px;
+  padding: 6px 0;
+  isolation: isolate;
+  user-select: none;
+}
+.install-diagram::before {
+  content: '';
+  position: absolute;
+  inset: 6px 4% 0;
+  background:
+    radial-gradient(ellipse at 9% 30%, #fca943a3, transparent 52%),
+    radial-gradient(ellipse at 74% 68%, #b93555b3, transparent 58%);
+  filter: blur(12px);
+  z-index: -1;
+}
+.install-diagram.chrome::before {
+  transform: scaleX(-1);
+}
+.install-glass {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 55px;
+  border: 1px solid #ffffff42;
+  box-shadow:
+    inset 0 1px 2px #fff4,
+    inset 0 -1px 3px #fff1,
+    0 6px 12px #140c131f;
+  border-radius: 32px;
+  padding: 5px 8px;
+  background:
+    linear-gradient(165deg, #ffedcc1f, transparent 52%),
+    color-mix(in srgb, var(--paper) 70%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+[data-tone='light'] .install-glass {
+  border-color: #92745155;
+}
+.install-glass bdi {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: clamp(0.83rem, 4cqw, 0.98rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.install-glass span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+}
+.install-glass svg {
+  width: 24px;
+  height: 24px;
+  color: var(--ink);
+}
+.safari .install-glass span:first-child,
+.chrome .install-glass span:last-child {
+  color: var(--gold);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 6px color-mix(in srgb, var(--gold) 12%, transparent);
+  background: var(--paper);
+}
+.safari .install-glass span:first-child svg,
+.chrome .install-glass span:last-child svg {
+  color: currentColor;
+}
+.chrome .install-glass {
+  border-radius: 16px;
+}
+.install-help {
+  margin: 10px 0 14px;
+}
+.install-help summary,
+.install-guide button,
+.install-guide a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  gap: 8px;
+  margin: 0 auto;
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font:
+    600 0.94rem/1.32 system-ui,
+    sans-serif;
+  padding: 9px;
+  border-radius: 9px;
+}
+.install-help summary::-webkit-details-marker {
+  display: none;
+}
+.install-help summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.install-help[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.install-help[open] {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.install-help p,
+.install-browser p,
+.install-browser label {
+  font-size: 0.93rem;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+.install-browser {
+  margin: 16px 0 0;
+}
+.install-browser input {
+  width: 100%;
+  font-size: 1rem;
+  background: var(--base);
+  color: var(--ink);
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 5px;
+}
+.install-guide .install-cta {
+  min-height: 50px;
+  background: var(--cta);
+  color: var(--on-cta);
+  box-shadow: var(--shadow);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.install-guide .install-intro {
+  margin: 0 auto 22px;
+  max-width: 32ch;
+}
+.install-guide .hold-button {
+  position: relative;
+  bottom: auto;
+  margin-top: 5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.install-guide .hold-fill {
+  opacity: 0.24;
+  background: var(--gold);
+}
+.install-guide .hold-hint:not(.too-short) {
+  display: none;
+}
+.install-guide .hold-hint.too-short {
+  display: block;
+  color: var(--gold);
+}
+.install-guide :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .install-guide :is(button, summary):not(.install-cta):hover {
+    background: var(--glow);
+  }
+}
+@media (max-height: 700px) {
+  .install-guide {
+    padding-top: 18px;
+  }
+  .install-guide header {
+    margin-bottom: 20px;
+  }
+  .install-emblem img {
+    width: 54px;
+    height: 54px;
+  }
+}

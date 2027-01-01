@@ -64,12 +64,19 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const pages = ['home', 'bag', 'day', 'night', 'info', 'popups'] as const;
+export const pages = ['home', 'bag', 'day', 'night', 'info', 'popups', 'install'] as const;
 export type Page = (typeof pages)[number];
 export const finished: Page[] = ['night', 'info', 'bag', 'day', 'home'];
 export const maybe: Page[] = [];
-export const inReview: Page[] = ['popups'];
+export const inReview: Page[] = ['popups', 'install'];
 export const situations = {
+  install: {
+    current: 'iPhone · Safari',
+    messenger: 'iPhone · Messenger',
+    android: 'Android · Install button',
+    menu: 'Android · Chrome menu',
+    androidMessenger: 'Android · Messenger',
+  },
   bag: {
     current: 'My bag',
     fortune: 'Drunk & Fortune Teller',
@@ -111,13 +118,18 @@ export type Situations = { [K in keyof typeof situations]: keyof (typeof situati
 import type { Browse } from '../ui/Reference';
 export type { Browse } from '../ui/Reference';
 export const browse: Browse = { group: 'script', query: '' };
-export const defaults: Situations = { bag: 'current', day: 'current', night: 'current' };
+export const defaults: Situations = {
+  bag: 'current',
+  day: 'current',
+  night: 'current',
+  install: 'current',
+};
 export function readSituations(params: URLSearchParams): Situations {
   function read<K extends keyof Situations>(page: K) {
     const value = params.get(page);
     return (value && Object.hasOwn(situations[page], value) ? value : 'current') as Situations[K];
   }
-  return { bag: read('bag'), day: read('day'), night: read('night') };
+  return { bag: read('bag'), day: read('day'), night: read('night'), install: read('install') };
 }
 
 // Bluff ideas can use public names, never the game state, its roles or true statements.

@@ -26,7 +26,7 @@ export function ReviewStoryteller({
     return (
       <div className="row">
         <span className="muted">Storyteller</span>
-        <Avatar name={person.name} {...(photo && { photo })} size={26} />
+        {photo && <Avatar name={person.name} photo={photo} size={26} />}
         <strong className="rank-name">{person.name}</strong>
       </div>
     );

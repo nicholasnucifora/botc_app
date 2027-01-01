@@ -1,42 +1,33 @@
-import { CheckForUpdates } from '../components/UpdateBanner';
-import { answerInstall } from '../../app/install';
-import { HoldButton } from '../components/HoldButton';
-import { InstallSteps } from '../components/InstallSteps';
+import { useTheme } from '../../app/appearance';
+import {
+  answerInstall,
+  needsExternalBrowser,
+  openBrowserLink,
+  promptInstall,
+  useInstallPrompt,
+} from '../../app/install';
+import { thisPhone } from '../../app/keepAwake';
+import { InstallGuide } from '../components/InstallGuide';
 
-/**
- * The first thing a phone sees in the browser: how to put the app on its home screen. "I've
- * done that", or hold to skip it; either way it isn't asked again on this phone. The steps are
- * in the Storyteller's guide too.
- */
 export function InstallScreen({ onDone }: { onDone: () => void }) {
-  const answer = (choice: 'done' | 'skipped') => {
-    answerInstall(choice);
-    onDone();
-  };
+  const theme = useTheme((s) => s.theme);
+  const prompt = useInstallPrompt((s) => s.event);
+  const phone = thisPhone() === 'apple' ? 'apple' : 'android';
+  const site = new URL('/', location.origin);
   return (
-    <main className="screen install-screen">
-      <header className="install-header">
-        <img src={`${import.meta.env.BASE_URL}ruby.svg`} alt="" width={56} height={56} />
-        <div className="grow home-title">
-          <h1>The Grim Hour</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            Add to your home screen
-          </p>
-        </div>
-      </header>
-      <CheckForUpdates />
-      <section className="card">
-        <InstallSteps />
-      </section>
-      <div className="install-actions">
-        <button className="primary" onClick={() => answer('done')}>
-          I’ve done that
-        </button>
-        <HoldButton label="Hold to skip this" onComplete={() => answer('skipped')} />
-        <p className="muted" style={{ margin: 0, fontSize: '0.85rem', textAlign: 'center' }}>
-          It’s in the Storyteller’s guide too, if you want it later.
-        </p>
-      </div>
+    <main className="install-entry" data-tone={theme}>
+      <InstallGuide
+        phone={phone}
+        site={site.href}
+        browserLink={openBrowserLink(phone, site)}
+        embedded={!prompt && needsExternalBrowser(phone, navigator.userAgent)}
+        install={prompt ? promptInstall : undefined}
+        copy={() => navigator.clipboard.writeText(site.href)}
+        onAnswer={(choice) => {
+          answerInstall(choice);
+          onDone();
+        }}
+      />
     </main>
   );
 }

@@ -6,7 +6,8 @@ import { NoteParts } from './NoteParts';
 import { ends, wins } from '../../engine/day/note';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { it, expect } from 'vitest';
+import { it, expect, vi } from 'vitest';
+import * as friends from '../../app/friends';
 import { TROUBLE_BREWING } from '../../data/scripts';
 import { replay } from '../../engine/reducer';
 import { seatEvents, until } from '../../engine/testing/builders';
@@ -85,6 +86,44 @@ it('uses the same clock in private and public circles without exposing roles or 
   expect(renderToStaticMarkup(createElement(GrimoireView, { state }))).not.toMatch(
     /day-extras|Unused|round-time/,
   );
+});
+
+it('keeps unphotographed names readable in messages, including inside outcomes', () => {
+  const state = replay(
+    seatEvents([
+      ['Bernie', 'slayer'],
+      ['Zac', 'imp'],
+    ]),
+  );
+  const render = (roleIcons: boolean) =>
+    renderToStaticMarkup(
+      createElement(NoteParts, {
+        state,
+        roleIcons,
+        parts: [
+          { player: 'bernie' },
+          ' can shoot once. If ',
+          { player: 'bernie' },
+          ' shoots ',
+          ends({ player: 'zac' }, ', ', wins('good')),
+        ],
+      }),
+    );
+  const text = render(false);
+  expect(text).toMatch(/Bernie.*can shoot once.*Bernie.*Zac.*good wins/);
+  expect(text).not.toContain('avatar-initial');
+  expect(render(true)).toMatch(/Slayer.*Bernie.*Imp.*Zac/);
+  const photos = vi.spyOn(friends, 'usePlayerPhotos').mockReturnValue({ bernie: '/bernie.jpg' });
+  try {
+    for (const withRoles of [true, false]) {
+      const mixed = render(withRoles);
+      expect(mixed.match(/src="\/bernie.jpg"/g)).toHaveLength(2);
+      expect(mixed).toContain('<strong>Zac</strong>');
+      expect(mixed).not.toContain('avatar-initial');
+    }
+  } finally {
+    photos.mockRestore();
+  }
 });
 
 it('marks the winning team independently from the fact that the game ends', () => {

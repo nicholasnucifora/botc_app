@@ -1,6 +1,7 @@
 @import './popups.css';
 @import './home.css';
 @import './sheetChoices.css';
+@import './install.css';
 [data-tone='dark'],
 .screen-keep:has(> .redesigned),
 .handoff,

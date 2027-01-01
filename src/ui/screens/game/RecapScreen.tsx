@@ -126,7 +126,7 @@ function Aside({ entries, start }: { entries: readonly RecapEntry[]; start: Reca
         <span>
           Bag made by:{' '}
           <span className="note-player">
-            <Avatar name={maker.name} {...(photo && { photo })} size={24} />
+            {photo && <Avatar name={maker.name} photo={photo} size={24} />}
             <strong>{maker.name}</strong>
           </span>
         </span>

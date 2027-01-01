@@ -6,6 +6,7 @@ import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { dawnChanges } from '../selectors/life';
 import {
+  actsAs,
   alignmentOf,
   roleChangeAlignment,
   lunaticDemon,
@@ -187,7 +188,11 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       return [
         {
           tone: 'info',
-          text: 'Show them the Demon and any other Minions. Put them to sleep before the Demon gets their bluffs.',
+          text:
+            'Show them the Demon and any other Minions. Put them to sleep before the Demon gets their bluffs.' +
+            (step.actorIds.some((id) => state.players[id]?.characterId === 'godfather')
+              ? ' The Godfather wakes again later for Outsiders, after any drunkenness takes effect.'
+              : ''),
         },
       ];
     case 'demoninfo':
@@ -253,6 +258,13 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
     }
     case 'told': {
       const actor = state.players[step.actorIds[0]!]!;
+      if (step.newTeam)
+        return [
+          {
+            tone: 'info',
+            text: `Wake ${label(actor.id)} alone. Show only their new team, ${step.newTeam} (thumbs ${step.newTeam === 'good' ? 'up' : 'down'}). Then put them back to sleep.`,
+          },
+        ];
       if (step.tor)
         return [
           {
@@ -394,6 +406,14 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
           tone: 'warning',
           text: `Announce: ${listNames(back.map(playerMark))} ${back.length === 1 ? 'is' : 'are'} alive again. (Don't say why.)`,
         });
+      }
+      for (const id of ordinary) {
+        const player = state.players[id]!;
+        if (!player.alive && actsAs(player) === 'moonchild')
+          notices.push({
+            tone: 'info',
+            text: `Private · ${playerMark(id)} is the Moonchild. After the announcement, record their public choice in the day grimoire. Remind them privately if needed.`,
+          });
       }
       notices.push({ tone: 'info', text: `Night ${night} is over. Wake everyone.` });
       return notices;

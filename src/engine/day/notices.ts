@@ -6,7 +6,7 @@ import { aliveCount, executionOn } from '../selectors/life';
 import { seatedPlayers } from '../selectors/players';
 import { abilityStatus, failedGain, hasAbility, impairment } from '../selectors/status';
 import { butcherTurn } from './nominations';
-import type { DayAction } from './actions';
+import { pendingMoonchild, type DayAction } from './actions';
 import { role, who, type NotePart } from './note';
 
 /** Everything a character's day notes can look at. */
@@ -88,6 +88,19 @@ export function dayNotices(state: GameState): DayNotice[] {
   const executionPossible = !executionToday || !!butcherTurn(state);
   const stage: DayStage = state.nominationsOpen ? 'nominations' : 'discussion';
   const notices: DayNotice[] = [];
+
+  // A Moonchild chooses after death, outside the ordinary living ability list.
+  const pending = pendingMoonchild(state);
+  if (pending)
+    notices.push({
+      characterId: 'moonchild',
+      tone: 'warning',
+      parts: [
+        who(pending),
+        ' must publicly choose a living player. Remind them privately if needed.',
+      ],
+      act: { kind: 'moonchild', actorId: pending.id, label: 'Moonchild chooses' },
+    });
 
   for (const player of able) {
     // A Philosopher acts as what they gained. The Lunatic only thinks they're the Demon: their

@@ -394,8 +394,8 @@ export interface GameState {
   startingInfo: Record<string, StartingInfo>;
   reminders: Reminder[];
   completedSteps: CompletedStep[];
-  /** Team changes announced in person, outside the ordinary night steps. */
-  goonWakes: Array<{ night: number; playerId: PlayerId }>;
+  /** Each actual change counts once for the Chambermaid. Older games signalled it by hand. */
+  goonWakes: Array<{ night: number; playerId: PlayerId; alignment: Alignment; afterStep?: number }>;
   /** Token and team immediately before effects in an unfinished night action. Replay only. */
   beforeStepPlayers?: GameState['players'];
   /** Every death so far, oldest first. */

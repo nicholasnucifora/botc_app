@@ -696,12 +696,16 @@ export function StepBrief({
             </button>
           )}
           {(step.kind === 'told' ||
-            (step.kind === 'character' && behaviour && !sequential && !step.toymaker)) && (
+            (step.kind === 'character' &&
+              behaviour &&
+              !sequential &&
+              !step.toymaker &&
+              step.characterId !== 'moonchild')) && (
             <button
               onClick={() => env.complete({ kind: 'done' }, [], [], step.kind !== 'told')}
               style={{ fontSize: modern ? '1rem' : '0.9rem' }}
             >
-              {step.tor || step.otherTwin
+              {step.tor || step.otherTwin || step.newTeam
                 ? 'I told them privately'
                 : step.storm
                   ? 'I showed them by hand'

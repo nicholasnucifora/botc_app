@@ -1,4 +1,5 @@
 import { SeatMarks } from '../../components/SeatMarks';
+import { hasFamilyMark } from '../../components/grimoireSeat';
 import { Person } from '../game/ConsequenceForm';
 import { Drape } from '../../components/Drape';
 import { useRedesign } from '../../redesign';
@@ -244,7 +245,7 @@ export function DaySeatSheet({
       {why && player.alive && (
         <p className="notice warning">{why.replace("they're", 'They are')}.</p>
       )}
-      {modern ? (
+      {modern || hasFamilyMark(state, player.id) ? (
         <SeatMarks state={state} player={player} />
       ) : (
         reminders.length > 0 && (

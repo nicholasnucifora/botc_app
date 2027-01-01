@@ -769,7 +769,7 @@ export function DayScreen({ day }: { day: number }) {
           )}
         </section>
       )}
-      {revealed && over && (
+      {revealed && over && !actors.moonchild && (
         <p className="notice info" style={{ margin: 0 }}>
           That’s today’s execution, so the day is over: no more nominations. End the day when you’re
           ready.
@@ -783,6 +783,8 @@ export function DayScreen({ day }: { day: number }) {
               day={day}
               hidden={!revealed}
               hasButcherTurn={!!butcher}
+              moonchild={actors.moonchild}
+              recordChoice={(actorId) => startAction({ kind: 'moonchild', actorId })}
               onReveal={() => {
                 setRevealed(true);
                 requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
@@ -1064,7 +1066,7 @@ function DayActions({
         {open && actors.cursed.length > 0 && (
           <button onClick={() => onAction({ kind: 'witch' })}>Cursed player nominated</button>
         )}
-        {actors.moonchild && (
+        {actors.moonchild && !linked.some((a) => a.kind === 'moonchild') && (
           <button onClick={() => onAction({ kind: 'moonchild', actorId: actors.moonchild!.id })}>
             Moonchild chooses ({actors.moonchild.name})
           </button>
@@ -1130,12 +1132,16 @@ function EndDay({
   day,
   hidden,
   hasButcherTurn,
+  moonchild,
+  recordChoice,
   onReveal,
 }: {
   state: GameState;
   day: number;
   hidden: boolean;
   hasButcherTurn: boolean;
+  moonchild: DayActors['moonchild'];
+  recordChoice: (id: string) => void;
   onReveal: () => void;
 }) {
   const { dispatch } = useGame();
@@ -1148,7 +1154,7 @@ function EndDay({
       <button
         className="primary"
         onClick={() =>
-          win || owed || hasButcherTurn
+          win || owed || hasButcherTurn || moonchild
             ? onReveal()
             : dispatch({ type: 'NightStarted', night: day + 1 })
         }
@@ -1157,6 +1163,17 @@ function EndDay({
       </button>
     );
   }
+  if (moonchild && !win)
+    return (
+      <section className="notice warning">
+        <p>
+          Before night {day + 1}, record {moonchild.name}’s public Moonchild choice.
+        </p>
+        <button className="primary" onClick={() => recordChoice(moonchild.id)}>
+          Record choice
+        </button>
+      </section>
+    );
   if (owed)
     return (
       <p className="notice warning">

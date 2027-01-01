@@ -83,7 +83,13 @@ export function goonEffects(ctx: NightContext, targets: readonly string[], answe
       },
     ];
     if (changes)
-      effects.push({ type: 'AlignmentChanged', playerId: id, alignment: side, cause: 'goon' });
+      effects.push({
+        type: 'AlignmentChanged',
+        playerId: id,
+        alignment: side,
+        cause: 'goon',
+        showTeam: true,
+      });
     if (full) effects.push({ type: 'TeamChangeBlocked', source: 'spiritofivory', playerIds: [id] });
     if (pair) effects.push(...pair.events);
     events.push(...effects);
@@ -96,7 +102,7 @@ export function goonEffects(ctx: NightContext, targets: readonly string[], answe
         : pitHagBlocked
           ? `The Pit-Hag made ${goon.name} an evil Goon, so this ability can't turn them good.`
           : changes
-            ? `${goon.name} turns ${side}. ${changeInstructions(state, `Wake them and show thumbs ${side === 'evil' ? 'down' : 'up'}.`)}`
+            ? `${goon.name} turns ${side}. ${changeInstructions(state, `Next, signal thumbs ${side === 'evil' ? 'down' : 'up'} on their private turn.`)}`
             : '';
     const effect = ctx.trueInfo
       ? `${actor.name} stays sober.`

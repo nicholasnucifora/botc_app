@@ -7,7 +7,7 @@ import { characterModule, nightBehaviour, startsWithVisit } from '../characters/
 import type { Script } from '../../data/scripts';
 import type { TorDeath } from '../characters/storyteller/tor';
 import type { GameState, PlayerState } from '../model/state';
-import type { CharacterId, PlayerId } from '../model/types';
+import type { Alignment, CharacterId, PlayerId } from '../model/types';
 import { deathsDuring, samePhase } from '../selectors/life';
 import {
   actsAs,
@@ -77,6 +77,8 @@ export interface NightStep {
   lunaticInfo?: { playerId: PlayerId; picks?: PlayerId[] }[];
   /** "Told" steps: what to tell them. */
   message?: string;
+  /** Private Goon signal, without the chooser or their action. */
+  newTeam?: Alignment;
   /** The only identity reveal under Tor. */
   tor?: TorDeath['tor'];
   /** The other Twin's token is shown separately under Tor. */
@@ -764,6 +766,21 @@ function keptTownsfolk(state: GameState, player: GameState['players'][string]) {
 function toldTonight(state: GameState, night: number): Array<{ after: string[]; step: NightStep }> {
   const tonight = { kind: 'night' as const, night };
   const steps: Array<{ after: string[]; step: NightStep }> = [];
+  for (const [i, wake] of state.goonWakes.entries()) {
+    if (wake.night !== night || wake.afterStep === undefined || hiddenIdentities(state)) continue;
+    const source = state.completedSteps[wake.afterStep];
+    if (source?.night !== night || !state.seating.includes(wake.playerId)) continue;
+    steps.push({
+      after: [source.stepId],
+      step: {
+        id: `signal-goon-${i + 1}`,
+        kind: 'told',
+        characterId: 'goon',
+        actorIds: [wake.playerId],
+        newTeam: wake.alignment,
+      },
+    });
+  }
   const introduceLunatic = (player: PlayerState, key: string, after: string[]) => {
     if (!player.alive || abilityOf(state, player) !== 'lunatic' || !abilityWorks(state, player.id))
       return;
@@ -1008,6 +1025,7 @@ export function stepTitle(step: NightStep): string {
         ? `Lunatic · Show ${getCharacter(step.characterId!).name}`
         : `New ${getCharacter(step.characterId!).name}`;
     case 'told':
+      if (step.newTeam) return 'Goon · New team';
       if (step.tor) return 'Tor · Private reveal';
       if (step.otherTwin) return 'Tor · Other Twin';
       if (step.storm) return 'Storm Catcher';

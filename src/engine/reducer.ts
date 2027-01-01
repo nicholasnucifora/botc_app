@@ -919,7 +919,16 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
         !hiddenIdentities(state)
           ? {
               ...state,
-              goonWakes: [...state.goonWakes, { night: state.phase.night, playerId: player.id }],
+              goonWakes: [
+                ...state.goonWakes,
+                {
+                  night: state.phase.night,
+                  playerId: player.id,
+                  alignment: event.alignment,
+                  // Choice effects are applied immediately before the triggering step completes.
+                  ...(event.showTeam && { afterStep: state.completedSteps.length }),
+                },
+              ],
             }
           : state;
       const team = player.characterId ? findCharacter(player.characterId)?.team : undefined;

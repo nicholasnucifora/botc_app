@@ -164,6 +164,14 @@ export function outcomeHint(state: GameState, proposal: Proposal): string {
           : 'Counts as the execution (already dead)',
       );
     }
+    if (e.type === 'MoonchildChose')
+      parts.push(
+        e.good === undefined
+          ? 'Check tonight'
+          : e.good
+            ? 'Good · check for a death tonight'
+            : 'Evil · safe from the Moonchild',
+      );
     if (e.type === 'TravellerLeft') parts.push('Remove from circle');
     if (e.type === 'VoteTokenGiven') parts.push('Transfer vote token');
     if (e.type === 'PlayerDied' || (e.type === 'Exiled' && !e.survived))

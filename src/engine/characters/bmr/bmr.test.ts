@@ -1,3 +1,5 @@
+import { dayNotices } from '../../day/notices';
+import { nightTinkers, proposeTinkerDeath } from './tinker';
 import { describe, expect, it } from 'vitest';
 import { BAD_MOON_RISING } from '../../../data/scripts';
 import { dayActors, proposeDayAction, type DayAction } from '../../day/actions';
@@ -5,14 +7,14 @@ import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import type { NightBehaviour } from '../../night/behaviour';
 import { chooseCount } from '../../night/behaviour';
-import { nightContext } from '../../night/brief';
+import { nightContext, stepNotices } from '../../night/brief';
 import {
   changedTonight,
   changedTonightNote,
   choiceDecisions,
   resolveChoice,
 } from '../../night/choice';
-import { buildNightPlan, stepBehaviour, wokeForAbility } from '../../night/plan';
+import { buildNightPlan, nightVisits, stepBehaviour, wokeForAbility } from '../../night/plan';
 import type { Answers } from '../../resolution/decisions';
 import { executePlayer, killPlayer } from '../../resolution/kill';
 import { detectWin, duskWin } from '../../resolution/wins';
@@ -206,7 +208,9 @@ describe('Bad Moon Rising through dusk and dawn', () => {
       ...chooses(n2, 'courtier', 'ben', [], {}, 'grandmother').outcome.events,
     );
     expect(abilityWorks(drunk, 'ann')).toBe(false);
-    const killed = apply(drunk, ...chooses(drunk, 'po', 'eve', ['ben']).outcome.events);
+    const attack = chooses(drunk, 'po', 'eve', ['ben']).outcome;
+    expect(attack.summary).toContain('sober and healthy again');
+    const killed = apply(drunk, ...attack.events);
     expect(killed.deaths.map((d) => d.playerId)).toEqual(['ben', 'ann']);
   });
 
@@ -1246,5 +1250,164 @@ describe('choosing at night without knowing what happened earlier tonight ⚠', 
     expect(
       chambermaid.canChoose!({ ...ctxFor(state, 'ann'), state: asSeenBy(state, 'ann') }, 'eve'),
     ).toBe(false);
+  });
+});
+
+describe('BMR table reports', () => {
+  it('a Sailor-drunk Grandmother survives a real Demon kill and gets a private explanation', () => {
+    const first = apply(atNight(1, { 5: 'po' }), {
+      type: 'NightStepCompleted',
+      night: 1,
+      stepId: 'grandmother',
+      result: { kind: 'players', playerIds: ['cat'] },
+    });
+    const n = apply(first, { type: 'DawnReached', night: 1 }, { type: 'NightStarted', night: 2 });
+    const drunk = apply(
+      n,
+      ...chooses(n, 'sailor', 'ben', ['ann'], { drunk: 'ann' }).outcome.events,
+    );
+    expect(abilityWorks(drunk, 'ann')).toBe(false);
+    const attack = chooses(drunk, 'po', 'eve', ['cat']).outcome;
+    expect(apply(drunk, ...attack.events).deaths.map((d) => d.playerId)).toEqual(['cat']);
+    expect(attack.summary).toMatch(/Grandmother.*drunk/);
+  });
+  it('checks the Courtier’s drink at the exact Shabaloth hit, never retroactively', () => {
+    const n = atNight(1, { 2: 'courtier', 5: 'shabaloth' }, [
+      {
+        type: 'NightStepCompleted',
+        night: 1,
+        stepId: 'grandmother',
+        result: { kind: 'players', playerIds: ['cat'] },
+      },
+      { type: 'DawnReached', night: 1 },
+      { type: 'NightStarted', night: 2 },
+    ]);
+    const drunk = apply(n, ...chooses(n, 'courtier', 'ben', [], {}, 'grandmother').outcome.events);
+    expect(abilityWorks(drunk, 'ann')).toBe(false);
+    const attack = (order: string[]) =>
+      apply(drunk, ...chooses(drunk, 'shabaloth', 'eve', order).outcome.events).deaths.map(
+        (d) => d.playerId,
+      );
+    expect(attack(['cat', 'ben'])).toEqual(['cat', 'ben']);
+    expect(attack(['ben', 'cat'])).toEqual(['ben', 'cat', 'ann']);
+  });
+  it('keeps the Godfather’s second wake after a Sailor can disable the clue', () => {
+    const n = atNight(1, { 5: 'po' });
+    const plan = buildNightPlan(n, BAD_MOON_RISING, 1);
+    const ids = plan.map((s) => s.id);
+    expect(
+      ids.filter((i) => ['minioninfo', 'demoninfo', 'sailor', 'godfather'].includes(i)),
+    ).toEqual(['minioninfo', 'demoninfo', 'sailor', 'godfather']);
+    const drunk = apply(
+      n,
+      ...chooses(n, 'sailor', 'ben', ['dan'], { drunk: 'dan' }).outcome.events,
+    );
+    expect(behaviour('godfather', 'show', 1).card(ctxFor(drunk, 'dan')).selection?.ready).toBe(
+      false,
+    );
+    expect(
+      stepNotices(
+        n,
+        plan.find((s) => s.id === 'minioninfo')!,
+        1,
+        newId,
+      )
+        .map((n) => n.text)
+        .join(' '),
+    ).toContain('Godfather');
+  });
+  it('alerts the host at dawn 4, keeps the Moonchild visible until recorded and resolves the choice on night 5', () => {
+    const n = atNight(4, { 5: 'po', 6: 'moonchild' });
+    const dead = complete(n, 'po', chooses(n, 'po', 'eve', ['fin']).outcome.events, {
+      kind: 'choice',
+      playerIds: ['fin'],
+    });
+    const dawn = nightVisits(dead, BAD_MOON_RISING, 4).at(-1)!;
+    const day = apply(dead, { type: 'DawnReached', night: 4 });
+    expect(dayActors(day).moonchild?.id).toBe('fin');
+    const p = act(day, { kind: 'moonchild', moonchildId: 'fin', chosenId: 'cat' });
+    const picked = apply(day, ...p.events);
+    const next = apply(picked, { type: 'NightStarted', night: 5 });
+    const step = nightVisits(next, BAD_MOON_RISING, 5).find((s) => s.characterId === 'moonchild')!;
+    expect(step.actorIds).toEqual(['fin']);
+    const kill = behaviour('moonchild', 'decide', 5).resolve(ctxFor(next, 'fin'), {});
+    expect(apply(next, ...kill.events).players.cat!.alive).toBe(false);
+    expect(stepNotices(dead, dawn, 4, newId).some((n) => n.text.includes('Moonchild'))).toBe(true);
+    expect(
+      dayNotices(day).some((n) => n.act?.kind === 'moonchild' && n.act.actorId === 'fin'),
+    ).toBe(true);
+    expect(dayNotices(picked).some((n) => n.act?.kind === 'moonchild')).toBe(false);
+  });
+  it('allows a Tinker death on night one or after passing their slot, respects protection and keeps the next turn', () => {
+    const first = atNight(1, { 3: 'tinker' });
+    const attempt = (s: GameState) => proposeTinkerDeath(s, 'cat', {}, newId);
+    expect(nightTinkers(first).map((p) => p.id)).toEqual(['cat']);
+    const dead = apply(first, ...attempt(first).events);
+    expect(dead.players.cat!.alive).toBe(false);
+    expect(nightTinkers(dead)).toEqual([]);
+    expect(planIds(dead)).not.toContain('tinker');
+    expect(attempt(first).events.some((e) => e.type === 'NightStepCompleted')).toBe(false);
+    expect(attempt(apply(first, poison('cat'))).blocked).toContain('poisoned');
+    const n = atNight(2, { 3: 'tinker' });
+    const safe = apply(
+      n,
+      ...chooses(n, 'innkeeper', 'ivy', ['ann', 'cat'], { drunk: 'ann' }).outcome.events,
+    );
+    expect(attempt(safe).events).toEqual([]);
+    expect(attempt(safe).lines[0]?.text).toContain('Innkeeper');
+    const passed = complete(n, 'tinker', [], { kind: 'done' });
+    expect(apply(passed, ...attempt(passed).events).players.cat!.alive).toBe(false);
+    expect(attempt(atNight(2)).blocked).toBeTruthy();
+    const three = buildGame(
+      [
+        ['Ann', 'po'],
+        ['Ben', 'gambler'],
+        ['Cat', 'tinker'],
+      ],
+      until({ kind: 'night', night: 2 }),
+      BAD_MOON_RISING.id,
+    );
+    expect(attempt(three).win?.winner).toBe('evil');
+  });
+  it('only creates new Goon visits for a real signal, including a switch back to good', () => {
+    const n = atNight(2, { 5: 'po' }, [
+      { type: 'AlignmentChanged', playerId: 'fin', alignment: 'evil', cause: 'goon' },
+    ]);
+    const old = complete(n, 'po', [], { kind: 'done' });
+    expect(nightVisits(old, BAD_MOON_RISING, 2).some((s) => s.newTeam)).toBe(false);
+    const next = apply(old, { type: 'DawnReached', night: 2 }, { type: 'NightStarted', night: 3 });
+    const after = complete(next, 'sailor', chooses(next, 'sailor', 'ben', ['fin']).outcome.events, {
+      kind: 'choice',
+      playerIds: ['fin'],
+    });
+    expect(
+      nightVisits(after, BAD_MOON_RISING, 3)
+        .filter((s) => s.newTeam)
+        .map((s) => s.newTeam),
+    ).toEqual(['good']);
+  });
+  it('adds one private Goon turn after a team change and advances past it on confirmation', () => {
+    const n = atNight(2, { 5: 'po' });
+    const step = (state: GameState) => nightVisits(state, BAD_MOON_RISING, 2);
+    const after = complete(n, 'po', chooses(n, 'po', 'eve', ['fin']).outcome.events, {
+      kind: 'choice',
+      playerIds: ['fin'],
+    });
+    const plan = step(after);
+    const wake = plan[plan.findIndex((s) => s.id === 'po') + 1]!;
+    expect(wake).toMatchObject({
+      kind: 'told',
+      characterId: 'goon',
+      actorIds: ['fin'],
+      newTeam: 'evil',
+    });
+    expect(
+      step(complete(after, wake.id, [], { kind: 'done' })).filter((s) => s.characterId === 'goon'),
+    ).toHaveLength(1);
+    const same = complete(n, 'sailor', chooses(n, 'sailor', 'ben', ['fin']).outcome.events, {
+      kind: 'choice',
+      playerIds: ['fin'],
+    });
+    expect(step(same).some((s) => s.characterId === 'goon')).toBe(false);
   });
 });

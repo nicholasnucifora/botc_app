@@ -1,3 +1,4 @@
+import { grandchildren } from '../../engine/resolution/kill';
 import { goalMarker } from '../../engine/characters/storyteller/zenomancer';
 import { stormCaught } from '../../engine/characters/storyteller/stormCatcher';
 import { findCharacter } from '../../data/characters';
@@ -8,6 +9,13 @@ import { abilityStatus, impairment, remindersOn } from '../../engine/selectors/s
 import { alignmentOf, characterOf } from '../../engine/selectors/players';
 import { CharacterToken } from './CharacterToken';
 import type { SeatReminder, SeatView } from './SeatCircle';
+
+/** Classic also needs a private detail view for both ends of this link. */
+export function hasFamilyMark(state: GameState, id: string) {
+  return grandchildren(state).some(
+    ({ grandmother, grandchild }) => grandmother.id === id || grandchild === id,
+  );
+}
 
 /** Reminder tokens, like in a physical grimoire: what's affecting this player right now. */
 export function remindersFor(
@@ -65,6 +73,14 @@ export function remindersFor(
           },
         ]
       : []),
+    ...grandchildren(state)
+      .filter((link) => link.grandchild === player.id)
+      .map(({ grandmother }) => ({
+        key: 'grandchild:' + grandmother.id,
+        characterId: 'grandmother',
+        label: grandmother.name + '’s grandchild',
+        iconOnly: true,
+      })),
     ...startingPairsOn(state, player).map(({ key, characterId, holder }) => ({
       key,
       characterId,
@@ -148,6 +164,12 @@ export function grimoireSeat(
     description = `${def?.name}, now ${alignment}`;
   }
 
+  if (state) {
+    const child = grandchildren(state).find(
+      (link) => link.grandmother.id === player.id,
+    )?.grandchild;
+    if (child && state.players[child]) description += ' · Grandchild: ' + state.players[child].name;
+  }
   const reminders = state ? remindersFor(player, state, showGoals) : [];
 
   return {

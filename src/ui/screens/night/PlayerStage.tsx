@@ -63,6 +63,15 @@ export function PlayerStage(props: PlayerStageProps) {
   };
 
   const tor = hiddenIdentities(state);
+  if (step.newTeam && !tor) {
+    return (
+      <PlayerMode message="Your team has changed" onStorytellerUnlock={toResult}>
+        <div className={`player-message ${step.newTeam}-text`}>
+          You are now {step.newTeam} {step.newTeam === 'good' ? '👍' : '👎'}
+        </div>
+      </PlayerMode>
+    );
+  }
   if (step.tor)
     return (
       <PlayerMode onStorytellerUnlock={toResult}>

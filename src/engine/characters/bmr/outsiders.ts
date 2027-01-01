@@ -33,20 +33,20 @@ export const tinker: CharacterModule = {
     notices: () => [
       {
         tone: 'info',
-        text: "The Tinker doesn't wake. You may have them die tonight (or any time by day).",
+        text: 'The Tinker stays asleep. You can also use the night grimoire before or after this step.',
       },
     ],
     decisions(ctx, answers) {
       const ask: Decision = {
         id: 'dies',
-        question: 'Does the Tinker die tonight? (Your call.)',
+        question: 'Use the Tinker ability now?',
         options: YES_NO,
       };
-      if (!allAnswered([ask], answers) || answers.dies !== 'yes') return [ask];
+      if (!ctx.sober || !allAnswered([ask], answers) || answers.dies !== 'yes') return [ask];
       return [ask, ...killPlayer(ctx.state, ctx.actor.id, 'other', answers, ctx.newId).decisions];
     },
     resolve(ctx, answers) {
-      if (answers.dies !== 'yes') return { summary: 'The Tinker lives.', events: [] };
+      if (answers.dies !== 'yes') return { summary: 'The Tinker lives for now.', events: [] };
       if (!ctx.sober)
         return {
           summary: "The Tinker is drunk or poisoned: they can't die from their ability.",

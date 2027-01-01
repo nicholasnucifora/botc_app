@@ -358,7 +358,14 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   /** A dead player comes back to life by an ability (Professor, Shabaloth). */
   z.object({ type: z.literal('PlayerResurrected'), playerId: id, cause: id }),
   /** An ability changed a player's alignment without changing their character (the Goon). */
-  z.object({ type: z.literal('AlignmentChanged'), playerId: id, alignment, cause: id }),
+  z.object({
+    type: z.literal('AlignmentChanged'),
+    playerId: id,
+    alignment,
+    cause: id,
+    /** Older games gave the signal in person, without a separate handoff. */
+    showTeam: z.literal(true).optional(),
+  }),
   /** A player gained another character's ability (the Apprentice). */
   z.object({ type: z.literal('AbilityGained'), playerId: id, characterId: id, cause: id }),
   /** A correction: a player marked dead by mistake is alive again. */

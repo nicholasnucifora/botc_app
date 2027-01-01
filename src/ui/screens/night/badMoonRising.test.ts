@@ -1,3 +1,4 @@
+import { hasFamilyMark, remindersFor } from '../../components/grimoireSeat';
 import { createElement } from 'react';
 import { renderToStaticMarkup as render } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
@@ -317,6 +318,56 @@ it('keeps a drunk Grandmother’s actual grandchild separate from both parts of 
     { type: 'DawnReached', night: 1 },
     { type: 'NightStarted', night: 2 },
   );
+  expect(['ann', 'ben', 'cat'].map((id) => hasFamilyMark(later, id))).toEqual([true, true, false]);
+  expect(remindersFor(later.players.ben!, later)).toContainEqual(
+    expect.objectContaining({ characterId: 'grandmother', label: 'Ann’s grandchild' }),
+  );
+  expect(remindersFor(later.players.cat!, later).some((m) => m.characterId === 'grandmother')).toBe(
+    false,
+  );
   const hit = killPlayer(later, 'ben', 'demon', {}, () => 'hit');
   expect(apply(later, ...hit.events).players.ann!.alive).toBe(false);
+});
+it('a Goon handoff only names the new team, never the source or why', () => {
+  const state = buildGame(
+    [
+      ['Ann', 'goon'],
+      ['Ben', 'po'],
+      ['Cat', 'godfather'],
+      ['Dan', 'innkeeper'],
+      ['Eve', 'sailor'],
+    ],
+    [
+      ...until({ kind: 'night', night: 2 }),
+      gameEventSchema.parse({
+        type: 'AlignmentChanged',
+        playerId: 'ann',
+        cause: 'goon',
+        alignment: 'evil',
+        showTeam: true,
+      }),
+      {
+        type: 'NightStepCompleted',
+        night: 2,
+        stepId: 'po',
+        result: { kind: 'choice', playerIds: ['ann'] },
+      },
+    ],
+    script.id,
+  );
+  const step = nightVisits(state, script, 2).find((s) => s.newTeam)!;
+  const env: StepEnv = {
+    state,
+    night: 2,
+    step,
+    ctx: undefined,
+    behaviour: undefined,
+    runner: runnerFor(null, state.id, 2, step.id),
+    set: vi.fn(),
+    complete: vi.fn(),
+  };
+
+  const page = render(createElement(PlayerStage, { env }));
+  expect(page).toContain('evil');
+  expect(page).not.toMatch(/Pukka|Assassin|Cat|Dan|Drunk|Poisoned|Grimoire|Undo|Goon/);
 });

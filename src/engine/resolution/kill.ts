@@ -20,6 +20,7 @@ import {
   abilityOf,
   abilityUsed,
   abilityWorks,
+  abilityStatus,
   registersAlive,
   hasAbility,
   remindersOn,
@@ -523,7 +524,20 @@ export function followGrandchild(
     // A prior death may have changed the Tea Lady's neighbours or removed a protection.
     const after = events.reduce(applyEvent, state);
     if (!allAnswered(decisions, answers) || detectWin(after)) break;
-    if (!abilityWorks(after, grandmother.id)) continue;
+    if (!abilityWorks(after, grandmother.id)) {
+      const why = abilityStatus(after, grandmother.id).drunk ? 'drunk' : 'poisoned';
+      lines.push({
+        tone: 'ok',
+        text: `${grandmother.name}, the Grandmother, is ${why}. The death of ${player.name} does not kill them.`,
+      });
+      continue;
+    }
+    if (!abilityWorks(state, grandmother.id)) {
+      lines.push({
+        tone: 'info',
+        text: `After ${player.name} dies, ${grandmother.name} is sober and healthy again. The Grandmother’s ability now works.`,
+      });
+    }
     const too = killPlayer(after, grandmother.id, 'other', answers, newId);
     lines.push(
       {

@@ -1,4 +1,5 @@
 import { SeatMarks } from '../../components/SeatMarks';
+import { hasFamilyMark } from '../../components/grimoireSeat';
 import { useRedesign } from '../../redesign';
 import { DesignSwitch } from '../../components/DesignSwitch';
 import { Icon } from '../../components/LineIcon';
@@ -53,7 +54,8 @@ import { GameHeader } from '../../components/GameHeader';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGame } from '../../useGame';
 import { PhoneHolders } from './phoneHolders';
-import { LeaveView } from './LeaveView';
+import { NightActionView, type NightInterruption } from './NightActionView';
+import { nightTinkers } from '../../../engine/characters/bmr/tinker';
 import { WakeBar } from './WakeBar';
 import { AskedPlayer, ChoiceHandBack, PlayerStage } from './PlayerStage';
 import { StepBrief } from './StepBrief';
@@ -73,14 +75,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
   const zen = useZenomancer();
   const [fabled, setFabled] = useState(false);
   const [showGrimoire, setShowGrimoire] = useState(false);
-  /** A player tapped in the night's grimoire: they have to leave the game. */
-  const [leaving, setLeaving] = useState<string | null>(null);
+  const [interruption, interrupt] = useState<NightInterruption | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const librarian = hasStorytellerCharacter(state, 'hellslibrarian');
   const closeGrimoire = () => {
     setFabled(false);
     setShowGrimoire(false);
-    setLeaving(null);
+    interrupt(null);
     setSelected(null);
   };
 
@@ -245,6 +246,19 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     );
   }
 
+  const tinkers = nightTinkers(state);
+  const tinkerButton = (id: string) => (
+    <button
+      className="chip"
+      key={id}
+      onClick={() => {
+        setSelected(null);
+        interrupt({ kind: 'tinker', playerId: id });
+      }}
+    >
+      Tinker · {state.players[id]!.name} may die
+    </button>
+  );
   const together = modern && runner.stage === 'brief' && sharedTwins(env);
   const simpleWake =
     modern &&
@@ -393,8 +407,8 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
             </button>
           </div>
           <div className="overlay-body">
-            {leaving ? (
-              <LeaveView playerId={leaving} onDone={closeGrimoire} />
+            {interruption ? (
+              <NightActionView action={interruption} onDone={closeGrimoire} />
             ) : (
               <>
                 <TravellerCount state={state} />
@@ -406,14 +420,17 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                   onPlayerTap={(id) => {
                     if (
                       modern ||
+                      hasFamilyMark(state, id) ||
+                      tinkers.some((p) => p.id === id) ||
                       canHaveGoal(state, id) ||
                       canRecordSilence(state, id) ||
                       (fiddlerAvailable(state) && fiddlerDemons(state).some((p) => p.id === id))
                     )
                       setSelected(id);
-                    else if (state.players[id]?.alive) setLeaving(id);
+                    else if (state.players[id]?.alive) interrupt({ kind: 'leave', playerId: id });
                   }}
                 />
+                {tinkers.map((p) => tinkerButton(p.id))}
                 <ZenomancerGoals open={zen.open} />
                 <FiddlerButton allowAdd />
                 <button onClick={() => setFabled(true)}>Fabled &amp; Loric</button>
@@ -445,7 +462,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                         Close
                       </button>
                     </div>
-                    {modern && state.players[selected] && (
+                    {state.players[selected] && (
                       <SeatMarks state={state} player={state.players[selected]} />
                     )}
                     {modern && state.players[selected]?.characterId && (
@@ -468,12 +485,13 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                         zen.open(id);
                       }}
                     />
+                    {tinkers.some((p) => p.id === selected) && tinkerButton(selected)}
                     <FiddlerButton demonId={selected} />
                     <LibrarianAction playerId={selected} onDone={closeGrimoire} />
                     {state.players[selected]?.alive && (
                       <button
                         onClick={() => {
-                          setLeaving(selected);
+                          interrupt({ kind: 'leave', playerId: selected });
                           setSelected(null);
                         }}
                       >

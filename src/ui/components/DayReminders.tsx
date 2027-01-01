@@ -24,7 +24,17 @@ export function DayReminders({
   if (!items.length) return null;
   // Keep immediate decisions above the fold. Never throw away private warnings.
   const priority = (n: Reminder) =>
-    n.act?.kind === 'virgin' ? 4 : n.priority ? 3 : n.act ? 2 : n.mark ? 1 : 0;
+    n.act?.kind === 'moonchild'
+      ? 5
+      : n.act?.kind === 'virgin'
+        ? 4
+        : n.priority
+          ? 3
+          : n.act
+            ? 2
+            : n.mark
+              ? 1
+              : 0;
   const ordered = [...items].sort((a, b) => priority(b) - priority(a));
   const remaining = ordered.length - 3;
   return (

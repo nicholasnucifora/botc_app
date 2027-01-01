@@ -2,6 +2,14 @@
 
 The dedicated pass covered all 25 characters. Start with the [rules reference](RULES_BAD_MOON_RISING.md) for the detailed rulings. Each name below opens the official character page. **Changed** marks a case where a test exposed a problem in play. **Passed** means the specific check held.
 
+## Table reports to retest
+
+- Tap the Grandmother and the real grandchild. Check the marker even after a false first clue. With the Sailor still making her drunk, only the grandchild dies. Compare a Courtier grandchild whose death ends the drink.
+- Separate the Godfather’s Minion introduction from their Outsider visit. Try making them drunk in between.
+- Open the night grimoire during Minion info or after the Tinker slot. Check Back, a protected Tinker, and a death that would end the game. Confirming must preserve the current visit if the game continues.
+- Let the Demon kill the Moonchild on night four. Give the death announcement, record the public pick on day four and reload. Check the Moonchild step on night five and the dawn announcement. Compare picking evil, protection and a drunk Moonchild.
+- Have the Po pick a good Goon first. Reload while showing the new team. Check the hand signal option, no second signal on the same night, no signal under Tor and no identity of the chooser on the handoff.
+
 ## Checks before a live game
 
 - Give the Lunatic and the real Demon Pukka. Check both six and eight players. The real Pukka should see the Lunatic’s pick on the attack circle, select someone else freely and keep that choice after handback. Try reversed Shabaloth picks, a Po pass, an impaired Lunatic and an Exorcist hit.

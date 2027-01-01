@@ -9,7 +9,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'If the Demon kills the grandchild (any Demon kill, the Pukka’s too), she dies as well. Executions and other deaths don’t count.',
       'On every return to life, give her a fresh clue straight away. Only her latest grandchild counts. With the Pope, track each Grandmother separately.',
       'If she is drunk or poisoned, choose her real grandchild first. You can then show her another player and any character. Keep the real link secret.',
-      'If her grandchild is a Courtier who made her drunk, their death sobers her up in time for her to die too.',
+      'Look for the glasses on the real grandchild’s seat. If the Grandmother is still drunk or poisoned when the link resolves, she lives. If the grandchild was the Courtier keeping her drunk, their death sobers her up in time for her to die too.',
       'Drunk or poisoned when it happens: she doesn’t die.',
     ],
   },
@@ -152,6 +152,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'The first player each night to choose them is drunk until dusk, and the Goon joins that player’s team. Can switch sides.',
     run: [
       'Each night, the first player to choose the Goon with their ability is drunk until dusk, and the Goon becomes their alignment at once.',
+      'Finish that player’s turn. If the Goon changed teams, wake them alone and show the new team on the phone or signal it by hand. Keep the chooser secret.',
     ],
     edge: [
       'If the Lunatic picks the Goon first, use the Lunatic’s real team. A drunk Lunatic’s choices stay secret from the Demon. The Goon’s first pick is used up.',
@@ -183,7 +184,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   tinker: {
     tip: 'Might die at any time (your call): a death you can use to keep the game tense.',
     run: [
-      'You may kill them whenever you like: "Someone died" on the Day screen, or at their night step.',
+      'By day, use Things to watch. At night, open Grimoire and choose the Tinker at any point, even on night one. Their usual night step is another opportunity. Announce a night death at dawn without saying why.',
     ],
     edge: [
       'Protection still applies.',
@@ -193,7 +194,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   moonchild: {
     tip: 'When they learn they died, they pick a living player in public: if that player is good, they die tonight.',
     run: [
-      'Give them a minute or two to choose a living player publicly when they learn they died. Record it with “Moonchild chooses”. They choose again if they learn of another death of their own after returning.',
+      'Give them a minute or two to choose a living player publicly when they learn they died. Record it privately in Things to watch with “Moonchild chooses”. If they forget, remind them privately. They choose again if they learn of another death of their own after returning.',
     ],
     edge: [
       'If they return and die again in the same night, the town learns of no new death. They make no new choice.',
@@ -205,7 +206,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'Night 1: learns which Outsiders are in play. If an Outsider died today, kills a player tonight. Adds or removes 1 Outsider (your choice).',
     run: [
       'When you make the bag: add or remove 1 Outsider (your choice; with none to remove, add one).',
-      'First night: show them which Outsiders are in play. Each night after, if an Outsider died today, they choose a player who dies.',
+      'After Minion introductions let them sleep. Wake them alone at their own step to show the Outsiders. A Sailor or Courtier could have made them drunk in between. Each night after, if an Outsider died today, they choose a player who dies.',
     ],
     edge: [
       'Only daytime Outsider deaths count. Even if two die, the Godfather picks one victim.',

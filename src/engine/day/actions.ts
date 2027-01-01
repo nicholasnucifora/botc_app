@@ -131,6 +131,13 @@ function canChooseAsMoonchild(state: GameState, p: PlayerState): boolean {
   return !state.moonchildChoices.some((c) => c.moonchildId === p.id && c.day === day);
 }
 
+/** A public choice is due even if the Moonchild is currently impaired. */
+export function pendingMoonchild(state: GameState) {
+  const seats = seatedPlayers(state);
+  if (state.result || state.phase.kind !== 'day' || !seats.some(appearsAlive)) return null;
+  return seats.find((p) => canChooseAsMoonchild(state, p)) ?? null;
+}
+
 function canChooseAsKlutz(state: GameState, p: PlayerState): boolean {
   return (
     actsAs(p) === 'klutz' && learnedOfDeathToday(state, p) && !abilityUsed(state, p.id, 'klutz')
@@ -160,7 +167,7 @@ export function dayActors(state: GameState): DayActors {
         (abilityOf(state, p) === 'mutant' && abilityWorks(state, p.id)),
     ),
     klutz: seatedPlayers(state).find((p) => canChooseAsKlutz(state, p)) ?? null,
-    moonchild: seatedPlayers(state).find((p) => canChooseAsMoonchild(state, p)) ?? null,
+    moonchild: pendingMoonchild(state),
     matron: able.find((p) => matronLimit(state, p.id) > 0) ?? null,
     judge: availableJudge(state),
     execution: state.phase.kind === 'day' ? executionOn(state, state.phase.day) : undefined,

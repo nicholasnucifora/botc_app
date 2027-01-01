@@ -224,6 +224,20 @@
 .design-bag .game-header h1 {
   font-family: var(--title);
 }
+.setup-size {
+  white-space: nowrap;
+}
+.setup-size::before {
+  content: ' · ';
+}
+@container (max-width: 460px) {
+  .setup-size {
+    display: block;
+  }
+  .setup-size::before {
+    content: none;
+  }
+}
 .design-bag .steps {
   display: flex;
   gap: 0;
@@ -245,10 +259,17 @@
 .design-bag .steps .has-error {
   color: var(--evil);
 }
+/* Keep the same wash across the whole page and the opaque sticky layer. Both
+   are centred in the viewport, so the light lines up at any scroll position. */
+.screen-keep:not([hidden]):has(> .design-bag.bag-layout) {
+  --bag-canvas: linear-gradient(90deg, transparent, var(--glow), transparent) center / 100vw 100%
+    var(--base);
+  background: var(--bag-canvas);
+}
 .design-bag .bag-counts-pinned {
-  background: var(--base);
+  background: var(--bag-canvas, var(--base));
   gap: 8px;
-  padding: 0;
+  padding: 6px 0 0;
   border: 0;
 }
 .design-bag .bag-actions-line,

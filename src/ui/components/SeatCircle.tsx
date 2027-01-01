@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { getCharacter } from '../../data/characters';
 import type { Alignment } from '../../engine/model/types';
+import { Icon } from './LineIcon';
 import { CharacterToken } from './CharacterToken';
 import { useDragAndDrop } from '../hooks/useDragAndDrop';
 import { circleLayout, nameRoom, storytellerSlotFor } from './seatLayout';
@@ -63,6 +64,8 @@ export interface SeatGaps {
 interface Props {
   /** Seats clockwise from seat 1 (the first seat clockwise from the Storyteller). */
   seats: readonly SeatView[];
+  /** The setup circle shows the host at the same scale as a player, even without a photo. */
+  setupHost?: { photo: string | null } | undefined;
   /** The Storyteller's slot on screen (0 = top, clockwise). Null/undefined: at the bottom. */
   storytellerSlot?: number | null;
   onSeatTap?: (index: number) => void;
@@ -96,6 +99,7 @@ type Source = { kind: 'seat'; index: number } | { kind: 'storyteller' };
  */
 export function SeatCircle({
   seats,
+  setupHost,
   storytellerSlot,
   onSeatTap,
   onSeatDrop,
@@ -103,7 +107,7 @@ export function SeatCircle({
   dragGhost = 'token',
   storytellerName,
   showRoles = false,
-  spaceForNames = false,
+  spaceForNames = !!setupHost,
   compactReminders = false,
   children,
   gaps,
@@ -114,7 +118,7 @@ export function SeatCircle({
   const slotOfSeat = (i: number) => (st + 1 + i) % slots;
   const seatOfSlot = (slot: number) => (slot === st ? null : (slot - st - 1 + slots) % slots);
 
-  const layout = circleLayout(slots, showRoles, spaceForNames);
+  const layout = circleLayout(slots, showRoles, spaceForNames, !!setupHost);
   const { token: tokenPct, radius, height } = layout;
   /** A slot's place, or a point nearer the centre or further down than it. */
   const position = (slot: number, r = radius, below = 0) => {
@@ -135,6 +139,25 @@ export function SeatCircle({
   };
   const reminderPct = tokenPct * 0.48;
   const stName = storytellerName?.trim() || 'Storyteller';
+
+  const host = setupHost ? (
+    <span className="setup-host">
+      {setupHost.photo ? (
+        <img src={setupHost.photo} alt="" draggable={false} />
+      ) : (
+        storytellerName?.trim().charAt(0).toUpperCase() || <Icon name="book" />
+      )}
+      {storytellerName?.trim() && (
+        <i className="host-book">
+          <Icon name="book" size={15} />
+        </i>
+      )}
+      <span title={stName}>{stName}</span>
+    </span>
+  ) : (
+    stName
+  );
+  const hostStyle = { ...position(st), ...(setupHost && { width: `${tokenPct}%` }) };
 
   const { drag, handlers: dragHandlers } = useDragAndDrop<Source, number>({
     // The slot under the finger.
@@ -166,20 +189,20 @@ export function SeatCircle({
           type="button"
           data-slot={st}
           className={`storyteller-seat draggable${draggingStoryteller ? ' dragging' : ''}`}
-          style={{ ...position(st), touchAction: 'none' }}
+          style={{ ...hostStyle, touchAction: 'none' }}
           aria-label={`${stName}, the Storyteller (drag to move)`}
           {...dragHandlers({ kind: 'storyteller' })}
         >
-          {stName}
+          {host}
         </button>
       ) : (
         <div
           className="storyteller-seat"
           data-slot={st}
-          style={position(st)}
+          style={hostStyle}
           aria-label={`${stName}, the Storyteller`}
         >
-          {stName}
+          {host}
         </div>
       )}
       {seats.map((seat, i) => {
@@ -273,7 +296,15 @@ export function SeatCircle({
             data-motion={'name-' + seat.key}
             className={`seat-label${seat.highlight ? ' selected' : ''}${seat.disabled ? ' disabled' : ''}`}
             style={under(slotOfSeat(i), 'player')}
-            onClick={!onSeatDrop && onSeatTap && !seat.disabled ? () => onSeatTap(i) : undefined}
+            {...(setupHost && onSeatDrop && !seat.disabled
+              ? {
+                  'data-slot': slotOfSeat(i),
+                  ...dragHandlers({ kind: 'seat', index: i }, () => onSeatTap?.(i)),
+                }
+              : {
+                  onClick:
+                    !onSeatDrop && onSeatTap && !seat.disabled ? () => onSeatTap(i) : undefined,
+                })}
           >
             {seat.name}
           </span>

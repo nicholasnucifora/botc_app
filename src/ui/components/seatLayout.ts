@@ -27,7 +27,10 @@ export function circleLayout(
   slots: number,
   withRoles = false,
   spaceForNames = false,
+  centreBottom = false,
 ): CircleLayout {
+  // Same rotation as DayTable. Only the drawing moves, never the actual seat numbers.
+  const offset = centreBottom && slots % 2 ? 0.5 : 0;
   const oval = withRoles || spaceForNames;
   const token = slots <= 7 ? 18 : slots <= 10 ? 16 : slots <= 13 ? 14 : slots <= 17 ? 12.5 : 11;
   const radius = oval ? 38 : 50 - token / 2 - 5; // room for names under the bottom seats
@@ -40,7 +43,7 @@ export function circleLayout(
     radius,
     height: oval ? 2 * tall + spacing : 100,
     point: (slot, r = radius) => {
-      const angle = -Math.PI / 2 + (slot * 2 * Math.PI) / slots;
+      const angle = -Math.PI / 2 + ((slot + offset) * 2 * Math.PI) / slots;
       return {
         x: 50 + r * Math.cos(angle),
         y: middle + (r / radius) * tall * Math.sin(angle),

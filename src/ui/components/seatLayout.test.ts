@@ -7,6 +7,17 @@ import {
   type CircleLayout,
 } from './seatLayout';
 
+it('centres the default Storyteller seat like Day without changing the clockwise order', () => {
+  for (let players = 5; players <= 20; players++) {
+    const layout = circleLayout(players + 1, false, true, true);
+    const host = storytellerSlotFor(players, null);
+    expect(layout.point(host).x).toBeCloseTo(50);
+    expect(layout.point(host).y).toBeGreaterThan(50);
+    expect(layout.point(host + 1).x).toBeLessThan(50);
+    expect(layout.point(host - 1).x).toBeGreaterThan(50);
+  }
+});
+
 /** The table drawn out: which slot is where, each place two characters wide. */
 const drawn = (slots: number) => {
   const cells = tableCells(slots);

@@ -1,3 +1,4 @@
+import { SeatMarks } from '../../components/SeatMarks';
 import { Person } from '../game/ConsequenceForm';
 import { Drape } from '../../components/Drape';
 import { useRedesign } from '../../redesign';
@@ -243,22 +244,26 @@ export function DaySeatSheet({
       {why && player.alive && (
         <p className="notice warning">{why.replace("they're", 'They are')}.</p>
       )}
-      {reminders.length > 0 && (
-        <p className="notice info">
-          Reminders:{' '}
-          {reminders
-            .map((r) =>
-              r.sourceCharacterId === 'gnome' &&
-              r.label === 'Amigo' &&
-              r.sourcePlayerId &&
-              state.players[r.sourcePlayerId]
-                ? 'Amigo of ' + playerLabel(state, r.sourcePlayerId)
-                : r.sourceCharacterId === 'fibbin'
-                  ? 'Fibbin used here'
-                  : `${r.label} (${getCharacter(r.sourceCharacterId).name})`,
-            )
-            .join(', ')}
-        </p>
+      {modern ? (
+        <SeatMarks state={state} player={player} />
+      ) : (
+        reminders.length > 0 && (
+          <p className="notice info">
+            Reminders:{' '}
+            {reminders
+              .map((r) =>
+                r.sourceCharacterId === 'gnome' &&
+                r.label === 'Amigo' &&
+                r.sourcePlayerId &&
+                state.players[r.sourcePlayerId]
+                  ? 'Amigo of ' + playerLabel(state, r.sourcePlayerId)
+                  : r.sourceCharacterId === 'fibbin'
+                    ? 'Fibbin used here'
+                    : `${r.label} (${getCharacter(r.sourceCharacterId).name})`,
+              )
+              .join(', ')}
+          </p>
+        )
       )}
 
       {modern && open && actors.virgins.some((p) => p.id === player.id) && (

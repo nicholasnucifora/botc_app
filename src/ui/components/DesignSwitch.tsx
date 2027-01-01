@@ -1,7 +1,8 @@
 import { useNavigation } from '../../app/navigation';
 import { useRedesign, toggleRedesign } from '../redesign';
 
-export const designPages = 'Locations, Home, Players, Stats, Bag, Day, Night and Info';
+export const designPages =
+  'Locations, Home, Players, Stats, Bag, Game setup, Handout, Day, Night and Info';
 
 /** Only mount in the app toolbar, never in a reveal or a player's choice. */
 export function DesignSwitch() {

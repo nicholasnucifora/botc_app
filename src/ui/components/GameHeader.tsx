@@ -12,7 +12,7 @@ export function GameHeader({
   backLabel?: string | undefined;
   tools?: ReactNode;
   title: string;
-  script?: string;
+  script?: ReactNode;
   back: () => void;
   info?: () => void;
   undo?: (() => void) | undefined;
@@ -49,7 +49,7 @@ export function Heading({
 }: {
   backLabel?: string | undefined;
   title: string;
-  sub: string;
+  sub: ReactNode;
   back: () => void;
 }) {
   return (

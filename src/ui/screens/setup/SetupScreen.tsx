@@ -1,3 +1,4 @@
+import { Icon } from '../../components/LineIcon';
 import { GameHeader } from '../../components/GameHeader';
 import { useRedesign } from '../../redesign';
 import { DesignSwitch } from '../../components/DesignSwitch';
@@ -77,7 +78,7 @@ export function SetupScreen({ gameId, step }: { gameId: string; step: SetupStep 
 }
 
 function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
-  const modern = useRedesign() && step === 'bag';
+  const modern = useRedesign();
   const { state, script, issues } = useSetup();
   const saveError = useGameStore((s) => s.saveError);
   const undo = useGameStore((s) => s.undo);
@@ -98,15 +99,27 @@ function SetupContent({ gameId, step }: { gameId: string; step: SetupStep }) {
       onClick={() => goTo(STEPS[index + 1]!.step)}
     >
       {toChoose ?? `Next: ${STEPS[index + 1]!.label}`}
+      {modern && !toChoose && <Icon name="arrow" size={17} />}
     </button>
   );
 
   return (
-    <main className={modern ? 'screen redesigned design-bag bag-layout' : 'screen'}>
+    <main
+      className={
+        modern
+          ? `screen redesigned design-bag bag-layout${step === 'bag' ? '' : ' setup-flow'}`
+          : 'screen'
+      }
+    >
       {modern ? (
         <GameHeader
           title="Game setup"
-          script={script.name + ' · ' + state.seats.length + ' players'}
+          script={
+            <>
+              {script.name}
+              <span className="setup-size">{state.seats.length} players</span>
+            </>
+          }
           back={() => reset({ name: 'home' })}
           tools={<DesignSwitch />}
           info={() => navigate({ name: 'guide', scriptId: script.id })}

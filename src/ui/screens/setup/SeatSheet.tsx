@@ -1,3 +1,5 @@
+import { SeatMarks } from '../../components/SeatMarks';
+import { useRedesign } from '../../redesign';
 import { useState, type FormEvent } from 'react';
 import { useFriends } from '../../../app/friends';
 import { newId } from '../../../app/ids';
@@ -31,6 +33,7 @@ export function SeatSheet({
   placing: boolean;
   onClose: () => void;
 }) {
+  const modern = useRedesign();
   const { state, dispatch } = useSetup();
   const playerId = state.seats[startIndex] ?? null;
   const player = playerId ? state.players[playerId] : undefined;
@@ -106,6 +109,7 @@ export function SeatSheet({
           )
         )}
 
+        {modern && placing && player && <SeatMarks state={state} player={player} />}
         {character?.team === 'traveller' && (
           <div>
             <div className="section-title">Traveller alignment (your choice)</div>
@@ -183,7 +187,7 @@ export function SeatSheet({
 
   return (
     <>
-      <div className="overlay" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="overlay setup-seat-sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="overlay-header">
           <div className="grow">
             <div className="muted" style={{ fontSize: '0.85rem' }}>

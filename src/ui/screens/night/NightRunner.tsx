@@ -1,3 +1,4 @@
+import { SeatMarks } from '../../components/SeatMarks';
 import { useRedesign } from '../../redesign';
 import { DesignSwitch } from '../../components/DesignSwitch';
 import { Icon } from '../../components/LineIcon';
@@ -434,6 +435,9 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
                         Close
                       </button>
                     </div>
+                    {modern && state.players[selected] && (
+                      <SeatMarks state={state} player={state.players[selected]} />
+                    )}
                     {modern && state.players[selected]?.characterId && (
                       <button
                         onClick={() => {

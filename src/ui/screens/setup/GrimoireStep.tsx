@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { usePlayerPhotos } from '../../../app/friends';
 import { newHandout, useHandout } from '../../../app/handout';
 import { useNavigation } from '../../../app/navigation';
-import { useGameStorytellerName } from '../../../app/storyteller';
+import { Icon } from '../../components/LineIcon';
+import { useRedesign } from '../../redesign';
+import { useGameStoryteller, useGameStorytellerName } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import type { GameEvent } from '../../../engine/model/events';
 import { seatedPlayers } from '../../../engine/selectors/players';
@@ -74,6 +76,8 @@ function HandedOutGrimoire({ onNext }: { onNext: () => void }) {
 
 function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   const { state, issues, dispatch } = useSetup();
+  const modern = useRedesign();
+  const host = useGameStoryteller(state);
   const storytellerName = useGameStorytellerName(state);
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [requestedStage, setStageState] = useState<Stage>(stageByGame.get(state.id) ?? 'seats');
@@ -174,23 +178,27 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
   return (
     <>
       {stage === 'seats' ? (
-        <p style={{ margin: 0 }}>
-          {tor ? (
-            <strong>Drag each name to its seat.</strong>
-          ) : (
-            <>
-              <strong>First, seat everyone.</strong>{' '}
-              <span className="muted">
-                Drag names to where people really sit, and {storytellerName || 'your name'} to where
-                you sit.
-              </span>
-            </>
-          )}
-        </p>
+        modern ? (
+          <h2 className="setup-rule">Seating</h2>
+        ) : (
+          <p style={{ margin: 0 }}>
+            {tor ? (
+              <strong>Drag each name to its seat.</strong>
+            ) : (
+              <>
+                <strong>First, seat everyone.</strong>{' '}
+                <span className="muted">
+                  Drag names to where people really sit, and {storytellerName || 'your name'} to
+                  where you sit.
+                </span>
+              </>
+            )}
+          </p>
+        )
       ) : fixed ? (
         <div className="row">
           <button className="chip" onClick={() => setStage('seats')}>
-            ‹ Back to seating
+            {modern ? <Icon name="back" size={16} /> : '‹'} Back to seating
           </button>
           <strong>{tor ? 'Tor · Private' : 'Gardener'}</strong>
         </div>
@@ -198,10 +206,10 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
         <>
           <button
             className="chip"
-            style={{ alignSelf: 'flex-start' }}
+            style={modern ? undefined : { alignSelf: 'flex-start' }}
             onClick={() => setStage('seats')}
           >
-            ‹ Back to seating
+            {modern ? <Icon name="back" size={16} /> : '‹'} Back to seating
           </button>
           <div className="segmented" role="group" aria-label="What dragging moves">
             <button aria-pressed={mode === 'people'} onClick={() => setMode('people')}>
@@ -214,6 +222,8 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
         </>
       )}
       <SeatCircle
+        setupHost={modern ? { photo: host?.photo ?? null } : undefined}
+        compactReminders={modern}
         seats={views}
         showRoles={fixed && stage === 'roles'}
         storytellerSlot={state.storytellerSlot}
@@ -223,17 +233,22 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
         dragGhost={draggingPeople ? 'name' : 'token'}
         storytellerName={storytellerName}
       >
+        {modern && <Icon name={draggingPeople ? 'people' : 'shuffle'} size={22} />}
         <strong style={{ color: 'var(--text)' }}>
           {draggingPeople ? 'Drag people' : 'Drag roles'}
         </strong>
         <span>
           {stage === 'seats'
-            ? 'to where they sit.'
+            ? modern
+              ? 'to their seats, including the Storyteller.'
+              : 'to where they sit.'
             : mode === 'people'
               ? 'to where they sit. Tokens stay put.'
               : fixed
                 ? 'to assign them.'
-                : 'to who has them. People stay put.'}
+                : modern
+                  ? 'to the right player. Seats stay put.'
+                  : 'to who has them. People stay put.'}
         </span>
       </SeatCircle>
       <RevolutionaryPairing />
@@ -264,11 +279,11 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
         ) : (
           <>
             <div className="section-title" style={{ margin: 0 }}>
-              Then the characters
+              {modern ? 'Deal characters' : 'Then the characters'}
             </div>
             <HandoutCard />
-            <button onClick={() => setStage('roles')}>
-              Place the characters myself (drag them)
+            <button className={modern ? 'setup-link' : undefined} onClick={() => setStage('roles')}>
+              {modern ? 'Place the characters myself' : 'Place the characters myself (drag them)'}
             </button>
           </>
         ))
@@ -324,6 +339,7 @@ function ArrangeGrimoire({ onNext }: { onNext: () => void }) {
  */
 function HandoutCard({ onTold }: { onTold?: () => void }) {
   const { state, issues } = useSetup();
+  const modern = useRedesign();
   const gardener = assignedByGardener(state);
   const { navigate, replace } = useNavigation();
   const progress = useHandout((s) => s.progress);
@@ -350,14 +366,19 @@ function HandoutCard({ onTold }: { onTold?: () => void }) {
   };
 
   return (
-    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {!gardener && <strong>Hand out characters on the phone</strong>}
+    <section
+      className="card setup-deal"
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+    >
+      {!gardener && !modern && <strong>Hand out characters on the phone</strong>}
       <span className="muted" style={{ fontSize: '0.9rem' }}>
         {gardener
           ? 'Pass the phone clockwise. Each player sees only the role you assigned.'
           : revolutionaryPair(state)
             ? 'The pair goes first. Draw the second character at random or choose a match yourself.'
-            : 'Quickest: the phone shows each player their character, clockwise from you, so every character lands at the right seat. Or use the bag and place them yourself.'}
+            : modern
+              ? 'Deal clockwise on this phone. Each player sees only their own character.'
+              : 'Quickest: the phone shows each player their character, clockwise from you, so every character lands at the right seat. Or use the bag and place them yourself.'}
       </span>
       {!ready && (!gardener || problem) && (
         <span style={{ fontSize: '0.9rem', color: 'var(--warn)' }}>
@@ -395,6 +416,7 @@ function HandoutCard({ onTold }: { onTold?: () => void }) {
             style={{ opacity: ready ? 1 : 0.5 }}
             onClick={() => start(true)}
           >
+            {modern && <Icon name="phone" size={18} />}
             {gardener
               ? changed
                 ? 'Show everyone again'

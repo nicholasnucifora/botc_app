@@ -9,7 +9,12 @@ import { CharacterToken } from './CharacterToken';
 import type { SeatReminder, SeatView } from './SeatCircle';
 
 /** Reminder tokens, like in a physical grimoire: what's affecting this player right now. */
-export function remindersFor(player: PlayerState, state: GameState): SeatReminder[] {
+export function remindersFor(
+  player: PlayerState,
+  state: GameState,
+  showGoals = false,
+): SeatReminder[] {
+  const goal = showGoals && goalMarker(state, player.id);
   return [
     ...remindersOn(state, player.id).map((r) => ({
       key: r.id,
@@ -38,6 +43,7 @@ export function remindersFor(player: PlayerState, state: GameState): SeatReminde
           },
         ]
       : []),
+    ...(goal ? [{ key: 'zenomancer', label: goal, characterId: 'zenomancer' }] : []),
   ];
 }
 
@@ -85,9 +91,7 @@ export function grimoireSeat(
     description = `${def?.name}, now ${alignment}`;
   }
 
-  const reminders = state ? remindersFor(player, state) : [];
-  const goal = showGoals && state && goalMarker(state, player.id);
-  if (goal) reminders.push({ key: 'zenomancer', label: goal, characterId: 'zenomancer' });
+  const reminders = state ? remindersFor(player, state, showGoals) : [];
 
   return {
     key: player.id,

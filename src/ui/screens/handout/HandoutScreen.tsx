@@ -1,3 +1,6 @@
+import { GameHeader } from '../../components/GameHeader';
+import { Icon } from '../../components/LineIcon';
+import { useRedesign } from '../../redesign';
 import { DesignSwitch } from '../../components/DesignSwitch';
 import { knavesIssue } from '../../../engine/characters/storyteller/knaves';
 import { useEffect, useMemo, useState } from 'react';
@@ -78,7 +81,37 @@ export function HandoutScreen({ gameId }: { gameId: string }) {
   return <Handout gameId={gameId} />;
 }
 
+function DealHeader({
+  title,
+  back,
+  backLabel = 'Back',
+}: {
+  title: string;
+  back: () => void;
+  backLabel?: string;
+}) {
+  const { script } = useSetup();
+  return useRedesign() ? (
+    <GameHeader
+      title={title}
+      script={script.name}
+      back={back}
+      backLabel={backLabel}
+      tools={<DesignSwitch />}
+    />
+  ) : (
+    <header className="screen-header">
+      <button className="back-button" onClick={back} aria-label={backLabel}>
+        ‹
+      </button>
+      <h1 className="grow">{title}</h1>
+      <DesignSwitch />
+    </header>
+  );
+}
+
 function Handout({ gameId }: { gameId: string }) {
+  const modern = useRedesign();
   const state = useGameStore((s) => s.state)!;
   const dispatch = useGameStore((s) => s.dispatch);
   const stored = useHandout((s) => s.progress);
@@ -401,14 +434,8 @@ function Handout({ gameId }: { gameId: string }) {
     const holders = partnerTokens(state);
     const first = state.players[pair[0]]!;
     return (
-      <main className="screen">
-        <header className="screen-header">
-          <button className="back-button" aria-label="Back" onClick={toGrimoire}>
-            ‹
-          </button>
-          <h1>Revolutionary</h1>
-          <DesignSwitch />
-        </header>
+      <main className={modern ? 'screen redesigned design-bag setup-flow deal-flow' : 'screen'}>
+        <DealHeader title="Revolutionary" back={toGrimoire} />
         <div className="notice info">
           <PairNames ids={[first.id]} /> drew the {getCharacter(first.characterId!).name}. Choose a
           token on the same team for <PairNames ids={[pair[1]]} />.
@@ -449,18 +476,22 @@ function Handout({ gameId }: { gameId: string }) {
     return p && n > 0 ? [`${p.name}${n > 1 ? ` (${n} times)` : ''}`] : [];
   });
   return (
-    <main className="screen">
-      <header className="screen-header">
-        <button className="back-button" onClick={toGrimoire} aria-label="Back">
-          ‹
-        </button>
-        <h1 className="grow">Hand out characters</h1>
-        <DesignSwitch />
-      </header>
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div className="muted">
+    <main className={modern ? 'screen redesigned design-bag setup-flow deal-flow' : 'screen'}>
+      <DealHeader title="Hand out characters" back={toGrimoire} />
+      <section
+        className="card deal-person"
+        style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+      >
+        <div className={modern ? 'setup-rule' : 'muted'}>
           {gardener ? 'Gardener · Seat' : pair ? 'Draw' : 'Seat'} {seat + 1} of {seats.length}
         </div>
+        {modern && (
+          <div className="deal-progress" aria-hidden="true">
+            {seats.map((_, i) => (
+              <i key={i} className={i === seat ? 'here' : i < seat ? 'past' : ''} />
+            ))}
+          </div>
+        )}
         {seat === 0 && player ? (
           <div className="row" style={{ gap: 12 }}>
             <Avatar
@@ -470,15 +501,17 @@ function Handout({ gameId }: { gameId: string }) {
             />
             <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <strong style={{ fontSize: '1.3rem' }}>First: {player.name}</strong>
-              <span style={{ fontSize: '0.95rem' }}>
-                {pair
-                  ? state.revolutionaryDraw === 'random'
-                    ? 'The first token sets the team.'
-                    : state.revolutionaryDraw
-                      ? `Both draw ${state.revolutionaryDraw}.`
-                      : 'The first Revolutionary.'
-                  : 'The first person clockwise from you, ' + storytellerName + '.'}
-              </span>
+              {(!modern || pair) && (
+                <span style={{ fontSize: '0.95rem' }}>
+                  {pair
+                    ? state.revolutionaryDraw === 'random'
+                      ? 'The first token sets the team.'
+                      : state.revolutionaryDraw
+                        ? `Both draw ${state.revolutionaryDraw}.`
+                        : 'The first Revolutionary.'
+                    : 'The first person clockwise from you, ' + storytellerName + '.'}
+                </span>
+              )}
             </div>
           </div>
         ) : (
@@ -489,7 +522,7 @@ function Handout({ gameId }: { gameId: string }) {
                 <Avatar
                   name={player.name}
                   {...(photos[player.id] && { photo: photos[player.id] })}
-                  size={36}
+                  size={modern ? 56 : 36}
                 />
                 {player.name}
               </>
@@ -503,9 +536,13 @@ function Handout({ gameId }: { gameId: string }) {
             ? 'The phone will show the character you assigned, then pass clockwise.'
             : pair
               ? 'Follow the names on screen.'
-              : passAlong
-                ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
-                : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
+              : modern
+                ? passAlong
+                  ? `Starting clockwise from ${storytellerName}, each player holds to reveal their character, hides it and passes the phone on.`
+                  : `Starting clockwise from ${storytellerName}, each player taps to reveal their character, hides it and hands the phone back.`
+                : passAlong
+                  ? `The phone goes round clockwise from ${storytellerName}. Each player holds a button to see a character drawn from the ones left, hides it and passes it on.`
+                  : `Players come up clockwise from ${storytellerName}. Each taps to see a character drawn from the ones left, hides it and hands the phone back.`}
         </span>
         {sided.length > 0 && (
           <span className="muted" style={{ fontSize: '0.9rem' }}>
@@ -585,14 +622,16 @@ function Handout({ gameId }: { gameId: string }) {
         onClick={() => set({ stage: passAlong && !pair ? 'pass' : 'reveal', again: false })}
         style={{ minHeight: 56, opacity: canStart ? 1 : 0.5 }}
       >
-        Hand the phone to {who}
+        {modern && <Icon name="phone" />}Hand the phone to {who}
       </button>
       {seat > 0 && (
         <button onClick={() => set({ seat: seat - 1, stage: 'reveal', again: true })}>
           Show seat {state.seats.indexOf(seats[seat - 1] ?? null) + 1} their character again
         </button>
       )}
-      <button onClick={toGrimoire}>Stop for now</button>
+      <button className={modern ? 'setup-link' : undefined} onClick={toGrimoire}>
+        Stop for now
+      </button>
     </main>
   );
 }
@@ -632,6 +671,7 @@ function TravellerSide({
  * to prepare for night 1, and straight into the night.
  */
 function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () => void }) {
+  const modern = useRedesign();
   const { state, issues } = useSetup();
   const prepared = usePreparedBags((s) => s.bags);
   const loadPrepared = usePreparedBags((s) => s.load);
@@ -645,18 +685,24 @@ function ReadyForNight1({ onBack, onStart }: { onBack: () => void; onStart: () =
     (i) => i.section !== 'prep' && i.topic !== 'bluffs' && i.topic !== 'fortuneteller',
   );
   return (
-    <main className="screen">
-      <header className="screen-header">
-        <button className="back-button" onClick={onBack} aria-label="Back to setup">
-          ‹
-        </button>
-        <h1 className="grow">Ready for night 1</h1>
-        <DesignSwitch />
-      </header>
-      <p className="notice ok">
-        Everyone has their character, at the right seat. Here's the grimoire.
-      </p>
-      <GrimoireView state={state} bluffs="none" />
+    <main className={modern ? 'screen redesigned design-bag setup-flow deal-flow' : 'screen'}>
+      <DealHeader title="Ready for night 1" back={onBack} backLabel="Back to setup" />
+      {modern ? (
+        <details className="dealt-seats">
+          <summary>
+            <Icon name="book" />
+            Review seats and characters <Icon name="down" />
+          </summary>
+          <GrimoireView state={state} bluffs="none" />
+        </details>
+      ) : (
+        <>
+          <p className="notice ok">
+            Everyone has their character, at the right seat. Here's the grimoire.
+          </p>
+          <GrimoireView state={state} bluffs="none" />
+        </>
+      )}
       <PrepStep />
       <IssueList issues={others} />
       {fromBag && (

@@ -47,5 +47,5 @@ it('labels both positions on the design switch and explains which pages change',
   expect(html).toContain('aria-checked="false"');
   expect(html).toContain('>Old<');
   expect(html).toContain('>New<');
-  expect(html).toContain('Bag, Day, Night and Info');
+  expect(html).toContain('Bag, Game setup, Handout, Day, Night and Info');
 });

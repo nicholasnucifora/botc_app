@@ -1,3 +1,5 @@
+import { Icon } from '../../components/LineIcon';
+import { useRedesign } from '../../redesign';
 import { KnavesSetup } from '../game/Knaves';
 import { useEffect } from 'react';
 import { useNavigation, type SetupStep } from '../../../app/navigation';
@@ -19,6 +21,7 @@ const SECTIONS: ReadonlyArray<[SetupSection, SetupStep, string]> = [
 ];
 
 export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
+  const modern = useRedesign();
   const { state, issues, dispatch } = useSetup();
   const replace = useNavigation((s) => s.replace);
   const prepared = usePreparedBags((s) => s.bags);
@@ -43,7 +46,8 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
 
   return (
     <>
-      <p className="card" style={{ margin: 0 }}>
+      <p className={modern ? 'setup-rule' : 'card'} style={{ margin: 0 }}>
+        {modern && <Icon name="people" />}
         {players.length - travellers} players
         {travellers > 0 && ` + ${travellers} Traveller${travellers > 1 ? 's' : ''}`}
       </p>
@@ -77,8 +81,8 @@ export function ReviewStep({ onGoTo }: { onGoTo: (step: SetupStep) => void }) {
         <p className="issue error">Fix the red items above before starting.</p>
       ) : (
         <>
-          <div className="card" style={{ borderColor: 'var(--good)' }}>
-            <strong>Setup looks good.</strong>
+          <div className={modern ? 'setup-ready' : 'card'} style={{ borderColor: 'var(--good)' }}>
+            <strong>{modern && <Icon name="check" size={22} />}Setup looks good.</strong>
             <p className="muted" style={{ marginBottom: 0 }}>
               Starting the night locks in the setup. You can still undo it.
               {fromBag && ` It also takes ${whoseBag} off the saved bags.`}

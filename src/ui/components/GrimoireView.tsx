@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { abilityUsed } from '../../engine/selectors/status';
+import { useRedesign } from '../redesign';
 import { DayTable } from './DayTable';
 import { useGameStoryteller, useGameStorytellerName } from '../../app/storyteller';
 import { getCharacter } from '../../data/characters';
@@ -44,9 +45,11 @@ export function GrimoireView({
   centre,
   readyShots,
   nightTable = false,
+  setupPrompt,
 }: {
   state: GameState;
   centre?: ReactNode;
+  setupPrompt?: ReactNode;
   nightTable?: boolean;
   readyShots?: readonly PlayerId[];
   /** Private Storyteller circles only. Keep personal goals out of player handoffs. */
@@ -72,6 +75,8 @@ export function GrimoireView({
   /** What the coloured outlines mean. */
   legend?: ReadonlyArray<LegendItem>;
 }) {
+  const setup =
+    useRedesign() && state.phase.kind === 'setup' && !concealId && !centre && !nightTable;
   const players = seatedPlayers(state);
   const storyteller = useGameStoryteller(state);
   const gameStoryteller = useGameStorytellerName(state);
@@ -118,6 +123,12 @@ export function GrimoireView({
     }
     return view;
   });
+  // One ribbon is visible in full. On the private tables its source is also
+  // available by tapping the seat. Night pickers reserve that tap for choosing.
+  const seatDetails = showGoals && !!onPlayerTap;
+  const showList =
+    (centre || nightTable || setup) &&
+    seats.some((s) => (s.reminders?.length ?? 0) > (seatDetails || setup ? 1 : 0));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
       {(centre || nightTable) && !gaps && !showRoles ? (
@@ -138,24 +149,25 @@ export function GrimoireView({
         </div>
       ) : (
         <SeatCircle
+          setupHost={setup ? { photo: storyteller?.photo ?? null } : undefined}
           storytellerSlot={state.storytellerSlot}
           storytellerName={storytellerName ?? gameStoryteller}
           showRoles={showRoles}
           seats={seats}
-          compactReminders={!!centre}
+          compactReminders={!!centre || setup}
           {...(onPlayerTap && { onSeatTap: (i: number) => onPlayerTap(players[i]!.id) })}
           {...(gaps && { gaps })}
         >
-          {centre ?? rules}
+          {centre ?? setupPrompt ?? rules}
         </SeatCircle>
       )}
-      {(centre || nightTable) && rules && (
+      {(centre || nightTable || setupPrompt) && rules && (
         <details className="day-extras" open>
           <summary>Fabled &amp; Loric · {extras.length}</summary>
           {rules}
         </details>
       )}
-      {(centre || nightTable) && seats.some((s) => s.reminders?.length) && (
+      {showList && (
         <details className="all-day-marks">
           <summary>Seat reminders</summary>
           {seats.map((s) =>

@@ -1,3 +1,5 @@
+import { Icon } from '../../components/LineIcon';
+import { useRedesign } from '../../redesign';
 import { presentPair } from '../../../engine/characters/storyteller/revolutionary';
 import { RevolutionaryWakeChoice } from '../game/Revolutionary';
 import { pendingGnome } from '../../../engine/day/gnome';
@@ -15,6 +17,7 @@ export function StartNightOne({
   onStart: () => void;
   blocked?: boolean;
 }) {
+  const modern = useRedesign();
   const { state, script, dispatch } = useGame();
   const actor = !blocked && pendingGnome(state);
   if (actor) return <GnomeAnnouncement key={actor.id} actor={actor} />;
@@ -80,6 +83,7 @@ export function StartNightOne({
         disabled={blocked || needsWakeChoice}
         style={{ opacity: blocked || needsWakeChoice ? 0.5 : 1, minHeight: 56 }}
       >
+        {modern && !blocked && !needsWakeChoice && <Icon name="night" />}
         {blocked
           ? 'Fix the red items to start'
           : needsWakeChoice

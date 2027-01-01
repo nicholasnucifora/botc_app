@@ -1,3 +1,5 @@
+import { GameCircle } from '../../components/GameCircle';
+import { useRedesign } from '../../redesign';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect, useState } from 'react';
 import { useFriends } from '../../../app/friends';
@@ -36,6 +38,7 @@ export function TravellerJoinSheet({
   const [characterId, setCharacterId] = useState<CharacterId | null>(null);
   const [alignment, setAlignment] = useState<Alignment | null>(null);
   /** Where they sit: just before seat `gap` (0 = first after the Storyteller; n = last). */
+  const modern = useRedesign();
   const [gap, setGap] = useState<number | null>(null);
 
   useEffect(() => {
@@ -140,11 +143,34 @@ export function TravellerJoinSheet({
         <p className="muted" style={{ margin: 0 }}>
           {gap === null ? 'Tap a dotted space on the circle.' : `Between ${between(gap)}.`}
         </p>
-        <GrimoireView
-          state={state}
-          bluffs="none"
-          gaps={{ selected: gap, onPick: setGap, label: name.trim() || 'New' }}
-        />
+        {modern ? (
+          <div className="seat-placement">
+            <GameCircle
+              state={state}
+              choose={() => setGap(null)}
+              {...(gap === null
+                ? { gaps: setGap }
+                : {
+                    guest: {
+                      index: gap,
+                      name: name.trim() || 'New',
+                      photo: available.find((f) => f.id === rosterId)?.photo ?? undefined,
+                    },
+                  })}
+            />
+            {gap !== null && (
+              <button className="link-button" onClick={() => setGap(null)}>
+                Change seat
+              </button>
+            )}
+          </div>
+        ) : (
+          <GrimoireView
+            state={state}
+            bluffs="none"
+            gaps={{ selected: gap, onPick: setGap, label: name.trim() || 'New' }}
+          />
+        )}
 
         <button
           className="primary"

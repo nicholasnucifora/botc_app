@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { DesignSwitch } from '../../components/DesignSwitch';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect, useState } from 'react';
@@ -135,6 +136,7 @@ function Discussion() {
 }
 
 function FiddlerVote() {
+  const modern = useRedesign();
   const { state, dispatch } = useGame();
   const undo = useGameStore((s) => s.undo);
   const hands = state.fiddler!.hands!;
@@ -145,7 +147,7 @@ function FiddlerVote() {
   const current = edit ?? (hands[0] === null ? 0 : hands[1] === null ? 1 : null);
   const result = fiddlerResult(state);
   return (
-    <main className="screen fiddler-contest">
+    <main className={modern ? 'screen redesigned fiddler-contest' : 'screen fiddler-contest'}>
       <header className="screen-header">
         <h1>Fiddler contest</h1>
         {counted && (
@@ -213,6 +215,14 @@ function FiddlerVote() {
       ) : (
         result && (
           <>
+            {modern && (
+              <strong className={'outcome ' + result.winner} role="status">
+                {hands[0] === hands[1]
+                  ? 'Tie'
+                  : playerLabel(state, pair[hands[0]! > hands[1]! ? 0 : 1].id) + ' wins'}{' '}
+                · {result.winner === 'evil' ? 'Evil' : 'Good'} wins
+              </strong>
+            )}
             <div>Tap a name to correct its count.</div>
             <HoldButton
               className="go"

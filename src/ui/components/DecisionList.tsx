@@ -1,3 +1,6 @@
+import { GameCircle } from './GameCircle';
+import { registrationMarks } from '../screens/day/dayActions';
+import { RegistrationKey } from '../screens/day/ActionPicker';
 import { getCharacter } from '../../data/characters';
 import { CharacterGrid } from './CharacterGrid';
 import type { GameState } from '../../engine/model/state';
@@ -17,6 +20,7 @@ export function DecisionList({
   onAnswer,
   onAsk,
   advanceOnPick = false,
+  popup,
 }: {
   state: GameState;
   decisions: readonly Decision[];
@@ -26,6 +30,7 @@ export function DecisionList({
   onAsk?: (decision: Decision) => void;
   /** Picking immediately opens the next question, so there's no selection to display. */
   advanceOnPick?: boolean;
+  popup?: 'day' | 'doomsayer' | undefined;
 }) {
   return (
     <>
@@ -33,6 +38,8 @@ export function DecisionList({
         const answer = answers[d.id];
         const onCircle = d.pick === 'player' ? d.options.filter((o) => state.players[o.value]) : [];
         const asButtons = d.options.filter((o) => !onCircle.includes(o));
+        const allowed = (id: string) => onCircle.some((o) => o.value === id);
+        const variable = popup === 'doomsayer' && d.id === 'target';
         const picked = onCircle.find((o) => o.value === answer);
         return (
           <section
@@ -50,16 +57,29 @@ export function DecisionList({
             )}
             {onCircle.length > 0 && (
               <>
-                <GrimoireView
-                  state={state}
-                  bluffs="none"
-                  onPlayerTap={(id) => onAnswer(d.id, id)}
-                  seat={(p) => ({
-                    highlight: p.id === answer,
-                    disabled: !onCircle.some((o) => o.value === p.id),
-                  })}
-                />
-                {!advanceOnPick && (
+                {popup ? (
+                  <>
+                    <GameCircle
+                      state={state}
+                      allowed={allowed}
+                      marks={variable ? registrationMarks(state, allowed) : []}
+                      picked={answer ? [answer] : []}
+                      choose={(id) => onAnswer(d.id, id)}
+                    />
+                    {variable && <RegistrationKey state={state} allowed={allowed} />}
+                  </>
+                ) : (
+                  <GrimoireView
+                    state={state}
+                    bluffs="none"
+                    onPlayerTap={(id) => onAnswer(d.id, id)}
+                    seat={(p) => ({
+                      highlight: p.id === answer,
+                      disabled: !onCircle.some((o) => o.value === p.id),
+                    })}
+                  />
+                )}
+                {!advanceOnPick && (!popup || picked) && (
                   <span className={picked ? '' : 'muted'} style={{ textAlign: 'center' }}>
                     {picked ? <RichText text={picked.label} state={state} /> : 'Tap a player.'}
                   </span>

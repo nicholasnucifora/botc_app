@@ -1,0 +1,478 @@
+/* The app and gallery share the choice ring and outcome palette. */
+.pick-circle {
+  position: relative;
+  aspect-ratio: 1;
+  margin: 20px auto;
+  width: 100%;
+}
+.pick-circle > div {
+  position: absolute;
+  inset: 30%;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  font-size: 1.24rem;
+}
+.pick-circle small {
+  color: var(--gold);
+}
+.pick-circle button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 44px;
+  font-size: clamp(0.7rem, 3.6cqw, 1rem);
+  line-height: 1.1;
+  padding: 0;
+}
+.pick-circle button:active {
+  transform: translate(-50%, -50%);
+}
+.pick-circle button > span {
+  position: relative;
+}
+.pick-circle .face {
+  display: block;
+  width: min(10.6cqw, 56px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.pick-circle button[aria-pressed='true'] .face {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.pick-circle i {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: -3px;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--base);
+}
+.pick-circle button:disabled {
+  opacity: 0.65;
+}
+@container (max-width: 350px) {
+  .pick-circle {
+    aspect-ratio: 0.9;
+  }
+}
+/* A chooser can have a nominator, a nominee and checked hands at once. */
+.pick-circle [data-mark='by'] .face,
+.pick-circle [data-mark='target'] .face,
+.pick-circle [data-mark='both'] .face {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.pick-circle [data-mark='target'] .face {
+  outline-color: var(--evil);
+}
+.pick-circle [data-mark='both'] .face {
+  box-shadow: 0 0 0 3px var(--evil);
+}
+:is(.tool-content, .popup-body) .pick-circle [aria-pressed='true'] i {
+  background: var(--mint);
+  border: 1px solid var(--paper);
+  width: 18px;
+  height: 18px;
+  bottom: -4px;
+  color: var(--base);
+}
+:is(.tool-content, .popup-body) .pick-circle [data-mark] {
+  gap: 7px;
+}
+
+.pick-circle .host-marker[data-rotated] {
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+.pick-circle .popup-name {
+  max-width: 18cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick-circle[data-dense] .popup-name {
+  max-width: 14cqw;
+  font-size: clamp(0.63rem, 3.3cqw, 0.88rem);
+}
+.pick-circle[data-dense] button:not(.join-gap) .face {
+  width: min(8.6cqw, 41px);
+}
+.pick-circle[data-dense] {
+  aspect-ratio: 0.84;
+}
+.pick-circle .target {
+  color: var(--evil);
+}
+.pick-circle .by {
+  color: var(--gold);
+}
+.pick-circle [data-mark='target'] i {
+  background: var(--evil);
+}
+.pick-circle [data-mark='variable'] .face {
+  outline: 2px dashed var(--gold);
+  outline-offset: 2px;
+}
+.pick-circle [data-mark='variable'][aria-pressed='true'] .face {
+  outline-style: solid;
+}
+.pick-circle .host-marker {
+  pointer-events: none;
+}
+.pick-circle > div {
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.pick-circle[data-gaps] button:disabled {
+  opacity: 1;
+}
+:is(.tool-content, .seat-placement) .pick-circle button.join-gap {
+  width: clamp(30px, 10cqw, 42px);
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  justify-content: center;
+  color: var(--gold);
+  background: var(--highlight);
+  border: 1px dashed var(--gold);
+  border-radius: 50%;
+  font-size: 1.28rem;
+  line-height: 1;
+  z-index: 2;
+}
+.pick-circle button.join-gap:is(:hover, :focus-visible) {
+  background: var(--gold);
+  color: var(--base);
+}
+.seat-placement {
+  container-type: inline-size;
+  text-align: center;
+}
+.registration-key {
+  font-size: 0.89rem;
+  color: var(--muted);
+}
+.registration-key b {
+  display: inline-grid;
+  place-items: center;
+  background: var(--gold);
+  border-radius: 50%;
+  width: 1.2em;
+  height: 1.2em;
+  color: var(--base);
+}
+.outcome:is(.survives, .good) {
+  color: var(--mint);
+}
+.outcome:is(.loss, .evil) {
+  color: var(--evil);
+}
+.outcome.caution,
+.ruling-next {
+  color: var(--gold);
+}
+.swap-motion {
+  color: var(--gold);
+  font-size: 0.9rem;
+}
+.sheet-backdrop.popup-shade {
+  background: #0f0c17af;
+  z-index: 55;
+}
+.sheet.game-popup {
+  --surface: var(--paper);
+  --surface-2: var(--bar);
+  --text-muted: var(--muted);
+  --text: var(--ink);
+  --border: var(--line);
+  --accent: var(--gold);
+  inset: 0;
+  margin: auto;
+  width: min(460px, 100% - 16px);
+  height: fit-content;
+  max-height: min(85dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0 16px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 15px 60px #110a1938;
+  overscroll-behavior: contain;
+  display: block;
+  z-index: 56;
+  font-size: 1rem;
+}
+.game-popup .popup-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding-block: 7px;
+  margin-bottom: 6px;
+}
+.game-popup .popup-top h2 {
+  margin: 0;
+  flex: 1;
+  font:
+    500 1.25rem/1.2 'Source Serif 4',
+    serif;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.game-popup .popup-top button,
+.game-popup .toggle-abilities {
+  color: var(--gold);
+  font-weight: 600;
+  min-width: 68px;
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 10px;
+}
+.game-popup .popup-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding-block: 10px;
+  text-align: center;
+  container-type: inline-size;
+  line-height: 1.45;
+}
+.popup-body p,
+.popup-body strong {
+  margin: 0;
+  line-height: 1.45;
+}
+.popup-body > .card {
+  background: none;
+  padding: 0;
+  box-shadow: none;
+  border: none;
+}
+.popup-body .notice {
+  font-weight: inherit;
+}
+.game-popup .popup-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+.game-popup .popup-actions button:not(.primary) {
+  background: none;
+  border: 0;
+  color: var(--gold);
+}
+.game-popup .list-button {
+  text-align: center;
+  justify-content: center;
+  background: var(--base);
+  border-color: var(--line);
+}
+.game-popup .list-button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--highlight);
+}
+.game-popup .list-button .action-text {
+  text-align: left;
+}
+.game-popup button:disabled {
+  opacity: 0.45;
+}
+:is(.game-popup, .seat-placement) .pick-circle {
+  margin: 6px auto 18px;
+}
+:is(.game-popup, .seat-placement) .pick-circle > div {
+  font-size: 1rem;
+}
+:is(.game-popup, .seat-placement) .pick-circle button:not(.join-gap) {
+  color: var(--ink);
+  border: none;
+  background: none;
+  min-height: 0;
+  align-items: center;
+}
+:is(.game-popup, .seat-placement) .pick-circle button:disabled {
+  opacity: 0.35;
+}
+:is(.game-popup, .seat-placement) .pick-circle[data-gaps] button:disabled {
+  opacity: 1;
+}
+:is(.game-popup, .seat-placement) .pick-circle .face {
+  border-radius: 50%;
+  object-fit: cover;
+  width: min(10.6cqw, 47px);
+  background: var(--hover);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+}
+:is(.game-popup, .seat-placement) .pick-circle .seat-shroud {
+  position: absolute;
+  width: 48%;
+  height: auto;
+  top: -9%;
+  left: 26%;
+  pointer-events: none;
+}
+:is(.game-popup, .seat-placement) .pick-circle .host-marker {
+  position: absolute;
+  bottom: -3%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  color: var(--gold);
+  font-size: min(3cqw, 13px);
+}
+:is(.game-popup, .seat-placement) .pick-circle .host-marker small {
+  font-size: inherit;
+  color: var(--ink);
+}
+:is(.game-popup, .seat-placement) .pick-circle .host-marker .face {
+  width: min(10cqw, 44px);
+  outline: 1px solid var(--rule);
+}
+:is(.game-popup, .seat-placement) .pick-circle .host-marker[data-rotated] {
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+.game-popup .popup-tokens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(78px, 100%), 1fr));
+  gap: 6px;
+}
+.game-popup .popup-tokens button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+  border: 0;
+  font-weight: 500;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+  background: none;
+  min-width: 0;
+  padding: 6px 2px;
+  gap: 5px;
+}
+.game-popup .popup-tokens button:has(small) {
+  grid-column: span 2;
+}
+.game-popup .popup-tokens button[aria-pressed='true'],
+.game-popup .popup-tokens button:enabled:hover {
+  background: var(--highlight);
+  color: var(--gold);
+}
+.game-popup .art {
+  display: block;
+  width: 45px;
+  height: 45px;
+  flex: none;
+  line-height: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff2d8;
+}
+.game-popup .visit-player,
+.game-popup .popup-guess {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.game-popup .visit-player span {
+  color: var(--gold);
+}
+.game-popup .popup-guess {
+  min-height: 42px;
+  padding: 2px;
+  background: none;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+.game-popup .popup-guess .art {
+  width: 32px;
+  height: 32px;
+}
+.game-popup .early-guesses {
+  border-color: var(--rule);
+  background: var(--highlight);
+  color: var(--gold);
+}
+.game-popup .popup-body:has(.popup-guess) {
+  gap: 6px;
+}
+.game-popup .popup-body .hold-button {
+  min-height: 48px;
+}
+.fiddler-contest.redesigned .outcome {
+  text-align: center;
+  font:
+    600 1.4rem/1.2 'Source Serif 4',
+    serif;
+}
+.fiddler-contest.redesigned .card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+.game-popup .popup-top h2 {
+  font-synthesis: none;
+}
+.game-popup .popup-person,
+.game-popup .popup-person > span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.game-popup .popup-person {
+  justify-content: space-between;
+}
+.game-popup .popup-person .avatar {
+  width: 40px !important;
+  height: 40px !important;
+}
+.game-popup .popup-person .seat-shroud {
+  height: 26px;
+  width: 19px;
+}
+.game-popup .popup-person + .row {
+  text-align: left;
+}
+.game-popup .popup-body .list-button:has(.action-text) {
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.game-popup .list-button .action-text {
+  display: block;
+  flex: 1;
+  line-height: 1.4;
+}
+.game-popup .list-button .action-hint {
+  display: block;
+}
+.game-popup .popup-body .list-button:has(.action-text) > [aria-hidden] {
+  color: var(--gold);
+}
+.game-popup .popup-body .art .token {
+  background-color: transparent;
+}
+.game-popup .popup-actions button:not(.primary) {
+  border: 1px solid var(--line);
+  color: var(--ink);
+}

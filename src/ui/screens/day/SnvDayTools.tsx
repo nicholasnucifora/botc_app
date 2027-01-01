@@ -1,3 +1,7 @@
+import { useRedesign } from '../../redesign';
+import { GameCircle } from '../../components/GameCircle';
+import { Art } from '../../components/GuideControls';
+import { Person } from '../game/ConsequenceForm';
 import { useState } from 'react';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../../engine/setup/bootlegger';
@@ -86,8 +90,79 @@ export function JugglerSheet({ juggler, onClose }: { juggler: PlayerState; onClo
   const [who, setWho] = useState<PlayerId | null>(null);
   const save = (next: typeof guesses) =>
     dispatch({ type: 'JugglerGuessed', jugglerId: juggler.id, guesses: next });
+  const modern = useRedesign();
   const guessedOf = (id: PlayerId) => guesses.filter((g) => g.playerId === id);
 
+  if (modern)
+    return (
+      <>
+        <div className="visit-player">
+          <strong>
+            <Person id={juggler.id} /> is juggling
+          </strong>
+          <span>{guesses.length} of 5</span>
+        </div>
+        {guesses.map((g, i) => (
+          <button
+            className="popup-guess"
+            key={i}
+            aria-label={
+              'Remove ' + state.players[g.playerId]?.name + ' · ' + getCharacter(g.characterId).name
+            }
+            onClick={() => save(guesses.filter((_, j) => i !== j))}
+          >
+            <Person id={g.playerId} />
+            <Art id={g.characterId} />
+            {getCharacter(g.characterId).name}
+          </button>
+        ))}
+        {who ? (
+          <>
+            <div className="popup-tokens">
+              {gameScript(state).characterIds.map((id) => (
+                <button
+                  key={id}
+                  disabled={guessedOf(who).some((g) => g.characterId === id)}
+                  onClick={() => {
+                    if (guesses.length < 5) save([...guesses, { playerId: who, characterId: id }]);
+                    setWho(null);
+                  }}
+                >
+                  <Art id={id} />
+                  {getCharacter(id).name}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => setWho(null)}>Change player</button>
+          </>
+        ) : (
+          <>
+            {guesses.length < 5 && (
+              <GameCircle
+                state={state}
+                choose={setWho}
+                marks={[{ id: juggler.id, label: 'Juggler', kind: 'by' }]}
+                picked={guesses.map((g) => g.playerId)}
+              >
+                <strong>{juggler.name}</strong>
+                <small>Guess {guesses.length + 1} of 5</small>Pick a player
+              </GameCircle>
+            )}
+            <button
+              className={guesses.length === 5 ? 'primary' : 'early-guesses'}
+              disabled={!guesses.length}
+              onClick={onClose}
+            >
+              {guesses.length === 5
+                ? 'Record all 5 guesses'
+                : guesses.length
+                  ? 'Finish with ' + guesses.length + (guesses.length === 1 ? ' guess' : ' guesses')
+                  : 'Record guesses'}
+            </button>
+          </>
+        )}
+      </>
+    );
   if (who) {
     const already = guessedOf(who);
     return (

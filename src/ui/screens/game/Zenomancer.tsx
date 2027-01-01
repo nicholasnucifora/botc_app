@@ -1,3 +1,6 @@
+import { useRedesign } from '../../redesign';
+import { GameCircle } from '../../components/GameCircle';
+import { HoldButton } from '../../components/HoldButton';
 import { useState } from 'react';
 import { getCharacter } from '../../../data/characters';
 import {
@@ -130,9 +133,10 @@ interface EditorProps {
 }
 export function ZenomancerEditor({ playerId, pick, close, show }: EditorProps) {
   const { state } = useGame();
+  const modern = useRedesign();
   const current = playerId ? goalFor(state, playerId) : undefined;
   return (
-    <Sheet tall label="Zenomancer" onClose={close}>
+    <Sheet title="Private goal" tall label="Zenomancer" onClose={close}>
       <div className="row">
         <strong className="grow">
           Zenomancer
@@ -143,26 +147,37 @@ export function ZenomancerEditor({ playerId, pick, close, show }: EditorProps) {
             </>
           )}
         </strong>
-        <button className="chip" onClick={close}>
-          Close
-        </button>
+        {!modern && (
+          <button className="chip" onClick={close}>
+            Close
+          </button>
+        )}
       </div>
       {!playerId ? (
         <>
           <strong>Who gets a goal?</strong>
           <div className="muted">Choose anyone, including a dead player or a Traveller.</div>
-          <GrimoireView
-            state={state}
-            bluffs="none"
-            showGoals
-            seat={(p) => ({
-              disabled: !canHaveGoal(state, p.id),
-              highlight: !!goalFor(state, p.id),
-            })}
-            onPlayerTap={(id) => {
-              if (canHaveGoal(state, id)) pick(id);
-            }}
-          />
+          {modern ? (
+            <GameCircle
+              state={state}
+              allowed={(id) => canHaveGoal(state, id)}
+              picked={state.seating.filter((id) => !!goalFor(state, id))}
+              choose={pick}
+            />
+          ) : (
+            <GrimoireView
+              state={state}
+              bluffs="none"
+              showGoals
+              seat={(p) => ({
+                disabled: !canHaveGoal(state, p.id),
+                highlight: !!goalFor(state, p.id),
+              })}
+              onPlayerTap={(id) => {
+                if (canHaveGoal(state, id)) pick(id);
+              }}
+            />
+          )}
         </>
       ) : (
         <GoalEditor
@@ -195,6 +210,7 @@ function GoalEditor({
   close: () => void;
 }) {
   const { state, dispatch } = useGame();
+  const modern = useRedesign();
   const [editing, edit] = useState(false);
   const [goal, setGoal] = useState(current?.stage === 'rewarded' ? '' : (current?.goal ?? ''));
   const [clue, setClue] = useState(current?.stage === 'achieved' ? (current.clue ?? '') : '');
@@ -257,9 +273,15 @@ function GoalEditor({
         >
           Show {name} the goal
         </button>
-        <button className="zen-show" disabled={!goal.trim()} onClick={() => saveGoal(true)}>
-          I told them privately
-        </button>
+        {modern ? (
+          goal.trim() && (
+            <HoldButton label="Goal given in person" onComplete={() => saveGoal(true)} />
+          )
+        ) : (
+          <button className="zen-show" disabled={!goal.trim()} onClick={() => saveGoal(true)}>
+            I told them privately
+          </button>
+        )}
         {current?.stage !== 'active' && goal.trim() && goal.trim() !== current?.goal && (
           <button className="link-button" onClick={() => saveGoal(false)}>
             Save for later
@@ -319,7 +341,11 @@ function GoalEditor({
           <button className="primary zen-show" disabled={!clue.trim()} onClick={() => reward(true)}>
             Show {name} the clue
           </button>
-          <button onClick={() => reward(false)}>I gave the clue privately</button>
+          {modern ? (
+            <HoldButton label="Clue given in person" onComplete={() => reward(false)} />
+          ) : (
+            <button onClick={() => reward(false)}>I gave the clue privately</button>
+          )}
           <button
             className="link-button"
             onClick={() => {

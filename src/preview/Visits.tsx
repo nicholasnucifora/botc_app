@@ -200,7 +200,6 @@ function Ideas({
   const bluff = rule === 'bluff';
   const [deck, deal] = useState(generate);
   const [truths, setTruths] = useState([rule !== 'both-false', false]);
-  const [kept, keep] = useState([false, false]);
   const [positions, move] = useState([0, bluff || rule === 'both-false' ? 1 : 0]);
   const pools = truths.map((truth) => deck.filter((idea) => idea.truth === (bluff ? null : truth)));
   const lines = positions.map((n, i) => pools[i]![n]?.text ?? '');
@@ -233,15 +232,15 @@ function Ideas({
             ? 'Vortox · Both statements must be false.'
             : rule === 'any'
               ? 'Their information can be unreliable. Choose the truth of each statement.'
-              : 'Say these in either order. Vary which one you say first.'}
+              : 'Tap either clue to change just that one. Say them in either order.'}
       </p>
       {truths.map((truth, i) => {
         const label = bluff ? 'Idea ' + (i + 1) : truth ? 'True' : 'False';
         return (
-          <div key={i} className="clue-slot" data-kept={kept[i]}>
+          <div key={i} className="clue-slot">
             <div>
               <strong>{label}</strong>
-              {rule === 'any' && !kept[i] && (
+              {rule === 'any' && (
                 <button
                   onClick={() => {
                     setTruths(truths.map((v, j) => (j === i ? !v : v)));
@@ -251,32 +250,13 @@ function Ideas({
                   Switch to {truth ? 'false' : 'true'}
                 </button>
               )}
-              <button
-                aria-pressed={kept[i]}
-                disabled={!clean[i]}
-                onClick={() => keep(kept.map((k, j) => (j === i ? !k : k)))}
-              >
-                {kept[i] ? (
-                  <>
-                    <Icon name="check" size={15} />
-                    Kept
-                  </>
-                ) : (
-                  'Keep'
-                )}
+              <button aria-label={'Next idea for statement ' + (i + 1)} onClick={() => next(i)}>
+                <Icon name="refresh" size={14} /> Next idea
               </button>
             </div>
-            <button className="clue-text" disabled={kept[i]} onClick={() => next(i)}>
+            <button className="clue-text" onClick={() => next(i)}>
               {lines[i] || 'No suggestions available'}
             </button>
-            {!kept[i] && (
-              <div>
-                <button onClick={() => next(i)}>
-                  <Icon name="refresh" size={14} />
-                  Next idea
-                </button>
-              </div>
-            )}
           </div>
         );
       })}

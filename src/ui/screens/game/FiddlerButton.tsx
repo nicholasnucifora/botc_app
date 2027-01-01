@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { useState } from 'react';
 import {
   canCallFiddler,
@@ -26,6 +27,7 @@ export function FiddlerButton({
   const { state, dispatch } = useGame();
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
+  const modern = useRedesign();
   const enabled = fiddlerAvailable(state);
   if (!enabled && (!allowAdd || !canAddExtra(state, 'fiddler'))) return null;
   const demons = fiddlerDemons(state);
@@ -52,13 +54,15 @@ export function FiddlerButton({
         {enabled ? 'Fiddler contest' : 'Need to end early? Add the Fiddler'}
       </button>
       {open && (
-        <Sheet label="Fiddler contest" tall onClose={cancel}>
-          <div className="row">
-            <strong className="grow">Fiddler · Final contest</strong>
-            <button className="chip" onClick={cancel}>
-              Cancel
-            </button>
-          </div>
+        <Sheet title="Fiddler contest" label="Fiddler contest" tall onClose={cancel}>
+          {!modern && (
+            <div className="row">
+              <strong className="grow">Fiddler · Final contest</strong>
+              <button className="chip" onClick={cancel}>
+                Cancel
+              </button>
+            </div>
+          )}
           <p className="notice warning">
             Only call this if the game needs to end now. All abilities stop and the vote decides the
             winner.

@@ -34,6 +34,7 @@ export function FabledLoricPicker({
   bagIds,
   editBootlegger,
   onToggle,
+  onCancel,
   onClose,
 }: {
   script: Script;
@@ -46,6 +47,7 @@ export function FabledLoricPicker({
   editBootlegger?: () => void;
   onToggle: (id: CharacterId) => void;
   onClose: () => void;
+  onCancel?: (() => void) | undefined;
 }) {
   const [hadBootlegger] = useState(chosen.includes('bootlegger'));
   const pairs = publicJinxes(script);
@@ -79,6 +81,7 @@ export function FabledLoricPicker({
       }
       groups={storytellerGroups(live)}
       {...(live && { inPlay: current })}
+      onCancel={onCancel}
       chosen={chosen}
       chosenNote={chosenNote}
       locked={(id) => {
@@ -217,6 +220,7 @@ export function StorytellerCharactersPicker({
       }
       {...(live && { live: state })}
       chosenNote="In play"
+      onCancel={() => onClose()}
       onToggle={(id) => {
         if (live) {
           setDraft((ids) => (ids.includes(id) ? ids.filter((c) => c !== id) : [...ids, id]));

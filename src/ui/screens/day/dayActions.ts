@@ -1,3 +1,7 @@
+import { possibleAlignments } from '../../../engine/selectors/registration';
+import { seatedPlayers } from '../../../engine/selectors/players';
+import type { SeatMark } from '../../components/PopupCircle';
+import { gnomeOpportunity } from '../../../engine/day/gnome';
 import { fixedNominator, exileThreshold } from '../../../engine/day/nominations';
 import { proposeDayAction, type DayAction } from '../../../engine/day/actions';
 import type { GameState } from '../../../engine/model/state';
@@ -28,8 +32,12 @@ export function pickPrompt(state: GameState, start: ActionStart): string {
       return 'Who offered their unused vote token?';
     case 'cacklejack':
       return 'Who did the Cacklejack choose for “Not Me”?';
-    case 'gnome':
-      return `Who nominated ${actor}’s amigo?`;
+    case 'gnome': {
+      const amigo = start.actorId && gnomeOpportunity(state, start.actorId)?.amigo;
+      return amigo
+        ? `Who nominated ${amigo.name}, ${actor}’s amigo?`
+        : `Who nominated ${actor}’s amigo?`;
+    }
     case 'execute':
       return 'Who was executed?';
     case 'exile':
@@ -170,4 +178,17 @@ export function outcomeHint(state: GameState, proposal: Proposal): string {
 
 function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+export function variableRegistrations(state: GameState, allowed: (id: string) => boolean) {
+  return seatedPlayers(state).filter(
+    (p) => allowed(p.id) && possibleAlignments(state, p).length > 1,
+  );
+}
+export function registrationMarks(state: GameState, allowed: (id: string) => boolean): SeatMark[] {
+  return variableRegistrations(state, allowed).map((p) => ({
+    id: p.id,
+    label: 'May register as either team',
+    kind: 'variable',
+    symbol: '?',
+  }));
 }

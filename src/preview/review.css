@@ -1152,94 +1152,6 @@
   width: 100%;
   margin-top: 24px;
 }
-.pick-circle {
-  position: relative;
-  aspect-ratio: 1;
-  margin: 20px auto;
-  width: 100%;
-}
-.pick-circle > div {
-  position: absolute;
-  inset: 30%;
-  display: flex;
-  justify-content: center;
-  flex-direction: column;
-  font-size: 1.24rem;
-}
-.pick-circle small {
-  color: var(--gold);
-}
-.pick-circle button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 44px;
-  font-size: clamp(0.7rem, 3.6cqw, 1rem);
-  line-height: 1.1;
-  padding: 0;
-}
-.pick-circle button:active {
-  transform: translate(-50%, -50%);
-}
-.pick-circle button > span {
-  position: relative;
-}
-.pick-circle .face {
-  display: block;
-  width: min(10.6cqw, 56px);
-  height: auto;
-  aspect-ratio: 1;
-}
-.pick-circle button[aria-pressed='true'] .face {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
-}
-.pick-circle i {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  right: -3px;
-  bottom: 0;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: var(--base);
-}
-.pick-circle button:disabled {
-  opacity: 0.65;
-}
-@container (max-width: 350px) {
-  .pick-circle {
-    aspect-ratio: 0.9;
-  }
-}
-/* A chooser can have a nominator, a nominee and checked hands at once. */
-.pick-circle [data-mark='by'] .face,
-.pick-circle [data-mark='target'] .face,
-.pick-circle [data-mark='both'] .face {
-  outline: 3px solid var(--gold);
-  outline-offset: 2px;
-}
-.pick-circle [data-mark='target'] .face {
-  outline-color: var(--evil);
-}
-.pick-circle [data-mark='both'] .face {
-  box-shadow: 0 0 0 3px var(--evil);
-}
-.tool-content .pick-circle [aria-pressed='true'] i {
-  background: var(--mint);
-  border: 1px solid var(--paper);
-  width: 18px;
-  height: 18px;
-  bottom: -4px;
-  color: var(--base);
-}
-.tool-content .pick-circle [data-mark] {
-  gap: 7px;
-}
 .by {
   color: var(--gold);
 }
@@ -1298,10 +1210,7 @@
   background: var(--base);
   text-align: left;
 }
-.clue-slot[data-kept='true'] {
-  border-color: var(--rule);
-  background: color-mix(in srgb, var(--gold) 6%, var(--base));
-}
+
 .clue-slot > div {
   display: flex;
   align-items: center;
@@ -1451,15 +1360,6 @@
 .tool-content .outcome {
   font-weight: 600;
 }
-.outcome:is(.survives, .good) {
-  color: var(--mint);
-}
-.outcome:is(.loss, .evil) {
-  color: var(--evil);
-}
-.outcome.caution {
-  color: var(--gold);
-}
 .tool-content button[data-win='good'] {
   color: #102d25;
   background: #98e3bf;
@@ -1480,13 +1380,6 @@
 }
 .goal-card h2 {
   font: 500 1.6rem/1.45 var(--title);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pick-circle[data-swapping='true'] > button {
-    transition:
-      top 0.54s cubic-bezier(0.32, 0, 0.18, 1),
-      left 0.54s cubic-bezier(0.32, 0, 0.18, 1);
-  }
 }
 
 .nomination-title,

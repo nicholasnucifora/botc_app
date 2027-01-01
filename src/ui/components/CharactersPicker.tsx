@@ -1,3 +1,5 @@
+import { Sheet } from './Sheet';
+import { Art } from './GuideControls';
 import { BagOptionPanel } from './BagOptionPanel';
 import { useRedesign } from '../redesign';
 import { Icon } from './LineIcon';
@@ -20,6 +22,7 @@ export function CharactersPicker({
   locked,
   onToggle,
   onClose,
+  onCancel,
 }: {
   title: string;
   hint: ReactNode;
@@ -32,6 +35,7 @@ export function CharactersPicker({
   locked?: (id: string) => string | null;
   onToggle: (character: CharacterDef) => void;
   onClose: () => void;
+  onCancel?: (() => void) | undefined;
 }) {
   const modern = useRedesign();
   const [type, filter] = useState('all');
@@ -44,6 +48,60 @@ export function CharactersPicker({
   const changes =
     inPlay &&
     (inPlay.some((id) => !chosen.includes(id)) || chosen.some((id) => !inPlay.includes(id)));
+  if (modern && inPlay) {
+    const available = groups.flatMap((g) => g.items);
+    const adding = available.filter((row) => !inPlay.includes(row.character.id));
+    const active = available.filter((row) => inPlay.includes(row.character.id));
+    const tokens = (items: typeof available) => (
+      <div className="popup-tokens">
+        {items.map(({ character: c, hint }) => {
+          const changed = chosen.includes(c.id) !== inPlay.includes(c.id);
+          const reason = locked?.(c.id);
+          return (
+            <button
+              key={c.id}
+              aria-pressed={changed}
+              disabled={!!reason}
+              onClick={() => onToggle(c)}
+            >
+              <Art id={c.id} />
+              {c.name}
+              {changed && <small>{chosen.includes(c.id) ? 'Adding' : 'Removing'}</small>}
+              {reason && <small>{reason}</small>}
+              {show && (
+                <small>
+                  {hint} {c.ability}
+                </small>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+    return (
+      <Sheet title={title} label={title} onClose={onCancel ?? onClose}>
+        <button className="toggle-abilities" aria-pressed={show} onClick={() => setShow(!show)}>
+          {show ? 'Hide' : 'Show'} abilities
+        </button>
+        {adding.length > 0 && (
+          <>
+            <strong>Add a Fabled</strong>
+            {tokens(adding)}
+          </>
+        )}
+        {active.length > 0 && (
+          <>
+            <strong>In play</strong>
+            {tokens(active)}
+          </>
+        )}
+        {children}
+        <button className="primary" onClick={onClose}>
+          {changes ? 'Read aloud' : 'Done'}
+        </button>
+      </Sheet>
+    );
+  }
   if (modern && !inPlay) {
     const options = visible
       .flatMap((g) => g.items)

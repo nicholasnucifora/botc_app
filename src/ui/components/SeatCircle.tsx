@@ -193,6 +193,7 @@ export function SeatCircle({
         return (
           <button
             key={seat.key}
+            data-motion={'face-' + seat.key}
             type="button"
             data-slot={slot}
             className={`seat${seat.highlight || isDropTarget ? ' highlight' : ''}${draggingSeat === i ? ' dragging' : ''}${seat.dead ? ' dead' : ''}${seat.disabled ? ' disabled' : ''}${seat.ring ? ` ring-${seat.ring}` : ''}`}
@@ -269,6 +270,7 @@ export function SeatCircle({
         return (
           <span
             key={`${seat.key}-name`}
+            data-motion={'name-' + seat.key}
             className={`seat-label${seat.highlight ? ' selected' : ''}${seat.disabled ? ' disabled' : ''}`}
             style={under(slotOfSeat(i), 'player')}
             onClick={!onSeatDrop && onSeatTap && !seat.disabled ? () => onSeatTap(i) : undefined}

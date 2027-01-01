@@ -1,3 +1,4 @@
+import { useRedesign } from '../../redesign';
 import { useState } from 'react';
 import { newId } from '../../../app/ids';
 import {
@@ -104,6 +105,7 @@ interface EditorProps {
 
 function LibrarianEditor({ playerId, entry, close, onDone }: EditorProps) {
   const { state, dispatch } = useGame();
+  const modern = useRedesign();
   const [death, setDeath] = useState(false);
   const save = (reminder: Consequence | 'later') => {
     dispatch({
@@ -124,14 +126,16 @@ function LibrarianEditor({ playerId, entry, close, onDone }: EditorProps) {
     onDone();
   };
   return (
-    <Sheet label="Hell’s Librarian consequence" tall onClose={close}>
+    <Sheet title="Broke silence" label="Hell’s Librarian consequence" tall onClose={close}>
       <div className="row">
         <strong className="grow">
           Hell’s Librarian · <Person id={playerId} />
         </strong>
-        <button className="chip" onClick={close}>
-          Cancel
-        </button>
+        {!modern && (
+          <button className="chip" onClick={close}>
+            Cancel
+          </button>
+        )}
       </div>
       <ConsequenceForm
         source="Hell’s Librarian"

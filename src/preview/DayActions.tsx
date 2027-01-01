@@ -1,3 +1,5 @@
+import { ActionPicker, RegistrationKey } from '../ui/screens/day/ActionPicker';
+import { Ruling } from '../ui/screens/day/Ruling';
 import { Contest, NoteTool, PrivateNotes } from './Extras';
 import { fiddlerAvailable } from '../engine/characters/storyteller/fiddler';
 import { useState, useEffect } from 'react';
@@ -15,8 +17,7 @@ import { apply } from '../engine/testing/builders';
 import { dayToolsOnScript, holders } from '../ui/screens/day/dayAbilities';
 import {
   actionTitle,
-  pickPrompt,
-  preview,
+  registrationMarks,
   toAction,
   type ActionStart,
 } from '../ui/screens/day/dayActions';
@@ -79,8 +80,10 @@ export function Decisions({
   answers,
   answer,
   ordered,
+  doomsayer,
 }: {
   ordered?: boolean;
+  doomsayer?: boolean;
   state: Table['state'];
   decisions: import('../engine/resolution/decisions').Decision[];
   answers: Answers;
@@ -108,9 +111,17 @@ export function Decisions({
               <ChoiceCircle
                 players={seatedPlayers(state)}
                 picked={selected ? [selected] : []}
+                marks={
+                  doomsayer && d.id === 'target'
+                    ? registrationMarks(state, (id) => players.includes(id))
+                    : []
+                }
                 allowed={(id) => players.includes(id)}
                 choose={choose}
               />
+            )}
+            {doomsayer && d.id === 'target' && (
+              <RegistrationKey state={state} allowed={(id) => players.includes(id)} />
             )}
             <div className="tool-grid">
               {d.options
@@ -131,53 +142,6 @@ export function Decisions({
     </>
   );
 }
-// Decoration only. Unrecognised explanations and instructions stay neutral.
-const outcomes = [
-  [
-    'survives',
-    /^(?:nothing happens|nobody is executed|no one dies|nobody dies|(?:is |was )?not executed|does(?:n['’]t| not) die|cannot die|stays alive|survives?|is safe|is protected)\b/i,
-  ],
-  [
-    'caution',
-    /^(?:(?:The (?:Virgin|Judge)['’]s |The )?ability is (?:used up|spent)|call is spent|loses? (?:the|their) (?:ability|vote)|is marked|no longer has (?:a vote|an ability))\b/i,
-  ],
-  [
-    'loss',
-    /^(?:is (?:executed|exiled)(?: and dies| immediately)?|dies|is killed|has left|leaves|they leave|is dead)\b/i,
-  ],
-] as const;
-function Outcome({ text }: { text: string }) {
-  // Start only at a word boundary. A negative clause such as "nobody dies"
-  // must be consumed before we can encounter the word "dies" alone.
-  const pieces = [];
-  let start = 0;
-  for (const match of text.matchAll(/\b[a-z]+/gi)) {
-    const i = match.index;
-    if (i < start) continue;
-    const rest = text.slice(i);
-    for (const [tone, pattern] of outcomes) {
-      const phrase = pattern.exec(rest)?.[0];
-      if (!phrase) continue;
-      const end = i + phrase.length;
-      const punctuated = end + Number(text[end] === '.');
-      pieces.push(
-        text.slice(start, i),
-        <strong key={i} className={'outcome ' + tone}>
-          {text.slice(i, punctuated)}
-        </strong>,
-      );
-      start = punctuated;
-      break;
-    }
-  }
-  return (
-    <>
-      {pieces}
-      {text.slice(start)}
-    </>
-  );
-}
-
 export function Resolution({
   start,
   state,
@@ -190,16 +154,7 @@ export function Resolution({
   const [target, select] = useState(start.playerId);
   const [answers, answer] = useState<Answers>({});
   if (!target)
-    return (
-      <>
-        <p>{pickPrompt(state, start)}</p>
-        <ChoiceCircle
-          players={seatedPlayers(state)}
-          allowed={(id) => !preview(state, start, id).blocked}
-          choose={select}
-        />
-      </>
-    );
+    return <ActionPicker state={state} start={start} choose={select} Circle={ChoiceCircle} />;
   let count = 0;
   const p =
     state.phase.kind === 'night'
@@ -215,16 +170,6 @@ export function Resolution({
           answers,
           () => 'preview-' + state.reminders.length + '-' + count++,
         );
-  // The execution itself is given on the following line. Keep any replacement
-  // (for example a Scapegoat) explicit.
-  const lines = p.lines
-    .map((line) => line.text)
-    .filter((text) => !(start.kind === 'slayer' && text === "The Slayer's shot is used up."));
-  if (start.kind === 'virgin' && lines.some((line) => line.includes('is executed and dies'))) {
-    const duplicate = lines.findIndex((line) => line.endsWith(' is executed immediately.'));
-    if (duplicate >= 0)
-      lines[duplicate] = lines[duplicate]!.replace(/\. [^.]+ is executed immediately\.$/, '.');
-  }
   const title = actionTitle(state, start, target);
   const nominator = state.players[target]?.name;
   const virgin = start.actorId && state.players[start.actorId]?.name;
@@ -250,20 +195,15 @@ export function Resolution({
         <strong>{title}</strong>
       )}
       {p.blocked && <p>{p.blocked}</p>}
-      <Decisions state={state} decisions={p.decisions} answers={answers} answer={answer} />
-      {lines.map((line, i) => (
-        <p key={i}>
-          <Outcome text={line} />
-        </p>
-      ))}
-      {p.win && (
-        <p>
-          <strong className={'outcome ' + p.win.winner}>
-            {p.win.winner === 'good' ? 'Good' : 'Evil'} wins
-          </strong>{' '}
-          · {p.win.reason}
-        </p>
-      )}
+      <Decisions
+        state={state}
+        decisions={p.decisions}
+        answers={answers}
+        answer={answer}
+        ordered={start.kind === 'doomsayer'}
+        doomsayer={start.kind === 'doomsayer'}
+      />
+      <Ruling start={start} state={state} answers={answers} proposal={p} />
       {!p.blocked && (
         <button
           className="primary"
@@ -292,7 +232,8 @@ function Join({ table: { state }, record, share }: Props) {
   const [alignment, setAlignment] = useState<'evil' | 'good'>();
   const [amigo, assign] = useState('');
   const [role, choose] = useState('');
-  const [after, seat] = useState('');
+  const [gap, seat] = useState<number | null>(null);
+  const [confirmed, confirm] = useState(false);
   const name = ['Ivy', 'Finn', 'Zoe', 'Alex', 'Max'].find((n) => !state.players[n.toLowerCase()])!;
   const playerId = name.toLowerCase();
   const ids = GUIDE_GROUPS.find((g) => g.id === 'travellers')!.characterIds.filter(
@@ -305,16 +246,43 @@ function Join({ table: { state }, record, share }: Props) {
         <Tokens ids={ids} choose={choose} />
       </>
     );
-  if (!after)
+  const players = seatedPlayers(state);
+  if (gap === null || !confirmed) {
+    const draft = [...players.map(({ id, name, alive }) => ({ id, name, alive }))];
+    if (gap !== null) draft.splice(gap, 0, { id: playerId, name, alive: true });
     return (
       <>
-        <p>Who sits immediately before {name}, clockwise?</p>
-        <ChoiceCircle players={seatedPlayers(state)} choose={seat} />
-        <button className="secondary" onClick={() => seat('host')}>
-          After Robin
-        </button>
+        <p>
+          {gap === null
+            ? 'Tap a + to seat ' + name + '.'
+            : name +
+              ' sits between ' +
+              (players[gap - 1]?.name ?? 'Robin') +
+              ' and ' +
+              (players[gap]?.name ?? 'Robin') +
+              '.'}
+        </p>
+        <ChoiceCircle
+          players={draft}
+          picked={gap === null ? [] : [playerId]}
+          choose={() => seat(null)}
+          {...(gap === null ? { gaps: seat } : {})}
+        >
+          {gap !== null && <strong>{name}</strong>}
+        </ChoiceCircle>
+        {gap !== null && (
+          <>
+            <button className="primary" onClick={() => confirm(true)}>
+              Confirm seat
+            </button>
+            <button className="secondary" onClick={() => seat(null)}>
+              Change seat
+            </button>
+          </>
+        )}
       </>
     );
+  }
   if (!alignment)
     return (
       <>
@@ -326,10 +294,18 @@ function Join({ table: { state }, record, share }: Props) {
             </button>
           ))}
         </div>
+        <button className="secondary" onClick={() => confirm(false)}>
+          Change seat
+        </button>
       </>
     );
   const events: GameEvent[] = [
-    { type: 'PlayerSeated', playerId, name, seatIndex: state.seating.indexOf(after) + 1 },
+    {
+      type: 'PlayerSeated',
+      playerId,
+      name,
+      seatIndex: players[gap] ? state.seats.indexOf(players[gap]!.id) : state.seats.length,
+    },
     { type: 'CharacterAssigned', playerId, characterId: role },
     { type: 'TravellerAlignmentSet', playerId, alignment },
   ];

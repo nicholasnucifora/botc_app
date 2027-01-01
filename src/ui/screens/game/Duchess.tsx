@@ -1,3 +1,6 @@
+import { useRedesign } from '../../redesign';
+import { GameCircle } from '../../components/GameCircle';
+import { applyEvent } from '../../../engine/reducer';
 import { useState } from 'react';
 import {
   changeVolunteers,
@@ -82,6 +85,52 @@ export function DuchessSheet({ day, onClose }: { day: number; onClose: () => voi
   const { visitorIds, falseInfoId, ready } = group;
   const [picking, setPicking] = useState(false);
   const choosing = picking && ready;
+  const modern = useRedesign();
+  const [draft, update] = useState(() => ({ ...changeVolunteers(state), falseInfoId }));
+  if (modern) {
+    const next = applyEvent(state, draft);
+    const visitors = duchessGroup(next, day);
+    return (
+      <Sheet label="Duchess visitors" title="Duchess visitors" onClose={onClose}>
+        <p>{group.changed ? group.status : visitors.status}</p>
+        <GameCircle
+          state={state}
+          picked={visitors.visitorIds}
+          choose={(id) => update(changeVolunteers(next, id))}
+        >
+          <strong>{visitors.visitorIds.length} visitors</strong>
+        </GameCircle>
+        {visitors.ready && (
+          <>
+            <p>Privately choose who gets the wrong number, or decide tonight.</p>
+            <GameCircle
+              state={state}
+              allowed={(id) => visitors.visitorIds.includes(id)}
+              picked={draft.falseInfoId ? [draft.falseInfoId] : []}
+              choose={(id) =>
+                update({ ...draft, falseInfoId: id === draft.falseInfoId ? null : id })
+              }
+            />
+          </>
+        )}
+        <button
+          className="primary"
+          onClick={() => {
+            if (
+              group.changed ||
+              draft.falseInfoId !== falseInfoId ||
+              visitors.visitorIds.join() !== visitorIds.join()
+            )
+              dispatch(draft);
+            onClose();
+          }}
+        >
+          {group.changed ? 'Confirm remaining volunteers' : 'Save visitors'}
+        </button>
+        <VisitHelp />
+      </Sheet>
+    );
+  }
   return (
     <Sheet tall label="Duchess visitors" onClose={onClose}>
       <div className="row">

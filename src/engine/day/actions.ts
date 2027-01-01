@@ -472,7 +472,7 @@ export function proposeDayAction(
             return finish(state, decisions, before, [
               {
                 tone: 'info',
-                text: `${name} blocks ${nominee}’s execution. This vote counts as zero. ${done ? 'The day ends.' : 'Nominations continue.'}`,
+                text: `${name} blocks ${nominee}’s execution. This vote counts as zero. The Judge’s ability is spent. ${done ? 'The day ends.' : 'Nominations continue.'}`,
               },
             ]);
           lines0.push({

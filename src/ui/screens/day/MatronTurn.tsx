@@ -1,3 +1,4 @@
+import { useSwapMotion } from '../../components/useSwapMotion';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { useEffect } from 'react';
 import { useNavigation } from '../../../app/navigation';
@@ -27,6 +28,7 @@ export function MatronTurn({
     return () => setLocked(false);
   }, [setLocked]);
   const { actor, first, pairs, review } = draft;
+  const { ref, controls } = useSwapMotion(!review);
   const limit = matronLimit(state, actor);
   const full = pairs.length >= limit;
   const plan = matronPlan(state, actor, pairs);
@@ -89,7 +91,7 @@ export function MatronTurn({
           holdLabel: plan ? 'Storyteller: hold to confirm swaps' : 'Storyteller: hold to return',
         })}
       >
-        <div className={review ? 'matron-turn reviewing' : 'matron-turn'}>
+        <div ref={ref} className={review ? 'matron-turn reviewing' : 'matron-turn'}>
           <div aria-live="polite" className="matron-hint">
             {review ? (
               plan ? (
@@ -114,6 +116,7 @@ export function MatronTurn({
             {...(!review && !full && { onPlayerTap: tap, onSwap: swap })}
             seat={(p) => ({ highlight: first === p.id, disabled: !canMoveSeat(state, p.id) })}
           />
+          {controls}
           {pairs.length > 0 && (
             <ol className="matron-pairs">
               {pairs.map(([a, b], i) => (

@@ -8,7 +8,10 @@ import { nightReading, vortoxSheet } from './situations';
 import { cleared, reviewGroups, popupTable } from './popupExamples';
 import { Resolution } from './DayActions';
 import { OtherPass } from './NightTools';
-import type { DayAction } from '../engine/day/actions';
+import { proposeDayAction, type DayAction } from '../engine/day/actions';
+import { Ruling } from '../ui/screens/day/Ruling';
+import { toAction, type ActionStart } from '../ui/screens/day/dayActions';
+import type { Answers } from '../engine/resolution/decisions';
 import { preview } from '../ui/screens/day/dayActions';
 import { ChoiceCircle } from './ChoiceCircle';
 import { PickTwo, PassBack } from './Fortune';
@@ -746,7 +749,7 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
   const pending = reviewGroups.flatMap((g) => g.examples);
   const all = [...pending, ...cleared];
   expect(new Set(all.map((x) => x.label)).size).toBe(all.length);
-  for (const kind of ['goal', 'savant', 'juggler', 'join']) {
+  for (const kind of ['savant', 'join']) {
     expect(pending.some((x) => x.tool === kind)).toBe(true);
     expect(cleared.some((x) => x.tool === kind)).toBe(false);
   }
@@ -762,7 +765,11 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
       item.label,
     ).toBe(true);
   }
-  expect(cleared.map((x) => x.label)).toEqual(['Broke silence']);
+  expect(cleared).toHaveLength(20);
+  expect(cleared.map((x) => x.label)).toContain('Virgin with Ventriloquist');
+  expect(pending.map((x) => x.label)).toEqual(
+    expect.arrayContaining(['Virgin nominated', 'Matron swaps', 'Doomsayer call', 'Gnome kill']),
+  );
   const witch = dayTable('violets', true).notices.find((n) => n.act?.kind === 'witch')?.act;
   expect(witch).toBeDefined();
   if (witch) seen.add(witch.kind);
@@ -880,8 +887,9 @@ it('distinguishes a safe Virgin nomination, spending the ability and an executio
   expect(ruling('jade')).toMatch(/outcome survives">nothing happens/i);
   expect(ruling('jade')).toContain('class="face"');
   expect(ruling('jade')).not.toMatch(/outcome [^"]+">[^<]*(Butler|Carry on)/);
-  expect(ruling('jade')).toMatch(/outcome caution">The Virgin.*?used up\.<\/strong> Carry on/);
-  expect(ruling('jade')).toContain('outcome caution');
+  expect(ruling('jade')).not.toContain('ability is used up');
+  expect(ruling('jade')).toContain('<p>Carry on with the vote as normal.</p>');
+  expect(ruling('isla')).toContain('Go to night');
   expect(ruling('maya')).toContain('outcome loss');
   expect(ruling('maya')).not.toContain('is executed immediately');
 });
@@ -898,4 +906,60 @@ it("keeps the Zenomancer's handoff to just the player's own message", () => {
     expect(html).toContain('Private words');
     expect(html).not.toMatch(/Zenomancer|Minions|Grimoire|Robin|Day actions/);
   }
+});
+
+it('marks the nominee, the Gnome and the amigo without ruling out self-nominations', () => {
+  const circle = (name: string) => {
+    const example = reviewGroups.flatMap((g) => g.examples).find((x) => x.label === name)!;
+    if (typeof example.tool === 'string' || example.tool.kind === 'matron') throw Error(name);
+    return renderToStaticMarkup(
+      createElement(Resolution, {
+        state: popupTable(example).state,
+        record: ignore,
+        start: example.tool,
+      }),
+    );
+  };
+  const nominee = circle('Virgin nominated').match(/<button[^>]*aria-label="Isla"[^>]*>/)?.[0];
+  expect(nominee).toContain('data-mark="target"');
+  expect(nominee).not.toContain('disabled');
+  expect(circle('Gnome kill')).toContain('Maya');
+  expect(circle('Gnome kill')).toContain('aria-description="Amigo"');
+  expect(circle('Doomsayer call')).toContain('Spy');
+  expect(circle('Doomsayer call')).toContain('Recluse');
+});
+it('only directs the group to night after the last execution, even if the nominee lives', () => {
+  const result = (name: string, player: string, answers: Answers) => {
+    const item = [...cleared, ...reviewGroups.flatMap((g) => g.examples)].find(
+      (e) => e.label === name,
+    )!;
+    const state = popupTable(item).state;
+    const start = item.tool as ActionStart;
+    const proposal = proposeDayAction(state, toAction(start, player), answers, () => 'unique');
+    return renderToStaticMarkup(createElement(Ruling, { state, start, proposal, answers }));
+  };
+  const vent = 'Virgin with Ventriloquist';
+  expect(result(vent, 'maya', {})).not.toContain('Go to night');
+  const saved = result(vent, 'maya', { ventriloquist: 'save' });
+  expect(saved).toContain('Go to night');
+  expect(saved).toContain('outcome survives');
+  expect(saved).not.toContain('executed immediately');
+  expect(result('Execution', 'sam', {})).not.toContain('Go to night');
+  expect(result('Slayer shot', 'ella', {})).not.toMatch(/told tonight|used up/);
+  for (const verdict of ['pass', 'fail']) {
+    const ruling = result('Judge ruling', 'sam', { verdict });
+    expect(ruling).toContain('ability is spent');
+    expect(ruling.includes('Go to night')).toBe(verdict === 'pass');
+  }
+});
+it('offers every gap including the two beside the Storyteller', () => {
+  const players = [
+    { id: 'a', name: 'Alex', alive: false },
+    { id: 'b', name: 'Blair', alive: true },
+  ];
+  const view = renderToStaticMarkup(
+    createElement(ChoiceCircle, { players, gaps: ignore, choose: ignore }),
+  );
+  for (const adjacent of ['Robin and Alex', 'Alex and Blair', 'Blair and Robin'])
+    expect(view).toContain('Between ' + adjacent);
 });

@@ -1,3 +1,6 @@
+import { Person } from '../game/ConsequenceForm';
+import { Drape } from '../../components/Drape';
+import { useRedesign } from '../../redesign';
 import { fixedNominator } from '../../../engine/day/nominations';
 import { ZenomancerAction } from '../game/Zenomancer';
 import {
@@ -92,12 +95,16 @@ export function DaySeatSheet({
   const [reviving, setReviving] = useState(false);
   const [speaker, setSpeaker] = useState<Knave | null>(null);
   const [fibbin, setFibbin] = useState(false);
+  const modern = useRedesign();
   const player = state.players[playerId];
   if (!player) return null;
   const def = characterOf(player);
   const believed = player.believedCharacterId ? getCharacter(player.believedCharacterId) : def;
   const actors = dayActors(state);
   const token = deadVoteToken(state, playerId);
+  const amigo = state.reminders.find(
+    (r) => r.sourcePlayerId === player.id && r.sourceCharacterId === 'gnome' && r.label === 'Amigo',
+  )?.playerId;
   const why = impairment(state, player.id);
   const reminders = remindersOn(state, player.id);
   const call = state.doomsayerCalls.find((c) => c.callerId === player.id);
@@ -192,10 +199,21 @@ export function DaySeatSheet({
 
   return (
     <>
+      {modern && (
+        <div className="popup-person">
+          <strong>
+            <Person id={player.id} />
+          </strong>
+          <span>
+            {!player.alive && <Drape />}
+            {player.alive ? 'Alive' : 'Dead'}
+          </span>
+        </div>
+      )}
       <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
         {believed && <CharacterToken character={believed} size={56} />}
         <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <strong>{playerLabel(state, player.id)}</strong>
+          {!modern && <strong>{playerLabel(state, player.id)}</strong>}
           <span>{characterSummary(player)}</span>
           {believed && (
             <span className="muted" style={{ fontSize: '0.85rem' }}>
@@ -203,12 +221,19 @@ export function DaySeatSheet({
             </span>
           )}
         </div>
-        <button className="icon-button" onClick={onClose} aria-label="Close">
-          ✕
-        </button>
+        {!modern && (
+          <button className="icon-button" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        )}
       </div>
       <AngelNotes playerId={player.id} />
       <LibrarianNotes playerId={player.id} onDone={onClose} />
+      {modern && amigo && state.players[amigo] && (
+        <p>
+          Amigo · <Person id={amigo} />. Killing the nominator does not cancel the vote.
+        </p>
+      )}
       {call && <p className="notice info">Doomsayer call used on day {call.day}.</p>}
       {token ? (
         <DeadVoteControl playerId={playerId} onClose={onClose} />
@@ -223,14 +248,29 @@ export function DaySeatSheet({
           Reminders:{' '}
           {reminders
             .map((r) =>
-              r.sourceCharacterId === 'fibbin'
-                ? 'Fibbin used here'
-                : `${r.label} (${getCharacter(r.sourceCharacterId).name})`,
+              r.sourceCharacterId === 'gnome' &&
+              r.label === 'Amigo' &&
+              r.sourcePlayerId &&
+              state.players[r.sourcePlayerId]
+                ? 'Amigo of ' + playerLabel(state, r.sourcePlayerId)
+                : r.sourceCharacterId === 'fibbin'
+                  ? 'Fibbin used here'
+                  : `${r.label} (${getCharacter(r.sourceCharacterId).name})`,
             )
             .join(', ')}
         </p>
       )}
 
+      {modern && open && actors.virgins.some((p) => p.id === player.id) && (
+        <button onClick={() => onAction({ kind: 'virgin', actorId: player.id })}>
+          Virgin nominated
+        </button>
+      )}
+      {modern && actors.slayers.some((p) => p.id === player.id) && (
+        <button onClick={() => onAction({ kind: 'slayer', actorId: player.id })}>
+          Slayer shot
+        </button>
+      )}
       {(actions.length > 0 || hasQuestion) && <div className="section-title">What happened?</div>}
       <div className="list">
         <FiddlerButton demonId={player.id} />

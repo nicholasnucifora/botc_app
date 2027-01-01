@@ -158,6 +158,14 @@ function SwapSeats({
         <strong>
           {pairs.length} of {hand.limit} swaps
         </strong>
+        {!first && pairs.length > 0 && (
+          <small>
+            {pairs
+              .at(-1)!
+              .map((id) => players.find((p) => p.id === id)?.name)
+              .join(' ↔ ')}
+          </small>
+        )}
         <small>
           {pairs.length === hand.limit
             ? 'Ready to return'

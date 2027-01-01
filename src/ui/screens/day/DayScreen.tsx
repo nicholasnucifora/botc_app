@@ -1,3 +1,5 @@
+import { GameCircle } from '../../components/GameCircle';
+import { ActionPicker } from './ActionPicker';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { GameHeader } from '../../components/GameHeader';
 import { DayHeading, TableSafe, OpenNominations } from '../../components/DayTable';
@@ -242,7 +244,7 @@ export function DayScreen({ day }: { day: number }) {
     if (start.kind !== 'gnome' || !start.playerId) setNominating(null);
     const forced = start.kind === 'virgin' ? fixedNominator(state, start.actorId) : undefined;
     setAction(forced ? { ...start, playerId: forced.player.id } : start);
-    showCircle();
+    if (!modern) showCircle();
   };
   const done = () => {
     setAction(null);
@@ -636,7 +638,13 @@ export function DayScreen({ day }: { day: number }) {
             <NominationsBar state={state} day={day} onStart={startNomination} />
           )
         )}
-        {toolPick && (
+        {modern && toolPick === 'juggler' && (
+          <Sheet label="Juggler" title="Juggler guesses" onClose={() => setToolPick(null)}>
+            <p>Who is juggling?</p>
+            <GameCircle state={state} choose={tapPlayer} />
+          </Sheet>
+        )}
+        {toolPick && (!modern || toolPick !== 'juggler') && (
           <div className="pick-banner">
             <span className="grow">
               {DAY_TOOLS.find((t) => t.kind === toolPick)?.who} Tap them.
@@ -644,7 +652,7 @@ export function DayScreen({ day }: { day: number }) {
             <button onClick={() => setToolPick(null)}>Cancel</button>
           </div>
         )}
-        {picking && (
+        {picking && !modern && (
           <div className="pick-banner">
             <span className="grow">{pickPrompt(state, action)} Tap them.</span>
             <button onClick={() => setAction(null)}>Cancel</button>
@@ -826,8 +834,23 @@ export function DayScreen({ day }: { day: number }) {
           </button>
         </Sheet>
       )}
+      {modern && picking && (
+        <Sheet label="Choose a player" title={actionNames[action.kind]} onClose={done}>
+          <ActionPicker
+            state={state}
+            start={action}
+            choose={tapPlayer}
+            Circle={(options) => <GameCircle {...options} state={state} />}
+          />
+        </Sheet>
+      )}
       {action?.playerId && (
-        <Sheet tall={action.kind === 'doomsayer'} label="What happens" onClose={done}>
+        <Sheet
+          tall={action.kind === 'doomsayer'}
+          title={actionNames[action.kind]}
+          label="What happens"
+          onClose={done}
+        >
           <ProposalView
             start={action}
             playerId={action.playerId}
@@ -843,11 +866,15 @@ export function DayScreen({ day }: { day: number }) {
         </Sheet>
       )}
       {seat && !action && (
-        <Sheet label={state.players[seat]?.name ?? 'Player'} onClose={() => setSeat(null)}>
+        <Sheet
+          title={revealed ? 'Player details' : undefined}
+          label={state.players[seat]?.name ?? 'Player'}
+          onClose={() => setSeat(null)}
+        >
           {revealed ? (
             <DaySeatSheet
               playerId={seat}
-              onAction={setAction}
+              onAction={(a) => (a.playerId ? setAction(a) : startAction(a))}
               onClose={() => setSeat(null)}
               onGoal={(id) => {
                 setSeat(null);
@@ -868,7 +895,13 @@ export function DayScreen({ day }: { day: number }) {
         </Sheet>
       )}
       {tool && state.players[tool.playerId] && (
-        <Sheet label="Day ability" tall onClose={() => setTool(null)}>
+        <Sheet
+          title={tool.kind === 'juggler' ? 'Juggler guesses' : undefined}
+          label="Day ability"
+          closeLabel="Done"
+          tall
+          onClose={() => setTool(null)}
+        >
           {tool.kind === 'savant' && (
             <SavantSheet
               savant={state.players[tool.playerId]!}
@@ -1155,3 +1188,21 @@ function EndDay({
     </button>
   );
 }
+const actionNames: Record<ActionStart['kind'], string> = {
+  virgin: 'Virgin nominated',
+  slayer: 'Slayer shot',
+  execute: 'Execution',
+  death: 'Someone died',
+  leave: 'Someone left',
+  exile: 'Exile',
+  klutz: 'Klutz choice',
+  moonchild: 'Moonchild choice',
+  doomsayer: 'Doomsayer call',
+  witch: 'Cursed nomination',
+  judge: 'Judge ruling',
+  gunslinger: 'Gunslinger shot',
+  beggar: 'Beggar gift',
+  cacklejack: 'Cacklejack',
+  gangster: 'Gangster deal',
+  gnome: 'Gnome kill',
+};

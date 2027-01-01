@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useRedesign } from '../redesign';
 
 const names = {
-  players: ['Register', 'Portraits', 'Roll call', 'Table', 'Checklist', 'Gallery'],
-  stats: ['Overview', 'Standings', 'Trends', 'Records'],
+  join: ['Ledger', 'Crest', 'Pair', 'Vigil'],
 };
 type Page = keyof typeof names;
 

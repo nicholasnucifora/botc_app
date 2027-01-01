@@ -1,3 +1,4 @@
+import { sessionTime } from '../../app/gameVisits';
 import { HomeResources } from '../components/HomeResources';
 import { useRedesign } from '../redesign';
 import {
@@ -63,7 +64,7 @@ import { MoveGameSheet } from './move/MoveGameSheet';
 import { needsKeepAwakeTip, thisPhone } from '../../app/keepAwake';
 import { useSettings } from '../../app/settings';
 
-/** Looking at a host without its password: fixed until the app reloads. */
+/** Joined as a player: fixed until the app reloads. */
 const VIEWING = viewingOnly();
 
 function guest(id: string, name: string, photo?: string): Guest {
@@ -557,8 +558,8 @@ function HostHeader() {
           className="notice warning"
           style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
         >
-          <span>This host's password has changed, so nothing's being backed up from here.</span>
-          <button onClick={reenterHost}>Enter the new password</button>
+          <span>Storyteller access has changed. Sign in again to resume backups.</span>
+          <button onClick={reenterHost}>Choose location</button>
         </div>
       ) : (
         <p
@@ -1035,7 +1036,7 @@ function GameRow({
                     : ''),
             resume: onResume,
             end: () => setConfirming('ask'),
-            details: describe(saved) + ' · ' + new Date(listing.updatedAt).toLocaleString(),
+            time: sessionTime(listing.id, listing.updatedAt, elsewhere),
             note: elsewhere ? (
               <small className="elsewhere">
                 {host ? host + ' ' + verb + ' hosting on another device' : 'On another device'}

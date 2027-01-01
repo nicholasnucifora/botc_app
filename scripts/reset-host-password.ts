@@ -49,5 +49,7 @@ if (!host) {
   process.exit(1);
 }
 const key = await keyFor(password, host.salt);
-sql(`UPDATE hosts SET key = ${quoted(key)} WHERE id = ${quoted(host.id)}`);
+sql(
+  `UPDATE hosts SET key = ${quoted(key)}, open_key = NULL, hint = COALESCE(NULLIF(hint, ''), 'Ask the location owner') WHERE id = ${quoted(host.id)}`,
+);
 console.log(`Done: ${host.name} has a new password.`);

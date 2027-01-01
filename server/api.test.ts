@@ -70,6 +70,57 @@ describe('hosts', () => {
     expect(await right.json()).toEqual({ key });
   });
 
+  it('requires an explicit choice to open Storyteller access, keeping management private', async () => {
+    for (const open of [undefined, null, 0, 'true', false]) {
+      expect((await call('POST', 'hosts', { name: 'Workshop', open })).status).toBe(400);
+    }
+    const res = await call('POST', 'hosts', { name: 'Workshop', open: true });
+    expect(res.status).toBe(201);
+    const { host, key } = (await res.json()) as { host: { id: string }; key: string };
+    const path = 'hosts/' + host.id;
+    const list = await call('GET', 'hosts');
+    expect(await list.json()).toEqual({
+      hosts: [{ id: host.id, name: 'Workshop', open: true, hint: '' }],
+    });
+    const join = await call('POST', path + '/unlock', { open: true });
+    expect(join.status).toBe(200);
+    const visitor = ((await join.json()) as { key: string }).key;
+    expect(visitor).not.toBe(key);
+    await sync(host.id, visitor, {
+      changes: [{ ...doc('bag', '2026-11-01T00:00:00Z'), kind: 'bag' }],
+    });
+    expect(await (await call('POST', path + '/view', { since: 0 })).json()).toMatchObject({
+      changes: [],
+    });
+    const secure = { open: false, hint: 'New dog?', password: 'Rex' };
+    expect((await call('PATCH', path, secure, visitor)).status).toBe(401);
+    expect((await call('PATCH', path, { open: false }, key)).status).toBe(400);
+    expect((await call('PATCH', path, secure, key)).status).toBe(200);
+    expect((await call('POST', path + '/unlock', { open: true, password: 'Rex' })).status).toBe(
+      401,
+    );
+    for (const prior of [visitor, key])
+      expect((await call('POST', path + '/sync', {}, prior)).status).toBe(401);
+    expect((await call('POST', path + '/unlock', { password: 'Rex' })).status).toBe(200);
+  });
+
+  it('keeps existing locations protected and revokes open sessions when protection returns', async () => {
+    const { host, key } = await create();
+    const path = 'hosts/' + host.id;
+    const join = () => call('POST', path + '/unlock', { open: true });
+    expect((await join()).status).toBe(401);
+    expect((await call('PATCH', path, { open: 'true' }, key)).status).toBe(400);
+    expect((await call('PATCH', path, { open: true }, key)).status).toBe(200);
+    const visitor = ((await (await join()).json()) as { key: string }).key;
+    const other = await create('Other');
+    expect((await call('POST', 'hosts/' + other.host.id + '/sync', {}, visitor)).status).toBe(401);
+    await sync(host.id, visitor, {});
+    expect((await call('PATCH', path, { open: false }, key)).status).toBe(200);
+    expect((await join()).status).toBe(401);
+    expect((await call('POST', path + '/sync', {}, visitor)).status).toBe(401);
+    expect((await call('POST', path + '/unlock', { password: 'Fluffy' })).status).toBe(200);
+  });
+
   it('a new password locks out devices using the old one', async () => {
     const { host, key } = await create();
     const res = await call('PATCH', `hosts/${host.id}`, { password: 'Rex', hint: 'New dog?' }, key);

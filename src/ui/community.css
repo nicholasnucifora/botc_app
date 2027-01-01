@@ -93,9 +93,6 @@
   background: var(--gold);
 }
 @media (max-width: 500px) {
-  .records .layout-choices button span {
-    display: none;
-  }
   .layout-choices button {
     font-size: clamp(0.7rem, 3.34vw, 0.81rem);
   }
@@ -103,9 +100,6 @@
 @media (max-width: 359px) {
   .layout-choices button span {
     display: none;
-  }
-  .records .layout-choices {
-    gap: 2px;
   }
 }
 /* Arrival */
@@ -223,7 +217,127 @@
   border-color: var(--gold);
   background: var(--highlight);
 }
-.records[data-layout='Overview'] .stats-sections > .stats-card {
+.location-access {
+  display: grid;
+  gap: 8px;
+}
+.location-access .segmented {
+  grid-template-columns: 0.8fr 1.2fr;
+}
+.location-access .segmented button {
+  padding-inline: 4px;
+  font-size: 0.94rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.location-access p {
+  margin: 0;
+  line-height: 1.5;
+  font-size: 0.9rem;
+}
+.gateway .join-location h2 {
+  grid-column: 1/-1;
+  margin: 8px 0;
+  color: var(--ink);
+  text-align: center;
+  font: 500 clamp(1.38rem, 5.9cqw, 1.75rem)/1.2 var(--title);
+  letter-spacing: -0.02em;
+}
+.gateway .join-location .notice {
+  grid-column: 1/-1;
+}
+.gateway .join-location:not([data-layout='Ledger']) .primary svg:last-child {
+  display: none;
+}
+.gateway .join-location:not([data-layout='Ledger']) button {
+  justify-content: center;
+  text-align: center;
+}
+.gateway .join-location[data-layout='Crest'] button {
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 8px;
+  font: 500 1.3rem/1.2 var(--title);
+  border-radius: 0;
+}
+.gateway .join-location[data-layout='Crest'] .primary,
+.gateway .join-location[data-layout='Pair'] .primary {
+  background:
+    var(--gilt) center top / 80% 2px no-repeat,
+    var(--rose);
+  color: #fff6e4;
+  border: none;
+  mask: var(--corners);
+  mask-size: 51% 51%;
+  mask-repeat: no-repeat;
+}
+.gateway
+  .join-location:is([data-layout='Crest'], [data-layout='Pair'])
+  .primary:is(:hover, :focus-visible) {
+  filter: brightness(1.22);
+  box-shadow: inset 0 0 0 2px #f4c677;
+}
+.gateway .join-location[data-layout='Crest'] .join-storyteller {
+  flex-direction: row;
+  font-size: 1.08rem;
+  border-inline: 0;
+}
+.gateway .join-location:is([data-layout='Crest'], [data-layout='Pair']) small {
+  font: 400 0.85rem/1.4 system-ui;
+  margin-top: 5px;
+  color: #f3d5a7;
+}
+.gateway .join-location[data-layout='Pair'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.gateway .join-location[data-layout='Pair'] button {
+  flex-direction: column;
+  justify-content: start;
+  min-width: 0;
+  gap: 16px;
+  padding: 25px 6px 19px;
+  border-radius: 0;
+  font-size: clamp(0.88rem, 3.5cqw, 1rem);
+}
+.gateway .join-location:is([data-layout='Pair'], [data-layout='Crest']) .primary svg:first-child,
+.gateway .join-location[data-layout='Pair'] .join-storyteller svg {
+  height: 32px;
+  width: 32px;
+  color: #f6cc80;
+}
+.gateway .join-location[data-layout='Pair'] .join-storyteller svg {
+  color: var(--gold);
+}
+.gateway .join-location[data-layout='Vigil'] {
+  padding: clamp(18px, 6cqw, 32px);
+  background:
+    var(--gilt) center top/82% 2px no-repeat,
+    var(--rose);
+  mask: var(--corners);
+  mask-size: 51% 51%;
+  mask-repeat: no-repeat;
+  color: #ffedce;
+}
+.gateway .join-location[data-layout='Vigil'] h2 {
+  color: inherit;
+  margin: 0 0 10px;
+}
+.gateway .join-location[data-layout='Vigil'] .primary {
+  color: #311d16;
+  background: #f1c782;
+}
+.gateway .join-location[data-layout='Vigil'] .primary:hover {
+  background: #ffdc9d;
+}
+.gateway .join-location[data-layout='Vigil'] .join-storyteller {
+  color: #f9d795;
+  border-color: #d3a66b77;
+}
+.records[data-layout='Overview'] :is(.stats-sections > .stats-card, .story-overview) {
   border: 0;
   color: #f3cc89;
   background:
@@ -376,13 +490,7 @@
 .roll .friend-column.on .avatar {
   box-shadow: 0 0 0 2px var(--mint);
 }
-.roll:is(
-    [data-layout='Portraits'],
-    [data-layout='Table'],
-    [data-layout='Checklist'],
-    [data-layout='Gallery']
-  )
-  .friend-columns {
+.roll .friend-columns {
   grid-template-columns: 1fr;
 }
 .roll .friend-column.portrait-grid {
@@ -406,49 +514,6 @@
   width: 47px !important;
   height: 47px !important;
 }
-.roll[data-layout='Roll call'] .friend-columns {
-  gap: 10px;
-}
-.roll[data-layout='Roll call'] .friend-column {
-  gap: 5px;
-}
-.roll[data-layout='Roll call'] .friend-column button.friend-name {
-  border: 0;
-  border-radius: 6px;
-  background: var(--paper);
-  padding-inline: 7px;
-  min-height: 46px;
-}
-.roll[data-layout='Roll call'] .friend-column.on button.friend-name {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--mint) 15%, var(--paper)),
-    var(--paper)
-  );
-  border-left: 2px solid var(--mint);
-}
-.roll[data-layout='Roll call'] .friend-column button.friend-name:hover {
-  color: var(--gold);
-}
-/* On small phones, keep each comparison option in the same place. */
-.roll .layout-choices {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0 5px;
-}
-.roll .layout-choices button {
-  justify-content: center;
-}
-@container (max-width:570px) {
-  .roll .layout-choices {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .roll .layout-choices button {
-    font-size: 0.83rem;
-  }
-}
-
 /* Table gives those coming the same emphasis as the roster on Home. */
 .roll[data-layout='Table'] .friend-column.on {
   --ink: #fff7ed;
@@ -469,8 +534,7 @@
   border: 1px solid #ecc17d;
   box-shadow: 0 2px 7px #150d146b;
 }
-.roll[data-layout='Table'] .friend-column:not(.on),
-.roll[data-layout='Checklist'] .friend-column {
+.roll[data-layout='Table'] .friend-column:not(.on) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
@@ -491,76 +555,6 @@
   }
 }
 
-/* The checklist and gallery keep everyone in name order as RSVPs change. */
-.roll .friend-column h2:has(.rsvp-mark) {
-  gap: clamp(6px, 4cqw, 20px);
-  flex-wrap: wrap;
-  font-size: clamp(0.74rem, 3.6cqw, 0.9rem);
-  padding-bottom: 8px;
-}
-.roll h2:has(.rsvp-mark) > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.roll .rsvp-mark {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--rule);
-  background: var(--base);
-}
-.roll .rsvp-mark:has(svg) {
-  color: var(--base);
-  background: var(--mint);
-  border-color: var(--mint);
-}
-.roll .rsvp-mark svg {
-  stroke-width: 3;
-}
-.roll[data-layout='Checklist'] .friend-name .rsvp-mark {
-  order: 1;
-  margin-left: auto;
-  width: 22px;
-  height: 22px;
-}
-.roll[data-layout='Checklist'] .friend-name[aria-pressed='true'] {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mint) 10%, transparent));
-  font-weight: 650;
-}
-.roll[data-layout='Checklist'] .friend-name:is(:hover, :focus-visible) .rsvp-mark {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-.roll[data-layout='Gallery'] .friend-name {
-  position: relative;
-  justify-content: start;
-  align-items: center;
-}
-.roll[data-layout='Gallery'] .friend-name .rsvp-mark {
-  position: absolute;
-  right: calc(50% - 27px);
-  top: 36px;
-  box-shadow: 0 0 0 2px var(--base);
-}
-.roll[data-layout='Gallery'] .friend-name[aria-pressed='true'] .avatar {
-  border-color: var(--mint);
-  box-shadow: 0 0 0 1px var(--mint);
-}
-.roll[data-layout='Gallery'] .friend-name[aria-pressed='false']:not([data-me]) {
-  color: var(--muted);
-}
-.roll[data-layout='Gallery'] .friend-name:is(:hover, :focus-visible) .avatar {
-  border-color: var(--gold);
-}
-@container (max-width:480px) {
-  .roll[data-layout='Checklist'] .friend-column {
-    grid-template-columns: 1fr;
-  }
-}
 .roll > .row button,
 .roll > .row input,
 .gateway .form-stack :is(button, input),

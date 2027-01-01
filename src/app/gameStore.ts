@@ -3,6 +3,7 @@ import type { GameEvent, MvpChoice } from '../engine/model/events';
 import type { GameState } from '../engine/model/state';
 import { applyEvent, replay } from '../engine/reducer';
 import { appendAction, canUndo, newGame, undoLastAction } from './gameLog';
+import { markOpened } from './gameVisits';
 import { newId } from './ids';
 import { viewingOnly } from './hostSession';
 import {
@@ -60,12 +61,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!(await store.startGame(game))) return null;
     if (checkStart && !(await checkStart(game.id))) return null;
     set({ game, state, saveError: null });
+    markOpened(game.id);
     void requestPersistentStorage();
     return game.id;
   },
 
   open: async (id) => {
-    if (get().game?.id === id) return 'opened';
+    if (get().game?.id === id) {
+      markOpened(id);
+      return 'opened';
+    }
     let game: SavedGame | undefined;
     try {
       game = await getGame(id);
@@ -73,6 +78,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     } catch {
       return 'unreadable';
     }
+    if (game) markOpened(id);
     return game ? 'opened' : 'missing';
   },
 

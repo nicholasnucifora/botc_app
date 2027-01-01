@@ -173,18 +173,13 @@
 .home-layout .empty-roster {
   margin-top: 12px;
 }
-.home-layout .game-details {
-  margin-top: auto;
-  max-width: 65%;
-  font-size: 0.85rem;
-  overflow-wrap: anywhere;
-}
-.home-layout .game-details summary {
-  cursor: pointer;
-  list-style: none;
-}
-.home-layout .game-details[open] summary svg {
-  transform: rotate(180deg);
+.home-layout .session-time {
+  max-width: 64%;
+  margin-top: 4px;
+  font-size: clamp(0.75rem, 3.3cqw, 0.82rem);
+  line-height: 1.35;
+  color: #e6cdba;
+  text-shadow: 0 1px 3px #170916;
 }
 .home-layout .home-sheets .unavailable-row .sheet-name {
   grid-column: 1/-1;

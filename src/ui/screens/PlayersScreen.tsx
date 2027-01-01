@@ -1,10 +1,9 @@
-import { usePageLayout } from '../hooks/usePageLayout';
+import { useRedesign } from '../redesign';
 import { PageHeading } from '../components/PageLayouts';
 import { useHighlightedPlayer } from '../hooks/useHighlightedPlayer';
-import { PlayerHighlight } from '../components/PlayerHighlight';
 import { Icon } from '../components/LineIcon';
 import { DesignSwitch } from '../components/DesignSwitch';
-import { useEffect, useState, type ReactNode, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
 import { Avatar } from '../components/Avatar';
 import { PhotoFramer } from '../components/PhotoFramer';
@@ -26,7 +25,7 @@ import { useLongPress } from '../hooks/useLongPress';
  * their own box at the top: they've no seat, so they're in neither column while storytelling.
  */
 export function PlayersScreen() {
-  const { modern, layout, picker } = usePageLayout('players');
+  const modern = useRedesign();
   const me = useHighlightedPlayer();
   const back = useNavigation((s) => s.back);
   const { friends, load, add, setActive, error } = useFriends();
@@ -49,9 +48,8 @@ export function PlayersScreen() {
   const on = list.filter((f) => f.active);
   const off = list.filter((f) => !f.active);
 
-  const paired = layout === 'Checklist' || layout === 'Gallery';
   const actions = {
-    layout,
+    modern,
     mine: modern ? me?.id : undefined,
     onTap: (friend: Friend) => setActive(friend.id, !friend.active),
     onHold: setEditing,
@@ -66,13 +64,12 @@ export function PlayersScreen() {
   };
 
   return (
-    <main className={modern ? 'screen redesigned roll' : 'screen'} data-layout={layout}>
+    <main
+      className={modern ? 'screen redesigned roll' : 'screen'}
+      data-layout={modern ? 'Table' : undefined}
+    >
       {modern ? (
-        <>
-          <PageHeading title="Players" back={back} />
-          {picker}
-          {viewing && <PlayerHighlight />}
-        </>
+        <PageHeading title="Players" back={back} />
       ) : (
         <header className="screen-header">
           <button className="back-button" onClick={back} aria-label="Back">
@@ -112,36 +109,8 @@ export function PlayersScreen() {
       {error && <p className="issue error">Couldn't save your player list: {error}</p>}
 
       <div className="friend-columns">
-        {paired ? (
-          <Column
-            title={
-              <>
-                <span>
-                  <span className="rsvp-mark">
-                    <Icon name="check" size={12} />
-                  </span>
-                  Coming ({on.length})
-                </span>
-                <span>
-                  <span className="rsvp-mark" />
-                  Not coming ({off.length})
-                </span>
-              </>
-            }
-            friends={list}
-            {...actions}
-          />
-        ) : (
-          <>
-            <Column title={`Coming (${on.length})`} friends={on} active {...actions} />
-            <Column
-              title={`Not coming (${off.length})`}
-              friends={off}
-              active={false}
-              {...actions}
-            />
-          </>
-        )}
+        <Column title={`Coming (${on.length})`} friends={on} active {...actions} />
+        <Column title={`Not coming (${off.length})`} friends={off} active={false} {...actions} />
       </div>
 
       {!viewing && (
@@ -257,18 +226,15 @@ function StorytellerBox({
 }
 
 function Column(props: {
-  layout: string | undefined;
-  title: ReactNode;
+  modern: boolean;
+  title: string;
   friends: Friend[];
-  active?: boolean;
+  active: boolean;
   mine: string | undefined;
   onTap: (friend: Friend) => void;
   onHold: (friend: Friend) => void;
 }) {
-  const portraits =
-    props.layout === 'Portraits' ||
-    props.layout === 'Gallery' ||
-    (props.layout === 'Table' && props.active);
+  const portraits = props.modern && props.active;
   return (
     <section
       className={`friend-column${props.active ? ' on' : ''}${portraits ? ' portrait-grid' : ''}`}
@@ -279,7 +245,6 @@ function Column(props: {
       {props.friends.map((f) => (
         <FriendName
           key={f.id}
-          showMark={props.active === undefined}
           mine={props.mine === f.id}
           friend={f}
           onTap={props.onTap}
@@ -292,13 +257,11 @@ function Column(props: {
 
 function FriendName({
   friend,
-  showMark,
   mine,
   onTap,
   onHold,
 }: {
   friend: Friend;
-  showMark: boolean;
   mine: boolean;
   onTap: (friend: Friend) => void;
   onHold: (friend: Friend) => void;
@@ -311,15 +274,10 @@ function FriendName({
     <button
       className="friend-name"
       data-me={mine || undefined}
-      aria-pressed={showMark ? friend.active : undefined}
+      aria-pressed={friend.active}
       {...press}
-      aria-label={`${friend.name}${mine ? ', you' : ''}${showMark ? (friend.active ? ', coming' : ', not coming') : ''} (hold to edit)`}
+      aria-label={`${friend.name}${mine ? ', you' : ''}${friend.active ? ', coming' : ', not coming'} (hold to edit)`}
     >
-      {showMark && (
-        <span className="rsvp-mark" aria-hidden="true">
-          {friend.active && <Icon name="check" size={14} />}
-        </span>
-      )}
       <Avatar name={friend.name} {...(friend.photo && { photo: friend.photo })} size={28} />
       <span className="roll-name">
         {friend.name}

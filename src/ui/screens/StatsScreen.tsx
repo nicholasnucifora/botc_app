@@ -1,4 +1,4 @@
-import { usePageLayout } from '../hooks/usePageLayout';
+import { useRedesign } from '../redesign';
 import { PageHeading } from '../components/PageLayouts';
 import { useHighlightedPlayer } from '../hooks/useHighlightedPlayer';
 import { PlayerHighlight } from '../components/PlayerHighlight';
@@ -36,7 +36,9 @@ import { Sheet } from '../components/Sheet';
  * who dies first, who makes the final three, and a few records.
  */
 export function StatsScreen() {
-  const { layout, modern, picker } = usePageLayout('stats');
+  const modern = useRedesign();
+  const sections = ['Rankings', 'Win rate', 'Records'] as const;
+  const [section, chooseSection] = useState<(typeof sections)[number]>('Rankings');
   const guest = modern && viewingOnly();
   const marked = useHighlightedPlayer();
   const back = useNavigation((s) => s.back);
@@ -83,12 +85,11 @@ export function StatsScreen() {
   return (
     <main
       className={modern ? 'screen stats redesigned records' : 'screen stats'}
-      data-layout={layout}
+      data-layout={modern ? 'Overview' : undefined}
     >
       {modern ? (
         <>
           <PageHeading title="Stats" back={back} />
-          {picker}
           {tabs}
         </>
       ) : (
@@ -183,24 +184,49 @@ export function StatsScreen() {
                 ))}
               <div className="stats-sections">
                 <Overview stats={stats} period={period} person={person} />
-                <Leaderboard mine={mine} stats={stats} person={person} onOpen={setOpenKey} />
-                <FunFacts stats={stats} person={person} />
-                <div className="stats-breakdowns">
-                  <Endings stats={stats} />
-                  {stats.demons.length > 0 && <Demons stats={stats} />}
-                </div>
-                <WinRateChart
-                  stats={stats}
-                  everyone={allStats.players}
-                  person={person}
-                  mine={mine?.key}
-                />
-                {layout === 'Trends' && !stats.players.some((p) => p.games >= MIN_TREND_GAMES) && (
-                  <p className="trend-empty">
-                    Win rate over time appears once someone has played {MIN_TREND_GAMES} games in
-                    this selection.
-                  </p>
+                {modern && (
+                  <div
+                    className="segmented three stats-views"
+                    role="group"
+                    aria-label="Player statistics"
+                  >
+                    {sections.map((name) => (
+                      <button
+                        key={name}
+                        aria-pressed={name === section}
+                        onClick={() => chooseSection(name)}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
                 )}
+                <div className="stats-view" hidden={modern && section !== 'Rankings'}>
+                  <Leaderboard mine={mine} stats={stats} person={person} onOpen={setOpenKey} />
+                </div>
+                {(!modern || section === 'Records') && (
+                  <>
+                    <FunFacts stats={stats} person={person} />
+                    <div className="stats-breakdowns">
+                      <Endings stats={stats} />
+                      {stats.demons.length > 0 && <Demons stats={stats} />}
+                    </div>
+                  </>
+                )}
+                <div className="stats-view" hidden={modern && section !== 'Win rate'}>
+                  <WinRateChart
+                    stats={stats}
+                    everyone={allStats.players}
+                    person={person}
+                    mine={mine?.key}
+                  />
+                  {modern && !stats.players.some((p) => p.games >= MIN_TREND_GAMES) && (
+                    <p className="trend-empty">
+                      Win rate over time appears once someone has played {MIN_TREND_GAMES} games in
+                      this selection.
+                    </p>
+                  )}
+                </div>
               </div>
             </>
           )}
@@ -292,6 +318,8 @@ function Overview({
   person: (player: PlayerStats) => Person;
 }) {
   const navigate = useNavigation((s) => s.navigate);
+  const modern = useRedesign();
+  const [expanded, expand] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const { games } = stats;
   const game = games.find((g) => g.id === selected);
@@ -328,49 +356,64 @@ function Overview({
           </span>
         </div>
       </div>
-      <div className="results-strip" role="group" aria-label="Who won each game, oldest first">
-        {gameNights(games).map((night) => (
-          <span key={night[0]!.id} className="results-night">
-            {night.map((g) => (
-              <button
-                key={g.id}
-                className={`result-square ${g.winner}`}
-                aria-pressed={g.id === selected}
-                aria-label={`${dateLabel(g.endedAt)}: ${g.winner} won`}
-                onClick={() => setSelected(g.id === selected ? null : g.id)}
-              />
-            ))}
-          </span>
-        ))}
-      </div>
-      {game ? (
-        <div className="game-detail">
-          <div className="grow">
-            <span className={game.winner === 'good' ? 'good-text' : 'evil-text'}>
-              {game.winner === 'good' ? 'Good' : 'Evil'} won
-            </span>
-            : {ENDING_LABELS[game.ending]}
-            <div className="muted" style={{ fontSize: '0.85rem' }}>
-              {dateLabel(game.endedAt)} · {game.customName ?? scriptName(game.scriptId)} ·{' '}
-              {game.playerCount} players
-              {game.duration !== null && ` · ${formatDuration(game.duration)}`}
-            </div>
-            {mvp && (
-              <span className="mvp-result">
-                <strong>★ MVP</strong>{' '}
-                <Avatar name={mvp.name} {...(mvp.photo && { photo: mvp.photo })} size={24} />
-                {mvp.name}
+      {modern && (
+        <button
+          className="results-toggle"
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? 'Hide game results' : 'Game results'}
+          <Icon name="next" size={15} />
+        </button>
+      )}
+      {(!modern || expanded) && (
+        <>
+          <div className="results-strip" role="group" aria-label="Who won each game, oldest first">
+            {gameNights(games).map((night) => (
+              <span key={night[0]!.id} className="results-night">
+                {night.map((g) => (
+                  <button
+                    key={g.id}
+                    className={`result-square ${g.winner}`}
+                    aria-pressed={g.id === selected}
+                    aria-label={`${dateLabel(g.endedAt)}: ${g.winner} won`}
+                    onClick={() => setSelected(g.id === selected ? null : g.id)}
+                  />
+                ))}
               </span>
-            )}
+            ))}
           </div>
-          <button className="chip" onClick={() => navigate({ name: 'recap', gameId: game.id })}>
-            Review ›
-          </button>
-        </div>
-      ) : (
-        <p className="muted stats-note">
-          Each square is a game, oldest first, with a gap between game nights. Tap one to see it.
-        </p>
+          {game ? (
+            <div className="game-detail">
+              <div className="grow">
+                <span className={game.winner === 'good' ? 'good-text' : 'evil-text'}>
+                  {game.winner === 'good' ? 'Good' : 'Evil'} won
+                </span>
+                : {ENDING_LABELS[game.ending]}
+                <div className="muted" style={{ fontSize: '0.85rem' }}>
+                  {dateLabel(game.endedAt)} · {game.customName ?? scriptName(game.scriptId)} ·{' '}
+                  {game.playerCount} players
+                  {game.duration !== null && ` · ${formatDuration(game.duration)}`}
+                </div>
+                {mvp && (
+                  <span className="mvp-result">
+                    <strong>★ MVP</strong>{' '}
+                    <Avatar name={mvp.name} {...(mvp.photo && { photo: mvp.photo })} size={24} />
+                    {mvp.name}
+                  </span>
+                )}
+              </div>
+              <button className="chip" onClick={() => navigate({ name: 'recap', gameId: game.id })}>
+                Review ›
+              </button>
+            </div>
+          ) : (
+            <p className="muted stats-note">
+              Each square is a game, oldest first, with a gap between game nights. Tap one to see
+              it.
+            </p>
+          )}
+        </>
       )}
     </section>
   );

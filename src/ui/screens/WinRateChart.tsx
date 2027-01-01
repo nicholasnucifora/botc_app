@@ -61,14 +61,18 @@ export function WinRateChart({
   );
   const series = useMemo(
     () =>
-      winRateHistory(stats, mode).map(({ player, points, missed }): Series => ({
-        ...person(player),
-        key: player.key,
-        games: player.games,
-        points,
-        missed,
-        color: `color-mix(in srgb, ${palette.get(player.key) ?? 'var(--accent)'} var(--trend-strength,100%), black)`,
-      })),
+      winRateHistory(stats, mode)
+        .map(({ player, points, missed }): Series => ({
+          ...person(player),
+          key: player.key,
+          games: player.games,
+          points,
+          missed,
+          color: `color-mix(in srgb, ${palette.get(player.key) ?? 'var(--accent)'} var(--trend-strength,100%), black)`,
+        }))
+        .sort(
+          (a, b) => (b.points.at(-1) ?? 0) - (a.points.at(-1) ?? 0) || a.name.localeCompare(b.name),
+        ),
     [stats, mode, person, palette],
   );
   const shown = useMemo(() => series.filter((s) => !hidden.has(s.key)), [series, hidden]);

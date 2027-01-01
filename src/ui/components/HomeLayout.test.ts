@@ -67,7 +67,7 @@ it('keeps the current game separate from the next guest list', () => {
         setup: false,
         resume: noop,
         end: noop,
-        details: 'Sam, Finn, Alex',
+        time: { iso: '2026-10-02T09:40:00Z', label: 'Opened 2 Oct · 7:40 pm' },
       },
       count: 10,
     }),
@@ -77,7 +77,8 @@ it('keeps the current game separate from the next guest list', () => {
   );
   expect(active).toContain('Night 3');
   expect(active).toContain('10 players');
-  expect(active).toContain('Sam, Finn, Alex');
+  expect(active).not.toContain('<details');
+  expect(active).toContain('Opened 2 Oct · 7:40 pm');
   expect(active).toContain('End game');
   expect(next).toContain('Edit attendance, 1 player');
   expect(next).toContain('Robin');

@@ -17,7 +17,7 @@ import { ApiError } from './sync';
  * once on each device (and again if it's changed).
  */
 export interface KnownHost extends HostInfo {
-  /** Proof this device knows the password (not the password itself). Empty when only looking. */
+  /** Management or open Storyteller key. Empty for a player. */
   key: string;
   /** Only looking: this device doesn't know the password. */
   viewOnly?: boolean;
@@ -46,10 +46,14 @@ export function knownHost(id: string): KnownHost | undefined {
 }
 
 export function rememberHost(host: HostInfo, key: string): void {
-  const { id, name, hint } = host;
+  const { id, name, hint, open } = host;
+  // When there is no password, the creator browser is the only way to add one.
+  // Keep this grant separate from the active session, scoped to this one location.
+  if (open && !hint && key && !isOpenKey(key)) localStorage.setItem(ownerGrant(id), key);
+  if (!open) localStorage.removeItem(ownerGrant(id));
   localStorage.setItem(
     KNOWN_HOSTS,
-    JSON.stringify({ ...readKnown(), [id]: { id, name, hint, key } }),
+    JSON.stringify({ ...readKnown(), [id]: { id, name, hint, ...(open && { open }), key } }),
   );
 }
 
@@ -87,10 +91,30 @@ export async function fetchHosts(): Promise<HostInfo[]> {
   return (await call<{ hosts: HostInfo[] }>('hosts')).hosts;
 }
 
-export interface HostDetails {
-  name: string;
-  password: string;
-  hint: string;
+export type HostDetails = { name: string } & (
+  { open: true } | { open?: false; password: string; hint: string }
+);
+
+const ownerGrant = (id: string) => 'grim-hour.creator.' + id;
+export const isOpenKey = (key: string) => key.startsWith('open-');
+
+/** A passwordless session never unlocks a protected location, even from a saved list. */
+export function savedAccess(host: HostInfo) {
+  const key = knownHost(host.id)?.key;
+  return typeof key === 'string' && key && (host.open || !isOpenKey(key)) ? key : undefined;
+}
+
+export async function joinOpenHost(host: HostInfo): Promise<string> {
+  if (!host.open) throw new Error('This location needs a password.');
+  const creator = !host.hint && localStorage.getItem(ownerGrant(host.id));
+  if (creator) return creator;
+  const saved = savedAccess(host);
+  if (saved && (!isOpenKey(saved) || !navigator.onLine)) return saved;
+  const { key } = await call<{ key: string }>(`hosts/${host.id}/unlock`, {
+    method: 'POST',
+    body: { open: true },
+  });
+  return key;
 }
 
 export function createHost(details: HostDetails): Promise<{ host: HostInfo; key: string }> {
@@ -109,7 +133,7 @@ export async function unlockHost(id: string, password: string): Promise<string> 
 export function updateHost(
   id: string,
   key: string,
-  details: Partial<HostDetails>,
+  details: { name?: string; open?: boolean; hint?: string; password?: string },
 ): Promise<{ host: HostInfo; key: string }> {
   return call(`hosts/${id}`, { method: 'PATCH', body: details, key });
 }

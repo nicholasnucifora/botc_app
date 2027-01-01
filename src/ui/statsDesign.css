@@ -1,4 +1,35 @@
-/* The four layouts share filters, selected games, metrics and the same chart. */
+/* Keep comparison state when switching between the chart and the rest of Stats. */
+.stats-view:not([hidden]) {
+  display: contents;
+}
+.records .results-toggle {
+  background: none;
+  min-height: 36px;
+  font: 600 0.9rem system-ui;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+  border: 0;
+  padding: 0;
+}
+.records .results-toggle svg {
+  transform: rotate(90deg);
+}
+.records .results-toggle[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}
+.records .results-toggle:is(:focus-visible, :hover) {
+  background: #f4c77d12;
+}
+.records .stats-views {
+  align-self: stretch;
+}
+.records .stats-views button {
+  min-width: 0;
+}
+
 .stats-sections {
   display: contents;
 }
@@ -15,7 +46,7 @@
 .records .stats-sections {
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 16px;
 }
 .records .stats-sections > * {
   min-width: 0;
@@ -157,6 +188,7 @@
   font: 500 clamp(1.21rem, 4.7cqw, 1.83rem)/1.35 var(--title);
 }
 .records .stat-tile-label {
+  flex: 1;
   font-size: 0.81rem;
 }
 .records .stats-section .fact {
@@ -192,7 +224,7 @@
   font-size: 0.91rem;
   margin: 0;
 }
-.records[data-layout='Overview'] .stats-sections > .stats-card {
+.records[data-layout='Overview'] :is(.stats-sections > .stats-card, .story-overview) {
   --muted: #e2cccb;
   --text-muted: var(--muted);
   --gold: #f5cd8a;
@@ -202,46 +234,6 @@
 }
 .records[data-layout='Overview'] .stats-sections > .stats-card .result-square[aria-pressed='true'] {
   outline-color: var(--gold);
-}
-.records[data-layout='Standings'] .stats-section:has(.rank-list) {
-  order: -1;
-}
-.records[data-layout='Standings'] .rank-row {
-  min-height: 46px;
-}
-.records[data-layout='Standings'] .rank-row .avatar {
-  width: 29px !important;
-  height: 29px !important;
-}
-.records[data-layout='Standings'] .rank-row .bar-track {
-  height: 4px;
-}
-.records[data-layout='Standings'] .rank-row[data-me] .bar-track {
-  height: 7px;
-}
-.records[data-layout='Trends'] :is(.win-history, .trend-empty) {
-  order: -1;
-}
-.records[data-layout='Trends'] .win-history {
-  padding: 14px clamp(6px, 2cqw, 22px);
-  background: var(--paper);
-  border-color: var(--rule);
-}
-.records[data-layout='Records'] .stats-section:has(.fact-grid) {
-  order: -2;
-}
-.records[data-layout='Records'] .stats-breakdowns {
-  order: -1;
-}
-.records[data-layout='Records'] .fact {
-  text-align: center;
-  border-left: 0;
-  background:
-    var(--gilt) center top / 74% 1px no-repeat,
-    linear-gradient(var(--highlight), transparent);
-}
-.records[data-layout='Records'] .fact-value {
-  font-size: 1.38rem;
 }
 @media (max-width: 540px) {
   .records .stats-filters,
@@ -291,13 +283,15 @@
     grid-column: 1/-1;
   }
   .records > .segmented {
-    grid-column: 1 / 2;
-    grid-row: 2;
+    grid-column: 1;
     justify-self: start;
   }
-  .records .layout-choices {
+  .records > .my-name {
+    grid-column: 2;
     grid-row: 2;
-    grid-column: 2/3;
+    gap: 14px;
+    margin: 0;
+    min-width: 260px;
   }
   .records > .segmented button {
     padding-inline: 28px;

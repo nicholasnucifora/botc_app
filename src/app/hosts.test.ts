@@ -32,6 +32,36 @@ describe('separate locations', () => {
     expect(knownHost('hill')?.key).toBe('second');
   });
 
+  it('keeps passwordless creation on one browser and never reuses an open session after locking', async () => {
+    saved.set('botc.currentHost', host.id);
+    const { rememberHost, joinOpenHost, savedAccess, logOut } = await import('./hosts');
+    const open = { ...host, open: true };
+    rememberHost(open, 'creator');
+    logOut();
+    expect(savedAccess(host)).toBeUndefined();
+    expect(await joinOpenHost(open)).toBe('creator');
+    rememberHost({ ...host, hint: 'Reminder' }, 'new');
+    logOut();
+    const fetch = vi.fn(async () => Response.json({ key: 'open-guest' }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await joinOpenHost(open)).toBe('open-guest');
+    expect(fetch).toHaveBeenCalledOnce();
+    rememberHost(open, 'open-guest');
+    expect(savedAccess(host)).toBeUndefined();
+    await expect(joinOpenHost(host)).rejects.toThrow(/password/);
+  });
+
+  it('distinguishes last opened here from a remote save and handles bad timestamps', async () => {
+    const { markOpened, sessionTime } = await import('./gameVisits');
+    const before = '2026-11-01T18:39:00Z';
+    saved.set('grim-hour.opened.null', '[null,["demo",1e40]]');
+    expect(sessionTime('demo', before, false)?.label).toMatch(/^Updated/);
+    markOpened('demo');
+    expect(sessionTime('demo', before, false)?.label).toMatch(/^Opened/);
+    expect(sessionTime('demo', before, true)?.label).toMatch(/^Updated/);
+    expect(sessionTime('other', 'invalid', false)).toBeUndefined();
+  });
+
   it('leaves old device data in place when opening saved, guest and new locations', async () => {
     const { enterHost, viewHost, hasDeviceData } = await import('./hosts');
     const { dbNameFor, LocalStore } = await import('./persistence/db');

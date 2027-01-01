@@ -386,7 +386,7 @@ export function SessionCard({
     setup: boolean;
     resume: () => void;
     end: () => void;
-    details?: string;
+    time?: { iso: string; label: string } | undefined;
     note?: ReactNode;
   };
   count: number;
@@ -397,18 +397,9 @@ export function SessionCard({
       <SessionScene next={!session} />
       {session ? (
         <>
-          {session.details ? (
-            <details className="game-details">
-              <summary className="eyebrow">
-                <i /> In progress <Icon name="down" size={14} />
-              </summary>
-              {session.details}
-            </details>
-          ) : (
-            <div className="eyebrow">
-              <i /> In progress
-            </div>
-          )}
+          <div className="eyebrow">
+            <i /> In progress
+          </div>
           <h2>{session.name}</h2>
           <p>
             {session.phase}{' '}
@@ -416,6 +407,11 @@ export function SessionCard({
               <b>·</b> {count} {count === 1 ? 'player' : 'players'}
             </span>
           </p>
+          {session.time && (
+            <time className="session-time" dateTime={session.time.iso}>
+              {session.time.label}
+            </time>
+          )}
           {session.note}
           <div className="hero-actions">
             <button className="primary" onClick={session.resume}>

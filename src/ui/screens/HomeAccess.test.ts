@@ -31,10 +31,23 @@ it('offers joining as a player before asking anyone to sign in', () => {
     }),
   );
   expect(html).toMatch(/Join as a player.*Sign in as Storyteller/);
-  expect(html).not.toMatch(/Storyteller’s guide|aria-label="Layout"/);
-  expect(html).toContain('No password needed');
+  expect(html).not.toContain('Storyteller’s guide');
+  expect(html).toContain('aria-label="Layout"');
+  expect(html).toContain('RSVP');
   expect(html).not.toContain('type="password"');
   expect(html).not.toContain('Name of the dog?');
+});
+
+it('offers immediate Storyteller entry only when the location explicitly opts in', () => {
+  const html = renderToStaticMarkup(
+    createElement(UnlockView, {
+      host: { id: 'river', name: 'River House', hint: '', open: true },
+      onBack: () => undefined,
+      onUnlocked: () => undefined,
+    }),
+  );
+  expect(html).toMatch(/Join as a player.*Join as Storyteller/);
+  expect(html).not.toMatch(/Sign in as Storyteller|type="password"/);
 });
 
 it('uses the same card layout on player Home without offering hosting controls', () => {
@@ -82,30 +95,20 @@ it('marks only the chosen guest even when two people share a name, leaving atten
   vi.spyOn(friends, 'useFriends').mockImplementation(create(() => list));
   const mark = vi.spyOn(highlights, 'usePlayerHighlight').mockImplementation(create(() => prefs));
   try {
-    expect(renderToStaticMarkup(createElement(PlayersScreen))).toContain('Choose your name');
+    expect(renderToStaticMarkup(createElement(PlayersScreen))).not.toContain('Choose your name');
     mark.mockImplementation(create(() => ({ ...prefs, id: 'second' })));
     const html = renderToStaticMarkup(createElement(PlayersScreen));
     expect(html.match(/data-me="true"/g)).toHaveLength(1);
     expect(html).toContain('Sam, you');
     expect(html).toContain('Press and hold');
     expect(html).not.toMatch(/rename|Remove from list|Everyone&#x27;s coming/);
-    for (const name of ['Table', 'Checklist', 'Gallery']) {
-      vi.stubGlobal('localStorage', {
-        getItem: (key: string) => (key === 'grim-hour-layout.players' ? name : null),
-      });
-      const rosterView = renderToStaticMarkup(createElement(PlayersScreen));
-      expect(rosterView).toContain(`data-layout="${name}"`);
-      expect(rosterView.match(/hold to edit/g)).toHaveLength(2);
-      expect(rosterView).toContain('Coming (1)');
-      expect(rosterView).toContain('Not coming (1)');
-      if (name !== 'Table') {
-        expect(rosterView).toContain('Sam, you, not coming');
-        expect(rosterView).toContain('Sam, coming');
-      }
-    }
+    expect(html).toContain('data-layout="Table"');
+    expect(html).not.toContain('aria-label="Layout"');
+    expect(html.match(/hold to edit/g)).toHaveLength(2);
+    expect(html).toContain('Sam, you, not coming');
+    expect(html).toContain('Sam, coming');
     expect(roster.map((f) => f.active)).toEqual([true, false]);
   } finally {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   }
 });

@@ -94,13 +94,13 @@ export function StorytellerPanel({
             Shared games count once here. Both Storytellers get the full time and result below.
           </p>
         )}
-        {missing}
         {timed < known && (
           <p className="stats-note muted">
             Times are available for {timed} of {known} games.
           </p>
         )}
       </section>
+      {missing}
       <section className="stats-section" aria-label="Compare Storytellers">
         <div className="story-heading">
           <h2>Storytellers</h2>

@@ -9,6 +9,8 @@ export interface HostInfo {
   name: string;
   /** A reminder question for a forgotten password. */
   hint: string;
+  /** Omitted on protected locations and in older clients. */
+  open?: boolean;
 }
 
 /** One saved thing, as JSON text that the server stores without looking inside. */

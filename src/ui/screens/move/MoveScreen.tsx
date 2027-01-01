@@ -110,9 +110,10 @@ export function MoveScreen({ gameId, hostId }: { gameId: string; hostId: string 
             host={to}
             action="Next"
             onUnlocked={(key) => {
-              rememberHost(to, key);
+              const protectedHost = { ...to, open: false };
+              rememberHost(protectedHost, key);
               setProblem(null);
-              setTo({ ...to, key });
+              setTo({ ...protectedHost, key });
             }}
           />
         </Sheet>

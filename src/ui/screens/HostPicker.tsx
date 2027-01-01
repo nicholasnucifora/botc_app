@@ -1,3 +1,5 @@
+import { LocationAccess } from '../components/LocationAccess';
+import { usePageLayout } from '../hooks/usePageLayout';
 import { HomeResources } from '../components/HomeResources';
 import { PageHeading } from '../components/PageLayouts';
 import { AppearanceSettings } from './SettingsScreen';
@@ -12,7 +14,9 @@ import {
   createHost,
   enterHost,
   fetchHosts,
-  knownHost,
+  rememberHost,
+  savedAccess,
+  joinOpenHost,
   knownHosts,
   hasDeviceData,
   deviceDataAlreadyCopied,
@@ -25,7 +29,7 @@ import { problemWith } from '../../app/sync';
 type View = { name: 'list' } | { name: 'unlock'; host: HostInfo } | { name: 'create' };
 
 /**
- * A location has its own players and games. Only a Storyteller needs the password.
+ * A location has its own players and games. Players never need a password. Storyteller access can be open or protected.
  */
 export function HostPicker() {
   const modern = useRedesign();
@@ -55,8 +59,8 @@ export function HostPicker() {
 
   const choose = (host: HostInfo) => {
     // A guest who comes back to the picker can choose to sign in this time.
-    const known = knownHost(host.id);
-    if (known?.key) enterHost(host, known.key);
+    const key = savedAccess(host);
+    if (!host.open && key) enterHost(host, key);
     else setView({ name: 'unlock', host });
   };
   const toList = () => setView({ name: 'list' });
@@ -203,7 +207,9 @@ export function UnlockView({
   onBack: () => void;
   onUnlocked: (key: string) => void;
 }) {
-  const modern = useRedesign();
+  const { modern, picker, layout } = usePageLayout('join');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   return (
     <Page title={host.name} onBack={signingIn ? () => setSigningIn(false) : onBack}>
@@ -211,8 +217,9 @@ export function UnlockView({
         <PasswordForm host={host} action="Sign in as Storyteller" onUnlocked={onUnlocked} />
       ) : (
         <>
-          <section className="join-location">
-            <h2 className={modern ? 'arrival' : undefined}>How are you joining?</h2>
+          {picker}
+          <section className="join-location" data-layout={layout}>
+            <h2>How are you joining?</h2>
             {!modern && (
               <p className="muted" id="player-access">
                 See who’s coming, update your RSVP and browse stats and past games. No password
@@ -221,6 +228,7 @@ export function UnlockView({
             )}
             <button
               className="primary"
+              disabled={busy}
               aria-labelledby="player-label"
               aria-describedby="player-access"
               onClick={() => viewHost(host)}
@@ -228,17 +236,38 @@ export function UnlockView({
               <Icon name="people" />
               <span>
                 <span id="player-label">Join as a player</span>
-                {modern && <small id="player-access">No password needed</small>}
+                {modern && <small id="player-access">RSVP, stats &amp; past games</small>}
               </span>
               <Icon name="arrow" size={17} />
             </button>
             <button
               className={modern ? 'join-storyteller' : 'quiet-link'}
-              onClick={() => setSigningIn(true)}
+              disabled={busy}
+              onClick={(event) => {
+                if (!host.open) {
+                  setSigningIn(true);
+                  return;
+                }
+                const button = event.currentTarget;
+                setBusy(true);
+                setProblem(null);
+                void joinOpenHost(host).then(
+                  (key) => {
+                    if (button.isConnected) onUnlocked(key);
+                  },
+                  (err: unknown) => {
+                    setBusy(false);
+                    setProblem(problemWith(err));
+                  },
+                );
+              }}
             >
-              <Icon name={modern ? 'lock' : 'book'} size={modern ? 19 : 17} /> Sign in as
-              Storyteller
+              <Icon name={host.open ? 'book' : 'lock'} size={19} />
+              <span>
+                {busy ? 'Joining…' : host.open ? 'Join as Storyteller' : 'Sign in as Storyteller'}
+              </span>
             </button>
+            {problem && <p className="notice warning">{problem}</p>}
           </section>
           {modern && <HomeResources role="welcome" />}
         </>
@@ -311,14 +340,19 @@ function CreateView({ onBack }: { onBack: () => void }) {
   const [hint, setHint] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const ready = name.trim() && password.trim() && hint.trim();
+  const [open, setOpen] = useState(false);
+  const ready = name.trim() && (open || (password.trim() && hint.trim()));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setProblem(null);
-    createHost({ name, password, hint })
-      .then(({ host, key }) => enterHost(host, key))
+    const form = e.currentTarget;
+    createHost(open ? { name, open: true } : { name, password, hint })
+      .then(({ host, key }) => {
+        if (form.isConnected) enterHost(host, key);
+        else rememberHost(host, key);
+      })
       .catch((err: unknown) => {
         setBusy(false);
         setProblem(problemWith(err));
@@ -341,36 +375,41 @@ function CreateView({ onBack }: { onBack: () => void }) {
             autoComplete="off"
           />
         </label>
-        <label className="field">
-          <span>Password</span>
-          <input
-            className="text-input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            maxLength={200}
-            autoCapitalize="off"
-            autoComplete="new-password"
-          />
-          <span className="field-note">
-            Anyone with this password can see, run and delete this host's games. Capitals don't
-            matter. It's only lightly protected, so don't use one you use for anything else.
-          </span>
-        </label>
-        <label className="field">
-          <span>Reminder question</span>
-          <input
-            className="text-input"
-            value={hint}
-            onChange={(e) => setHint(e.target.value)}
-            placeholder="What's the dog called?"
-            maxLength={200}
-            autoComplete="off"
-          />
-          <span className="field-note">
-            In case someone forgets the password. Anyone using this site can read it.
-          </span>
-        </label>
+        <LocationAccess open={open} setOpen={setOpen} creating />
+        {!open && (
+          <>
+            <label className="field">
+              <span>Password</span>
+              <input
+                className="text-input"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                maxLength={200}
+                autoCapitalize="off"
+                autoComplete="new-password"
+              />
+              <span className="field-note">
+                Anyone with this password can manage the location and its games. Capitals don't
+                matter. It's only lightly protected, so don't use one you use for anything else.
+              </span>
+            </label>
+            <label className="field">
+              <span>Reminder question</span>
+              <input
+                className="text-input"
+                value={hint}
+                onChange={(e) => setHint(e.target.value)}
+                placeholder="What's the dog called?"
+                maxLength={200}
+                autoComplete="off"
+              />
+              <span className="field-note">
+                In case someone forgets the password. Anyone using this site can read it.
+              </span>
+            </label>
+          </>
+        )}
         {problem && <p className="notice warning">{problem}</p>}
         <button className="primary" disabled={busy || !ready}>
           Create

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { HostInfo } from '../../../../server/protocol';
-import { currentHost, fetchHosts, knownHost, rememberHost } from '../../../app/hosts';
+import {
+  currentHost,
+  fetchHosts,
+  joinOpenHost,
+  savedAccess,
+  rememberHost,
+} from '../../../app/hosts';
 import { useNavigation } from '../../../app/navigation';
 import { problemWith } from '../../../app/sync';
 import type { PlayedGame } from '../../../engine/history/stats';
@@ -17,6 +23,7 @@ export function MoveGameSheet({ game, onClose }: { game: PlayedGame; onClose: ()
   const [from] = useState(currentHost);
   const [hosts, setHosts] = useState<HostInfo[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [joining, setJoining] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState<HostInfo | null>(null);
 
   const load = useCallback(() => {
@@ -27,14 +34,29 @@ export function MoveGameSheet({ game, onClose }: { game: PlayedGame; onClose: ()
   }, [from]);
   useEffect(load, [load]);
 
-  const choose = (host: HostInfo, key = knownHost(host.id)?.key) => {
-    if (!key) {
-      setUnlocking(host);
-      return;
-    }
+  const choose = (host: HostInfo, key: string) => {
     rememberHost(host, key);
     onClose();
     navigate({ name: 'move', gameId: game.id, hostId: host.id });
+  };
+
+  const select = (host: HostInfo, button: HTMLButtonElement) => {
+    if (!host.open) {
+      const key = savedAccess(host);
+      if (key) choose(host, key);
+      else setUnlocking(host);
+      return;
+    }
+    setJoining(host.id);
+    void joinOpenHost(host).then(
+      (access) => {
+        if (button.isConnected) choose(host, access);
+      },
+      (err: unknown) => {
+        setJoining(null);
+        setProblem(problemWith(err));
+      },
+    );
   };
 
   if (unlocking) {
@@ -81,8 +103,15 @@ export function MoveGameSheet({ game, onClose }: { game: PlayedGame; onClose: ()
         <ul className="list">
           {hosts.map((host) => (
             <li key={host.id}>
-              <button className="list-button" onClick={() => choose(host)}>
-                <span>{host.name}</span>
+              <button
+                className="list-button"
+                disabled={!!joining}
+                onClick={(e) => select(host, e.currentTarget)}
+              >
+                <span>
+                  {host.name}
+                  {joining === host.id ? '…' : ''}
+                </span>
                 <span aria-hidden="true">›</span>
               </button>
             </li>

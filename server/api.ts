@@ -17,7 +17,7 @@ import {
  * out trolls and mistakes rather than anyone determined, as agreed for this app, but they're
  * still scrambled because people reuse them.
  *
- * Without the password, anyone can still look at a host's finished games and its players (for
+ * In player mode, anyone can still look at a host's finished games and its players (for
  * the stats), and nothing else: never a game still being played, which would show who's who,
  * and never a prepared bag, which would spoil a game to come. The one thing they can change is
  * the players list's RSVPs and photos: who's coming, and what someone looks like.
@@ -42,6 +42,7 @@ export interface D1ResultLike {
 }
 
 interface HostRow extends HostInfo {
+  open_key: string | null;
   salt: string;
   key: string;
 }
@@ -134,24 +135,38 @@ export async function keyFor(password: string, salt: string): Promise<string> {
 
 async function listHosts(db: D1Like): Promise<HostInfo[]> {
   const { results } = await db
-    .prepare('SELECT id, name, hint FROM hosts ORDER BY name COLLATE NOCASE')
-    .all<HostInfo>();
-  return results;
+    .prepare(
+      'SELECT id, name, hint, open_key IS NOT NULL AS is_open FROM hosts ORDER BY name COLLATE NOCASE',
+    )
+    .all<HostInfo & { is_open: number }>();
+  return results.map(({ id, name, hint, is_open }) => ({
+    id,
+    name,
+    hint,
+    ...(is_open === 1 && { open: true }),
+  }));
 }
 
 async function getHost(db: D1Like, hostId: string): Promise<HostRow> {
   const host = await db
-    .prepare('SELECT id, name, hint, salt, key FROM hosts WHERE id = ?')
+    .prepare('SELECT id, name, hint, salt, key, open_key FROM hosts WHERE id = ?')
     .bind(hostId)
     .first<HostRow>();
   if (!host) throw new ApiError(404, "This host doesn't exist any more.");
   return host;
 }
 
-/** The host, if the request proves it knows the password. */
-async function requireHost(db: D1Like, hostId: string, request: Request): Promise<HostRow> {
+/** Only the management key can change access. An open invitation is for game sync alone. */
+async function requireHost(
+  db: D1Like,
+  hostId: string,
+  request: Request,
+  scope: 'manage' | 'sync',
+): Promise<HostRow> {
   const host = await getHost(db, hostId);
-  if (request.headers.get('Authorization') !== `Bearer ${host.key}`) {
+  const header = request.headers.get('Authorization');
+  if (scope === 'sync' && host.open_key && header === 'Bearer ' + host.open_key) return host;
+  if (header !== `Bearer ${host.key}`) {
     throw new ApiError(401, "This host's password has changed.");
   }
   return host;
@@ -166,24 +181,37 @@ function nameTaken(err: unknown, name: string): unknown {
 async function createHost(db: D1Like, request: Request) {
   const body = await readBody(request);
   const name = text(body.name, 'name', 60);
-  const hint = text(body.hint, 'reminder question', 200);
-  const password = text(body.password, 'password', 200);
+  const open = body.open === true;
+  const hint = open ? '' : text(body.hint, 'reminder question', 200);
+  const openKey = open ? 'open-' + randomId() : null;
   const id = randomId();
   const salt = randomId();
-  const key = await keyFor(password, salt);
+  // No password means the creating browser holds the only management key.
+  const key = open ? randomId() : await keyFor(text(body.password, 'password', 200), salt);
   await db
-    .prepare('INSERT INTO hosts (id, name, hint, salt, key, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(id, name, hint, salt, key, new Date().toISOString())
+    .prepare(
+      'INSERT INTO hosts (id, name, hint, salt, key, open_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+    .bind(id, name, hint, salt, key, openKey, new Date().toISOString())
     .run()
     .catch((err: unknown) => {
       throw nameTaken(err, name);
     });
-  return { host: { id, name, hint } satisfies HostInfo, key };
+  return { host: { id, name, hint, ...(open && { open }) } satisfies HostInfo, key };
 }
 
 async function unlockHost(db: D1Like, hostId: string, request: Request) {
   const host = await getHost(db, hostId);
-  const password = text((await readBody(request)).password, 'password', 200);
+  const body = await readBody(request);
+  if (body.open === true) {
+    if (!host.open_key)
+      throw new ApiError(
+        401,
+        'This location now requires a Storyteller password. Go back and choose the location again.',
+      );
+    return { key: host.open_key };
+  }
+  const password = text(body.password, 'password', 200);
   const key = await keyFor(password, host.salt);
   if (key !== host.key) throw new ApiError(401, "That's not the password.");
   return { key };
@@ -191,23 +219,37 @@ async function unlockHost(db: D1Like, hostId: string, request: Request) {
 
 /** A new name, reminder or password. A new password locks out every other device. */
 async function updateHost(db: D1Like, hostId: string, request: Request) {
-  const host = await requireHost(db, hostId, request);
+  const host = await requireHost(db, hostId, request, 'manage');
   const body = await readBody(request);
   const name = body.name === undefined ? host.name : text(body.name, 'name', 60);
-  const hint = body.hint === undefined ? host.hint : text(body.hint, 'reminder question', 200);
+  if (body.open !== undefined && typeof body.open !== 'boolean')
+    throw new ApiError(400, 'Choose whether to require a password.');
+  const open = body.open ?? (host.open_key !== null && body.password === undefined);
+  const openKey = open ? (host.open_key ?? 'open-' + randomId()) : null;
+  // A location created open has no password until its creator sets one.
+  if (!host.hint && !open && body.password === undefined)
+    throw new ApiError(400, 'Please set a password.');
+  const hint =
+    open && body.password === undefined
+      ? host.hint
+      : text(body.hint ?? host.hint, 'reminder question', 200);
   const salt = body.password === undefined ? host.salt : randomId();
   const key =
     body.password === undefined
       ? host.key
       : await keyFor(text(body.password, 'password', 200), salt);
-  await db
-    .prepare('UPDATE hosts SET name = ?, hint = ?, salt = ?, key = ? WHERE id = ?')
-    .bind(name, hint, salt, key, hostId)
-    .run()
+  const updated = await db
+    .prepare(
+      'UPDATE hosts SET name = ?, hint = ?, salt = ?, key = ?, open_key = ? WHERE id = ? AND key = ? AND open_key IS ? RETURNING id',
+    )
+    .bind(name, hint, salt, key, openKey, hostId, host.key, host.open_key)
+    .first<{ id: string }>()
     .catch((err: unknown) => {
       throw nameTaken(err, name);
     });
-  return { host: { id: hostId, name, hint } satisfies HostInfo, key };
+  if (!updated)
+    throw new ApiError(409, 'Location access changed. Reopen the location before trying again.');
+  return { host: { id: hostId, name, hint, ...(open && { open }) } satisfies HostInfo, key };
 }
 
 function readDoc(value: unknown): SyncDoc {
@@ -304,7 +346,7 @@ const toSyncDoc = (row: DocRow): SyncDoc => ({
 });
 
 async function syncHost(db: D1Like, hostId: string, request: Request): Promise<SyncResponse> {
-  await requireHost(db, hostId, request);
+  await requireHost(db, hostId, request, 'sync');
   const { device, since, changes } = readSyncRequest(await readBody(request));
   const tooBig = changes.filter((doc) => (doc.data?.length ?? 0) > MAX_DOC_CHARS);
   // Finish or delete the previous game in this batch before checking the next one.

@@ -1,3 +1,4 @@
+import { LocationAccess } from '../components/LocationAccess';
 import { DesignSwitch } from '../components/DesignSwitch';
 import { useState, type FormEvent } from 'react';
 import { useTheme, saveTheme } from '../../app/appearance';
@@ -8,6 +9,8 @@ import {
   logOut,
   rememberHost,
   updateHost,
+  unlockHost,
+  isOpenKey,
   type KnownHost,
 } from '../../app/hosts';
 import { useNavigation } from '../../app/navigation';
@@ -180,16 +183,27 @@ function HostSettings() {
           <div>
             <strong>{host.name}</strong>
             <div className="muted" style={{ fontSize: '0.9rem' }}>
-              Reminder: {host.hint}
+              {host.open ? 'Anyone can join as Storyteller.' : 'Storyteller password required.'}
+              {host.hint && <div>Reminder · {host.hint}</div>}
             </div>
           </div>
-          <button onClick={() => setEditing(true)}>Change name, password or reminder</button>
+          {isOpenKey(host.key) && !host.hint ? (
+            <p className="script-hint">
+              Use the browser that created this location to add a password or rename it.
+            </p>
+          ) : (
+            <button onClick={() => setEditing(true)}>Name &amp; Storyteller access</button>
+          )}
           {host.key && (
             <>
               <button onClick={logOut}>Log out</button>
               <p className="script-hint">
-                This device will ask for the password next time you host here. Saved games stay on
-                this device. Any pending backups will resume when you sign back in.
+                {host.open
+                  ? !host.hint && !isOpenKey(host.key)
+                    ? 'This browser will still be able to manage this location until you set a password.'
+                    : 'Choose how to join next time.'
+                  : 'This device will ask for the password next time you host here.'}{' '}
+                Saved games stay on this device.
               </p>
             </>
           )}
@@ -207,6 +221,9 @@ function EditHost({
   onDone: (updated: KnownHost | null) => void;
 }) {
   const [name, setName] = useState(host.name);
+  const [open, setOpen] = useState(!!host.open);
+  const [current, setCurrent] = useState('');
+  const verify = isOpenKey(host.key);
   const [hint, setHint] = useState(host.hint);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -216,20 +233,25 @@ function EditHost({
     e.preventDefault();
     setBusy(true);
     setProblem(null);
-    updateHost(host.id, host.key, {
-      name,
-      hint,
-      ...(password.trim() && { password }),
-    }).then(
-      (updated) => {
-        rememberHost(updated.host, updated.key);
-        onDone({ ...updated.host, key: updated.key });
-      },
-      (err: unknown) => {
-        setBusy(false);
-        setProblem(problemWith(err));
-      },
-    );
+    const access = verify ? unlockHost(host.id, current) : Promise.resolve(host.key);
+    access
+      .then((key) =>
+        updateHost(host.id, key, {
+          name,
+          open,
+          ...(!open && { hint, ...(password.trim() && { password }) }),
+        }),
+      )
+      .then(
+        (updated) => {
+          rememberHost(updated.host, updated.key);
+          onDone({ ...updated.host, key: updated.key });
+        },
+        (err: unknown) => {
+          setBusy(false);
+          setProblem(problemWith(err));
+        },
+      );
   };
 
   return (
@@ -245,39 +267,69 @@ function EditHost({
           autoComplete="off"
         />
       </label>
-      <label className="field">
-        <span>New password</span>
-        <input
-          className="text-input"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Leave empty to keep it"
-          maxLength={200}
-          autoCapitalize="off"
-          autoComplete="new-password"
-        />
-        <span className="field-note">
-          Every other device will have to enter the new one. Don't use a password you use for
-          anything else.
-        </span>
-      </label>
-      <label className="field">
-        <span>Reminder question</span>
-        <input
-          className="text-input"
-          value={hint}
-          onChange={(e) => setHint(e.target.value)}
-          maxLength={200}
-          autoComplete="off"
-        />
-      </label>
+      {verify && (
+        <label className="field">
+          <span>Current location password</span>
+          <input
+            className="text-input"
+            type="password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            autoComplete="current-password"
+          />
+        </label>
+      )}
+      {(!open || host.hint) && <LocationAccess open={open} setOpen={setOpen} />}
+      {open && !host.hint && (
+        <button type="button" onClick={() => setOpen(false)}>
+          Add a Storyteller password
+        </button>
+      )}
+      {!open && (
+        <>
+          <label className="field">
+            <span>{host.hint ? 'New password' : 'Storyteller password'}</span>
+            <input
+              className="text-input"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={host.hint ? 'Leave empty to keep it' : undefined}
+              maxLength={200}
+              autoCapitalize="off"
+              autoComplete="new-password"
+            />
+            <span className="field-note">
+              Changing the password signs out other Storytellers. Use a unique password. Access
+              changes can’t erase copies already saved on other phones.
+            </span>
+          </label>
+          <label className="field">
+            <span>Reminder question</span>
+            <input
+              className="text-input"
+              value={hint}
+              onChange={(e) => setHint(e.target.value)}
+              maxLength={200}
+              autoComplete="off"
+            />
+          </label>
+        </>
+      )}
       {problem && <p className="notice warning">{problem}</p>}
       <div className="row">
-        <button type="button" className="grow" onClick={() => onDone(null)}>
+        <button type="button" disabled={busy} className="grow" onClick={() => onDone(null)}>
           Cancel
         </button>
-        <button className="grow primary" disabled={busy || !name.trim() || !hint.trim()}>
+        <button
+          className="grow primary"
+          disabled={
+            busy ||
+            !name.trim() ||
+            (verify && !current.trim()) ||
+            (!open && (!hint.trim() || (!host.hint && !password.trim())))
+          }
+        >
           Save
         </button>
       </div>

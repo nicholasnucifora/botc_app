@@ -16,7 +16,7 @@ export function InstallScreen({ onDone }: { onDone: () => void }) {
   return (
     <main className="screen install-screen">
       <header className="install-header">
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={56} height={56} />
+        <img src={`${import.meta.env.BASE_URL}ruby.svg`} alt="" width={56} height={56} />
         <div className="grow home-title">
           <h1>The Grim Hour</h1>
           <p className="muted" style={{ margin: 0 }}>

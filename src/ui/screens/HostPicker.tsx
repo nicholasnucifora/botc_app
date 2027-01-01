@@ -72,7 +72,7 @@ export function HostPicker() {
   return (
     <main className="screen">
       <header className="screen-header">
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
+        <img src={`${import.meta.env.BASE_URL}ruby.svg`} alt="" width={48} height={48} />
         <div className="grow home-title">
           <h1>The Grim Hour</h1>
           <p className="muted" style={{ margin: 0 }}>

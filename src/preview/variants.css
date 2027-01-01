@@ -308,21 +308,9 @@
 .face {
   overflow: hidden;
 }
-.hero {
-  container-type: inline-size;
-}
-.hero h2 {
-  font-size: clamp(1.88rem, 6cqw, 3.2rem);
-}
 .section-head {
   margin-bottom: 10px;
   min-height: 44px;
-}
-
-.host > span:first-of-type {
-  flex-direction: column;
-  align-items: start;
-  gap: 3px;
 }
 
 .find {
@@ -346,43 +334,6 @@
 .find input::placeholder {
   color: var(--muted);
 }
-.home-sheets {
-  min-width: 0;
-  container-type: inline-size;
-}
-.home-sheets .section-head {
-  margin-bottom: 0;
-}
-.open-search,
-.add-sample {
-  color: var(--gold);
-  padding: 8px;
-  font-size: 0.9rem;
-}
-.open-search {
-  min-width: 44px;
-}
-.mast h1 {
-  font-size: clamp(1.5rem, 6.8cqw, 2rem);
-  white-space: nowrap;
-}
-@container (max-width:370px) {
-  .mast {
-    gap: 8px;
-  }
-  .mast h1 {
-    font-size: clamp(1.13rem, 6.35cqw, 1.55rem);
-  }
-  .mast span {
-    font-size: 0.84rem;
-  }
-}
-.mast span {
-  min-width: 0;
-}
-.mast span svg {
-  flex: none;
-}
 .busy-actions {
   display: flex;
   gap: 8px;
@@ -394,227 +345,10 @@
   font-size: 0.9rem;
 }
 
-.home-sheets .find {
-  margin-top: 4px;
-}
-.script-choices {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.script-choices li {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0;
-  border-bottom: 1px solid var(--line);
-}
-.script-choices li > small,
-.inspect-sheet {
-  grid-column: 1/-1;
-}
-.sheet-name,
-.sheet-actions,
-.hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.sheet-name {
-  justify-content: start;
-  padding: 8px 10px 8px 0;
-  min-height: 61px;
-  border-radius: 0;
-  text-align: left;
-  align-self: stretch;
-}
-.sheet-name strong {
-  font: 500 clamp(1.02rem, 4.85cqw, 1.4rem)/1.12 var(--title);
-  overflow-wrap: anywhere;
-}
-.sheet-name .art {
-  width: clamp(30px, 10cqw, 46px);
-  height: auto;
-  aspect-ratio: 1;
-}
-.sheet-name svg {
-  color: var(--gold);
-  margin-left: auto;
-}
-.sheet-name[aria-expanded='true'] svg,
-.close-sheet svg {
-  transform: rotate(180deg);
-}
-.sheet-name:active {
-  transform: none;
-}
-.sheet-name[aria-expanded='true'],
-.sheet-name:enabled:hover {
-  color: var(--gold);
-}
-.sheet-actions {
-  gap: 0;
-  align-self: stretch;
-  align-items: stretch;
-}
-.sheet-actions button {
-  color: var(--gold);
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 9px;
-  min-width: 56px;
-  font-size: 0.8rem;
-  border: 0;
-  border-radius: 0;
-  position: relative;
-}
-.sheet-actions button + button:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 20%;
-  height: 60%;
-  width: 1px;
-  background: var(--line);
-}
-.sheet-actions button:enabled:hover {
-  color: var(--ink);
-  filter: none;
-}
-.open-search:hover {
-  color: var(--ink);
-}
-.inspect-sheet {
-  min-width: 0;
-  border-top: 1px solid var(--rule);
-  padding: 4px 0;
-}
-.close-sheet {
-  margin: 10px auto 0;
-  color: var(--gold);
-  display: flex;
-}
 .abilities {
   color: var(--gold);
   font-size: 0.9rem;
   padding: 5px 0;
-}
-.add-sample {
-  margin: 8px auto 0;
-  display: flex;
-}
-/* Next game is the editable guest list. The session above it keeps its own players. */
-.home-layout .home-sheets {
-  margin-top: 14px;
-}
-.spotlight {
-  gap: 18px;
-  align-items: start;
-}
-.next-game .section-head {
-  min-height: 28px;
-  margin-bottom: 6px;
-}
-.attendance {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 8px 0;
-  border: 0;
-  border-radius: 0;
-}
-.roster .face {
-  width: 32px;
-  height: 32px;
-}
-.roster > span {
-  font-size: 0.86rem;
-  font-weight: 500;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-.home-layout .attendance {
-  padding: 0;
-}
-.home-layout .host > .face {
-  border: 1px solid var(--gold);
-}
-.home-layout .roster {
-  margin-top: 12px;
-}
-@container (min-width:800px) {
-  .spotlight {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
-  }
-  .spotlight .hero {
-    align-self: stretch;
-    display: flex;
-    align-items: start;
-    justify-content: center;
-    flex-direction: column;
-    padding: 24px;
-  }
-  .sheet-actions button {
-    min-width: 85px;
-    font-size: 0.91rem;
-  }
-}
-@container (max-width:799px) {
-  .host {
-    padding: 0;
-    border: 0;
-  }
-}
-@container (max-width:360px) {
-  .sheet-actions button {
-    padding-inline: 4px;
-    min-width: 46px;
-    font-size: 0.76rem;
-  }
-  .sheet-name {
-    gap: 3px;
-  }
-  .sheet-name .art {
-    width: 28px;
-  }
-}
-@container (max-width:325px) {
-  .hero-actions {
-    gap: 6px;
-    margin-top: 16px;
-  }
-  .hero .hero-actions button {
-    font-size: 0.86rem;
-    padding-inline: 10px;
-    gap: 4px;
-  }
-}
-@container (max-width:268px) {
-  .hero .hero-actions button svg {
-    display: none;
-  }
-  .hero .hero-actions button {
-    padding-inline: 8px;
-  }
-}
-.hero-actions {
-  margin-top: 22px;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.hero .hero-actions .primary {
-  margin-top: 0;
-  gap: 10px;
-}
-.end-sample {
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  background: var(--paper);
-  font-size: 0.91rem;
-  min-height: 48px;
 }
 .confirm-end {
   color: var(--evil);
@@ -630,38 +364,6 @@
 }
 .sample-sizes button:hover {
   background: var(--highlight);
-}
-@container (max-width:510px) {
-  .hero h2 {
-    max-width: 65%;
-    font-size: clamp(1.64rem, 8cqw, 2.05rem);
-  }
-  .hero p span {
-    display: block;
-  }
-  .hero p span b {
-    display: none;
-  }
-  .hero .primary {
-    font-size: 0.91rem;
-    margin-top: 14px;
-  }
-  .host {
-    gap: 7px;
-  }
-  .host > span:last-child {
-    font-size: 0.81rem;
-    gap: 4px;
-  }
-}
-@container (max-width:320px) {
-  .host > span:last-child svg:first-child {
-    display: none;
-  }
-  .roster .face {
-    width: 34px;
-    height: 34px;
-  }
 }
 
 /* Bag */

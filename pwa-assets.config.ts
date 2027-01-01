@@ -1,6 +1,6 @@
 import { defineConfig } from '@vite-pwa/assets-generator/config';
 
-// Generates the app icons (favicon, Android, maskable, Apple) from public/logo.svg.
+// Generates the app icons (favicon, Android, maskable, Apple) from public/ruby.svg.
 // Run `npm run generate-pwa-assets` after changing the logo; the output is committed.
 export default defineConfig({
   preset: {
@@ -12,5 +12,5 @@ export default defineConfig({
     maskable: { sizes: [512], padding: 0.26, resizeOptions: { background: '#1b101c' } },
     apple: { sizes: [180], padding: 0.14, resizeOptions: { background: '#1b101c' } },
   },
-  images: ['public/logo.svg'],
+  images: ['public/ruby.svg'],
 });

@@ -57,7 +57,7 @@ it('keeps the fresh preview URL across artwork changes and handoff reloads', () 
   expect(initial.get('session')).toBe('next');
   expect(initial.get('looks')).toBe('ICAA');
 });
-it('keeps Home in Maybe with both session states and puts the ability switch inside Info', () => {
+it('keeps Home in Finished with both session states and puts the ability switch inside Info', () => {
   const controls = (page: Page) =>
     renderToStaticMarkup(
       createElement(Toolbar, {
@@ -81,8 +81,9 @@ it('keeps Home in Maybe with both session states and puts the ability switch ins
     );
   const night = controls('night');
   expect(night).toMatch(
-    /aria-label="Finished".*?>night<\/button>.*?>info<\/button>.*?>bag<\/button>.*?>day<\/button>.*?aria-label="Maybe".*?>home<\/button>/,
+    /aria-label="Finished".*?>night<\/button>.*?>info<\/button>.*?>bag<\/button>.*?>day<\/button>.*?>home<\/button>/,
   );
+  expect(night).not.toContain('aria-label="Maybe"');
   expect(night).toContain('Monk dead');
   expect(night).toContain('Poisoned');
   for (const page of ['night', 'popups', 'bag', 'day'] as const)
@@ -174,7 +175,7 @@ it('uses the app’s Ruby logo with Vigil and Rose in both Home states', () => {
   expect(next).toContain('data-session="next"');
   expect(next).not.toContain('End game');
   expect(next).toContain('Next session');
-  for (const state of [home, next]) expect(state).toContain('class="timepiece" src="/logo.svg"');
+  for (const state of [home, next]) expect(state).toContain('class="timepiece" src="/ruby.svg"');
   expect(next).toContain('data-art="Vigil"');
   expect(next).toContain('data-design="Rose"');
   expect(home).toContain('data-session="playing"');

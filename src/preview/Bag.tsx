@@ -11,7 +11,7 @@ import { Art, Heading } from './People';
 import { canCopy, popeBluff, repeated } from '../engine/setup/pope';
 import { stormChoices } from '../engine/characters/storyteller/stormCatcher';
 import { shuffle } from '../engine/setup/randomDeal';
-import { Abilities, Sheet, TokenChoice } from './Sheet';
+import { Abilities, Sheet, TokenChoice } from '../ui/components/ScriptSheet';
 import { storytellerGroups } from '../engine/setup/storytellerChoices';
 import { publicJinxes } from '../engine/setup/jinxes';
 import { GUIDE_GROUPS } from '../data/guide/characters';

@@ -1,7 +1,7 @@
 import { useNavigation } from '../../app/navigation';
 import { useRedesign, toggleRedesign } from '../redesign';
 
-export const designPages = 'Bag, Day, Night and Info';
+export const designPages = 'Home, Bag, Day, Night and Info';
 
 /** Only mount in the app toolbar, never in a reveal or a player's choice. */
 export function DesignSwitch() {

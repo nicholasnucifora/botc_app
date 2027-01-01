@@ -1,3 +1,4 @@
+@import './home.css';
 @import './sheetChoices.css';
 [data-tone='dark'],
 .screen-keep:has(> .redesigned),

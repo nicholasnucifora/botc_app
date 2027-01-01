@@ -73,6 +73,14 @@ export function getScript(id: string, snapshot?: Script): Script {
   return script;
 }
 
+/** The same script artwork in Home and Info, including custom sheets. */
+export function scriptIcon(script: Script) {
+  if (script.id === TROUBLE_BREWING.id) return 'imp';
+  if (script.id === BAD_MOON_RISING.id) return 'zombuul';
+  if (script.id === SECTS_AND_VIOLETS.id) return 'vortox';
+  return script.characterIds[0] ?? 'imp';
+}
+
 /** A script's name, or its id if the app doesn't know it. */
 export function scriptName(id: string, snapshot?: Script): string {
   if (snapshot && snapshot.id === id) return snapshot.name;

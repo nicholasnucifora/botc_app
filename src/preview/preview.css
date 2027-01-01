@@ -280,93 +280,8 @@ main {
   color: white;
   box-shadow: inset 0 0 0 1px #ffffff29;
 }
-/* Home */
-.mast {
-  gap: 12px;
-  margin-bottom: 24px;
-}
-.mast h1 {
-  font-size: 2.4rem;
-}
-.mast span {
-  margin-left: auto;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 0.94rem;
-}
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 20px;
-  padding: 34px 38px;
-  box-shadow: var(--shadow);
-  color: #fff6e6;
-  background: #1c1726;
-}
-.hero:before,
-.hero:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-.hero .eyebrow {
-  color: #ffdb9e;
-}
-.hero i {
-  width: 8px;
-  height: 8px;
-  border-radius: 100%;
-  background: #89e5bd;
-  box-shadow: 0 0 0 4px #8aedb61f;
-}
-.hero h2 {
-  font-size: clamp(2rem, 5cqw, 3.2rem);
-  margin: 12px 0 7px;
-}
-.hero p {
-  font-size: 1rem;
-  color: #f5ebdf;
-}
-.hero b {
-  padding: 0 4px;
-  color: #e7b977;
-}
-.hero .primary {
-  margin-top: 24px;
-  gap: 18px;
-}
-/* Keep the illustration's night sky continuous across both themes. */
-[data-tone='light'] .hero {
-  --ink: #fff6e6;
-  --paper: #261e2e;
-  --rule: #a18667;
-  --cta: #ffda94;
-  --on-cta: #281d12;
-}
 .live {
   margin-top: 30px;
-}
-.attendance {
-  padding: 16px 20px;
-}
-.host {
-  gap: 11px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid var(--line);
-}
-.host > span:last-child {
-  margin-left: auto;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-.roster {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 15px 4px;
-  margin-top: 16px;
 }
 /* Bag */
 .counts,
@@ -597,11 +512,6 @@ main {
   }
 }
 
-@container (max-width:799px) {
-  .hero {
-    padding: 28px;
-  }
-}
 @container (max-width:575px) {
   h1 {
     font-size: 1.8rem;
@@ -611,45 +521,6 @@ main {
   }
   .heading p {
     font-size: 0.86rem;
-  }
-  .mast {
-    gap: 9px;
-    margin-bottom: 16px;
-  }
-  .mast h1 {
-    font-size: 1.84rem;
-  }
-  .mast span {
-    max-width: 116px;
-    font-size: 0.81rem;
-    line-height: 1.25;
-  }
-  .hero {
-    padding: 23px 18px;
-    border-radius: 16px;
-  }
-
-  .hero h2 {
-    font-size: clamp(1.7rem, 6.4cqw, 2rem);
-    line-height: 1.02;
-    max-width: 62%;
-    text-shadow: 0 1px 6px #231520;
-  }
-  .hero p {
-    font-size: 0.88rem;
-    text-shadow: 0 1px 4px #170c18;
-  }
-  .hero b {
-    padding: 0 1px;
-  }
-  .hero .primary {
-    margin-top: 20px;
-    padding-inline: 14px;
-    font-size: 0.94rem;
-    gap: 10px;
-  }
-  .attendance {
-    padding: 14px;
   }
   .row > .primary,
   .row > .secondary {
@@ -700,15 +571,6 @@ main {
   }
 }
 @container (max-width:389px) {
-  .hero h2 {
-    max-width: 160px;
-  }
-  .hero p {
-    font-size: 0.82rem;
-  }
-  .hero p span {
-    white-space: nowrap;
-  }
   .bag-heading h1 {
     font-size: clamp(1.32rem, 7.45cqw, 1.78rem);
   }
@@ -717,15 +579,6 @@ main {
   }
 }
 @container (max-width: 21rem) {
-  .hero p span {
-    display: block;
-  }
-  .hero p span b {
-    display: none;
-  }
-  .hero .primary {
-    font-size: 0.9rem;
-  }
   .bag-heading .primary {
     padding-inline: 8px;
   }
@@ -734,15 +587,6 @@ main {
   }
 }
 @container (max-width: 18rem) {
-  .mast {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  .mast span {
-    margin-left: 41px;
-    max-width: none;
-    flex-basis: 100%;
-  }
   .heading {
     gap: 5px;
   }

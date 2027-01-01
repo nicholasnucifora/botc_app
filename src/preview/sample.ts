@@ -1,13 +1,13 @@
 import { shuffle } from '../engine/setup/randomDeal';
-import { TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS } from '../data/scripts';
+import { TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, scriptIcon } from '../data/scripts';
 import { mixedSheets } from '../engine/testing/mixedSheets';
 import { sheetSizes } from '../engine/setup/sheets';
 import { NIGHT_SHEET } from '../data/characters';
 
 export const catalog = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, ...mixedSheets].map(
-  (script, i) => ({
+  (script) => ({
     script,
-    icon: ['imp', 'zombuul', 'vortox'][i] ?? script.characterIds[0]!,
+    icon: scriptIcon(script),
     sizes: sheetSizes(script),
   }),
 );
@@ -66,8 +66,8 @@ export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 4
 export const sizes = Object.keys(heights).map(Number);
 export const pages = ['home', 'bag', 'day', 'night', 'info', 'popups'] as const;
 export type Page = (typeof pages)[number];
-export const finished: Page[] = ['night', 'info', 'bag', 'day'];
-export const maybe: Page[] = ['home'];
+export const finished: Page[] = ['night', 'info', 'bag', 'day', 'home'];
+export const maybe: Page[] = [];
 export const inReview: Page[] = ['popups'];
 export const situations = {
   bag: {

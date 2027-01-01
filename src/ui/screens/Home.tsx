@@ -1,5 +1,9 @@
+import { useRedesign } from '../redesign';
+import { HomeTitle, NextGame, ScriptList, SessionCard, type Guest } from '../components/HomeLayout';
+import { Icon } from '../components/LineIcon';
+import { sheetSizes } from '../../engine/setup/sheets';
 import { DesignSwitch } from '../components/DesignSwitch';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { liveQuery } from 'dexie';
 import { checkForChanges, checkNewGame, useBackgroundSync } from '../../app/backgroundSync';
 import { useFriends } from '../../app/friends';
@@ -14,7 +18,7 @@ import {
 import { deleteSavedGame, useGameStore } from '../../app/gameStore';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../../app/hostSession';
 import { currentHost, enterHost, leaveHost, logOut, reenterHost } from '../../app/hosts';
-import { bagsReady, usePreparedBags } from '../../app/preparedBags';
+import { bagMakers, bagsReady, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { UPDATE_TO_OPEN } from './game/NotOpened';
 import { useNavigation } from '../../app/navigation';
@@ -29,7 +33,7 @@ import {
 import { backupMessage } from '../../app/sync';
 import { getCharacter } from '../../data/characters';
 import type { Team } from '../../data/schema';
-import { SCRIPT_LISTINGS } from '../../data/scripts';
+import { SCRIPT_LISTINGS, scriptName } from '../../data/scripts';
 import { playableSheet, useScriptLibrary } from '../../app/scriptLibrary';
 import { customScriptSchema } from '../../data/scripts/custom';
 import { seatEventsFor, type RememberedSeating } from '../../engine/setup/randomDeal';
@@ -53,7 +57,29 @@ import { useSettings } from '../../app/settings';
 /** Looking at a host without its password: fixed until the app reloads. */
 const VIEWING = viewingOnly();
 
+function guest(id: string, name: string, photo?: string): Guest {
+  return {
+    id,
+    name,
+    face: photo ? (
+      <img className="face" src={photo} alt="" draggable={false} />
+    ) : (
+      <span className="face" aria-hidden="true">
+        {name.charAt(0).toUpperCase()}
+      </span>
+    ),
+  };
+}
+const toggleId = (ids: string[], id: string) =>
+  ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+
 export function Home() {
+  const redesigned = useRedesign();
+  const [opened, inspect] = useState<string[]>([]);
+  const [abilities, expand] = useState<string[]>([]);
+  const [busyMessage, explain] = useState(false);
+  const [location] = useState(() => currentHost()?.name ?? 'This device only');
+  const screen = redesigned ? 'screen redesigned design-home' : 'screen home-screen';
   const navigate = useNavigation((s) => s.navigate);
   const library = useScriptLibrary(true);
   const available = useMemo(() => new Set(library?.filter(playableSheet)), [library]);
@@ -80,6 +106,7 @@ export function Home() {
     setAskingFor(null);
     setTip(null);
   }
+  if (busyMessage && !blocked) explain(false);
   const here = useRef(true);
   useEffect(() => {
     here.current = true;
@@ -88,12 +115,22 @@ export function Home() {
       here.current = false;
     };
   }, []);
-  const scripts = [
-    ...SCRIPT_LISTINGS,
-    ...(library ?? [])
-      .filter((s) => !s.archived)
-      .map((s) => ({ id: s.id, name: s.name, script: available.has(s) ? s : undefined })),
-  ].filter((s) => s.name.toLowerCase().includes(query?.trim().toLowerCase() ?? ''));
+  const libraryRows = useMemo(
+    () =>
+      [
+        ...SCRIPT_LISTINGS,
+        ...(library ?? [])
+          .filter((s) => !s.archived)
+          .map((s) => ({ id: s.id, name: s.name, script: available.has(s) ? s : undefined })),
+      ].map((row) => ({
+        ...row,
+        sizes: redesigned && row.script && !VIEWING ? sheetSizes(row.script) : [],
+      })),
+    [available, library, redesigned],
+  );
+  const scripts = libraryRows.filter((s) =>
+    s.name.toLowerCase().includes(query?.trim().toLowerCase() ?? ''),
+  );
   const { bags, load: loadBags, settle } = usePreparedBags();
   useEffect(() => {
     if (bags === null) void loadBags();
@@ -156,13 +193,24 @@ export function Home() {
     else void createGame(scriptId, storytellerId);
   };
 
+  function requestHost(scriptId: string) {
+    if (blocked) {
+      explain(true);
+      return;
+    }
+    if (locked || !friends) return;
+    if (storyteller) start(scriptId, storyteller.id);
+    else setAskingFor(scriptId);
+  }
   // Just looking: past games and stats, and nothing that changes anything.
   if (VIEWING) {
     return (
-      <main className="screen">
+      <main className={redesigned ? screen : 'screen'}>
         <HostHeader />
-        <HomeTools />
-        <TonightSummary viewing />
+        <div className={redesigned ? 'home-layout' : 'home-pass'}>
+          {redesigned && <HomeTitle location={location} />}
+          <TonightSummary viewing />
+        </div>
         <PastGames games={games} />
         {loaded && !games.some((g) => g.state?.result) && (
           <p className="muted" style={{ margin: 0 }}>
@@ -175,159 +223,219 @@ export function Home() {
     );
   }
 
-  return (
-    <main className="screen home-screen">
-      <HostHeader />
-      <HomeTools />
-
-      {!starting && <GamesInProgress games={games} remoteGames={remoteGames} onDelete={remove} />}
-      {starting && <p role="status">Starting game…</p>}
-      {issue && !blocked && (
-        <p role="alert" className="notice warning">
-          {issue}
-        </p>
-      )}
-
-      <TonightSummary />
-
-      <section>
-        <div className="row">
-          <h2 className="section-title grow">Scripts</h2>
+  const scriptTools = (
+    <>
+      <div className="script-actions">
+        <button onClick={() => navigate({ name: 'scriptBuilder' })}>+ Create script</button>
+        <button onClick={() => navigate({ name: 'scriptBuilder', importing: true })}>
+          Import script
+        </button>
+      </div>
+      {library?.some((s) => s.archived) && (
+        <>
           <button
             className="link-button"
-            aria-expanded={query !== null}
-            onClick={() => search(query === null ? '' : null)}
+            aria-expanded={archived}
+            onClick={() => showArchived(!archived)}
           >
-            {query === null ? 'Search' : 'Close search'}
+            {archived ? 'Hide archived scripts' : 'Archived scripts'}
           </button>
+          {archived &&
+            library
+              .filter((s) => s.archived)
+              .map((sheet) => (
+                <button
+                  key={sheet.id}
+                  className="list-button"
+                  onClick={() => navigate({ name: 'script', scriptId: sheet.id })}
+                >
+                  {sheet.name} ›
+                </button>
+              ))}
+        </>
+      )}
+    </>
+  );
+  return (
+    <main className={screen}>
+      <HostHeader />
+      <div
+        className={redesigned ? 'home-layout' : 'home-pass'}
+        data-design={redesigned ? 'Rose' : undefined}
+      >
+        {redesigned && <HomeTitle location={location} />}
+        <div className={redesigned ? 'columns spotlight' : 'home-pass'}>
+          {redesigned &&
+            !starting &&
+            !blocked &&
+            (loaded ? (
+              <SessionCard
+                count={tonight}
+                canHost={libraryRows.some((row) => row.sizes.includes(tonight))}
+              />
+            ) : (
+              <p role="status">Checking for games…</p>
+            ))}
+          {!starting && (
+            <GamesInProgress games={games} remoteGames={remoteGames} onDelete={remove} />
+          )}
+          {starting && <p role="status">Starting game…</p>}
+          <TonightSummary />
         </div>
-        {query !== null && (
-          <input
-            type="search"
-            autoFocus
-            aria-label="Find a script"
-            placeholder="Find a script"
-            value={query}
-            onChange={(e) => search(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') search(null);
-            }}
-          />
-        )}
-        {blocked && !starting && (
-          <p className="muted">
-            Finish or delete all games in progress here before hosting another. You can still
-            prepare bags.
+        {issue && !blocked && (
+          <p role="alert" className="notice warning">
+            {issue}
           </p>
         )}
-        {!scripts.length && <p className="muted">No matching scripts.</p>}
-        <ul className="list">
-          {scripts.map((listing) =>
-            !listing.script ? (
-              <li key={listing.id}>
-                <button
-                  className="list-button"
-                  onClick={() => navigate({ name: 'script', scriptId: listing.id })}
-                >
-                  <span className="action-text">
-                    {listing.name}
-                    <span className="action-hint unavailable">Unplayable · Review sheet</span>
-                  </span>
-                  <span aria-hidden="true">›</span>
-                </button>
-              </li>
-            ) : (
-              <li key={listing.id}>
-                <div className="script-card">
-                  <button
-                    className={locked ? 'list-button' : 'list-button primary'}
-                    aria-label={'Host game · ' + listing.name}
-                    disabled={locked || friends === null}
-                    onClick={() => {
-                      if (storyteller) start(listing.id, storyteller.id);
-                      else if (friends !== null) setAskingFor(listing.id);
-                    }}
-                  >
-                    <span className="edition-title">
-                      {listing.script && (
-                        <span aria-hidden="true">
-                          <CharacterToken
-                            size={46}
-                            tight
-                            character={getCharacter(
-                              listing.script.characterIds.find(
-                                (id) => getCharacter(id).team === 'demon',
-                              )!,
-                            )}
-                          />
-                        </span>
-                      )}
-                      {listing.name}
-                    </span>
-                    <span>
-                      {locked ? (
-                        'Host game'
-                      ) : (
-                        <>
-                          Host · {tonight} seat{tonight === 1 ? '' : 's'} ›
-                        </>
-                      )}
-                    </span>
-                  </button>
-                  <div className="row">
-                    <button
-                      className="chip grow"
-                      onClick={() => navigate({ name: 'script', scriptId: listing.id })}
-                      aria-label={`${listing.name} characters`}
-                    >
-                      {listing.id.startsWith('custom-') ? 'Player sheet' : 'Characters'}
-                    </button>
-                    <button
-                      className="chip grow"
-                      onClick={() => navigate({ name: 'bags', scriptId: listing.id })}
-                      aria-label={`${listing.name} prepared bags`}
-                    >
-                      {bagsReady(bags, listing.id) > 0
-                        ? `Prepared bags (${bagsReady(bags, listing.id)})`
-                        : 'Prepared bags'}
-                    </button>
-                  </div>
-                </div>
-              </li>
-            ),
-          )}
-          <li className="script-actions">
-            <button onClick={() => navigate({ name: 'scriptBuilder' })}>+ Create script</button>
-            <button onClick={() => navigate({ name: 'scriptBuilder', importing: true })}>
-              Import script
-            </button>
-          </li>
-        </ul>
-        {library?.some((s) => s.archived) && (
-          <>
-            <button
-              className="link-button"
-              aria-expanded={archived}
-              onClick={() => showArchived(!archived)}
-            >
-              {archived ? 'Hide archived scripts' : 'Archived scripts'}
-            </button>
-            {archived &&
-              library
-                .filter((s) => s.archived)
-                .map((sheet) => (
-                  <button
-                    key={sheet.id}
-                    className="list-button"
-                    onClick={() => navigate({ name: 'script', scriptId: sheet.id })}
-                  >
-                    {sheet.name} ›
-                  </button>
-                ))}
-          </>
-        )}
-      </section>
 
+        {redesigned ? (
+          <ScriptList
+            {...{ opened, abilities, query, search }}
+            count={tonight}
+            busy={blocked}
+            start={({ id }) => requestHost(id)}
+            inspect={(id) => inspect((prev) => toggleId(prev, id))}
+            expand={(id) => expand((prev) => toggleId(prev, id))}
+            rows={scripts.map(({ id, name, script, sizes }) => {
+              const makers = bagMakers(bags, id).get(tonight);
+              const ready = Array.from(makers ?? [], ([maker, total]) => {
+                const person = friends?.find((f) => f.id === maker);
+                return { ...guest(maker, person?.name ?? 'Unknown', person?.photo), total };
+              });
+              return {
+                id,
+                name,
+                script,
+                sizes,
+                ready,
+                disabled: starting || !loaded || friends === null,
+                prepare: () => navigate({ name: 'bags', scriptId: id }),
+                details: () => navigate({ name: 'script', scriptId: id }),
+              };
+            })}
+          />
+        ) : (
+          <section>
+            <div className="row">
+              <h2 className="section-title grow">Scripts</h2>
+              <button
+                className="link-button"
+                aria-expanded={query !== null}
+                onClick={() => search(query === null ? '' : null)}
+              >
+                {query === null ? 'Search' : 'Close search'}
+              </button>
+            </div>
+            {query !== null && (
+              <input
+                type="search"
+                autoFocus
+                aria-label="Find a script"
+                placeholder="Find a script"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') search(null);
+                }}
+              />
+            )}
+            {blocked && !starting && (
+              <p className="muted">
+                Finish or delete all games in progress here before hosting another. You can still
+                prepare bags.
+              </p>
+            )}
+            {!scripts.length && <p className="muted">No matching scripts.</p>}
+            <ul className="list">
+              {scripts.map((listing) =>
+                !listing.script ? (
+                  <li key={listing.id}>
+                    <button
+                      className="list-button"
+                      onClick={() => navigate({ name: 'script', scriptId: listing.id })}
+                    >
+                      <span className="action-text">
+                        {listing.name}
+                        <span className="action-hint unavailable">Unplayable · Review sheet</span>
+                      </span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  </li>
+                ) : (
+                  <li key={listing.id}>
+                    <div className="script-card">
+                      <button
+                        className={locked ? 'list-button' : 'list-button primary'}
+                        aria-label={'Host game · ' + listing.name}
+                        disabled={locked || friends === null}
+                        onClick={() => requestHost(listing.id)}
+                      >
+                        <span className="edition-title">
+                          {listing.script && (
+                            <span aria-hidden="true">
+                              <CharacterToken
+                                size={46}
+                                tight
+                                character={getCharacter(
+                                  listing.script.characterIds.find(
+                                    (id) => getCharacter(id).team === 'demon',
+                                  )!,
+                                )}
+                              />
+                            </span>
+                          )}
+                          {listing.name}
+                        </span>
+                        <span>
+                          {locked ? (
+                            'Host game'
+                          ) : (
+                            <>
+                              Host · {tonight} seat{tonight === 1 ? '' : 's'} ›
+                            </>
+                          )}
+                        </span>
+                      </button>
+                      <div className="row">
+                        <button
+                          className="chip grow"
+                          onClick={() => navigate({ name: 'script', scriptId: listing.id })}
+                          aria-label={`${listing.name} characters`}
+                        >
+                          {listing.id.startsWith('custom-') ? 'Player sheet' : 'Characters'}
+                        </button>
+                        <button
+                          className="chip grow"
+                          onClick={() => navigate({ name: 'bags', scriptId: listing.id })}
+                          aria-label={`${listing.name} prepared bags`}
+                        >
+                          {bagsReady(bags, listing.id) > 0
+                            ? `Prepared bags (${bagsReady(bags, listing.id)})`
+                            : 'Prepared bags'}
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ),
+              )}
+            </ul>
+            {scriptTools}
+          </section>
+        )}
+      </div>
+      {redesigned && <section className="library-tools">{scriptTools}</section>}
+      {busyMessage && blocked && (
+        <Sheet label="Game in progress" onClose={() => explain(false)}>
+          <h2>Game in progress</h2>
+          <p>
+            Finish or cancel the current game here before hosting another. You can still prepare
+            bags.
+          </p>
+          <button className="primary" onClick={() => explain(false)}>
+            Got it
+          </button>
+        </Sheet>
+      )}
       <PastGames games={games} onDelete={remove} />
       <MovedSheet />
 
@@ -374,27 +482,58 @@ export function Home() {
 /** Whose games these are, whether they're backed up, and switching to another host. */
 function HostHeader() {
   // Fixed until the app reloads, so switching host doesn't flash anything on its way out.
+  const redesigned = useRedesign();
+  const navigate = useNavigation((s) => s.navigate);
   const [host] = useState(currentHost);
   const [onThisPhoneOnly] = useState(() => currentHostId() === LOCAL_HOST);
   const backup = useBackgroundSync();
   const [unlocking, setUnlocking] = useState(false);
 
+  const switchHost = (
+    <div className="host-actions">
+      <button className="chip" onClick={leaveHost}>
+        Switch
+      </button>
+      {!VIEWING && host?.key && (
+        <button className="quiet-link" onClick={logOut}>
+          Log out
+        </button>
+      )}
+    </div>
+  );
+  const toolbar = redesigned ? (
+    <header className="home-bar">
+      <HomeTools />
+      {switchHost}
+      <DesignSwitch />
+      <button
+        className="home-info"
+        aria-label="Info · Storyteller’s guide"
+        onClick={() => navigate({ name: 'guide' })}
+      >
+        <Icon name="info" />
+      </button>
+    </header>
+  ) : (
+    <>
+      <header className="screen-header">
+        <img src={`${import.meta.env.BASE_URL}ruby.svg`} alt="" width={48} height={48} />
+        <div className="grow home-title">
+          <h1>The Grim Hour</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {host?.name ?? (onThisPhoneOnly ? 'This device only' : '')}
+          </p>
+        </div>
+        <DesignSwitch />
+        {switchHost}
+      </header>
+      <HomeTools />
+    </>
+  );
   if (VIEWING && host) {
     return (
       <>
-        <header className="screen-header">
-          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
-          <div className="grow home-title">
-            <h1>The Grim Hour</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              {host.name}
-            </p>
-          </div>
-          <button className="chip" onClick={leaveHost}>
-            Switch
-          </button>
-          <DesignSwitch />
-        </header>
+        {toolbar}
         <section
           className="notice info"
           style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
@@ -421,27 +560,7 @@ function HostHeader() {
 
   return (
     <>
-      <header className="screen-header">
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={48} height={48} />
-        <div className="grow home-title">
-          <h1>The Grim Hour</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            {host?.name ?? (onThisPhoneOnly ? 'This device only' : '')}
-          </p>
-        </div>
-        <DesignSwitch />
-        <div className="host-actions">
-          <button className="chip" onClick={leaveHost}>
-            Switch
-          </button>
-          {/* Small on purpose: rarely needed, e.g. to see what someone without the password sees. */}
-          {host?.key && (
-            <button className="quiet-link" onClick={logOut}>
-              Log out
-            </button>
-          )}
-        </div>
-      </header>
+      {toolbar}
       {onThisPhoneOnly ? (
         <p className="notice warning">Games here stay on this device and aren't backed up.</p>
       ) : backup.state === 'locked' || !host ? (
@@ -465,6 +584,7 @@ function HostHeader() {
  */
 function TonightSummary({ viewing = false }: { viewing?: boolean }) {
   const navigate = useNavigation((s) => s.navigate);
+  const redesigned = useRedesign();
   const { friends, load } = useFriends();
   const storyteller = useStoryteller();
   useEffect(() => {
@@ -473,6 +593,24 @@ function TonightSummary({ viewing = false }: { viewing?: boolean }) {
   if (friends === null) return null;
   // Just looking, there's no Storyteller to leave out (that's in the host's settings).
   const tonight = playingTonight(friends, viewing ? null : storyteller?.id);
+  if (redesigned)
+    return (
+      <NextGame
+        coming={tonight.map((f) => guest(f.id, f.name, f.photo))}
+        storyteller={
+          !viewing && storyteller
+            ? guest(storyteller.id, storyteller.name, storyteller.photo)
+            : null
+        }
+        viewing={viewing}
+        edit={() => navigate({ name: 'players' })}
+        empty={
+          friends.length || viewing
+            ? 'Nobody yet. Tap to mark who’s coming.'
+            : 'Add the people you play with.'
+        }
+      />
+    );
 
   return (
     <section>
@@ -569,6 +707,7 @@ function GamesInProgress({
   onDelete: (id: string) => Promise<void>;
 }) {
   const navigate = useNavigation((s) => s.navigate);
+  const redesigned = useRedesign();
   const open = useGameStore((s) => s.open);
   /** A game from another device, about to be opened here. */
   const [takingOver, setTakingOver] = useState<string | null>(null);
@@ -588,26 +727,18 @@ function GamesInProgress({
   };
 
   return (
-    <section>
-      <h2 className="section-title">Games in progress</h2>
-      <ul className="list">
+    <section className={redesigned ? 'game-stack' : undefined} aria-label="Games in progress">
+      {!redesigned && <h2 className="section-title">Games in progress</h2>}
+      <ul className={redesigned ? 'current-games' : 'list'}>
         {current.map((g) => (
           <GameRow
             key={g.listing.id}
             saved={g}
             elsewhere={remoteGames.has(g.listing.id)}
-            action={
-              g.listing.game && (
-                <button
-                  onClick={() =>
-                    remoteGames.has(g.listing.id)
-                      ? setTakingOver(g.listing.id)
-                      : void resume(g.listing.id)
-                  }
-                >
-                  Resume
-                </button>
-              )
+            onResume={() =>
+              remoteGames.has(g.listing.id)
+                ? setTakingOver(g.listing.id)
+                : void resume(g.listing.id)
             }
             onDelete={() => void onDelete(g.listing.id)}
           />
@@ -818,15 +949,16 @@ function TokenStrip({ state }: { state: GameState }) {
 function GameRow({
   saved,
   elsewhere,
-  action,
+  onResume,
   onDelete,
 }: {
   saved: Saved;
   /** Being run on another device. */
   elsewhere: boolean;
-  action: ReactNode;
+  onResume: () => void;
   onDelete: () => void;
 }) {
+  const redesigned = useRedesign();
   const [confirming, setConfirming] = useState<'ask' | 'hold' | null>(null);
   const cancel = saved.state?.phase.kind === 'setup' ? 'Cancel setup' : 'End game';
   const { listing } = saved;
@@ -845,21 +977,55 @@ function GameRow({
     );
   }
   return (
-    <li className="card" style={{ padding: 12 }}>
-      <div className="row">
-        <div className="grow">
-          <div style={{ fontWeight: 600 }}>{describe(saved)}</div>
-          <div className="muted" style={{ fontSize: '0.85rem' }}>
-            {phaseLabel(saved)} · {new Date(listing.updatedAt).toLocaleString()}
-            {elsewhere &&
-              (host ? ` · ${host} ${verb} hosting it on another device` : ' · on another device')}
+    <li
+      className={redesigned ? 'current-game' : 'card'}
+      style={redesigned ? undefined : { padding: 12 }}
+    >
+      {redesigned && saved.state ? (
+        <SessionCard
+          count={seatedPlayers(saved.state).filter((p) => !isTraveller(p)).length}
+          session={{
+            name: scriptName(listing.game.scriptId, saved.state.customScript),
+            setup: saved.state.phase.kind === 'setup',
+            phase:
+              saved.state.phase.kind === 'setup'
+                ? 'Game setup'
+                : phaseLabel(saved) +
+                  (saved.state.phase.kind === 'day'
+                    ? saved.state.nominationsOpen
+                      ? ' · Nominations'
+                      : ' · Discussion'
+                    : ''),
+            resume: onResume,
+            end: () => setConfirming('ask'),
+            details: describe(saved) + ' · ' + new Date(listing.updatedAt).toLocaleString(),
+            note: elsewhere ? (
+              <small className="elsewhere">
+                {host ? host + ' ' + verb + ' hosting on another device' : 'On another device'}
+              </small>
+            ) : null,
+          }}
+        />
+      ) : (
+        <>
+          <div className="row">
+            <div className="grow">
+              <div style={{ fontWeight: 600 }}>{describe(saved)}</div>
+              <div className="muted" style={{ fontSize: '0.85rem' }}>
+                {phaseLabel(saved)} · {new Date(listing.updatedAt).toLocaleString()}
+                {elsewhere &&
+                  (host
+                    ? ` · ${host} ${verb} hosting it on another device`
+                    : ' · on another device')}
+              </div>
+            </div>
+            <button onClick={onResume}>Resume</button>
           </div>
-        </div>
-        {action}
-      </div>
-      <button className="link-button danger-text" onClick={() => setConfirming('ask')}>
-        {cancel}
-      </button>
+          <button className="link-button danger-text" onClick={() => setConfirming('ask')}>
+            {cancel}
+          </button>
+        </>
+      )}
       {confirming && (
         <Sheet label={cancel} onClose={() => setConfirming(null)}>
           <h2>{cancel} without a result?</h2>

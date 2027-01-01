@@ -21,7 +21,7 @@ import type { Team } from '../../data/schema';
 import { useScriptLibrary } from '../../app/scriptLibrary';
 import { Reference, type Browse } from '../Reference';
 import { editions } from '../../data/scripts/custom';
-import { getScript } from '../../data/scripts';
+import { getScript, scriptIcon } from '../../data/scripts';
 import { CharacterToken } from '../components/CharacterToken';
 import { InstallSteps } from '../components/InstallSteps';
 import { Sheet } from '../components/Sheet';
@@ -70,9 +70,9 @@ export function GuideScreen({ open, scriptId }: { open?: string; scriptId?: stri
     game.scriptId === scriptId
       ? game
       : null;
-  const catalog = [...editions, ...(library ?? [])].map((script, i) => ({
+  const catalog = [...editions, ...(library ?? [])].map((script) => ({
     script,
-    icon: ['imp', 'zombuul', 'vortox'][i] ?? script.characterIds[0]!,
+    icon: scriptIcon(script),
   }));
   const script = current
     ? gameScript(current)

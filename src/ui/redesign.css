@@ -479,3 +479,135 @@ button.design-switch {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Live host and app controls stay outside the shared preview surface. */
+.home-pass {
+  display: contents;
+}
+.screen.design-home {
+  max-width: 1020px;
+  padding-top: 6px;
+  gap: 14px;
+}
+.design-home .home-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.home-bar .home-tools {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.home-bar .app-version {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+  font-size: 0.8rem;
+}
+.home-bar .app-version .row {
+  gap: 0 14px;
+}
+.home-bar .app-version [role='status']:empty {
+  display: none;
+}
+.home-bar .preview-link,
+.home-bar .host-actions button,
+.home-bar .home-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  font-size: 0.85rem;
+  border: none;
+  background: transparent;
+  min-height: 44px;
+  padding: 0 6px;
+}
+.home-bar .home-info {
+  width: 44px;
+  border-radius: 50%;
+}
+.home-bar .host-actions {
+  flex-direction: row;
+}
+.home-bar .host-actions .quiet-link {
+  font-size: 0.78rem;
+}
+.home-bar :is(.home-info, .preview-link, .host-actions button):hover {
+  background: var(--hover);
+}
+.design-home .home-bar ~ :is(.notice, .host-status) {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.25;
+}
+.design-home .home-bar ~ .notice {
+  padding: 8px 12px;
+}
+.design-home .game-stack,
+.design-home .current-game {
+  display: grid;
+  min-width: 0;
+}
+.design-home .current-games {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.design-home .library-tools .script-actions {
+  margin-top: 0;
+}
+.design-home .library-tools .script-actions button {
+  border: 1px solid var(--line);
+  color: var(--gold);
+  background: transparent;
+  min-height: 44px;
+}
+.design-home .library-tools .script-actions button:hover {
+  background: var(--hover);
+}
+@container (max-width:779px) {
+  .design-home .home-bar {
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+  .home-bar .home-tools {
+    flex: 0 0 100%;
+  }
+  .home-bar .host-actions {
+    flex: 1;
+  }
+  .home-bar .app-version .row {
+    justify-content: start;
+    line-height: 1.2;
+  }
+  .home-bar .app-version .quiet-link {
+    min-height: 30px;
+    padding: 0;
+  }
+}
+@container (max-width:400px) {
+  .home-bar .preview-link {
+    font-size: 0.8rem;
+    gap: 3px;
+    padding: 0;
+  }
+  .home-bar .app-version {
+    font-size: 0.76rem;
+  }
+  .home-bar .host-actions {
+    gap: 2px;
+  }
+  .home-bar .home-tools {
+    gap: 6px;
+  }
+}

@@ -2,6 +2,12 @@
 
 [Open the preview](https://botc-storyteller.pages.dev/preview/). All players and bags here are fictional. Refreshing resets the sample data. The situations illustrate parts of a game independently. They do not run a game from start to finish.
 
+## Player screens
+
+[Compare the Philosopher](https://botc-storyteller.pages.dev/preview/#page=players&scene=philosopher&look=both). Use Players in Design preview. Switch between Old and New on a phone or compare both on desktop. The arrows move between examples. Reset starts the selected one again. Holding to continue opens the next example.
+
+Check the full Pit-Hag list, the Shabaloth’s attack order, an unfinished Fortune Teller pick and both stages of the Twins. Check a private Tor visit, an evil Traveller, the Spy, a Savant visit and a private goal. Both views should reflect the same picks. Only the preview has comparison controls.
+
 ## What to try
 
 | Screen  | Example                                           | What to check                                                                                                                                                                                                                                                                           |

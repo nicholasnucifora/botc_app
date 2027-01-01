@@ -63,11 +63,20 @@ export function nightStep(wake: string, deadMonk: boolean, scene: Situations['ni
 export const guests = [...players.map((p) => p.name), 'Finn', 'Zoe', 'Alex', 'Ivy'];
 export const heights: Record<number, number> = { 320: 680, 360: 800, 390: 844, 430: 932 };
 export const sizes = Object.keys(heights).map(Number);
-export const pages = ['home', 'bag', 'day', 'night', 'info', 'popups', 'install'] as const;
+export const pages = [
+  'home',
+  'bag',
+  'day',
+  'night',
+  'info',
+  'players',
+  'popups',
+  'install',
+] as const;
 export type Page = (typeof pages)[number];
 export const finished: Page[] = ['night', 'info', 'bag', 'day', 'home'];
 export const maybe: Page[] = [];
-export const inReview: Page[] = ['popups', 'install'];
+export const inReview: Page[] = ['players', 'popups', 'install'];
 export const situations = {
   install: {
     current: 'iPhone · Safari',

@@ -1,8 +1,7 @@
-import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { GameEvent } from '../engine/model/events';
 import type { GameState } from '../engine/model/state';
-import { useFriends } from './friends';
+import { useFriends, useRoster } from './friends';
 import { useGameStore } from './gameStore';
 import { currentHostId, LOCAL_HOST, meKey, settingsKey, storytellerKey } from './hostSession';
 import { store, type Friend } from './persistence/db';
@@ -40,13 +39,12 @@ export const useStorytellerChoice = create<{ id: string | null }>(() => ({
  * has signed up yet. Loads the friends list if it isn't loaded yet.
  */
 export function useStoryteller(): Friend | null {
-  const friends = useFriends((s) => s.friends);
-  const load = useFriends((s) => s.load);
+  return useNextStoryteller(useRoster());
+}
+
+function useNextStoryteller(friends: readonly Friend[] | null) {
   const shared = useSettings((s) => s.storyteller);
   const onThisPhone = useStorytellerChoice((s) => s.id);
-  useEffect(() => {
-    if (friends === null) void load();
-  }, [friends, load]);
   // Before it was shared, each phone had its own: that carries on until someone chooses.
   const id = shared === undefined ? onThisPhone : shared;
   return friends?.find((f) => f.id === id) ?? null;
@@ -67,8 +65,8 @@ export function storytellerOf(
 }
 
 export function useGameStoryteller(state: GameState): Friend | null {
-  const friends = useFriends((s) => s.friends);
-  return storytellerOf(state, friends, useStoryteller());
+  const friends = useRoster();
+  return storytellerOf(state, friends, useNextStoryteller(friends));
 }
 
 /**

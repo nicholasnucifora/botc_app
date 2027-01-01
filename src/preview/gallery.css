@@ -1,0 +1,141 @@
+.player-studio {
+  height: 100dvh;
+  min-height: 0;
+}
+.player-studio .bar {
+  flex: none;
+}
+.scene-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: auto;
+  min-width: 0;
+}
+.scene-bar button:first-child svg {
+  transform: rotate(180deg);
+}
+.scene-bar button {
+  min-width: 38px;
+}
+.scene-bar select {
+  width: min(325px, 100%);
+  flex-shrink: 1;
+}
+.player-gallery {
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  background: var(--base);
+  gap: 1px;
+}
+.player-gallery figure {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  background: #15141b;
+}
+.player-gallery figcaption {
+  background: var(--paper);
+  padding: 5px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.player-gallery figure > div {
+  flex: 1;
+  min-height: 0;
+}
+.player-gallery iframe {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: none;
+}
+.player-gallery.side-by-side {
+  background: var(--line);
+}
+.player-gallery.simulator {
+  flex: none;
+  padding-block: 12px;
+  gap: 12px;
+  background: var(--base);
+}
+.player-gallery.simulator figure {
+  flex: none;
+  outline: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.player-gallery.simulator figure > div {
+  flex: none;
+}
+.bar-inner nav .page-group button {
+  padding-inline: 9px;
+}
+@media (max-width: 1390px) {
+  .bar-inner nav .page-group button {
+    padding-inline: 7px;
+  }
+}
+@media (min-width: 880px) and (max-width: 1310px) {
+  .bar-inner nav .page-group button svg,
+  .bar-inner .version span {
+    display: none;
+  }
+}
+@media (min-width: 880px) and (max-width: 1150px) {
+  .bar-inner nav .page-group button {
+    padding-inline: 4px;
+    font-size: 0.84rem;
+  }
+  .bar-inner .options button {
+    padding-inline: 6px;
+  }
+  .bar-inner .page-group {
+    gap: 1px;
+  }
+}
+@media (max-width: 879px) {
+  .bar-inner nav {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3.7fr);
+  }
+  .bar-inner nav .page-group button {
+    padding-inline: 2px;
+  }
+  .bar-inner nav .page-group:last-child {
+    min-width: 0;
+  }
+  .bar-inner nav .page-group button svg {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .scene-bar {
+    width: 100%;
+  }
+  .scene-bar button:last-child span {
+    display: none;
+  }
+  .bar-inner nav .page-group button {
+    font-size: clamp(0.69rem, 3.04vw, 0.86rem);
+    padding-inline: 0;
+  }
+}
+@media (max-width: 365px) {
+  .bar .version span {
+    display: none;
+  }
+  .bar-inner nav .page-group button {
+    font-size: 0.66rem;
+  }
+  .scene-bar {
+    gap: 3px;
+  }
+}

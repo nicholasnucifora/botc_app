@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { playerExamples, sceneIds, readPlayerScene, type PlayerScene } from './playerExamples';
 import { Icon } from './Art';
 import { published, watchReleases } from '../app/releases';
 import {
@@ -125,6 +126,7 @@ export function Toolbar({
   skip,
   tokens,
   mark,
+  player,
   examples = defaults,
   choose,
 }: {
@@ -144,17 +146,46 @@ export function Toolbar({
   skip: () => void;
   tokens: boolean | null;
   mark: () => void;
+  player?: {
+    scene: PlayerScene;
+    select: (scene: PlayerScene) => void;
+    look: 'new' | 'old' | 'both';
+    change: (look: 'new' | 'old' | 'both') => void;
+    reset: () => void;
+  };
   examples?: Situations;
   choose?: (example: Situations[keyof Situations]) => void;
 }) {
+  const move = (step: number) => {
+    if (player)
+      player.select(
+        sceneIds[(sceneIds.indexOf(player.scene) + step + sceneIds.length) % sceneIds.length]!,
+      );
+  };
   const group = (name: string, items: Page[]) =>
     !items.length ? null : (
       <div className="page-group" role="group" aria-label={name}>
         <span>{name}</span>
         {items.map((p) => (
-          <button key={p} aria-pressed={page === p} onClick={() => navigate(p)}>
-            <Icon name={p === 'popups' ? 'sheets' : p === 'install' ? 'phone' : p} size={17} />
-            {p === 'popups' ? 'Pop-ups' : p}
+          <button
+            key={p}
+            aria-label={p === 'players' ? 'Player screens' : undefined}
+            aria-pressed={page === p}
+            onClick={() => navigate(p)}
+          >
+            <Icon
+              name={
+                p === 'players'
+                  ? 'people'
+                  : p === 'popups'
+                    ? 'sheets'
+                    : p === 'install'
+                      ? 'phone'
+                      : p
+              }
+              size={17}
+            />
+            {p === 'players' ? 'Players' : p === 'popups' ? 'Pop-ups' : p}
           </button>
         ))}
       </div>
@@ -193,29 +224,76 @@ export function Toolbar({
             )}
           </div>
         )}
-        <div className="options tones" role="group" aria-label="Appearance">
-          <button aria-pressed={!light && !both} onClick={() => setTone('dark')}>
-            <Icon name="night" size={17} />
-            Dark
-          </button>
-          <button aria-pressed={light && !both} onClick={() => setTone('light')}>
-            <Icon name="day" size={17} />
-            Light
-          </button>
-          {desktop && (
-            <button
-              aria-pressed={both}
-              onClick={() => setTone(both ? (light ? 'light' : 'dark') : 'compare')}
-            >
-              <Icon name="split" size={17} />
-              Compare
+        {page === 'players' && player ? (
+          <div className="options tones" role="group" aria-label="Player screen design">
+            <button aria-pressed={player.look === 'old'} onClick={() => player.change('old')}>
+              Old
             </button>
-          )}
-        </div>
+            <button aria-pressed={player.look === 'new'} onClick={() => player.change('new')}>
+              New
+            </button>
+            {desktop && (
+              <button aria-pressed={both} onClick={() => player.change(both ? 'new' : 'both')}>
+                <Icon name="split" size={17} /> Compare
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="options tones" role="group" aria-label="Appearance">
+            <button aria-pressed={!light && !both} onClick={() => setTone('dark')}>
+              <Icon name="night" size={17} />
+              Dark
+            </button>
+            <button aria-pressed={light && !both} onClick={() => setTone('light')}>
+              <Icon name="day" size={17} />
+              Light
+            </button>
+            {desktop && (
+              <button
+                aria-pressed={both}
+                onClick={() => setTone(both ? (light ? 'light' : 'dark') : 'compare')}
+              >
+                <Icon name="split" size={17} />
+                Compare
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className={'tuning tuning-' + page}>
-        {page !== 'home' && page !== 'info' && page !== 'popups' && (
+        {page === 'players' && player && (
+          <div className="scene-bar">
+            <button aria-label="Previous player screen" onClick={() => move(-1)}>
+              <Icon name="next" size={18} />
+            </button>
+            <select
+              aria-label="Player screen example"
+              value={player.scene}
+              onChange={(e) => player.select(readPlayerScene(e.target.value))}
+            >
+              {[...new Set(sceneIds.map((id) => playerExamples[id].group))].map((group) => (
+                <optgroup key={group} label={group}>
+                  {sceneIds
+                    .filter((id) => playerExamples[id].group === group)
+                    .map((id) => (
+                      <option key={id} value={id}>
+                        {playerExamples[id].label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+            <button aria-label="Next player screen" onClick={() => move(1)}>
+              <Icon name="next" size={18} />
+            </button>
+            <button aria-label="Reset example" onClick={player.reset}>
+              <Icon name="refresh" size={16} />
+              <span>Reset</span>
+            </button>
+          </div>
+        )}
+        {page !== 'players' && page !== 'home' && page !== 'info' && page !== 'popups' && (
           <label className="situation">
             <span>{page === 'install' ? 'Device' : 'Situation'}</span>
             <select

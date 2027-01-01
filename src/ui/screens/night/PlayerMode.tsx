@@ -49,17 +49,23 @@ export function PlayerMode({
   onStorytellerUnlock,
   holdLabel = 'Storyteller: hold to continue',
 }: Props) {
+  const modern = useRedesign();
+  const heading = (
+    <>
+      {!jointTitle && <Holders />}
+      {title && <div className="player-title">{title}</div>}
+      {message && <div className="player-message">{message}</div>}
+    </>
+  );
   return (
     <div
-      className={useRedesign() ? 'player-mode design-player' : 'player-mode'}
+      className={modern ? 'player-mode design-player' : 'player-mode'}
       role="dialog"
       aria-modal="true"
       aria-label={jointTitle ?? message ?? title}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {!jointTitle && <Holders />}
-      {title && <div className="player-title">{title}</div>}
-      {message && <div className="player-message">{message}</div>}
+      {modern ? <div className="player-heading">{heading}</div> : heading}
       {/* Only this part scrolls, so the buttons are always on screen. */}
       <div className="player-body">
         {jointTitle && <div className="joint-title">{jointTitle}</div>}

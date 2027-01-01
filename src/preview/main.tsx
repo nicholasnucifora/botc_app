@@ -8,5 +8,6 @@ import './home.css';
 import './reference.css';
 import '../ui/reference.css';
 import '../ui/finished.css';
+import './gallery.css';
 
 createRoot(document.getElementById('root')!).render(<Preview />);

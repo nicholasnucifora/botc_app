@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 
 // A device preference. No game events, host settings, or preview controls depend on it.
 const key = 'grim-hour-redesign';
@@ -17,12 +17,17 @@ function subscribe(fn: () => void) {
     listeners.delete(fn);
   };
 }
+/** Preview compares two isolated handoffs without touching the device preference. */
+export const DesignOverride = createContext<boolean | null>(null);
+
 export function useRedesign() {
-  return useSyncExternalStore(
+  const override = useContext(DesignOverride);
+  const selected = useSyncExternalStore(
     subscribe,
     () => enabled,
     () => false,
   );
+  return override ?? selected;
 }
 export function toggleRedesign() {
   enabled = !enabled;

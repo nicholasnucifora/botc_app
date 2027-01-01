@@ -1,5 +1,6 @@
 import { InstallExample } from './InstallExample';
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { readPlayerScene, sceneIds } from './playerExamples';
+import { lazy, Suspense, useEffect, useState, useMemo, useRef } from 'react';
 import { veteransAlert } from '../app/alerts';
 import { TROUBLE_BREWING, type Script } from '../data/scripts';
 import { adjustCopies } from '../engine/setup/pope';
@@ -46,7 +47,9 @@ import {
 
 import { readPreviewLink, previewLink } from './links';
 
+const PlayerGallery = lazy(() => import('./PlayerGallery'));
 const { initial, number: initialNumber } = readPreviewLink(location);
+const initialLook = initial.get('look');
 const initialPass = readPass(initial);
 const release = new URLSearchParams(location.search).get('release');
 const wide = window.matchMedia('(min-width: 880px)');
@@ -97,7 +100,14 @@ export function Preview() {
   const [light, theme] = useState(initial.get('theme') === 'light');
   const [compare, split] = useState(initial.has('compare'));
   const [desktop, resize] = useState(wide.matches);
-  const both = compare && desktop;
+  const [scene, selectScene] = useState(readPlayerScene(initial.get('scene')));
+  const [look, changeLook] = useState<'old' | 'new' | 'both'>(
+    initialLook === 'both' || initialLook === 'old' ? initialLook : 'new',
+  );
+  const [revision, revise] = useState(0);
+  const reset = () => revise((r) => r + 1);
+  const playerLook = look === 'both' && !desktop ? 'new' : look;
+  const both = desktop && (page === 'players' ? playerLook === 'both' : compare);
   const [size, device] = useState(sizes.includes(width) ? width : 0);
   const phone = desktop ? size : 0;
   const [tokens, mark] = useState(!initial.has('quiet'));
@@ -272,6 +282,10 @@ export function Preview() {
 
   useEffect(() => {
     const params = new URLSearchParams({ page });
+    if (page === 'players') {
+      params.set('scene', scene);
+      params.set('look', look);
+    }
     if (light) params.set('theme', 'light');
     if (compare) params.set('compare', '1');
     for (const [key, scene] of Object.entries(examples))
@@ -289,10 +303,14 @@ export function Preview() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute(
         'content',
-        light && !both && handoff === null && !pass && !other ? '#faf5e9' : '#16141b',
+        page !== 'players' && light && !both && handoff === null && !pass && !other
+          ? '#faf5e9'
+          : '#16141b',
       );
   }, [
     page,
+    scene,
+    look,
     light,
     compare,
     both,
@@ -784,8 +802,12 @@ export function Preview() {
     }
   };
   return (
-    <div className="studio" data-tone={light && !both ? 'light' : 'dark'}>
+    <div
+      className={page === 'players' ? 'studio player-studio' : 'studio'}
+      data-tone={page !== 'players' && light && !both ? 'light' : 'dark'}
+    >
       <Toolbar
+        player={{ scene, select: selectScene, look: playerLook, change: changeLook, reset }}
         betweenGames={betweenGames}
         previewSession={(next) => {
           setBetweenGames(next);
@@ -839,35 +861,47 @@ export function Preview() {
           chooseNight(examples.night === 'fortune' ? 'current' : examples.night, !poisoned)
         }
       />
-      <div
-        className={'panes' + (both ? ' compare' : '') + (phone ? ' mobile' : '')}
-        style={
-          phone
-            ? { gridTemplateColumns: 'repeat(' + (both ? 2 : 1) + ', ' + phone + 'px)' }
-            : undefined
-        }
-      >
-        {(both ? ['dark', 'light'] : [light ? 'light' : 'dark']).map((tone) => (
-          <div
-            key={both ? tone : 'single'}
-            className="canvas"
-            data-tone={tone}
-            style={phone ? { height: heights[phone] } : undefined}
-            onScroll={
-              phone && both
-                ? (event) => {
-                    const pane = event.currentTarget;
-                    const other = pane.nextElementSibling ?? pane.previousElementSibling;
-                    if (other && other.scrollTop !== pane.scrollTop)
-                      other.scrollTop = pane.scrollTop;
-                  }
-                : undefined
-            }
-          >
-            <main aria-label={tone + ' preview'}>{showScreen(tone)}</main>
-          </div>
-        ))}
-      </div>
+      {page === 'players' ? (
+        <Suspense fallback={<main>Loading player screens…</main>}>
+          <PlayerGallery
+            revision={revision}
+            scene={scene}
+            look={playerLook}
+            phone={phone}
+            next={() => selectScene(sceneIds[(sceneIds.indexOf(scene) + 1) % sceneIds.length]!)}
+          />
+        </Suspense>
+      ) : (
+        <div
+          className={'panes' + (both ? ' compare' : '') + (phone ? ' mobile' : '')}
+          style={
+            phone
+              ? { gridTemplateColumns: 'repeat(' + (both ? 2 : 1) + ', ' + phone + 'px)' }
+              : undefined
+          }
+        >
+          {(both ? ['dark', 'light'] : [light ? 'light' : 'dark']).map((tone) => (
+            <div
+              key={both ? tone : 'single'}
+              className="canvas"
+              data-tone={tone}
+              style={phone ? { height: heights[phone] } : undefined}
+              onScroll={
+                phone && both
+                  ? (event) => {
+                      const pane = event.currentTarget;
+                      const other = pane.nextElementSibling ?? pane.previousElementSibling;
+                      if (other && other.scrollTop !== pane.scrollTop)
+                        other.scrollTop = pane.scrollTop;
+                    }
+                  : undefined
+              }
+            >
+              <main aria-label={tone + ' preview'}>{showScreen(tone)}</main>
+            </div>
+          ))}
+        </div>
+      )}
       {panel?.kind === 'busy' && session && (
         <Panel
           title={session.stage === 'day' ? 'Game in progress' : 'Setup in progress'}

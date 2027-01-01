@@ -3,7 +3,11 @@
  * comes with letting go would then press whatever's there now. This swallows that click, wherever
  * it lands. `released`: the finger has only just lifted, rather than still being down.
  */
-export function swallowReleaseClick({ released = false }: { released?: boolean } = {}): void {
+export function swallowReleaseClick({
+  released = false,
+  target = window,
+}: { released?: boolean; target?: EventTarget } = {}): void {
+  const capture = { capture: true };
   let afterRelease: number | undefined;
   const swallow = (e: Event) => {
     e.preventDefault();
@@ -14,20 +18,20 @@ export function swallowReleaseClick({ released = false }: { released?: boolean }
   // anything else before then is a tap of its own.
   const letGo = () => {
     afterRelease = window.setTimeout(done, 500);
-    window.addEventListener('pointerdown', done, true);
+    target.addEventListener('pointerdown', done, capture);
   };
   const done = () => {
     window.clearTimeout(afterRelease);
     window.clearTimeout(safety);
-    window.removeEventListener('click', swallow, true);
-    window.removeEventListener('pointerup', letGo, true);
-    window.removeEventListener('pointercancel', done, true);
-    window.removeEventListener('pointerdown', done, true);
+    target.removeEventListener('click', swallow, capture);
+    target.removeEventListener('pointerup', letGo, capture);
+    target.removeEventListener('pointercancel', done, capture);
+    target.removeEventListener('pointerdown', done, capture);
   };
   // Never left waiting, even if the finger slides off and no click ever comes.
   const safety = window.setTimeout(done, 10_000);
-  window.addEventListener('click', swallow, true);
-  window.addEventListener('pointercancel', done, true);
+  target.addEventListener('click', swallow, capture);
+  target.addEventListener('pointercancel', done, capture);
   if (released) letGo();
-  else window.addEventListener('pointerup', letGo, true);
+  else target.addEventListener('pointerup', letGo, capture);
 }

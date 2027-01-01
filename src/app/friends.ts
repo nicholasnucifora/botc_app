@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import { newId } from './ids';
 import { deleteFriend, listFriends, putFriend, type Friend } from './persistence/db';
@@ -69,6 +69,19 @@ export const useFriends = create<FriendsStore>((set, get) => {
   };
 });
 
+/** Sample tables supply their own people. Never load the location's roster in a sample. */
+export const RosterOverride = createContext<readonly Friend[] | null>(null);
+
+export function useRoster() {
+  const sample = useContext(RosterOverride);
+  const friends = useFriends((s) => sample ?? s.friends);
+  const load = useFriends((s) => s.load);
+  useEffect(() => {
+    if (friends === null) void load();
+  }, [friends, load]);
+  return friends;
+}
+
 /**
  * Photos of a game's players, by player id (from the friends list they were seated from).
  * Loads the friends list if it isn't loaded yet.
@@ -76,11 +89,7 @@ export const useFriends = create<FriendsStore>((set, get) => {
 export function usePlayerPhotos(
   players: ReadonlyArray<{ id: string; rosterId: string | null }>,
 ): Record<string, string> {
-  const friends = useFriends((s) => s.friends);
-  const load = useFriends((s) => s.load);
-  useEffect(() => {
-    if (friends === null) void load();
-  }, [friends, load]);
+  const friends = useRoster();
   return useMemo(() => {
     const photos: Record<string, string> = {};
     for (const player of players) {

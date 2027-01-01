@@ -41,8 +41,17 @@ import {
 } from './PlayerCards';
 import { RichText } from '../../components/RichText';
 
+// A single phone keeps its picks locally. A side-by-side comparison can
+// supply the same unfinished choice to both screens.
+export type PlayerPick = { selected: string[]; stage: 'players' | 'character' };
+export interface PlayerStageProps {
+  env: StepEnv;
+  pick?: readonly [PlayerPick, (next: PlayerPick) => void];
+}
+
 /** What the player sees while holding the phone. */
-export function PlayerStage({ env }: { env: StepEnv }) {
+export function PlayerStage(props: PlayerStageProps) {
+  const { env } = props;
   const { step, behaviour, state, runner, ctx } = env;
   const modern = useRedesign();
   // Once info has been shown, unlocking moves straight on to the next step (Undo shows it again).
@@ -190,7 +199,7 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           </PlayerMode>
         );
       }
-      return <ChoosePlayers env={env} />;
+      return <ChoosePlayers {...props} />;
     }
     case 'number':
       return (
@@ -321,7 +330,11 @@ export function PlayerStage({ env }: { env: StepEnv }) {
           message={tor ? undefined : 'The Grimoire'}
           onStorytellerUnlock={toResult}
         >
-          <GrimoireView state={state} {...(tor && { concealId: ctx.actor.id })} />
+          <GrimoireView
+            state={state}
+            nightTable={modern && !tor}
+            {...(tor && { concealId: ctx.actor.id })}
+          />
         </PlayerMode>
       );
     case 'decide':
@@ -346,12 +359,12 @@ const GAINED_CAPTION = "You have this character's ability";
  * chose, with a big Change for a slip: no Confirm, since handing the phone back means they're
  * happy with it. Some may choose not to use their ability tonight.
  */
-function ChoosePlayers({ env }: { env: StepEnv }) {
+function ChoosePlayers({ env, pick }: PlayerStageProps) {
   const { state, behaviour, ctx, runner } = env;
   // Back from "Change": what they'd chosen, ready to adjust.
-  const [selected, setSelected] = useState<string[]>(runner.choices);
+  const local = useState<PlayerPick>({ selected: runner.choices, stage: 'players' });
+  const [{ selected, stage }, setPick] = pick ?? local;
   const [character, setCharacter] = useState<string | null>(runner.picked);
-  const [stage, setStage] = useState<'players' | 'character'>('players');
   // Older games didn't note their Storyteller: whoever's storytelling on this phone.
   const storytellerName = useGameStorytellerName(state);
   const storyteller = useGameStoryteller(state);
@@ -395,7 +408,10 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         }
         footer={
           needsPlayers ? (
-            <button style={{ minHeight: 48 }} onClick={() => setStage('players')}>
+            <button
+              style={{ minHeight: 48 }}
+              onClick={() => setPick({ selected, stage: 'players' })}
+            >
               Back
             </button>
           ) : (
@@ -463,7 +479,11 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         {...(!tor && behaviour.chooseHint && { hint: behaviour.chooseHint })}
         selected={selected}
         onChange={(next) => {
-          setSelected(next);
+          setPick({
+            selected: next,
+            stage:
+              next.length === count && behaviour.character && !ordered ? 'character' : 'players',
+          });
           // Leave all the numbered targets visible together, even after a reload.
           if (ordered) {
             env.set({ choices: next });
@@ -471,8 +491,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
           }
           // Ordinary choices still go straight to handback on the last tap.
           if (next.length !== count) return;
-          if (behaviour.character) setStage('character');
-          else handBack(next, null);
+          if (!behaviour.character) handBack(next, null);
         }}
         storytellerName={storytellerName}
         storytellerPhoto={storyteller?.photo}

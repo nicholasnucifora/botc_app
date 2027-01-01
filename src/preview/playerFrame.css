@@ -1,0 +1,6 @@
+/* The real app's font and rules in the same order, isolated from the studio. */
+@import '@fontsource/source-serif-4/latin-500.css';
+@import '../ui/theme.css';
+@import '../ui/appearance.css';
+@import '../ui/redesign.css';
+@import '../ui/finished.css';

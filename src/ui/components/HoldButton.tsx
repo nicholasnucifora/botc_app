@@ -75,7 +75,8 @@ export function HoldButton({ label, onComplete, duration = 800, className }: Pro
       setHolding(false);
       // It finishes with the finger still down, and the next screen appears under it. Letting go
       // would press whatever's there now (moving the night on a step too far).
-      swallowReleaseClick();
+      // Inside Design preview the release belongs to the phone frame, not the toolbar.
+      swallowReleaseClick({ target: button.current?.ownerDocument.defaultView ?? window });
       onComplete();
     }, duration);
   };

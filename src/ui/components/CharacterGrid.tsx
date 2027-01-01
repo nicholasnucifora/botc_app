@@ -191,7 +191,10 @@ export function CharacterGrid({
                       disabled={c.disabled}
                       onClick={() => onPick(c.character)}
                     >
-                      <CharacterToken character={c.character} size={tokenSize} />
+                      <CharacterToken
+                        character={c.character}
+                        size={tight ? `var(--pick-size, ${tokenSize}px)` : tokenSize}
+                      />
                       <span>{c.character.name}</span>
                       {c.note && <span className="tile-note">{c.note}</span>}
                     </button>,

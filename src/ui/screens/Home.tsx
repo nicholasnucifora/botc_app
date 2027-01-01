@@ -1176,18 +1176,25 @@ function HomeLinks() {
   const about = () => navigate({ name: 'about' });
   const settings = () => navigate({ name: 'settings' });
   const guide = () => navigate({ name: 'guide' });
-  if (redesigned) return <HomeResources logOut={VIEWING ? logOut : undefined} />;
+  if (redesigned)
+    return VIEWING ? (
+      <HomeResources role="guest" logOut={logOut} />
+    ) : (
+      <HomeResources role="storyteller" />
+    );
   return (
     <>
-      <button className="list-button" onClick={guide}>
-        <span className="action-text">
-          Storyteller’s guide
-          <span className="action-hint">
-            New to it? Look anything up, tips, and making a good bag
+      {!VIEWING && (
+        <button className="list-button" onClick={guide}>
+          <span className="action-text">
+            Storyteller’s guide
+            <span className="action-hint">
+              New to it? Look anything up, tips, and making a good bag
+            </span>
           </span>
-        </span>
-        <span aria-hidden="true">›</span>
-      </button>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
       {VIEWING ? (
         <>
           <button onClick={about}>About</button>

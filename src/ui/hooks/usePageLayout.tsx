@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { useRedesign } from '../redesign';
 
 const names = {
-  locations: ['Vigil', 'Ledger', 'Rose'],
-  join: ['Vigil', 'Ledger', 'Rose'],
-  players: ['Register', 'Portraits', 'Roll call'],
+  players: ['Register', 'Portraits', 'Roll call', 'Table', 'Checklist', 'Gallery'],
   stats: ['Overview', 'Standings', 'Trends', 'Records'],
 };
 type Page = keyof typeof names;
@@ -42,7 +40,7 @@ export function usePageLayout(page: Page) {
               }
             }}
           >
-            <span aria-hidden="true">{'ABCD'[i]}</span>
+            <span aria-hidden="true">{String.fromCharCode(65 + i)}</span>
             {name}
           </button>
         ))}

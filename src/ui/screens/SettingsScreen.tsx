@@ -1,6 +1,6 @@
 import { DesignSwitch } from '../components/DesignSwitch';
 import { useState, type FormEvent } from 'react';
-import { readTheme, saveTheme } from '../../app/appearance';
+import { useTheme, saveTheme } from '../../app/appearance';
 import { timeUpAlert, unlockAudio } from '../../app/alerts';
 import {
   currentHost,
@@ -15,29 +15,20 @@ import { useSettings } from '../../app/settings';
 import { problemWith } from '../../app/sync';
 import { discussionMs, formatClock, nominationsMs, type TimerSettings } from '../../app/timing';
 
-export function AppearanceSettings({ welcome = false }: { welcome?: boolean }) {
-  const [theme, select] = useState(readTheme);
+export function AppearanceSettings() {
+  const theme = useTheme((s) => s.theme);
   return (
     <section className="card settings-group">
       <h2>Appearance</h2>
       <div className="segmented" role="group" aria-label="Appearance">
         {(['dark', 'light'] as const).map((value) => (
-          <button
-            key={value}
-            aria-pressed={theme === value}
-            onClick={() => {
-              saveTheme(value);
-              select(value);
-            }}
-          >
+          <button key={value} aria-pressed={theme === value} onClick={() => saveTheme(value)}>
             {value === 'dark' ? 'Dark' : 'Light'}
           </button>
         ))}
       </div>
       <p className="script-hint">
-        {welcome
-          ? 'For the welcome screen and guide on this device. Each location keeps its own appearance.'
-          : 'For this location on this device. Private player screens stay dark.'}
+        Applies to all locations on this device. Private player screens stay dark.
       </p>
     </section>
   );

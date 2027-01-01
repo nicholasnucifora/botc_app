@@ -1,6 +1,7 @@
 // Line art for the preview toolbar and the Storyteller's clock.
 const marks = {
   plus: 'M12 4v16M4 12h16',
+  lock: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3',
   logout: 'M10 3H4v18h6M9 12h12m-5-5 5 5-5 5',
   print: 'M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM18 11h1',
   import: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',

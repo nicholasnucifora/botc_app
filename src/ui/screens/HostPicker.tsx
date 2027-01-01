@@ -1,7 +1,5 @@
 import { HomeResources } from '../components/HomeResources';
-import { usePageLayout } from '../hooks/usePageLayout';
 import { PageHeading } from '../components/PageLayouts';
-import { SessionScene } from '../components/SessionScene';
 import { AppearanceSettings } from './SettingsScreen';
 import { useNavigation } from '../../app/navigation';
 import { useRedesign } from '../redesign';
@@ -30,7 +28,7 @@ type View = { name: 'list' } | { name: 'unlock'; host: HostInfo } | { name: 'cre
  * A location has its own players and games. Only a Storyteller needs the password.
  */
 export function HostPicker() {
-  const { modern, layout, picker } = usePageLayout('locations');
+  const modern = useRedesign();
   const [hosts, setHosts] = useState<HostInfo[] | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const [localData, setLocalData] = useState(false);
@@ -79,13 +77,10 @@ export function HostPicker() {
   return (
     <main
       className={modern ? 'screen redesigned design-home gateway' : 'screen'}
-      data-layout={layout}
+      data-layout={modern ? 'Ledger' : undefined}
     >
       {modern ? (
-        <>
-          <PageHeading title="The Grim Hour" />
-          {picker}
-        </>
+        <PageHeading title="The Grim Hour" />
       ) : (
         <>
           <header className="screen-header">
@@ -104,7 +99,7 @@ export function HostPicker() {
 
       <section className="location-list">
         {modern ? (
-          <Arrival layout={layout} title="Choose a location" />
+          <h2 className="arrival">Choose a location</h2>
         ) : (
           <h2 className="section-title">Choose a location</h2>
         )}
@@ -119,7 +114,7 @@ export function HostPicker() {
             {hosts.map((host) => (
               <li key={host.id}>
                 <button className="list-button" onClick={() => choose(host)}>
-                  {modern && <Icon name={layout === 'Rose' ? 'home' : 'pin'} size={21} />}
+                  {modern && <Icon name="pin" size={21} />}
                   <span>{host.name}</span>
                   {modern ? <Icon name="next" size={18} /> : <span aria-hidden="true">›</span>}
                 </button>
@@ -156,17 +151,8 @@ export function HostPicker() {
           Open data saved only on this device
         </button>
       )}
-      {modern && <HomeResources />}
+      {modern && <HomeResources role="welcome" />}
     </main>
-  );
-}
-
-function Arrival({ layout, title }: { layout: string | undefined; title: string }) {
-  return (
-    <div className="arrival">
-      {layout === 'Vigil' && <SessionScene next={false} />}
-      <h2>{title}</h2>
-    </div>
   );
 }
 
@@ -174,7 +160,7 @@ export function WelcomeSettings() {
   const back = useNavigation((s) => s.back);
   return (
     <Page title="Settings" onBack={back}>
-      <AppearanceSettings welcome />
+      <AppearanceSettings />
     </Page>
   );
 }
@@ -217,7 +203,7 @@ export function UnlockView({
   onBack: () => void;
   onUnlocked: (key: string) => void;
 }) {
-  const { modern, layout, picker } = usePageLayout('join');
+  const modern = useRedesign();
   const [signingIn, setSigningIn] = useState(false);
   return (
     <Page title={host.name} onBack={signingIn ? () => setSigningIn(false) : onBack}>
@@ -225,29 +211,36 @@ export function UnlockView({
         <PasswordForm host={host} action="Sign in as Storyteller" onUnlocked={onUnlocked} />
       ) : (
         <>
-          {picker}
-          <section className="join-location" data-layout={layout}>
-            {modern ? (
-              <Arrival title="How are you joining?" layout={layout} />
-            ) : (
-              <h2>How are you joining?</h2>
+          <section className="join-location">
+            <h2 className={modern ? 'arrival' : undefined}>How are you joining?</h2>
+            {!modern && (
+              <p className="muted" id="player-access">
+                See who’s coming, update your RSVP and browse stats and past games. No password
+                needed.
+              </p>
             )}
-            <p className="muted" id="player-access">
-              See who’s coming, update your RSVP and browse stats and past games. No password
-              needed.
-            </p>
             <button
               className="primary"
+              aria-labelledby="player-label"
               aria-describedby="player-access"
               onClick={() => viewHost(host)}
             >
-              <Icon name="people" /> Join as a player <Icon name="arrow" size={17} />
+              <Icon name="people" />
+              <span>
+                <span id="player-label">Join as a player</span>
+                {modern && <small id="player-access">No password needed</small>}
+              </span>
+              <Icon name="arrow" size={17} />
             </button>
-            <button className="quiet-link" onClick={() => setSigningIn(true)}>
-              <Icon name="book" size={17} /> Sign in as Storyteller
+            <button
+              className={modern ? 'join-storyteller' : 'quiet-link'}
+              onClick={() => setSigningIn(true)}
+            >
+              <Icon name={modern ? 'lock' : 'book'} size={modern ? 19 : 17} /> Sign in as
+              Storyteller
             </button>
           </section>
-          {modern && <HomeResources />}
+          {modern && <HomeResources role="welcome" />}
         </>
       )}
     </Page>

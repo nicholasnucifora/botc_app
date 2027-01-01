@@ -6,7 +6,6 @@ import { KeepAwakeTips } from '../components/KeepAwake';
 
 export function About() {
   const back = useNavigation((s) => s.back);
-  const navigate = useNavigation((s) => s.navigate);
 
   return (
     <main className="screen">
@@ -18,14 +17,6 @@ export function About() {
         <DesignSwitch />
       </header>
       <CheckForUpdates />
-
-      <button className="list-button" onClick={() => navigate({ name: 'guide' })}>
-        <span className="action-text">
-          Storyteller’s guide
-          <span className="action-hint">Look anything up, tips, and making a good bag</span>
-        </span>
-        <span aria-hidden="true">›</span>
-      </button>
 
       <AppInfo />
     </main>

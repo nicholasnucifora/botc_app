@@ -4,7 +4,7 @@ import { useHighlightedPlayer } from '../hooks/useHighlightedPlayer';
 import { PlayerHighlight } from '../components/PlayerHighlight';
 import { Icon } from '../components/LineIcon';
 import { DesignSwitch } from '../components/DesignSwitch';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ReactNode, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
 import { Avatar } from '../components/Avatar';
 import { PhotoFramer } from '../components/PhotoFramer';
@@ -19,9 +19,9 @@ import { StorytellerSheet } from '../components/StorytellerChoices';
 import { useLongPress } from '../hooks/useLongPress';
 
 /**
- * Everyone the group plays with, in two columns: who's said they're coming to the next game, and
+ * Everyone the group plays with: who's said they're coming to the next game, and
  * who hasn't. It's shared, so anyone can see who's coming (and Storytellers can prepare bags for
- * that many). Tap a name to move it across; hold a name to rename or remove it. Once the group
+ * that many). Tap a name to change attendance; hold a name to rename or remove it. Once the group
  * has finished playing, the list is cleared for next time. The Storyteller is one of them, in
  * their own box at the top: they've no seat, so they're in neither column while storytelling.
  */
@@ -48,6 +48,14 @@ export function PlayersScreen() {
   const list = (friends ?? []).filter((f) => f.id !== storyteller?.id);
   const on = list.filter((f) => f.active);
   const off = list.filter((f) => !f.active);
+
+  const paired = layout === 'Checklist' || layout === 'Gallery';
+  const actions = {
+    layout,
+    mine: modern ? me?.id : undefined,
+    onTap: (friend: Friend) => setActive(friend.id, !friend.active),
+    onHold: setEditing,
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -104,22 +112,36 @@ export function PlayersScreen() {
       {error && <p className="issue error">Couldn't save your player list: {error}</p>}
 
       <div className="friend-columns">
-        <Column
-          title={`Coming (${on.length})`}
-          friends={on}
-          mine={modern ? me?.id : undefined}
-          active
-          onTap={(f) => setActive(f.id, false)}
-          onHold={setEditing}
-        />
-        <Column
-          title={`Not coming (${off.length})`}
-          friends={off}
-          mine={modern ? me?.id : undefined}
-          active={false}
-          onTap={(f) => setActive(f.id, true)}
-          onHold={setEditing}
-        />
+        {paired ? (
+          <Column
+            title={
+              <>
+                <span>
+                  <span className="rsvp-mark">
+                    <Icon name="check" size={12} />
+                  </span>
+                  Coming ({on.length})
+                </span>
+                <span>
+                  <span className="rsvp-mark" />
+                  Not coming ({off.length})
+                </span>
+              </>
+            }
+            friends={list}
+            {...actions}
+          />
+        ) : (
+          <>
+            <Column title={`Coming (${on.length})`} friends={on} active {...actions} />
+            <Column
+              title={`Not coming (${off.length})`}
+              friends={off}
+              active={false}
+              {...actions}
+            />
+          </>
+        )}
       </div>
 
       {!viewing && (
@@ -235,21 +257,29 @@ function StorytellerBox({
 }
 
 function Column(props: {
-  title: string;
+  layout: string | undefined;
+  title: ReactNode;
   friends: Friend[];
-  active: boolean;
+  active?: boolean;
   mine: string | undefined;
   onTap: (friend: Friend) => void;
   onHold: (friend: Friend) => void;
 }) {
+  const portraits =
+    props.layout === 'Portraits' ||
+    props.layout === 'Gallery' ||
+    (props.layout === 'Table' && props.active);
   return (
-    <section className={`friend-column${props.active ? ' on' : ''}`}>
+    <section
+      className={`friend-column${props.active ? ' on' : ''}${portraits ? ' portrait-grid' : ''}`}
+    >
       <h2 className="section-title" style={{ margin: '0 0 2px' }}>
         {props.title}
       </h2>
       {props.friends.map((f) => (
         <FriendName
           key={f.id}
+          showMark={props.active === undefined}
           mine={props.mine === f.id}
           friend={f}
           onTap={props.onTap}
@@ -262,11 +292,13 @@ function Column(props: {
 
 function FriendName({
   friend,
+  showMark,
   mine,
   onTap,
   onHold,
 }: {
   friend: Friend;
+  showMark: boolean;
   mine: boolean;
   onTap: (friend: Friend) => void;
   onHold: (friend: Friend) => void;
@@ -279,9 +311,15 @@ function FriendName({
     <button
       className="friend-name"
       data-me={mine || undefined}
+      aria-pressed={showMark ? friend.active : undefined}
       {...press}
-      aria-label={`${friend.name}${mine ? ', you' : ''} (hold to edit)`}
+      aria-label={`${friend.name}${mine ? ', you' : ''}${showMark ? (friend.active ? ', coming' : ', not coming') : ''} (hold to edit)`}
     >
+      {showMark && (
+        <span className="rsvp-mark" aria-hidden="true">
+          {friend.active && <Icon name="check" size={14} />}
+        </span>
+      )}
       <Avatar name={friend.name} {...(friend.photo && { photo: friend.photo })} size={28} />
       <span className="roll-name">
         {friend.name}

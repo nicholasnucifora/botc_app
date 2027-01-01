@@ -8,6 +8,8 @@ import * as highlights from '../../app/playerHighlight';
 import { PlayersScreen } from './PlayersScreen';
 import { HostPicker, WelcomeSettings, UnlockView } from './HostPicker';
 import { Home } from './Home';
+import { About } from './About';
+import { HomeResources } from '../components/HomeResources';
 
 vi.mock('../redesign', () => ({ useRedesign: () => true, toggleRedesign: vi.fn() }));
 vi.mock('../../app/hosts', async (original) => ({
@@ -29,6 +31,8 @@ it('offers joining as a player before asking anyone to sign in', () => {
     }),
   );
   expect(html).toMatch(/Join as a player.*Sign in as Storyteller/);
+  expect(html).not.toMatch(/Storyteller’s guide|aria-label="Layout"/);
+  expect(html).toContain('No password needed');
   expect(html).not.toContain('type="password"');
   expect(html).not.toContain('Name of the dog?');
 });
@@ -39,24 +43,30 @@ it('uses the same card layout on player Home without offering hosting controls',
   expect(html).toContain('columns spotlight');
   expect(html).toContain('Log out');
   expect(html).not.toMatch(
-    /password|Storyteller sign|Sign in|Prepare bag|Host game|Settings|Resume game/i,
+    /password|Storyteller sign|Sign in|Storyteller’s guide|Prepare bag|Host game|Settings|Resume game/i,
   );
 });
-it('offers the guide and device appearance before choosing a location', () => {
+it('keeps the guide shortcut in the Storyteller footer only', () => {
+  expect(renderToStaticMarkup(createElement(HomeResources, { role: 'storyteller' }))).toContain(
+    'Storyteller’s guide',
+  );
+  expect(renderToStaticMarkup(createElement(About))).not.toContain('Storyteller’s guide');
+});
+
+it('uses Ledger with device appearance and no guide or presets before choosing a location', () => {
   const picker = renderToStaticMarkup(createElement(HostPicker));
   for (const label of [
     'New design',
     'Choose a location',
-    'Vigil',
-    'Ledger',
-    'Rose',
-    'Storyteller’s guide',
+    'data-layout="Ledger"',
     'Settings',
     'Design preview',
   ])
     expect(picker).toContain(label);
+  expect(picker).not.toMatch(/Storyteller’s guide|aria-label="Layout"/);
   const settings = renderToStaticMarkup(createElement(WelcomeSettings));
   expect(settings).toMatch(/Dark.*Light/);
+  expect(settings).toContain('all locations');
   expect(settings).not.toMatch(/password|timers|log out/i);
 });
 
@@ -79,8 +89,23 @@ it('marks only the chosen guest even when two people share a name, leaving atten
     expect(html).toContain('Sam, you');
     expect(html).toContain('Press and hold');
     expect(html).not.toMatch(/rename|Remove from list|Everyone&#x27;s coming/);
+    for (const name of ['Table', 'Checklist', 'Gallery']) {
+      vi.stubGlobal('localStorage', {
+        getItem: (key: string) => (key === 'grim-hour-layout.players' ? name : null),
+      });
+      const rosterView = renderToStaticMarkup(createElement(PlayersScreen));
+      expect(rosterView).toContain(`data-layout="${name}"`);
+      expect(rosterView.match(/hold to edit/g)).toHaveLength(2);
+      expect(rosterView).toContain('Coming (1)');
+      expect(rosterView).toContain('Not coming (1)');
+      if (name !== 'Table') {
+        expect(rosterView).toContain('Sam, you, not coming');
+        expect(rosterView).toContain('Sam, coming');
+      }
+    }
     expect(roster.map((f) => f.active)).toEqual([true, false]);
   } finally {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   }
 });

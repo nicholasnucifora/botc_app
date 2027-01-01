@@ -187,8 +187,16 @@ it('keeps Vigil, Rose and the example library fixed while comparing the Home clo
     expect(next).toContain('Next session');
     const mark = clockArt(home)!;
     expect(mark).toContain('data-dial="' + clock + '"');
+    expect([...mark.matchAll(/data-quarter="(\d+)"/g)].map((match) => match[1])).toEqual([
+      '12',
+      '3',
+      '6',
+      '9',
+    ]);
     expect(mark).toMatch(/data-hand="hour" transform="rotate\((90|120) 50 50\)"/);
-    expect(mark).toContain('<g data-hand="minute">');
+    const hour = mark.match(/data-hand="hour"[^>]* d="([^"]+)"/)?.[1];
+    expect(hour).toBeTruthy();
+    expect(mark).toContain(`data-hand="minute" d="${hour}"`);
     if (clock === 'Gothic')
       expect(mark).toContain('data-hand="hour" transform="rotate(120 50 50)"');
     expect(mark).not.toContain('<image');
@@ -923,6 +931,8 @@ it("keeps the Zenomancer's handoff to just the player's own message", () => {
 it('restores only the chosen clock and ignores retired artwork and frame parameters', () => {
   const parse = (s: string) => readHomeDesign(new URLSearchParams(s));
   expect(parse('')).toEqual({ clock: 'Gothic' });
+  expect(clocks.slice(0, 3)).toEqual(['Gothic', 'Ruby', 'Cardinal']);
+  expect(parse('clock=wick')).toEqual({ clock: 'Gothic' });
   expect(parse('looks=BAAA&art=T&frame=Steps&clock=quarters')).toEqual({ clock: 'Gothic' });
   for (const clock of clocks)
     expect(parse('art=eclipse&frame=arch&clock=' + clock.toLowerCase())).toEqual({ clock });

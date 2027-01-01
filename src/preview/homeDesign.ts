@@ -1,16 +1,16 @@
 export const clocks = [
   'Gothic',
-  'Chime',
-  'Lancet',
-  'Ember',
-  'Chapel',
-  'Cardinal',
   'Ruby',
-  'Thorn',
-  'Roman',
-  'Belfry',
-  'Eclipse',
-  'Wick',
+  'Cardinal',
+  'Garnet',
+  'Velvet',
+  'Seal',
+  'Prism',
+  'Onyx',
+  'Rosette',
+  'Signet',
+  'Gilt',
+  'Spire',
 ] as const;
 export type Clock = (typeof clocks)[number];
 export interface HomeDesign {

@@ -3,172 +3,232 @@ import type { Clock } from './homeDesign';
 export { Icon } from '../ui/components/LineIcon';
 export { Drape } from '../ui/components/Drape';
 
-type Marks = 'diamonds' | 'ticks' | 'dots' | 'points' | 'roman' | 'quarters' | 'none';
+// Draw each pair from one silhouette. The tip stops just inside the hour marks,
+// even at twelve, where it used to run into the top of the dial.
+const hands = {
+  lance: 'M46 50V37L42 32L50 19L58 32L54 37V50Z',
+  leaf: 'M46 50V39Q38 34 50 19Q62 34 54 39V50Z',
+  baton: 'M45 50V24L50 19L55 24V50Z',
+  needle: 'M46 50L43 39L50 20L57 39L54 50Z',
+};
+const cases = {
+  round: 'M50 1a49 49 0 1 1 0 98a49 49 0 1 1 0-98Z',
+  octagon: 'M30 2H70L98 30V70L70 98H30L2 70V30Z',
+  cushion: 'M50 2Q82 2 90 10Q98 18 98 50T90 90Q82 98 50 98T10 90Q2 82 2 50T10 10Q18 2 50 2Z',
+  plaque: 'M16 3H84Q84 16 97 16V84Q84 84 84 97H16Q16 84 3 84V16Q16 16 16 3Z',
+};
+const quarters = {
+  diamond: 'M50 6L55 10.5L50 15L45 10.5Z',
+  point: 'M42 10L50 7L58 10L50 15Z',
+  dot: 'M46.5 11a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0',
+  bar: 'M47 7H53V15H47Z',
+  arch: 'M44 12L50 6L56 12L50 16Z',
+};
 interface Face {
   hour: 3 | 4;
-  marks: Marks;
-  hands: 'lance' | 'sword' | 'baton' | 'spade';
-  rim: number;
+  hand: keyof typeof hands;
+  shape: keyof typeof cases;
+  mark: keyof typeof quarters;
+  minorMarks?: 'dots' | 'ticks';
   red: string;
   shade: string;
 }
 
 const faces: Record<Clock, Face> = {
-  Gothic: { hour: 4, marks: 'diamonds', hands: 'lance', rim: 46, red: '#851a32', shade: '#390a21' },
-  Chime: { hour: 3, marks: 'ticks', hands: 'baton', rim: 45, red: '#a72737', shade: '#570e25' },
-  Lancet: { hour: 4, marks: 'points', hands: 'sword', rim: 47, red: '#7f1428', shade: '#300a1b' },
-  Ember: { hour: 4, marks: 'quarters', hands: 'spade', rim: 47, red: '#b52a31', shade: '#560916' },
-  Chapel: { hour: 3, marks: 'none', hands: 'lance', rim: 46, red: '#a12232', shade: '#47091f' },
-  Cardinal: { hour: 4, marks: 'points', hands: 'baton', rim: 45, red: '#9b182a', shade: '#42091a' },
-  Ruby: { hour: 4, marks: 'dots', hands: 'sword', rim: 45, red: '#b52942', shade: '#570f2a' },
-  Thorn: { hour: 3, marks: 'diamonds', hands: 'spade', rim: 47, red: '#6a1428', shade: '#33091f' },
-  Roman: { hour: 4, marks: 'roman', hands: 'baton', rim: 46, red: '#861d32', shade: '#440c21' },
-  Belfry: { hour: 4, marks: 'dots', hands: 'lance', rim: 45, red: '#92152c', shade: '#410e20' },
-  Eclipse: {
-    hour: 3,
-    marks: 'quarters',
-    hands: 'sword',
-    rim: 47,
-    red: '#922136',
-    shade: '#40091e',
+  Gothic: {
+    hour: 4,
+    hand: 'lance',
+    shape: 'round',
+    mark: 'diamond',
+    minorMarks: 'dots',
+    red: '#851a32',
+    shade: '#390a21',
   },
-  Wick: { hour: 4, marks: 'ticks', hands: 'spade', rim: 46, red: '#851a32', shade: '#390a21' },
+  Ruby: {
+    hour: 4,
+    hand: 'lance',
+    shape: 'octagon',
+    mark: 'dot',
+    minorMarks: 'dots',
+    red: '#b52942',
+    shade: '#570f2a',
+  },
+  Cardinal: {
+    hour: 4,
+    hand: 'baton',
+    shape: 'round',
+    mark: 'point',
+    red: '#9b182a',
+    shade: '#42091a',
+  },
+  Garnet: {
+    hour: 4,
+    hand: 'needle',
+    shape: 'octagon',
+    mark: 'diamond',
+    red: '#a51e38',
+    shade: '#460d23',
+  },
+  Velvet: {
+    hour: 3,
+    hand: 'leaf',
+    shape: 'round',
+    mark: 'bar',
+    minorMarks: 'ticks',
+    red: '#89132b',
+    shade: '#370a1c',
+  },
+  Seal: { hour: 4, hand: 'lance', shape: 'plaque', mark: 'dot', red: '#9c1c35', shade: '#450a1d' },
+  Prism: {
+    hour: 3,
+    hand: 'baton',
+    shape: 'octagon',
+    mark: 'point',
+    red: '#b12c38',
+    shade: '#69102b',
+  },
+  Onyx: {
+    hour: 4,
+    hand: 'needle',
+    shape: 'round',
+    mark: 'diamond',
+    minorMarks: 'dots',
+    red: '#a3253c',
+    shade: '#760f27',
+  },
+  Rosette: { hour: 4, hand: 'leaf', shape: 'round', mark: 'dot', red: '#bd2f48', shade: '#590c24' },
+  Signet: {
+    hour: 3,
+    hand: 'lance',
+    shape: 'cushion',
+    mark: 'diamond',
+    minorMarks: 'dots',
+    red: '#8b142c',
+    shade: '#350b20',
+  },
+  Gilt: {
+    hour: 4,
+    hand: 'baton',
+    shape: 'round',
+    mark: 'bar',
+    minorMarks: 'ticks',
+    red: '#ad1e2c',
+    shade: '#4d0921',
+  },
+  Spire: {
+    hour: 4,
+    hand: 'needle',
+    shape: 'octagon',
+    mark: 'arch',
+    red: '#991633',
+    shade: '#350a1c',
+  },
 };
 
-// The twelve o'clock mark shares its space with the long hand. Keep the other
-// marks short enough to leave a gap between the hour hand and the frame.
-function Indices({ face }: { face: Face }) {
-  const { marks } = face;
-  if (marks === 'none') return null;
-  if (marks === 'roman')
-    return (
-      <g fill="none" stroke="currentColor" strokeWidth="2.8">
-        <path d="M39 8L46 18M46 8L39 18M52 8V18M58 8V18 M81 44H92M81 50H92M81 56H92 M40 81L44 92H45L49 81M56 81V92 M10 44V56M16 44L23 56M23 44L16 56" />
-      </g>
-    );
-  return Array.from({ length: 12 }, (_, i) => {
-    const main = i % 3 === 0;
-    if (i === 0 || (i === face.hour && main)) return null;
-    if (!main && (marks === 'quarters' || marks === 'points')) return null;
-    return (
-      <g key={i} transform={`rotate(${i * 30} 50 50)`}>
-        {marks === 'diamonds' &&
-          (main ? <path d="M50 6L55 13L50 21L45 13Z" /> : <circle cx="50" cy="16" r="2.2" />)}
-        {marks === 'dots' && <circle cx="50" cy="13" r={main ? 4 : 2} />}
-        {marks === 'ticks' && <path d={main ? 'M46 9H54V21H46Z' : 'M48 10H52V17H48Z'} />}
-        {marks === 'points' && <path d="M41 11L50 7L59 11L50 22Z" />}
-        {marks === 'quarters' && <path d="M47 9H53V20H47Z" />}
-      </g>
-    );
-  });
+const quarterTurns = [0, 90, 180, 270];
+
+function Indices({ face, brass }: { face: Face; brass: string }) {
+  return quarterTurns.map((angle) => (
+    <g key={angle} transform={`rotate(${angle} 50 50)`} fill={brass}>
+      <path data-quarter={angle / 30 || 12} d={quarters[face.mark]} />
+      {face.minorMarks &&
+        [30, 60].map((offset) => (
+          <g key={offset} transform={`rotate(${offset} 50 50)`}>
+            {face.minorMarks === 'dots' ? (
+              <circle cx="50" cy="12" r="2.2" />
+            ) : (
+              <path d="M48.5 8H51.5V14H48.5Z" />
+            )}
+          </g>
+        ))}
+    </g>
+  ));
 }
 
-// Large areas of colour, so the silhouette survives at 37px.
 function Ornament({ dial, brass }: { dial: Clock; brass: string }) {
   switch (dial) {
     case 'Gothic':
-      return <circle cx="50" cy="50" r="40" fill="none" stroke={brass} strokeWidth="1.4" />;
-    case 'Lancet':
+    case 'Cardinal':
       return (
-        <g stroke={brass} strokeWidth="2" fill="none">
-          <path d="M15 73V47Q15 24 50 6Q85 24 85 47V73M23 80V48Q23 30 50 15Q77 30 77 48V80" />
-        </g>
+        <circle
+          cx="50"
+          cy="50"
+          r="39"
+          fill="none"
+          stroke={brass}
+          strokeWidth={dial === 'Gothic' ? 1.4 : 2.3}
+        />
       );
-    case 'Ember':
-      return <path d="M9 36C19 70 48 88 87 65C66 113 1 94 9 36" fill="#d04633" opacity=".79" />;
-    case 'Chapel':
+    case 'Ruby':
+    case 'Garnet':
+    case 'Prism':
+      return Array.from({ length: 8 }, (_, i) => (
+        <g key={i} transform={`rotate(${i * 45} 50 50)`}>
+          {dial === 'Ruby' && (
+            <path d="M19 19L50 6L50 50Z" fill={i % 2 ? '#230719' : '#ee5a48'} opacity=".24" />
+          )}
+          {dial === 'Garnet' && (
+            <>
+              <path d="M31 5H69L62 20H38Z" fill={i % 2 ? '#34091b' : '#e6574d'} opacity=".52" />
+              <path d="M31 5L38 20L20 38Z" fill="#e58b61" opacity=".25" />
+            </>
+          )}
+          {dial === 'Prism' && (
+            <path d="M33 9L50 50L67 9L50 19Z" fill={i % 2 ? '#400917' : '#ff8466'} opacity=".5" />
+          )}
+        </g>
+      ));
+    case 'Seal':
+    case 'Signet':
       return (
-        <g transform="rotate(45 50 50)">
-          {[0, 90, 180, 270].map((angle) => (
+        <g fill={brass}>
+          <circle cx="50" cy="50" r="43" fill="none" stroke={brass} strokeWidth="1.5" />
+          {quarterTurns.map((angle) => (
             <path
               key={angle}
               transform={`rotate(${angle} 50 50)`}
-              d="M30 30C30 1 70 1 70 30Q50 40 30 30Z"
-              fill="#9f2536"
-              stroke={brass}
-              strokeWidth="2.5"
+              d={dial === 'Seal' ? 'M11 21Q18 18 21 11H25L11 25Z' : 'M14 10L19 15L14 20L9 15Z'}
             />
           ))}
         </g>
       );
-    case 'Cardinal':
-      return <circle cx="50" cy="50" r="38" fill="none" stroke="#c58b49" strokeWidth="2.2" />;
-    case 'Ruby':
-      return (
-        <>
-          {Array.from({ length: 8 }, (_, i) => (
-            <path
-              key={i}
-              transform={`rotate(${i * 45} 50 50)`}
-              d="M19 19L50 6L50 50Z"
-              fill={i % 2 ? '#230719' : '#ee5a48'}
-              opacity=".24"
-            />
-          ))}
-        </>
-      );
-    case 'Thorn':
-      return (
-        <g fill="none" stroke={brass} strokeWidth="2.6">
-          {[0, 90, 180, 270].map((a) => (
-            <path
-              key={a}
-              transform={`rotate(${a} 50 50)`}
-              d="M50 13Q20 13 20 45M37 19L27 19L26 30"
-            />
-          ))}
-        </g>
-      );
-    case 'Eclipse':
-      return <path d="M78 21A40 40 0 1 0 78 79A34 34 0 1 1 78 21Z" fill={brass} />;
-    default:
+    case 'Onyx':
+      return <circle cx="50" cy="50" r="34.5" fill="#280b1c" stroke={brass} strokeWidth="1.5" />;
+    case 'Rosette':
+      return Array.from({ length: 8 }, (_, i) => (
+        <path
+          key={i}
+          transform={`rotate(${i * 45} 50 50)`}
+          d="M50 48Q18 15 50 5Q82 15 50 48Z"
+          fill={i % 2 ? '#790d2d' : '#c63346'}
+          stroke="#4a0b20"
+          strokeWidth="2"
+          opacity=".65"
+        />
+      ));
+    case 'Gilt':
+      return <circle cx="50" cy="50" r="39.5" stroke={brass} strokeWidth="10.5" fill="none" />;
+    case 'Spire':
+      return quarterTurns.map((angle) => (
+        <path
+          key={angle}
+          transform={`rotate(${angle} 50 50)`}
+          d="M50 10Q61 20 78 22Q80 39 90 50"
+          stroke={brass}
+          fill="none"
+          strokeWidth="2.4"
+        />
+      ));
+    case 'Velvet':
       return null;
   }
-}
-
-function Hands({ face, brass, candle }: { face: Face; brass: string; candle: boolean }) {
-  const roman = face.marks === 'roman';
-  const hour = {
-    lance: 'M46 51V37L42 32L50 19L58 32L54 37V51Z',
-    sword: 'M46 51V33H41V28H46L50 14L54 28H59V33H54V51Z',
-    baton: 'M45 51V24L50 20L55 24V51Z',
-    spade: 'M46 51V37Q39 35 44 28L50 16L56 28Q61 35 54 37V51Z',
-  }[face.hands];
-  return (
-    <g fill="#fff0d0" stroke="#321018" strokeWidth="1.8" strokeLinejoin="round">
-      <path data-hand="hour" transform={`rotate(${face.hour * 30} 50 50)`} d={hour} />
-      <g data-hand="minute">
-        {candle ? (
-          <>
-            <path d="M45 51V29H55V51Z" />
-            <path d="M51 7C52 15 66 21 50 28C37 26 45 16 51 7" fill="#ffbf6e" />
-          </>
-        ) : (
-          <path
-            d={
-              roman
-                ? 'M46 51V28L50 22L54 28V51Z'
-                : face.hands === 'baton'
-                  ? 'M46 51V15H54V51Z'
-                  : 'M46.5 51V30L43 25L50 9L57 25L53.5 30V51Z'
-            }
-          />
-        )}
-      </g>
-      <circle cx="50" cy="50" r="6.8" fill={brass} />
-    </g>
-  );
 }
 
 export function Brand({ dial }: { dial: Clock }) {
   const id = useId();
   const face = faces[dial];
   const brass = 'url(#' + id + '-brass)';
-  const tower = dial === 'Belfry';
-  const rim =
-    dial === 'Ruby'
-      ? 'M30 2H70L98 30V70L70 98H30L2 70V30Z'
-      : 'M50 1a49 49 0 1 1 0 98a49 49 0 1 1 0-98Z';
+  const hand = hands[face.hand];
   return (
     <svg className="timepiece" data-dial={dial} viewBox="0 0 100 100" aria-hidden="true">
       <defs>
@@ -184,22 +244,18 @@ export function Brand({ dial }: { dial: Clock }) {
           <stop offset="1" stopColor="#260919" />
         </radialGradient>
       </defs>
-      {tower && (
-        <path
-          d="M12 96V38L19 12L23 29L50 1L77 29L81 12L88 38V96Z"
-          fill="#590f24"
-          stroke={brass}
-          strokeWidth="3"
-        />
-      )}
-      <g transform={tower ? 'translate(12 19) scale(.76)' : undefined}>
-        <path d={rim} fill={brass} stroke="#41222a" strokeWidth="1.5" />
-        <circle cx="50" cy="50" r={face.rim} fill={'url(#' + id + '-red)'} />
-        <Ornament dial={dial} brass={brass} />
-        <g fill={brass} color="#efcb86">
-          <Indices face={face} />
-        </g>
-        <Hands face={face} brass={brass} candle={dial === 'Wick'} />
+      <path d={cases[face.shape]} fill={brass} stroke="#41222a" strokeWidth="1.5" />
+      <path
+        d={dial === 'Ruby' ? cases.round : cases[face.shape]}
+        fill={'url(#' + id + '-red)'}
+        transform="translate(4 4) scale(.92)"
+      />
+      <Ornament dial={dial} brass={brass} />
+      <Indices face={face} brass={dial === 'Gilt' ? '#610e25' : brass} />
+      <g fill="#fff0d0" stroke="#321018" strokeWidth="1.8" strokeLinejoin="round">
+        <path data-hand="hour" transform={`rotate(${face.hour * 30} 50 50)`} d={hand} />
+        <path data-hand="minute" d={hand} />
+        <circle cx="50" cy="50" r="6.8" fill={brass} />
       </g>
     </svg>
   );

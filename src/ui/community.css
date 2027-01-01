@@ -263,8 +263,7 @@
   font: 500 1.3rem/1.2 var(--title);
   border-radius: 0;
 }
-.gateway .join-location[data-layout='Crest'] .primary,
-.gateway .join-location[data-layout='Pair'] .primary {
+.gateway .join-location:is([data-layout='Crest'], [data-layout='Pair']) button.primary {
   background:
     var(--gilt) center top / 80% 2px no-repeat,
     var(--rose);
@@ -326,7 +325,7 @@
   color: inherit;
   margin: 0 0 10px;
 }
-.gateway .join-location[data-layout='Vigil'] .primary {
+.gateway .join-location[data-layout='Vigil'] button.primary {
   color: #311d16;
   background: #f1c782;
 }

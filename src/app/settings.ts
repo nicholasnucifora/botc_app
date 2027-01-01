@@ -2,7 +2,7 @@ import { houseRuleSchema } from '../engine/model/events';
 import { create } from 'zustand';
 import { currentHostId, settingsKey } from './hostSession';
 import { store } from './persistence/db';
-import { DEFAULT_TIMER_SETTINGS, type TimerSettings } from './timing';
+import { restoreTimerSettings, type TimerSettings } from './timing';
 
 /**
  * Each host's preferences. Kept in localStorage so they're there straight away, and backed up
@@ -65,7 +65,7 @@ function fromSaved(saved: Saved | null): Values {
           ),
         ]
       : [],
-    timer: { ...DEFAULT_TIMER_SETTINGS, ...(saved?.timer ?? {}) },
+    timer: restoreTimerSettings(saved?.timer),
     revealStyle: saved?.revealStyle === 'instant' ? 'instant' : 'spin',
     handoutPass: saved?.handoutPass === 'clockwise' ? 'clockwise' : 'storyteller',
     // Saved settings can come from another device: only an id, or null for nobody yet.

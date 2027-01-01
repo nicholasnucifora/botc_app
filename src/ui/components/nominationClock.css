@@ -88,12 +88,13 @@
   .day-layout .dial [data-running] [data-expired],
   .day-layout .dial[data-running] [data-expired],
   .day-layout .timed-speech [data-expired] {
-    animation: overtime-pulse 1.9s ease-in-out infinite;
+    animation: overtime-pulse 1.3s ease-in-out infinite;
   }
 }
 @keyframes overtime-pulse {
   50% {
-    opacity: 0.76;
+    opacity: 0.62;
+    text-shadow: 0 0 0.24em color-mix(in srgb, currentColor 35%, transparent);
   }
 }
 .day-layout button.speech-start {
@@ -112,15 +113,41 @@
   margin-block: 10px;
   background: var(--paper);
   border-block: 1px solid var(--rule);
-  padding: 12px 14px;
+  padding: 8px 14px 12px;
   font-size: 0.92rem;
   line-height: 1.45;
 }
-.day-layout .timed-speech .row {
-  justify-content: space-between;
+.day-layout .speech-heading,
+.day-layout .speech-reading {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
 }
-.day-layout .timed-speech .speech-start {
-  margin: 0;
+.day-layout .speech-heading {
+  margin-bottom: 8px;
+}
+.day-layout .speech-reading {
+  flex-wrap: wrap;
+  color: var(--ink);
+  font: 600 1rem/1.25 system-ui;
+}
+.day-layout .speech-digits {
+  font: 500 clamp(2rem, 9cqw, 2.6rem)/1.1 var(--title);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.day-layout button.speech-close {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  margin-right: -8px;
+  flex: 0 0 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--gold);
+  background: transparent;
 }
 .day-layout .speech-actions {
   display: grid;
@@ -136,7 +163,7 @@
   border-radius: 8px;
   padding: 6px 8px;
 }
-.day-layout :is(.speech-actions button, .speech-start):hover {
+.day-layout :is(.speech-actions button, .speech-start, .speech-close):hover {
   background: var(--highlight);
   color: var(--gold);
 }

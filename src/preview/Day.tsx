@@ -2,7 +2,7 @@ import { DayReminders } from '../ui/components/DayReminders';
 import { TimedNomination, NominationClock } from '../ui/components/NominationClock';
 import { voteTargets } from '../engine/day/votes';
 import { getCharacter } from '../data/characters';
-import { formatClock } from '../app/timing';
+import { DEFAULT_TIMER_SETTINGS, formatClock } from '../app/timing';
 import { Art, Face, GameHeader } from './People';
 import {
   DayTable,
@@ -156,9 +156,11 @@ export function SeatInfo({
   );
 }
 
+const speechSeconds = DEFAULT_TIMER_SETTINGS.speechMinutes * 60;
+
 function SpeechClock() {
   const [stage, switchTo] = useState<'' | 'Accusation' | 'Defence'>('');
-  const [seconds, set] = useState(120);
+  const [seconds, set] = useState(speechSeconds);
   useEffect(() => {
     if (!stage) return;
     const timer = setInterval(() => set((n) => n - 1), 1000);
@@ -166,7 +168,7 @@ function SpeechClock() {
   }, [stage]);
   const start = (name: typeof stage) => {
     switchTo(name);
-    set(120);
+    set(speechSeconds);
   };
   return (
     <TimedNomination

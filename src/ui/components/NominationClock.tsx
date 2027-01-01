@@ -1,4 +1,5 @@
 import { formatClock } from '../../app/timing';
+import { Icon } from './LineIcon';
 import './nominationClock.css';
 
 export function NominationClock({
@@ -70,12 +71,15 @@ export function TimedNomination({
     );
   return (
     <section className="timed-speech" aria-label="Timed nomination">
-      <div className="row">
-        <strong>
-          {stage} · <span data-expired={left <= 0 || undefined}>{formatClock(left)}</span>
-        </strong>
-        <button className="speech-start" onClick={close}>
-          Close
+      <div className="speech-heading">
+        <div className="speech-reading">
+          <strong>{stage}</strong>
+          <span className="speech-digits" role="timer" data-expired={left <= 0 || undefined}>
+            {formatClock(left)}
+          </span>
+        </div>
+        <button className="speech-close" aria-label="Close timed nomination" onClick={close}>
+          <Icon name="close" size={22} />
         </button>
       </div>
       <div className="speech-actions">

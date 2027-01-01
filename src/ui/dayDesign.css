@@ -12,7 +12,8 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--base);
+  /* Keep the page gradient visible while softening seats that scroll behind the heading. */
+  backdrop-filter: blur(18px);
 }
 .design-day > .day-board {
   order: -3;

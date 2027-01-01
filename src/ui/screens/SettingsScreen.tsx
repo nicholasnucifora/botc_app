@@ -117,7 +117,7 @@ export function SettingsScreen() {
           <div className="section-title">Timed nomination (each side)</div>
           <Minutes
             value={timer.speechMinutes}
-            onChange={(speechMinutes) => set({ speechMinutes })}
+            onChange={(speechMinutes) => set({ speechMinutes, speechMinutesChosen: true })}
           />
         </div>
 

@@ -15,6 +15,7 @@ import { GrimoireView } from './GrimoireView';
 import { TownSquare } from '../screens/day/TownSquare';
 import { NominationClock, TimedNomination } from './NominationClock';
 import { MinuteControls } from './DayTable';
+import { DEFAULT_TIMER_SETTINGS } from '../../app/timing';
 import { DayReminders } from './DayReminders';
 
 it('shows the deal in team and sheet order, keeping duplicates and the separate table rules', () => {
@@ -136,11 +137,14 @@ it('keeps extra time available in overtime and starts both speeches separately f
     createElement(MinuteControls, { expired: true, adjust: noop }),
   );
   expect(buttons).toMatch(/<button disabled="">−1 min<\/button><button>\+1 min/);
-  const speech = (stage: '' | 'Accusation' | 'Defence') =>
+  const speech = (
+    stage: '' | 'Accusation' | 'Defence',
+    left = DEFAULT_TIMER_SETTINGS.speechMinutes * 60_000,
+  ) =>
     renderToStaticMarkup(
       createElement(TimedNomination, {
         stage,
-        left: 120000,
+        left,
         advance: noop,
         close: noop,
         extend: noop,
@@ -148,8 +152,12 @@ it('keeps extra time available in overtime and starts both speeches separately f
     );
   expect(speech('')).toContain('>Timed nomination</button>');
   expect(speech('')).not.toMatch(/each side|Accusation|Defence/);
-  expect(speech('Accusation')).toMatch(/Accusation.*2:00.*\+30 sec.*Defence/);
-  expect(speech('Defence')).toMatch(/Defence.*2:00.*Done/);
+  expect(speech('Accusation')).toMatch(/Accusation.*1:00.*\+30 sec.*Defence/);
+  expect(speech('Defence')).toMatch(/Defence.*1:00.*\+30 sec.*Done/);
+  expect(speech('Accusation')).toContain('aria-label="Close timed nomination"');
+  expect(speech('Accusation')).not.toMatch(/>Close<|data-expired/);
+  expect(speech('Defence', -5000)).toMatch(/role="timer" data-expired="true">\+0:05<\/span>/);
+  expect(speech('Defence', 30_000)).not.toContain('data-expired');
 });
 
 it('keeps urgent private decisions in view when the reminders are folded', () => {

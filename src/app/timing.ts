@@ -11,6 +11,8 @@ export interface TimerSettings {
   nominations: { mode: DurationMode | 'off'; minutes: number };
   /** Each side of a timed nomination (accusation, then defence). */
   speechMinutes: number;
+  /** Distinguish an explicit 2 minutes from the old automatically saved default. */
+  speechMinutesChosen?: boolean;
   /** Short alert one minute before time runs out. */
   warnOneMinute: boolean;
   sound: boolean;
@@ -20,11 +22,26 @@ export interface TimerSettings {
 export const DEFAULT_TIMER_SETTINGS: TimerSettings = {
   discussion: { mode: 'auto', minutes: 6 },
   nominations: { mode: 'auto', minutes: 3 },
-  speechMinutes: 2,
+  speechMinutes: 1,
   warnOneMinute: true,
   sound: true,
   vibrate: true,
 };
+
+/** Older hosts saved the two-minute default even if they never opened Settings. */
+export function restoreTimerSettings(saved?: Partial<TimerSettings>): TimerSettings {
+  const minutes = saved?.speechMinutes;
+  const valid =
+    typeof minutes === 'number' && Number.isInteger(minutes) && minutes >= 1 && minutes <= 30;
+  return {
+    ...DEFAULT_TIMER_SETTINGS,
+    ...saved,
+    speechMinutes:
+      valid && (minutes !== 2 || saved?.speechMinutesChosen === true)
+        ? minutes
+        : DEFAULT_TIMER_SETTINGS.speechMinutes,
+  };
+}
 
 const MINUTE = 60_000;
 const HALF_MINUTE = 30_000;

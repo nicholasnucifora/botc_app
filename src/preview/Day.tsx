@@ -1,3 +1,4 @@
+import { grimoireSeat } from '../ui/components/grimoireSeat';
 import { DayReminders } from '../ui/components/DayReminders';
 import { TimedNomination, NominationClock } from '../ui/components/NominationClock';
 import { voteTargets } from '../engine/day/votes';
@@ -323,26 +324,11 @@ export function Day({
       portrait={<Face name="Robin" />}
       selected={person}
       choose={focus}
-      seats={seats.map(({ name, dead, role }, i) => ({
-        key: name,
-        name,
-        seatNumber: i + 1,
-        dead: !!dead,
-        ...(dead && { voteToken: !spent.includes(i) }),
+      seats={seats.map(({ id, name, dead }, i) => ({
         ...(privateView
-          ? { token: <Art id={role} />, description: getCharacter(role).name }
-          : { portrait: <Face name={name} /> }),
-        reminders:
-          privateView && tokens
-            ? marks
-                .filter((m) => m.name === name)
-                .map((m) => ({
-                  key: m.key,
-                  characterId: m.icon,
-                  label: m.label,
-                  iconOnly: m.iconOnly,
-                }))
-            : [],
+          ? grimoireSeat(state.players[id]!, i, tokens ? state : undefined, true)
+          : { key: id, name, seatNumber: i + 1, dead, portrait: <Face name={name} /> }),
+        ...(dead && { voteToken: !spent.includes(i) }),
       }))}
     >
       {timer}

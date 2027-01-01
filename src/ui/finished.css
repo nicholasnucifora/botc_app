@@ -98,12 +98,7 @@
   gap: 4px;
   min-width: 46px;
 }
-.day-layout .circle .seat .art {
-  width: 44px;
-  height: 44px;
-}
-.day-layout .circle .seat.dead .face,
-.day-layout .circle .seat.dead .art {
+.day-layout .circle .seat.dead .face {
   filter: grayscale(1);
 }
 .day-layout .circle .seat[aria-pressed='true'] {
@@ -167,13 +162,9 @@
   width: var(--diameter);
   height: var(--diameter);
 }
-.day-layout .circle .seat .medal .art,
 .day-layout .circle .seat .medal .face {
   width: 93%;
   height: 93%;
-}
-.day-layout .medal .art img {
-  transform: translateY(-8%);
 }
 .day-layout .circle .seat-name {
   font-size: clamp(0.78rem, 3.9cqw, 0.98rem);
@@ -207,10 +198,6 @@
   background: #ffce74;
   box-shadow: 0 1px 5px #130b2244;
   outline: 2px solid var(--base);
-}
-.day-layout .seat-mark.poisoner {
-  background: #dcb0ff;
-  color: #311346;
 }
 .day-layout .circle .seat:active {
   transform: translate(-50%, -50%) scale(0.98);
@@ -367,7 +354,7 @@
   margin: 0;
   font-weight: 500;
 }
-.day-layout .dead .medal :is(.face, .art) {
+.day-layout .dead .medal .face {
   filter: grayscale(1) brightness(0.74);
 }
 .day-layout .circle .seat .medal {
@@ -387,9 +374,6 @@
 }
 .day-layout .circle .seat:has(.seat-mark) .medal {
   border: 2px solid #e6a742;
-}
-.day-layout .circle .seat:has(.poisoner) .medal {
-  border-color: #bf7fe8;
 }
 @container (max-width:360px) {
   .day-layout .circle {
@@ -512,7 +496,10 @@
   height: max-content;
   border-radius: 0;
 }
-.day-layout .circle .seat-mark[data-poison='true'] {
+.day-layout .circle .seat:has([data-poison]) .medal {
+  border-color: #b475d8;
+}
+.day-layout .circle .seat-mark[data-poison]:not([data-status='spent']) {
   background: #dcb0ff;
   color: #311346;
 }

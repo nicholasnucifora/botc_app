@@ -7,7 +7,11 @@ export function markText(mark: SeatReminder) {
 
 export function splitMarks(marks: readonly SeatReminder[] = []) {
   const ribbon = marks.find((mark) => !mark.iconOnly);
-  return { ribbon, tokens: marks.filter((mark) => mark !== ribbon) };
+  return {
+    ribbon,
+    poisoned: marks.some((m) => m.poison),
+    tokens: marks.filter((mark) => mark !== ribbon),
+  };
 }
 
 // Keep long radial stacks in Classic from running into the opposite seat.
@@ -17,9 +21,11 @@ export function radialMarks(marks: readonly SeatReminder[] = []) {
 }
 
 export function rimLayout(marks: readonly SeatReminder[], vote: boolean) {
-  const corners = vote
-    ? ['left', 'right-top', 'left-top']
+  // Separate the poison warning from the next token, ribbon and dead vote.
+  const order = marks[0]?.poison
+    ? ['right-top', 'left', 'left-top', 'right']
     : ['right', 'left', 'right-top', 'left-top'];
+  const corners = vote ? order.filter((corner) => corner !== 'right') : order;
   const count = marks.length > corners.length ? corners.length - 1 : marks.length;
   return { corners, visible: marks.slice(0, count), extra: marks.slice(count) };
 }
@@ -29,6 +35,7 @@ export function rimLayout(marks: readonly SeatReminder[], vote: boolean) {
 export function ribbonText(label: string, players: number) {
   if (players >= 13) {
     if (label === 'Shot ready') return 'Ready';
+    if (label === 'Shot left') return 'Unused';
     if (label === 'Red herring') return 'Herring';
     if (label === 'Poisoned') return 'Poison';
   }

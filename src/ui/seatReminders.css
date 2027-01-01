@@ -13,15 +13,21 @@
     0 0 0 1px #a07949,
     0 1px 3px #180b1388;
   transform: translate(-50%, -50%);
-  left: 5%;
-  top: 59%;
+  left: 2%;
+  top: 52%;
   pointer-events: none;
 }
 .seat .mini-mark:is(.right, .right-top) {
-  left: 95%;
+  left: 98%;
 }
 .seat .mini-mark:is(.left-top, .right-top) {
-  top: 14%;
+  top: 10%;
+}
+.seat .mini-mark[data-poison] {
+  background: #ead1ff;
+  box-shadow:
+    0 0 0 2px #9448b8,
+    0 1px 5px #27083388;
 }
 .seat .mini-mark.more {
   font: 700 clamp(9px, 2.6cqw, 12px)/1 system-ui;

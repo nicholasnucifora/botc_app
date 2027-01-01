@@ -12,6 +12,7 @@ import { knavesInstruction, knavesPair } from '../engine/characters/storyteller/
 import type { GameEvent } from '../engine/model/events';
 import { dayNotices } from '../engine/day/notices';
 import { noteText } from '../engine/day/note';
+import type { SeatReminder } from '../ui/components/SeatCircle';
 import { remindersFor } from '../ui/components/grimoireSeat';
 import { voteTargets } from '../engine/day/votes';
 import { ferrymanOffer, butcherTurn, theBlock, ghostVoteUsed } from '../engine/day/nominations';
@@ -171,6 +172,8 @@ export function nightReading(
 const dayRules: Record<Situations['day'], string[]> = {
   current: [],
   virgin: [],
+  poisonedSlayer: [],
+  spentSlayer: [],
   heir: [],
   busy: [
     'duchess',
@@ -197,6 +200,27 @@ export function dayScript(scene: Situations['day']) {
   if (scene === 'moon') return BAD_MOON_RISING;
   return TROUBLE_BREWING;
 }
+function markHint(mark: SeatReminder, role: string | null) {
+  if (mark.key === 'red-herring') return 'Registers as a Demon to the Fortune Teller.';
+  if (mark.iconOnly) return getCharacter(mark.characterId).name;
+  if (mark.key === 'use:virgin') {
+    return mark.label === 'Spent'
+      ? 'The first nomination has already happened.'
+      : 'Record the first nomination in Things to watch when nominations open.';
+  }
+  if (mark.key === 'use:slayer') {
+    if (mark.label === 'Spent') return 'Already took their shot.';
+    if (mark.label === 'Shot left') return 'Shooting now spends the shot without killing anyone.';
+    return 'Can still take a shot today.';
+  }
+  if (mark.characterId === 'poisoner') {
+    return role === 'soldier'
+      ? 'The Soldier’s protection is off until dusk.'
+      : 'Poisoned until dusk.';
+  }
+  return '';
+}
+
 export function dayTable(
   scene: Situations['day'],
   nominations: boolean,
@@ -240,7 +264,8 @@ export function dayTable(
     role: roles?.[i] ?? p.role,
     dead: roles ? false : final ? !['Maya', 'Ella', 'Sam'].includes(p.name) : !!p.dead,
   }));
-  if (scene === 'busy') {
+  const poisonedSlayer = scene === 'poisonedSlayer' || scene === 'spentSlayer';
+  if (scene === 'busy' || poisonedSlayer) {
     seated[2]!.role = 'virgin';
     seated[9]!.role = 'fortuneteller';
   }
@@ -266,8 +291,8 @@ export function dayTable(
     if (!final && scene !== 'voudon')
       events.push({ type: 'DeadVoteSet', playerId: 'leo', spent: true });
     events.push({ type: 'NightStarted', night: 2 });
-    if (!final && scene !== 'virgin') events.push(poison('jade'));
-    if (scene === 'busy')
+    if (!final && scene !== 'virgin') events.push(poison(poisonedSlayer ? 'felix' : 'jade'));
+    if (scene === 'busy' || poisonedSlayer)
       events.push(
         { type: 'RedHerringSet', playerId: 'felix' },
         {
@@ -278,6 +303,16 @@ export function dayTable(
         },
       );
     events.push({ type: 'DawnReached', night: 2 });
+    if (scene === 'spentSlayer')
+      events.push({
+        type: 'ReminderAdded',
+        reminderId: 'felix-shot',
+        playerId: 'felix',
+        sourceCharacterId: 'slayer',
+        sourcePlayerId: null,
+        label: 'No Ability',
+        expires: 'never',
+      });
   }
   if (scene === 'violets')
     events.push({
@@ -334,25 +369,8 @@ export function dayTable(
       key: r.key,
       name: p.name,
       icon: r.characterId,
-      iconOnly: !!r.iconOnly,
       label: r.label,
-      text: r.iconOnly
-        ? getCharacter(r.characterId).name
-        : r.key === 'use:virgin'
-          ? r.label === 'Spent'
-            ? 'The first nomination has already happened.'
-            : 'Record the first nomination in Things to watch when nominations open.'
-          : r.key === 'use:slayer'
-            ? r.label === 'Spent'
-              ? 'Already took their shot.'
-              : 'Can still take a shot today.'
-            : r.characterId === 'poisoner'
-              ? p.characterId === 'soldier'
-                ? 'The Soldier’s protection is off until dusk.'
-                : 'Poisoned until dusk.'
-              : r.key === 'red-herring'
-                ? 'Registers as a Demon to the Fortune Teller.'
-                : '',
+      text: markHint(r, p.characterId),
     })),
   );
   return {

@@ -12,6 +12,7 @@ import { circleLayout, nameRoom, storytellerSlotFor } from './seatLayout';
 export interface SeatReminder {
   key: string;
   iconOnly?: boolean;
+  poison?: boolean;
   label: string;
   characterId: string;
 }
@@ -213,7 +214,7 @@ export function SeatCircle({
         const label = seat.name
           ? `Seat ${seat.seatNumber}, ${seat.name}${seat.description ? `, ${seat.description}` : ''}${seat.dead ? ', dead' : ''}`
           : `Seat ${seat.seatNumber}, empty`;
-        const { ribbon, tokens } = splitMarks(seat.reminders);
+        const { ribbon, tokens, poisoned } = splitMarks(seat.reminders);
         const radial = !compactReminders && !showRoles ? radialMarks(seat.reminders) : [];
         const rim = compactReminders
           ? tokens
@@ -274,6 +275,7 @@ export function SeatCircle({
               <span
                 className="seat-ribbon"
                 data-label={ribbon.label}
+                data-poison={poisoned || undefined}
                 title={seat.reminders?.map(markText).join(', ')}
               >
                 {ribbon.label}

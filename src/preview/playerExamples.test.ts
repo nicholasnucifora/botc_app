@@ -77,6 +77,23 @@ describe('Player screen samples', () => {
     );
     expect(render('spyOverflow', true)).toMatch(/mini-mark more[^>]+>\+2</);
   });
+  it('keeps the Slayer’s use on the Spy ribbon and separates the poison warning from the other sources', () => {
+    const { state } = playerExample('spyOverflow');
+    const felix = (s: typeof state) => splitMarks(remindersFor(s.players.felix!, s));
+    const { ribbon, tokens, poisoned } = felix(state);
+    expect(ribbon?.label).toBe('Shot left');
+    expect(poisoned).toBe(true);
+    expect(tokens.slice(0, 3).map((m) => m.characterId)).toEqual([
+      'poisoner',
+      'monk',
+      'fortuneteller',
+    ]);
+    const dawn = apply(state, { type: 'DawnReached', night: 2 });
+    const dusk = apply(dawn, { type: 'NightStarted', night: 3 });
+    expect(felix(dusk).poisoned).toBe(false);
+    expect(felix(dusk).ribbon?.label).toBe('Shot ready');
+    expect(felix(dusk).tokens[0]?.characterId).toBe('fortuneteller');
+  });
   it('keeps the identity hidden in Tor and the other players private on a Traveller visit', () => {
     expect(render('tor', true)).not.toContain('Fortune Teller');
     expect(render('traveller', true)).toContain('Ella');

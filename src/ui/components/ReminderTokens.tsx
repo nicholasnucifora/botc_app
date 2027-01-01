@@ -14,6 +14,7 @@ export function ReminderTokens({ marks, vote }: { marks: readonly SeatReminder[]
           aria-hidden="true"
           key={mark.key}
           className={'mini-mark ' + corners[i]}
+          data-poison={mark.poison || undefined}
           title={markText(mark)}
         >
           <CharacterToken character={getCharacter(mark.characterId)} size="100%" tight />

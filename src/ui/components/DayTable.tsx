@@ -75,7 +75,7 @@ export function DayTable({
         </div>
         {seats.map((s, i) => {
           const slot = (host + i + 1) % slots;
-          const { ribbon: mark, tokens } = splitMarks(s.reminders);
+          const { ribbon: mark, tokens, poisoned } = splitMarks(s.reminders);
           const label = [
             'Seat ' + s.seatNumber + ',',
             s.name,
@@ -121,7 +121,7 @@ export function DayTable({
                 <span
                   className={'seat-mark ' + mark.characterId}
                   data-status={mark.label.toLowerCase()}
-                  data-poison={/poison/i.test(mark.label) || undefined}
+                  data-poison={poisoned || undefined}
                   title={s.reminders?.map(markText).join(', ')}
                 >
                   {ribbonText(mark.label, count)}

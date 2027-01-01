@@ -156,7 +156,8 @@ export function Preview() {
   const [problem, warn] = useState('');
   const [abilities, expand] = useState(false);
   const [privateView, reveal] = useState(
-    firstExamples.day === 'virgin' && initial.get('page') === 'day',
+    initial.get('page') === 'day' &&
+      ['virgin', 'busy', 'poisonedSlayer', 'spentSlayer'].includes(firstExamples.day),
   );
   const [person, focus] = useState<number | null>(null);
 
@@ -506,6 +507,8 @@ export function Preview() {
     reveal(
       scene === 'virgin' ||
         scene === 'busy' ||
+        scene === 'poisonedSlayer' ||
+        scene === 'spentSlayer' ||
         scene === 'heir' ||
         scene === 'violets' ||
         scene === 'moon' ||

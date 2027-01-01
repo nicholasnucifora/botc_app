@@ -416,6 +416,31 @@ it('keeps roles, private notes and character art off the public timer even with 
   }
 });
 
+it('centres the real seat artwork and keeps the shot ribbon over a red herring or poison', () => {
+  for (const [scene, label] of [
+    ['busy', 'Shot ready'],
+    ['poisonedSlayer', 'Shot left'],
+    ['spentSlayer', 'Spent'],
+  ] as const) {
+    const html = day(true, false, scene);
+    const felix = html
+      .split('<button')
+      .find((part) => part.includes('Felix Slayer'))
+      ?.split('</button>')[0];
+    expect(felix).toContain('<span class="medal"><span class="token"');
+    expect(felix).toContain('alt="Fortune Teller"');
+    expect(felix).toContain('class="seat-mark slayer"');
+    expect(felix).toContain('>' + label + '<');
+    expect(felix?.match(/class="seat-mark /g)).toHaveLength(1);
+    if (scene !== 'busy') {
+      expect(felix).toContain('alt="Poisoner"');
+      expect(felix).toContain('data-poison="true"');
+    }
+    expect(day(false, false, scene)).not.toMatch(
+      /mini-mark|Shot ready|Shot left|Poisoned|Red herring|characters\//,
+    );
+  }
+});
 it('keeps the core sheet when a game uses the Vortox variant', () => {
   const html = renderToStaticMarkup(
     createElement(Info, {
@@ -448,6 +473,16 @@ it('keeps private Virgin status out of the public view even after a nomination',
   const shown = day(true, true, 'virgin');
   expect(shown).toContain('Virgin nominated');
   expect(day(false, true, 'virgin')).not.toMatch(/Unused|Virgin nominated/);
+});
+it('keeps a Virgin’s first nomination on the ribbon and a daytime red herring on the rim', () => {
+  const withHerring = (playerId: string) =>
+    day(true, true, 'busy', 0, [{ type: 'RedHerringSet', playerId }]);
+  const virgin = withHerring('isla').split('Isla Virgin')[1]?.split('</button>')[0];
+  expect(virgin).toContain('class="seat-mark virgin"');
+  expect(virgin).toContain('alt="Fortune Teller"');
+  const empath = withHerring('maya').split('Maya Empath')[1]?.split('</button>')[0];
+  expect(empath).toContain('alt="Fortune Teller"');
+  expect(empath).not.toContain('class="seat-mark');
 });
 it('keeps a handback neutral', () => {
   const view = renderToStaticMarkup(createElement(PassBack, { finish: ignore }));

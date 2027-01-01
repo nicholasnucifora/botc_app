@@ -4,7 +4,7 @@ import { findCharacter } from '../../data/characters';
 import { revolutionaryPair } from '../../engine/characters/storyteller/revolutionary';
 import type { GameState, PlayerState } from '../../engine/model/state';
 import { dayUseOn, startingPairsOn } from '../../engine/selectors/grimoire';
-import { remindersOn } from '../../engine/selectors/status';
+import { abilityStatus, impairment, remindersOn } from '../../engine/selectors/status';
 import { alignmentOf, characterOf } from '../../engine/selectors/players';
 import { CharacterToken } from './CharacterToken';
 import type { SeatReminder, SeatView } from './SeatCircle';
@@ -17,11 +17,13 @@ export function remindersFor(
 ): SeatReminder[] {
   const goal = showGoals && goalMarker(state, player.id);
   const use = dayUseOn(state, player);
+  const poison = abilityStatus(state, player.id).poisonedBy;
   const marks: SeatReminder[] = [
     ...remindersOn(state, player.id)
       .filter((r) => !(r.label === 'No Ability' && r.sourceCharacterId === use?.characterId))
       .map((r) => ({
         key: r.id,
+        ...(poison?.id === r.id && { poison: true }),
         label: r.sourceCharacterId === 'fibbin' ? 'Fibbin used' : r.label,
         characterId: r.sourceCharacterId,
       })),
@@ -32,7 +34,14 @@ export function remindersFor(
       ? [{ key: 'revolutionary', label: 'Pair', characterId: 'revolutionary' }]
       : []),
     ...(state.redHerringId === player.id
-      ? [{ key: 'red-herring', label: 'Red herring', characterId: 'fortuneteller' }]
+      ? [
+          {
+            key: 'red-herring',
+            label: 'Red herring',
+            characterId: 'fortuneteller',
+            iconOnly: state.phase.kind === 'day',
+          },
+        ]
       : []),
     ...(state.twinPairs.some((t) => t.partnerId === player.id)
       ? [{ key: 'twin', label: 'Twin', characterId: 'eviltwin' }]
@@ -52,14 +61,7 @@ export function remindersFor(
           {
             key: 'use:' + use.characterId,
             characterId: use.characterId,
-            label:
-              use.remaining === 0
-                ? 'Spent'
-                : use.characterId === 'virgin'
-                  ? 'Unused'
-                  : use.remaining > 1
-                    ? '2 shots'
-                    : 'Shot ready',
+            label: abilityUseLabel(use, state, player),
           },
         ]
       : []),
@@ -71,18 +73,35 @@ export function remindersFor(
     })),
     ...(goal ? [{ key: 'zenomancer', label: goal, characterId: 'zenomancer' }] : []),
   ];
-  return marks.sort((a, b) => priority(a) - priority(b));
+  return marks.sort((a, b) => priority(a, player) - priority(b, player));
 }
 
-// Short-lived effects get the ribbon before setup markers or unused abilities.
-function priority(mark: SeatReminder) {
-  if (mark.iconOnly) return 6;
-  if (/poison/i.test(mark.label)) return 0;
-  if (/drunk/i.test(mark.label)) return 1;
-  if (mark.label === 'Safe') return 2;
-  if (mark.key.startsWith('use:')) return 5;
-  if (mark.key === 'red-herring') return 4;
-  return 3;
+function abilityUseLabel(
+  use: NonNullable<ReturnType<typeof dayUseOn>>,
+  state: GameState,
+  player: PlayerState,
+) {
+  if (!use.remaining) return 'Spent';
+  if (use.characterId === 'virgin') return 'Unused';
+  if (use.remaining > 1) return '2 shots';
+  return impairment(state, player.id) ? 'Shot left' : 'Shot ready';
+}
+
+// Keep the seat's own use visible. If that ability is poisoned, the colour
+// and a separate source token carry the warning without a second ribbon.
+function priority(mark: SeatReminder, player: PlayerState) {
+  if (mark.key.startsWith('use:')) return 0;
+  if (
+    mark.label === 'No Ability' &&
+    (mark.characterId === player.characterId || mark.characterId === player.gainedAbility)
+  )
+    return 1;
+  if (mark.poison) return 2;
+  if (mark.label === 'Drunk') return 3;
+  if (mark.label === 'Safe') return 4;
+  if (mark.key === 'red-herring') return 6;
+  if (mark.iconOnly) return 7;
+  return 5;
 }
 
 /**

@@ -97,6 +97,8 @@ export const situations = {
   day: {
     current: 'Discussion',
     busy: 'Busy grimoire',
+    poisonedSlayer: 'Poisoned Slayer · Shot left',
+    spentSlayer: 'Poisoned Slayer · Shot spent',
     virgin: 'Virgin · First nomination',
     heir: 'Scarlet Woman',
     buddhist: 'Buddhist timer',

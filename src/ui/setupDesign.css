@@ -335,6 +335,10 @@
   padding: 1px 6px;
   font: 700 clamp(0.6rem, 3.2cqw, 0.79rem)/1.15 system-ui;
 }
+.setup-flow .seat-circle .seat-ribbon[data-poison] {
+  background: #dcb0ff;
+  color: #311346;
+}
 .dealt-seats summary {
   display: flex;
   align-items: center;

@@ -1,12 +1,13 @@
 import { courtierTarget } from './courtier';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
-import type { GameEvent } from '../../model/events';
+import type { GameEvent, StepResult } from '../../model/events';
+import type { NightContext } from '../../night/behaviour';
 import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
 import { inform, numberSuggestions } from '../../night/answers';
 import type { Decision } from '../../resolution/decisions';
-import { characterChoices } from '../../night/characterInfo';
+import { characterAnswer, characterChoices } from '../../night/characterInfo';
 import { noEffect, reminderFromActor } from '../../night/effects';
 import { YES_NO, allAnswered } from '../../resolution/decisions';
 import { killPlayer, teaNeighbours } from '../../resolution/kill';
@@ -58,27 +59,57 @@ export const grandmother: CharacterModule = {
       const p = ctx.state.players[id]!;
       const team = characterOf(p)?.team;
       return (
-        !ctx.sober ||
-        (id !== ctx.actor.id &&
-          alignmentOf(p) === 'good' &&
-          (team === 'townsfolk' || team === 'outsider'))
+        id !== ctx.actor.id &&
+        alignmentOf(p) === 'good' &&
+        (team === 'townsfolk' || team === 'outsider')
       );
     },
     notices: () => [
       {
         tone: 'info',
-        text: 'Choose the grandchild on the grimoire: any good Townsfolk or Outsider (your call). They see that player and their character. If the Demon kills the grandchild, the Grandmother dies too.',
+        text: 'Choose the real grandchild on the grimoire. Pick a good Townsfolk or Outsider. If the Demon kills them, the Grandmother dies too.',
       },
     ],
-    answer: (ctx) => ({
-      truth: null,
-      options: [],
-      ...(!ctx.sober && {
-        note: "They're drunk or poisoned: any player and character is your call.",
-      }),
-    }),
+    answer: () => ({ truth: null, options: [] }),
   },
 };
+
+/** The death link is a private decision. An arbitrary clue need not identify that person. */
+export function grandmotherClue(
+  ctx: NightContext,
+  realId: string | undefined,
+  shownId: string | undefined,
+  picked: string | null,
+) {
+  const { state } = ctx;
+  const real = realId && state.seating.includes(realId) ? state.players[realId] : undefined;
+  const visit = grandmother.firstNight;
+  if (!real || visit?.kind !== 'players' || !visit.canPick?.(ctx, real.id)) return;
+  const choosePerson = !ctx.sober && !ctx.trueInfo && !ctx.falseInfo;
+  const subject = choosePerson
+    ? shownId && state.seating.includes(shownId)
+      ? state.players[shownId]
+      : undefined
+    : real;
+  const chooseToken =
+    !ctx.trueInfo && (choosePerson || ctx.falseInfo || ctx.fibbin || ctx.knavesLie);
+  const answer = chooseToken && subject ? characterAnswer(ctx, subject) : undefined;
+  const token = chooseToken ? picked : ctx.revolutionary?.characterId;
+  let result: Extract<StepResult, { kind: 'players' }> | undefined;
+  if (
+    subject &&
+    (!chooseToken ||
+      (token && characterChoices(state).includes(token) && !answer?.avoid?.includes(token)))
+  ) {
+    result = {
+      kind: 'players',
+      playerIds: [subject.id],
+      ...(token && { shownCharacterId: token }),
+      ...(subject.id !== real.id && { grandchildId: real.id }),
+    };
+  }
+  return { real, choosePerson, subject, answer, result };
+}
 
 /**
  * "Each night, choose an alive player: either you or they are drunk until dusk. You can't
@@ -303,6 +334,11 @@ export const gambler: CharacterModule = {
   },
 };
 
+export function gossipTrueFor(state: GameState, day: number, playerId: PlayerId) {
+  const flags = state.dayFlags[day];
+  return flags?.gossipIds?.includes(playerId) ?? flags?.gossipTrue ?? false;
+}
+
 /**
  * "Each day, you may make a public statement. Tonight, if it was true, a player dies." ★ You
  * judge the statement (the Day screen toggle) and choose who dies.
@@ -310,7 +346,7 @@ export const gambler: CharacterModule = {
 export const gossip: CharacterModule = {
   id: 'gossip',
   wakes: ({ state, player, night }) =>
-    night > 1 && hasAbility(state, player.id) && state.dayFlags[night - 1]?.gossipTrue === true,
+    night > 1 && hasAbility(state, player.id) && gossipTrueFor(state, night - 1, player.id),
   night: {
     kind: 'decide',
     notices: (ctx) => [
@@ -347,7 +383,7 @@ export const gossip: CharacterModule = {
   dayNotices: (ctx) => [
     {
       tone: 'info',
-      parts: note`If ${ctx.subject} makes a public statement that's true, tap "The Gossip's statement was true": someone dies tonight.`,
+      parts: note`If ${ctx.subject} makes a true public statement, mark it under Today. Check their ability tonight before choosing who dies.`,
     },
   ],
 };

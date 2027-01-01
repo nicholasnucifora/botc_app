@@ -16,6 +16,8 @@ interface Props {
   count: number;
   /** Ordered attacks show all the picks inside the circle until confirmed. */
   order?: ReactNode;
+  /** Only on the real Demon's phone, independent of their own selections. */
+  lunaticPicks?: readonly PlayerId[];
   allowSelf: boolean;
   /** Who may be chosen (default: anyone). The rest are greyed out. */
   canChoose?: (id: PlayerId) => boolean;
@@ -39,6 +41,7 @@ export function PlayerPicker({
   selfId,
   count,
   order,
+  lunaticPicks = [],
   allowSelf,
   canChoose = () => true,
   hint,
@@ -61,21 +64,33 @@ export function PlayerPicker({
     else onChange([...selected, id].slice(-count));
   };
 
-  const seats = players.map((p, i) => ({
-    key: p.id,
-    name: p.id === selfId && modern ? 'You' : p.id === selfId ? `${p.name} (you)` : p.name,
-    seatNumber: i + 1,
-    highlight: selected.includes(p.id),
-    ...(order &&
-      selected.includes(p.id) && {
-        description: `pick ${selected.indexOf(p.id) + 1} of ${count}`,
-        badge: <span className="pick-number">{selected.indexOf(p.id) + 1}</span>,
-      }),
-    // The Zombuul after its first death looks dead to everyone.
-    dead: !appearsAlive(p),
-    disabled: !allowed(p.id),
-    ...(photos[p.id] && { photo: photos[p.id] }),
-  }));
+  const seats = players.map((p, i) => {
+    const number = order && selected.includes(p.id) ? selected.indexOf(p.id) + 1 : null;
+    const marked = lunaticPicks.includes(p.id);
+    return {
+      key: p.id,
+      name: p.id === selfId && modern ? 'You' : p.id === selfId ? `${p.name} (you)` : p.name,
+      seatNumber: i + 1,
+      highlight: selected.includes(p.id),
+      description: [number && `pick ${number} of ${count}`, marked && 'chosen by the Lunatic']
+        .filter(Boolean)
+        .join(', '),
+      badge: (
+        <>
+          {number && <span className="pick-number">{number}</span>}
+          {marked && (
+            <span className="lunatic-ribbon" aria-hidden="true">
+              ☾ Pick
+            </span>
+          )}
+        </>
+      ),
+      // The Zombuul after its first death looks dead to everyone.
+      dead: !appearsAlive(p),
+      disabled: !allowed(p.id),
+      ...(photos[p.id] && { photo: photos[p.id] }),
+    };
+  });
   const choose = (index: number) => toggle(players[index]!.id);
   return (
     <>

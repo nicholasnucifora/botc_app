@@ -519,11 +519,11 @@ export function followGrandchild(
   const { events, decisions, lines } = result;
   const playerId = player.id;
   for (const { grandmother, grandchild } of grandchildren(state)) {
-    if (grandchild !== playerId || !grandmother.alive || !abilityWorks(state, grandmother.id))
-      continue;
+    if (grandchild !== playerId || !grandmother.alive) continue;
     // A prior death may have changed the Tea Lady's neighbours or removed a protection.
     const after = events.reduce(applyEvent, state);
     if (!allAnswered(decisions, answers) || detectWin(after)) break;
+    if (!abilityWorks(after, grandmother.id)) continue;
     const too = killPlayer(after, grandmother.id, 'other', answers, newId);
     lines.push(
       {
@@ -548,7 +548,10 @@ export function grandchildren(state: GameState) {
       (s) =>
         s.stepId === id && s.result.kind === 'players' && s.night >= firstNightWith(grandmother),
     );
-    const grandchild = step?.result.kind === 'players' ? step.result.playerIds[0] : undefined;
+    const grandchild =
+      step?.result.kind === 'players'
+        ? (step.result.grandchildId ?? step.result.playerIds[0])
+        : undefined;
     if (grandchild) families.push({ grandmother, grandchild });
   }
   return families;

@@ -290,6 +290,10 @@ function mainLines(
     case 'picked':
       return result.characterId === null ? [] : picked(s, characterId, result.characterId);
     case 'players':
+      if (result.grandchildId && result.shownCharacterId)
+        return [
+          note`${me} was shown ${them} as the ${named(result.shownCharacterId)}. Their real grandchild was ${s.who(result.grandchildId)}`,
+        ];
       if (result.shownCharacterId)
         return [note`${me} was shown ${them} as the ${named(result.shownCharacterId)}`];
       return [

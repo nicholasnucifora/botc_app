@@ -259,11 +259,11 @@ export const lunatic: CharacterModule = {
     notices: (ctx) => [
       {
         tone: 'info',
-        text: `${ctx.actor.name} is the Lunatic (thinks they're the ${lunaticDemon(ctx.actor) ? getCharacter(lunaticDemon(ctx.actor)!).name : 'Demon'}). Let them choose as that Demon. ${ctx.sober ? 'Show the real Demon their choice next.' : 'They are drunk or poisoned. Keep the choice from the real Demon.'}`,
+        text: `${ctx.actor.name} is the Lunatic (thinks they're the ${lunaticDemon(ctx.actor) ? getCharacter(lunaticDemon(ctx.actor)!).name : 'Demon'}). Let them choose as that Demon. ${ctx.sober ? 'The real Demon learns their choice before acting.' : 'They are drunk or poisoned. Keep the choice from the real Demon.'}`,
       },
     ],
     resolve: (ctx, choices) => ({
-      summary: `The Lunatic chose ${choices.length > 0 ? choices.map(ctx.label).join(' then ') : 'no-one'}. ${ctx.sober ? 'Show the real Demon next.' : 'The real Demon learns nothing.'}`,
+      summary: `The Lunatic chose ${choices.length > 0 ? choices.map(ctx.label).join(' then ') : 'no-one'}. ${ctx.sober ? 'The real Demon will see this choice.' : 'The real Demon learns nothing.'}`,
       events: [],
     }),
   },

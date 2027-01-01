@@ -1,4 +1,5 @@
 import { lunaticDemon } from '../../../engine/selectors/players';
+import { grandmotherClue } from '../../../engine/characters/bmr/townsfolk';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import type { nightSpeaker } from '../../../engine/characters/storyteller/knaves';
 import type { RegistrationOffer } from '../../../engine/characters/storyteller/revolutionary';
@@ -59,6 +60,12 @@ export function sharedTwins({ step, behaviour, state, knaves }: StepEnv) {
 
 const ids = (answer: RunnerState['answer']): string[] => (Array.isArray(answer) ? answer : []);
 
+/** Use the same checked answer for the preview, handoff and history. */
+export function familyClue({ ctx, runner, behaviour }: StepEnv) {
+  if (ctx && behaviour?.kind === 'players' && behaviour.showCharacters)
+    return grandmotherClue(ctx, ids(runner.answer)[0], runner.subjectId, runner.picked);
+}
+
 /**
  * Info steps (a number, a token, a yes or no, players, the grimoire, evil info, "You are"):
  * once it's been shown, record what was shown and move on. Undo comes back to the step to show
@@ -77,15 +84,11 @@ export function completeShownStep(env: StepEnv): void {
   } else if (behaviour?.kind === 'yesno' && typeof runner.answer === 'boolean') {
     env.complete({ kind: 'yesno', playerIds: [], value: runner.answer });
   } else if (behaviour?.kind === 'players') {
-    env.complete({
-      kind: 'players',
-      playerIds: ids(runner.answer),
-      ...((ctx?.fibbin || ctx?.knavesLie) &&
-        behaviour.showCharacters &&
-        runner.picked && { shownCharacterId: runner.picked }),
-      ...(ctx?.revolutionary?.characterId &&
-        behaviour.showCharacters && { shownCharacterId: ctx.revolutionary.characterId }),
-    });
+    if (behaviour.showCharacters) {
+      const result = familyClue(env)?.result;
+      if (result) env.complete(result);
+      else env.set({ stage: 'brief', answer: null, subjectId: undefined, picked: null });
+    } else env.complete({ kind: 'players', playerIds: ids(runner.answer) });
   } else if (behaviour?.kind === 'show' && ctx && step.characterId === 'godfather') {
     const card = behaviour.card(ctx, Array.isArray(runner.answer) ? runner.answer : undefined);
     if (card.selection && !card.selection.ready) env.set({ stage: 'brief' });
@@ -208,10 +211,11 @@ export function decideOutcome(
   const decisions = behaviour.decisions(ctx, runner.decisions);
   if (!allAnswered(decisions, runner.decisions)) return null;
   const outcome = behaviour.resolve(nightContext(state, night, ctx.actor, newId), runner.decisions);
-  if (behaviour.sequential && !decisions.length) return { result: { kind: 'done' }, outcome };
+  // A private decision can end play before a later turn (including a revival).
+  const win = detectWin(outcome.events.reduce(applyEvent, state));
+  if (behaviour.sequential && !decisions.length) return { result: { kind: 'done' }, outcome, win };
   const changed = outcome.events.find((e) => e.type === 'CharacterChanged');
   if (changed) {
-    const win = detectWin(outcome.events.reduce(applyEvent, state));
     return {
       result: { kind: 'picked', playerIds: [changed.playerId], characterId: changed.characterId },
       outcome,
@@ -219,7 +223,7 @@ export function decideOutcome(
     };
   }
   const playerIds = Object.values(runner.decisions).filter((v) => state.players[v]);
-  return { result: { kind: 'choice', playerIds }, outcome };
+  return { result: { kind: 'choice', playerIds }, outcome, win };
 }
 
 /**

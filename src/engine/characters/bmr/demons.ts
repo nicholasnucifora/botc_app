@@ -12,7 +12,7 @@ import { allAnswered, type Answers, type Decision } from '../../resolution/decis
 import { resolveDemonKills, monkProtected, soberSoldier } from '../../resolution/demonKill';
 import { lunaticDemon, characterSummary, stepIdOf, chosenLastNight } from '../../selectors/players';
 import { goonEffects } from '../../night/goon';
-import { hasAbility, registersAlive } from '../../selectors/status';
+import { abilityWorks, hasAbility, registersAlive } from '../../selectors/status';
 import { demonDayNotices, demonKill, type ChooseBehaviour } from '../demon';
 import type { CharacterModule } from '../types';
 import { nobodyDiedToday, poCharged } from './outsiders';
@@ -147,8 +147,12 @@ function pukkaTurn(ctx: NightContext, target: PlayerId, answers: Answers) {
           },
         ]
       : [];
-  const deaths = pukkaDeaths({ ...ctx, state: poison.reduce(applyEvent, ctx.state) }, answers);
-  return { ...deaths, safe, events: [...poison, ...deaths.events] };
+  const state = poison.reduce(applyEvent, ctx.state);
+  // Self-poisoning (or a new chain of impairment) can disable the Pukka
+  // before the previous attack. Keep the old marker until it can resolve.
+  const interrupted = ctx.sober && !abilityWorks(state, ctx.actor.id);
+  const deaths = pukkaDeaths({ ...ctx, state, sober: ctx.sober && !interrupted }, answers);
+  return { ...deaths, safe, interrupted, events: [...poison, ...deaths.events] };
 }
 
 /**
@@ -177,8 +181,11 @@ export const pukka: CharacterModule = {
     decisions: (ctx, [target], answers) => pukkaTurn(ctx, target!, answers).decisions,
     resolve(ctx, [target], answers) {
       const deaths = pukkaTurn(ctx, target!, answers);
-      const first =
-        ctx.sober && deaths.safe
+      const first = deaths.interrupted
+        ? target === ctx.actor.id
+          ? 'The Pukka poisoned themself. They cannot kill or poison again while poisoned. Any earlier poison pauses until they are healthy.'
+          : 'The new poison disabled the Pukka. Any earlier poison pauses until their ability works again.'
+        : ctx.sober && deaths.safe
           ? `${ctx.label(target!)} is safe from the Demon. The Pukka leaves no new poison.`
           : ctx.sober
             ? `${ctx.label(target!)} is poisoned. Check for their death at the Pukka's next step.`

@@ -1,0 +1,322 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup as render } from 'react-dom/server';
+import { expect, it, vi } from 'vitest';
+import { runnerFor } from '../../../app/nightRunner';
+import { BAD_MOON_RISING as script } from '../../../data/scripts';
+import { gameEventSchema, type GameEvent } from '../../../engine/model/events';
+import { nightContext, evilInfoCard } from '../../../engine/night/brief';
+import { buildNightPlan, stepBehaviour, nightVisits } from '../../../engine/night/plan';
+import { killPlayer } from '../../../engine/resolution/kill';
+import { apply, buildGame, until, type SeatSpec } from '../../../engine/testing/builders';
+import { PlayerStage } from './PlayerStage';
+import { completeShownStep, decideOutcome, familyClue, type StepEnv } from './stepEnv';
+
+function visit(role: string, night: number, extra: GameEvent[] = []) {
+  const state = buildGame(
+    [
+      ['Ann', role],
+      ['Ben', 'professor'],
+      ['Cat', 'pukka'],
+      ['Dan', 'assassin'],
+      ['Eve', 'gambler'],
+    ],
+    [...until({ kind: 'day', day: night - 1 }), ...extra, { type: 'NightStarted', night }],
+    script.id,
+  );
+  const step = buildNightPlan(state, script, night).find((s) => s.id === role)!;
+  const env: StepEnv = {
+    state,
+    night,
+    step,
+    ctx: nightContext(state, night, state.players.ann!, () => 'test', step),
+    behaviour: stepBehaviour(step, night),
+    runner: runnerFor(null, state.id, night, step.id),
+    set: vi.fn(),
+    complete: vi.fn(),
+  };
+  return env;
+}
+
+const dead = (playerId: string): GameEvent => ({ type: 'PlayerDied', playerId, cause: 'other' });
+
+function withLunatic(
+  role = 'pukka',
+  night = 1,
+  picks: string[] = ['ben'],
+  small = false,
+  extra: GameEvent[] = [],
+) {
+  const state = buildGame(
+    [
+      ['Paris', role],
+      ['Ben', 'professor'],
+      ['Cat', 'lunatic'],
+      ['Dan', 'assassin'],
+      ['Eve', 'exorcist'],
+      ['Finn', 'gambler'],
+      ...(small ? [] : [['Gia', 'chambermaid'] as SeatSpec, ['Hal', 'sailor'] as SeatSpec]),
+    ],
+    [
+      ...until({ kind: 'night', night }),
+      ...extra,
+      {
+        type: 'NightStepCompleted',
+        night,
+        stepId: night === 1 ? 'lunatic-attack' : 'lunatic',
+        wokePlayerId: 'cat',
+        result: picks.length ? { kind: 'choice', playerIds: picks } : { kind: 'declined' },
+      },
+    ],
+    script.id,
+  );
+  const plan = nightVisits(state, script, night);
+  const step = plan.find((s) => s.id === role)!;
+  const pick = (choices: string[] = []) =>
+    render(
+      createElement(PlayerStage, {
+        env: {
+          state,
+          night,
+          step,
+          ctx: nightContext(state, night, state.players.paris!, () => 'id', step),
+          behaviour: stepBehaviour(step, night),
+          runner: { ...runnerFor(null, state.id, night, step.id), choices },
+          set: vi.fn(),
+          complete: vi.fn(),
+        },
+      }),
+    );
+  return { state, plan, pick };
+}
+
+it.each([true, false])(
+  'gives Paris the Lunatic’s pick on the Pukka screen, small game %s',
+  (small) => {
+    const { state, plan, pick } = withLunatic('pukka', 1, ['ben'], small);
+    expect(plan.filter((s) => s.actorIds.includes('paris')).map((s) => s.id)).toEqual(
+      small ? ['pukka'] : ['demoninfo', 'pukka'],
+    );
+    if (!small)
+      expect(
+        evilInfoCard(
+          state,
+          plan.find((s) => s.id === 'demoninfo')!,
+        )?.lunatics?.[0]?.name,
+      ).toBe('Cat');
+    const html = pick();
+    expect(html).toMatch(/Cat.*Lunatic.*Ben/);
+    expect(html).toContain('Ben, chosen by the Lunatic');
+    expect(html).not.toMatch(/aria-pressed="true"|Professor|Assassin|Undo|Grimoire/);
+    const next = apply(state, {
+      type: 'NightStepCompleted',
+      night: 1,
+      stepId: 'pukka',
+      wokePlayerId: 'paris',
+      result: { kind: 'choice', playerIds: ['eve'] },
+    });
+    expect(nightVisits(next, script, 1).some((s) => s.id === 'lunatic-attack-told')).toBe(false);
+  },
+);
+
+it('still introduces the Lunatic without an attack and tells a resting Demon separately', () => {
+  const n1 = buildGame(
+    [
+      ['Ann', 'zombuul'],
+      ['Ben', 'professor'],
+      ['Cat', 'lunatic'],
+      ['Dan', 'assassin'],
+      ['Eve', 'sailor'],
+      ['Finn', 'gambler'],
+    ],
+    [
+      ...until({ kind: 'night', night: 1 }),
+      { type: 'DrunkCharacterChosen', playerId: 'cat', believedCharacterId: 'po' },
+    ],
+    script.id,
+  );
+  const intro = nightVisits(n1, script, 1).filter((s) => s.actorIds.includes('ann'));
+  expect(intro).toMatchObject([{ id: 'meet-lunatic', message: 'Cat is the Lunatic.' }]);
+  const n2 = apply(
+    n1,
+    { type: 'DawnReached', night: 1 },
+    dead('dan'),
+    { type: 'NightStarted', night: 2 },
+    {
+      type: 'NightStepCompleted',
+      night: 2,
+      stepId: 'lunatic',
+      result: { kind: 'choice', playerIds: ['ben'] },
+    },
+  );
+  const resting = nightVisits(n2, script, 2).filter((s) => s.actorIds.includes('ann'));
+  expect(resting).toMatchObject([{ id: 'lunatic-told', message: expect.stringContaining('Ben') }]);
+});
+
+it('keeps both orders distinct and conveys an empty Lunatic choice without a ribbon', () => {
+  const html = withLunatic('shabaloth', 2, ['eve', 'ben']).pick(['ben', 'eve']);
+  expect(html).toMatch(/Eve then Ben/);
+  expect(html).toContain('Ben, pick 1 of 2, chosen by the Lunatic');
+  expect(html).toContain('Eve, pick 2 of 2, chosen by the Lunatic');
+  const pass = withLunatic('po', 2, []).pick();
+  expect(pass).toMatch(/Lunatic.*no-one/);
+  expect(pass).not.toContain('lunatic-ribbon');
+});
+
+it('keeps Lunatic news available if the Pukka is exorcised, but private if poisoned or previously shown', () => {
+  const { state } = withLunatic('pukka', 2);
+  const stopped = apply(state, {
+    type: 'NightStepCompleted',
+    night: 2,
+    stepId: 'exorcist',
+    result: { kind: 'choice', playerIds: ['paris'] },
+  });
+  const visits = nightVisits(stopped, script, 2);
+  expect(visits.find((s) => s.id === 'pukka')?.asleep).toBe(true);
+  expect(visits.find((s) => s.id === 'exorcist-told')?.lunaticInfo).toEqual([
+    { playerId: 'cat', picks: ['ben'] },
+  ]);
+  const old = apply(state, {
+    type: 'NightStepCompleted',
+    night: 2,
+    stepId: 'lunatic-told',
+    result: { kind: 'done' },
+  });
+  expect(nightVisits(old, script, 2).find((s) => s.id === 'pukka')?.lunaticInfo).toBeUndefined();
+  const impaired = withLunatic('pukka', 2, ['ben'], false, [
+    {
+      type: 'ReminderAdded',
+      reminderId: 'x',
+      playerId: 'cat',
+      sourcePlayerId: 'paris',
+      sourceCharacterId: 'pukka',
+      label: 'Poisoned',
+      expires: 'never',
+    },
+  ]);
+  expect(impaired.pick()).not.toMatch(/Lunatic/i);
+});
+
+it('keeps Tor neutral and bundles two pretend turns only on the first real attack', () => {
+  const tor = withLunatic('pukka', 2, ['ben'], false, [
+    { type: 'StorytellerCharacterAdded', characterId: 'tor' },
+  ]);
+  expect(tor.pick()).not.toMatch(/Lunatic|Pukka/i);
+  expect(tor.plan.find((s) => s.id === 'lunatic-told')?.message).toContain('Ben');
+  const { state } = withLunatic('pukka', 1);
+  const doubled = apply(
+    state,
+    ...['paris', 'cat'].map((playerId): GameEvent => ({
+      type: 'ReminderAdded',
+      playerId,
+      reminderId: playerId,
+      label: 'Acts Twice',
+      expires: 'dusk',
+      sourcePlayerId: null,
+      sourceCharacterId: 'barista',
+    })),
+    {
+      type: 'NightStepCompleted',
+      night: 1,
+      stepId: 'lunatic-twice-attack',
+      result: { kind: 'choice', playerIds: ['eve'] },
+    },
+  );
+  const turns = nightVisits(doubled, script, 1).filter((s) => s.characterId === 'pukka');
+  expect(turns).toHaveLength(2);
+  expect(turns[0]?.lunaticInfo?.map((info) => info.picks)).toEqual([['ben'], ['eve']]);
+  expect(turns[1]?.lunaticInfo).toBeUndefined();
+});
+
+it('checks the real grandchild and requires a legal false token when a lie is compulsory', () => {
+  const env = visit('grandmother', 1);
+  env.runner.answer = ['cat'];
+  expect(familyClue(env)).toBeUndefined();
+  env.runner.answer = ['ben'];
+  expect(familyClue(env)?.result).toEqual({ kind: 'players', playerIds: ['ben'] });
+  env.ctx = { ...env.ctx!, falseInfo: true };
+  env.runner.picked = 'professor';
+  expect(familyClue(env)?.result).toBeUndefined();
+  env.runner.picked = 'gambler';
+  expect(familyClue(env)?.result?.shownCharacterId).toBe('gambler');
+});
+
+it('stops a winning Gossip death before the Professor can revive someone', () => {
+  const env = visit('gossip', 2, [
+    dead('eve'),
+    dead('dan'),
+    { type: 'DayFlagSet', flag: 'gossipTrue', value: true },
+  ]);
+  env.runner.decisions = { victim: 'cat' };
+  expect(decideOutcome(env)?.win?.winner).toBe('good');
+  env.runner.decisions = { victim: 'ann' };
+  expect(decideOutcome(env)?.win?.winner).toBe('evil');
+});
+
+it('checks the last three when the Tinker or the Moonchild kills, including a protected target', () => {
+  const tinker = visit('tinker', 2, [dead('eve'), dead('dan')]);
+  tinker.runner.decisions = { dies: 'no' };
+  expect(decideOutcome(tinker)?.win).toBeFalsy();
+  tinker.runner.decisions = { dies: 'yes' };
+  expect(decideOutcome(tinker)?.win?.winner).toBe('evil');
+  const moon = visit('moonchild', 2, [
+    dead('ann'),
+    dead('dan'),
+    { type: 'MoonchildChose', moonchildId: 'ann', chosenId: 'ben', good: true },
+  ]);
+  expect(decideOutcome(moon)?.win?.winner).toBe('evil');
+  const safe = apply(moon.state, {
+    type: 'ReminderAdded',
+    reminderId: 'save',
+    label: 'Safe',
+    playerId: 'ben',
+    sourcePlayerId: null,
+    sourceCharacterId: 'innkeeper',
+    expires: 'dawn',
+  });
+  expect(decideOutcome({ ...moon, state: safe })?.win).toBeFalsy();
+});
+
+it('keeps a drunk Grandmother’s actual grandchild separate from both parts of the clue across replay', () => {
+  const env = visit('grandmother', 1);
+  const state = apply(env.state, {
+    type: 'ReminderAdded',
+    reminderId: 'drink',
+    playerId: 'ann',
+    sourceCharacterId: 'sailor',
+    sourcePlayerId: null,
+    label: 'Drunk',
+    expires: 'dusk',
+  });
+  env.state = state;
+  env.ctx = nightContext(state, 1, state.players.ann!, () => 'test');
+  env.runner = {
+    ...env.runner,
+    stage: 'player',
+    answer: ['ben'],
+    subjectId: 'cat',
+    picked: 'sailor',
+  };
+  const page = render(createElement(PlayerStage, { env }));
+  expect(page).toContain('Cat');
+  expect(page).toContain('Sailor');
+  expect(page).not.toMatch(/Pukka|Ben|Professor|Drunk|Grimoire|Undo/);
+  completeShownStep(env);
+  const result = vi.mocked(env.complete).mock.calls[0]![0];
+  const event = gameEventSchema.parse({
+    type: 'NightStepCompleted',
+    night: 1,
+    stepId: 'grandmother',
+    result,
+  });
+  expect(event).toMatchObject({
+    result: { playerIds: ['cat'], shownCharacterId: 'sailor', grandchildId: 'ben' },
+  });
+  const later = apply(
+    state,
+    event,
+    { type: 'DawnReached', night: 1 },
+    { type: 'NightStarted', night: 2 },
+  );
+  const hit = killPlayer(later, 'ben', 'demon', {}, () => 'hit');
+  expect(apply(later, ...hit.events).players.ann!.alive).toBe(false);
+});

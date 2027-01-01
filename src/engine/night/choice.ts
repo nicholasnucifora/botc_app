@@ -1,6 +1,7 @@
 import { registeredView } from '../characters/storyteller/revolutionary';
 import { courtierTarget } from '../characters/bmr/courtier';
 import { goonEffects } from './goon';
+import { applyEvent } from '../reducer';
 export { goonTrigger } from './goon';
 import type { CharacterId, PlayerId } from '../model/types';
 import { allAnswered, type Answers, type Decision } from '../resolution/decisions';
@@ -85,7 +86,16 @@ export function resolveChoice(
     ctx.revolutionary && behaviour.givesInfo && effective.sober
       ? { ...effective, state: registeredView(ctx.state, ctx.revolutionary) }
       : effective;
-  const outcome = behaviour.resolve(check, choices, answers, picked);
+  // A Goon can wake as a result of this very choice. Include the change
+  // in information (even a drunk player's reference) before it is committed.
+  const outcome = behaviour.resolve(
+    behaviour.givesInfo && reaction.events.length
+      ? { ...check, state: reaction.events.reduce(applyEvent, check.state) }
+      : check,
+    choices,
+    answers,
+    picked,
+  );
   if (!reaction.events.length) return outcome;
   return {
     ...outcome,

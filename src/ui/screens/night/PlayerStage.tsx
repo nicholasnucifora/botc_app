@@ -6,7 +6,7 @@ import { TwinPair } from './TwinPair';
 import { useGameStorytellerName, useGameStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
-import { evilInfoCard } from '../../../engine/night/brief';
+import { evilInfoCard, lunaticMessages } from '../../../engine/night/brief';
 import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
 import { hasLeft } from '../../../engine/day/nominations';
 import { answerInOrder } from '../../../engine/resolution/decisions';
@@ -22,6 +22,7 @@ import {
   choiceQuestions,
   completeChoiceStep,
   completeShownStep,
+  familyClue,
   type StepEnv,
 } from './stepEnv';
 import { PhoneHolders } from './phoneHolders';
@@ -145,6 +146,7 @@ export function PlayerStage(props: PlayerStageProps) {
           caption={step.characterId === 'lunatic' ? 'The Lunatic' : 'This character selected you'}
         />
         {step.shownCharacterId && <TokensView characterIds={[step.shownCharacterId]} />}
+        <LunaticNews env={env} />
         {step.message && (
           <div className="player-message">
             <RichText text={step.message} state={state} />
@@ -224,7 +226,10 @@ export function PlayerStage(props: PlayerStageProps) {
         </PlayerMode>
       );
     case 'players': {
-      const ids = Array.isArray(runner.answer) ? runner.answer : [];
+      const clue = familyClue(env)?.result;
+      if (behaviour.showCharacters && !clue)
+        return <PlayerMode message="Hand back to the Storyteller" onStorytellerUnlock={toResult} />;
+      const ids = clue?.playerIds ?? (Array.isArray(runner.answer) ? runner.answer : []);
       return (
         <PlayerMode
           title={title}
@@ -237,11 +242,7 @@ export function PlayerStage(props: PlayerStageProps) {
               people={ids.map((id) => ({
                 playerId: id,
                 ...(state.players[id]?.characterId && {
-                  characterId:
-                    ctx?.revolutionary?.characterId ??
-                    ((ctx?.fibbin || ctx?.knavesLie) && runner.picked
-                      ? runner.picked
-                      : state.players[id].characterId),
+                  characterId: clue?.shownCharacterId ?? state.players[id].characterId,
                 }),
               }))}
             />
@@ -337,6 +338,18 @@ export function PlayerStage(props: PlayerStageProps) {
 }
 
 const GAINED_CAPTION = "You have this character's ability";
+
+function LunaticNews({ env: { step, state } }: PlayerStageProps) {
+  const messages = lunaticMessages(step, (id) => playerLabel(state, id));
+  if (!messages.length || hiddenIdentities(state)) return null;
+  return (
+    <div className="lunatic-news">
+      {messages.map((message, i) => (
+        <div key={i}>{message}</div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * The player picks players (and/or a character). Their last pick goes straight to what they
@@ -448,8 +461,10 @@ function ChoosePlayers({ env, pick }: PlayerStageProps) {
         )
       }
     >
+      <LunaticNews env={env} />
       <PlayerPicker
         players={players}
+        lunaticPicks={tor ? [] : (env.step.lunaticInfo?.flatMap((info) => info.picks ?? []) ?? [])}
         storytellerSlot={state.storytellerSlot}
         selfId={ctx.actor.id}
         count={count}

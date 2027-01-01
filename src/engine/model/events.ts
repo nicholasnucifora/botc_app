@@ -74,8 +74,13 @@ export const stepResultSchema = z.discriminatedUnion('kind', [
     playerIds: z.array(id),
     characterId: id.nullable(),
   }),
-  /** Players pointed out to them, one of them the answer (Sage). */
-  z.object({ kind: z.literal('players'), playerIds: z.array(id), shownCharacterId: id.optional() }),
+  /** Players pointed out to them. A false clue may name someone other than the grandchild. */
+  z.object({
+    kind: z.literal('players'),
+    playerIds: z.array(id),
+    shownCharacterId: id.optional(),
+    grandchildId: id.optional(),
+  }),
   /** The player chose not to use their ability tonight (Seamstress, Philosopher, …). */
   z.object({ kind: z.literal('declined'), toymaker: z.literal(true).optional() }),
   /** Info shown or step run with nothing to record (Minion/Demon info, Spy, dusk, …). */
@@ -408,6 +413,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     type: z.literal('DayFlagSet'),
     flag: z.enum(['demonVoted', 'minionNominated', 'gossipTrue']),
     value: z.boolean(),
+    /** Older Gossip records only had one switch for the table. */
+    playerId: id.optional(),
   }),
   /** The Philosopher gained another good character's ability. */
   z.object({

@@ -13,6 +13,7 @@ import { nightBehaviour } from '../registry';
  */
 export function wokeTonight(state: GameState, night: number): Set<PlayerId> {
   const woke = new Set<PlayerId>();
+  for (const turn of state.goonWakes) if (turn.night === night) woke.add(turn.playerId);
   for (const step of state.completedSteps) {
     if (step.night !== night) continue;
     if (step.wokePlayerId !== undefined) {

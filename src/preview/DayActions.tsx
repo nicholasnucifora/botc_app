@@ -12,7 +12,7 @@ import { getCharacter } from '../data/characters';
 import { GUIDE_GROUPS } from '../data/guide/characters';
 import { dayActors, dayIsOver, proposeDayAction } from '../engine/day/actions';
 import { doomsayerCallers } from '../engine/day/doomsayer';
-import { seatedPlayers } from '../engine/selectors/players';
+import { playerLabel, seatedPlayers } from '../engine/selectors/players';
 import { canEndExtra, storytellerGroups } from '../engine/setup/storytellerChoices';
 import { allAnswered, answerInOrder, type Answers } from '../engine/resolution/decisions';
 import { proposeLeave } from '../engine/resolution/leave';
@@ -21,6 +21,7 @@ import { duskWin } from '../engine/resolution/wins';
 import type { GameEvent } from '../engine/model/events';
 import { apply } from '../engine/testing/builders';
 import { dayToolsOnScript, holders } from '../ui/screens/day/dayAbilities';
+import { gossipTrueFor } from '../engine/characters/bmr/townsfolk';
 import {
   actionTitle,
   registrationMarks,
@@ -470,17 +471,24 @@ export function DayActions({
       </button>
     );
   };
+  const gossips = holders(state, 'gossip');
   const flag = (
     role: string,
     field: 'demonVoted' | 'minionNominated' | 'gossipTrue',
     label: string,
+    playerId?: string,
   ) => {
-    const checked = !!state.dayFlags[day]?.[field];
+    const checked = playerId ? gossipTrueFor(state, day, playerId) : !!state.dayFlags[day]?.[field];
     return (
       holders(state, role).length > 0 && (
         <button
+          key={playerId ?? field}
           aria-pressed={checked}
-          onClick={() => record([{ type: 'DayFlagSet', flag: field, value: !checked }])}
+          onClick={() =>
+            record([
+              { type: 'DayFlagSet', flag: field, value: !checked, ...(playerId && { playerId }) },
+            ])
+          }
         >
           <Art id={role} />
           {label}
@@ -515,7 +523,16 @@ export function DayActions({
           <div className="tool-grid">
             {nominations && flag('flowergirl', 'demonVoted', 'Demon voted')}
             {nominations && flag('towncrier', 'minionNominated', 'Minion nominated')}
-            {flag('gossip', 'gossipTrue', 'Gossip was true')}
+            {gossips.map((p) =>
+              flag(
+                'gossip',
+                'gossipTrue',
+                gossips.length > 1
+                  ? `${playerLabel(state, p.id)}’s Gossip was true`
+                  : 'Gossip was true',
+                p.id,
+              ),
+            )}
           </div>
           <PrivateNotes state={state} record={record} />
           <details className="day-tools">

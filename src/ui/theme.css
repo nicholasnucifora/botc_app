@@ -883,6 +883,32 @@ button:active {
   gap: 12px;
 }
 
+.player-mode .lunatic-news {
+  color: #d6c7ff;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.player-mode .lunatic-news > div::before {
+  content: '☾ ';
+}
+.player-mode .lunatic-ribbon {
+  position: absolute;
+  white-space: nowrap;
+  width: max-content;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 0.15rem 0.48rem;
+  background: #d6c7ff;
+  color: #25173f;
+  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%);
+  font:
+    700 0.68rem/1 system-ui,
+    sans-serif;
+  pointer-events: none;
+}
 .player-mode .pick-number,
 .order-number {
   display: inline-grid;

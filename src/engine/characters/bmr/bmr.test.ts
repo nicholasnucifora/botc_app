@@ -166,6 +166,50 @@ describe('Lunatic information is private to the Demon', () => {
 });
 
 describe('Bad Moon Rising through dusk and dawn', () => {
+  it('keeps two Gossip statements independent, even after the first speaker dies', () => {
+    const day = game({ 1: 'gossip', 2: 'gossip' }, [
+      { type: 'StorytellerCharacterAdded', characterId: 'pope' },
+      ...until({ kind: 'day', day: 1 }),
+    ]);
+    const yes = (playerId: string, value = true): GameEvent => ({
+      type: 'DayFlagSet',
+      flag: 'gossipTrue',
+      value,
+      playerId,
+    });
+    const turns = (...events: GameEvent[]) =>
+      planIds(apply(day, ...events, { type: 'NightStarted', night: 2 })).filter((id) =>
+        id.startsWith('gossip'),
+      );
+    expect(turns(yes('ann'))).toEqual(['gossip']);
+    expect(turns(yes('ann'), yes('ben'), yes('ann', false))).toEqual(['gossip@p2']);
+    expect(turns(yes('ann'), { type: 'PlayerDied', playerId: 'ann', cause: 'other' })).toEqual([]);
+    expect(turns(yes('ann'), yes('ben'))).toEqual(['gossip', 'gossip@p2']);
+    expect(turns({ type: 'DayFlagSet', flag: 'gossipTrue', value: true })).toEqual([
+      'gossip',
+      'gossip@p2',
+    ]);
+  });
+
+  it('a Courtier grandchild dying to the Demon immediately releases the Grandmother from their drink', () => {
+    const n1 = atNight(1, { 2: 'courtier', 5: 'po' }, [
+      {
+        type: 'NightStepCompleted',
+        night: 1,
+        stepId: 'grandmother',
+        result: { kind: 'players', playerIds: ['ben'] },
+      },
+    ]);
+    const n2 = apply(n1, { type: 'DawnReached', night: 1 }, { type: 'NightStarted', night: 2 });
+    const drunk = apply(
+      n2,
+      ...chooses(n2, 'courtier', 'ben', [], {}, 'grandmother').outcome.events,
+    );
+    expect(abilityWorks(drunk, 'ann')).toBe(false);
+    const killed = apply(drunk, ...chooses(drunk, 'po', 'eve', ['ben']).outcome.events);
+    expect(killed.deaths.map((d) => d.playerId)).toEqual(['ben', 'ann']);
+  });
+
   it('the Godfather sees Outsider characters only, then gets just one kill even for two daytime deaths', () => {
     const roles = { 1: 'tinker', 6: 'moonchild' };
     const n1 = atNight(1, roles);
@@ -443,6 +487,31 @@ describe('BMR overlap between characters', () => {
 describe('BMR timing across turns', () => {
   const nextNight = (s: GameState, n: number) =>
     apply(s, { type: 'DawnReached', night: n - 1 }, { type: 'NightStarted', night: n });
+  it('keeps the previous poison dormant if the Pukka poisons themself', () => {
+    const n1 = atNight(1, { 5: 'pukka' });
+    const n2 = nextNight(apply(n1, ...chooses(n1, 'pukka', 'eve', ['cat']).outcome.events), 2);
+    const turn = chooses(n2, 'pukka', 'eve', ['eve']).outcome;
+    const n3 = nextNight(apply(n2, ...turn.events), 3);
+    expect(n3.players.cat!.alive).toBe(true);
+    expect(abilityWorks(n3, 'cat')).toBe(true);
+    expect(abilityWorks(n3, 'eve')).toBe(false);
+    expect(n3.reminders.map((r) => r.playerId)).toEqual(['cat', 'eve']);
+    expect(turn.summary).toContain('earlier poison');
+    expect(chooses(n3, 'pukka', 'eve', ['ann']).outcome.events).toEqual([]);
+    const healthy = apply(n3, {
+      type: 'ReminderAdded',
+      playerId: 'eve',
+      label: 'Sober & Healthy',
+      sourcePlayerId: null,
+      sourceCharacterId: 'barista',
+      reminderId: 'coffee',
+      expires: 'dusk',
+    });
+    const after = apply(healthy, ...chooses(healthy, 'pukka', 'eve', ['ann']).outcome.events);
+    expect(after.players.cat!.alive).toBe(false);
+    expect(after.players.eve!.alive).toBe(false);
+  });
+
   it('Pukka poisons the Tea Lady before the previous target would die', () => {
     const n1 = atNight(1, { 5: 'pukka', 6: 'gossip', 8: 'courtier' });
     const n2 = nextNight(apply(n1, ...chooses(n1, 'pukka', 'eve', ['fin']).outcome.events), 2);
@@ -982,6 +1051,41 @@ describe('Gossip, Moonchild, Godfather', () => {
 });
 
 describe('info and choices', () => {
+  it('counts the Goon waking on a team change only on that night, unless Tor keeps it secret', () => {
+    for (const tor of [false, true]) {
+      const n = game({ 5: 'po' }, [
+        ...(tor ? [{ type: 'StorytellerCharacterAdded', characterId: 'tor' } as const] : []),
+        ...until({ kind: 'night', night: 2 }),
+      ]);
+      const hit = chooses(n, 'po', 'eve', ['fin']).outcome;
+      const turned = complete(n, 'po', hit.events, { kind: 'choice', playerIds: ['fin'] });
+      const count = (s: GameState) =>
+        chooses(s, 'chambermaid', 'cat', ['fin', 'jo']).outcome.number?.truth;
+      expect(count(turned)).toBe(tor ? 0 : 1);
+      const later = apply(
+        turned,
+        { type: 'DawnReached', night: 2 },
+        { type: 'NightStarted', night: 3 },
+      );
+      const same = complete(later, 'po', chooses(later, 'po', 'eve', ['fin']).outcome.events, {
+        kind: 'choice',
+        playerIds: ['fin'],
+      });
+      expect(count(same)).toBe(0);
+    }
+  });
+
+  it('shows the right reference count when the Chambermaid herself turns the Goon', () => {
+    const day = atDay(1, {}, [
+      { type: 'AlignmentChanged', playerId: 'fin', alignment: 'evil', cause: 'goon' },
+    ]);
+    const n = apply(day, { type: 'NightStarted', night: 2 });
+    expect(chooses(n, 'chambermaid', 'cat', ['fin', 'jo']).outcome.number).toMatchObject({
+      truth: null,
+      reference: 1,
+    });
+  });
+
   it('a resurrected Grandmother gets a new starting clue and the Fibbin stays spent', () => {
     const state = atNight(2, { 8: 'professor' }, [
       {

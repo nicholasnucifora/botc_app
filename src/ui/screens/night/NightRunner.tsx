@@ -42,7 +42,7 @@ import { PlayerMode } from './PlayerMode';
 import { hiddenIdentities, hasStorytellerCharacter } from '../../../engine/selectors/storyteller';
 import { fibbinAtNight, fibbinForAnswer } from '../../../engine/characters/storyteller/fibbin';
 import {
-  buildNightPlan,
+  nightVisits,
   currentStep,
   stepBehaviour,
   stepTitle,
@@ -84,15 +84,17 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     setSelected(null);
   };
 
-  const plan = useMemo(() => buildNightPlan(state, script, night), [state, script, night]);
+  const plan = useMemo(() => nightVisits(state, script, night), [state, script, night]);
   const step = currentStep(state, plan, night) ?? plan[plan.length - 1]!;
   const runner = runnerFor(stored, gameId, night, step.id);
   const tor = hiddenIdentities(state);
-  // Older versions may have left the phone with a player at a step Tor now skips.
+  // An older version may have left the phone with a player at a now-merged visit.
   const oldHandoff =
-    tor &&
     stored?.gameId === gameId &&
     stored.night === night &&
+    (tor ||
+      stored.stepId === 'meet-lunatic' ||
+      (stored.stepId.startsWith('lunatic') && stored.stepId.includes('-told'))) &&
     stored.stepId !== step.id &&
     ['player', 'handback', 'asked'].includes(stored.stage);
   const locked =

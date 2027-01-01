@@ -8,6 +8,8 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'If the Demon kills the grandchild (any Demon kill, the Pukka’s too), she dies as well. Executions and other deaths don’t count.',
       'On every return to life, give her a fresh clue straight away. Only her latest grandchild counts. With the Pope, track each Grandmother separately.',
+      'If she is drunk or poisoned, choose her real grandchild first. You can then show her another player and any character. Keep the real link secret.',
+      'If her grandchild is a Courtier who made her drunk, their death sobers her up in time for her to die too.',
       'Drunk or poisoned when it happens: she doesn’t die.',
     ],
   },
@@ -29,6 +31,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Drunk or poisoned players still count if they woke for their ability.',
+      'Count a Goon woken to learn a change of team. A Goon who stays on the same team sleeps through it.',
       'The Godfather learning there are no Outsiders counts. Showing them the Demon during Minion info doesn’t. Count each person once.',
       'On a mixed sheet, count a Mathematician who will wake later tonight.',
       'Being woken by you for something else (Minion info, the Exorcist’s Demon learning who chose them) doesn’t count.',
@@ -70,7 +73,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   gossip: {
     tip: 'May make a public statement each day: if it’s true, someone dies tonight. You judge whether it’s true, and who dies.',
     run: [
-      'Each day they may make public statements. If one was true, tap "The Gossip’s statement was true" on the Day screen; that night, you choose a player who dies.',
+      'Mark a true public statement under Today in the private grimoire. With two Gossips, mark each separately. Choose one victim that night for each marked Gossip whose ability works.',
     ],
     edge: [
       'You judge whether it was true.',
@@ -164,7 +167,8 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     run: [
       'When you make the bag, they get a Demon token (usually the real Demon’s).',
       'Give them pretend Minions and three bluffs when the Demon gets starting information. Let them choose when their Demon would. A pretend Pukka starts on night one.',
-      'Show the real Demon whom they chose before the Demon acts. Skip this message if the Lunatic is drunk or poisoned.',
+      'The real Demon learns who the Lunatic is on the first night. Their attack screen shows the Lunatic’s choices in order with a moon ribbon on each target. They can choose someone else.',
+      'Keep the Demon awake for the choice and attack together. If the Exorcist stops them, show both messages together. A drunk or poisoned Lunatic gives no new information.',
     ],
     edge: [
       'A Philosopher who takes this ability becomes the Lunatic the Demon hears about. Keep taking the original Lunatic’s choices while drunk, but withhold those picks.',
@@ -267,6 +271,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Apply the new poison first. If it hits the Tea Lady, she can no longer protect yesterday’s target. Other protection can still save them.',
       'If the victim dies poisoned, the Sage or Ravenkeeper can get a false clue. Keep this in mind even after removing the poison token.',
       'A drunk Pukka poisons nobody, and while it’s drunk, its poisoned player is healthy and doesn’t die.',
+      'If the Pukka poisons themself, the previous victim lives. Both attacks wait until the Pukka can act while healthy again.',
       'If the Exorcist stops the Pukka waking, the poisoned player still dies.',
     ],
   },

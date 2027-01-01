@@ -147,6 +147,16 @@ export function statusNotices(
 }
 
 /** Everything the Storyteller should know before running a step. */
+/** Only the real recipient's merged visit carries these private clues. */
+export function lunaticMessages(step: NightStep, label: (id: string) => string): string[] {
+  if (step.characterId === 'lunatic') return []; // Standalone messages already have their own text.
+  return (step.lunaticInfo ?? []).map(({ playerId, picks }) =>
+    picks
+      ? `${label(playerId)} (Lunatic) chose ${picks.length ? picks.map(label).join(' then ') : 'no-one'}.`
+      : `${label(playerId)} is the Lunatic.`,
+  );
+}
+
 /**
  * The Storyteller's notes before a step. Players come out as their photo and name (no seat
  * numbers), and a character's icon where it matters (the Recluse): see `Notice.parts`.
@@ -157,7 +167,11 @@ export function stepNotices(
   night: number,
   newId: () => string,
 ): Notice[] {
-  return notesFor(state, step, night, newId).map((notice) => {
+  const messages = lunaticMessages(step, playerMark);
+  const notes = notesFor(state, step, night, newId);
+  if (messages.length)
+    notes.push({ tone: 'info', text: messages.join(' ') + ' Show this on the same visit.' });
+  return notes.map((notice) => {
     const parts = playersIn(notice.text, state);
     return { ...notice, parts, text: noteText(parts, state) };
   });

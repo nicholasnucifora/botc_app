@@ -26,7 +26,6 @@ import { votesToPutOnBlock } from './day/votes';
 import type { GameEvent } from './model/events';
 import {
   infoKey,
-  type DayFlags,
   type DeathCause,
   type GameState,
   type Nomination,
@@ -179,6 +178,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       startingInfo: {},
       reminders: [],
       completedSteps: [],
+      goonWakes: [],
       deaths: [],
       hinduSuccession: false,
       deadAtDusk: [],
@@ -611,6 +611,8 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
           throw new InvalidEventError(event, 'invalid Duchess answers');
         }
       }
+      if (event.result.kind === 'players' && event.result.grandchildId)
+        requirePlayer(state, event, event.result.grandchildId);
       const { wokePlayerId } = event;
       if (wokePlayerId != null) requirePlayer(state, event, wokePlayerId);
       const action = nightAction(state, event);
@@ -910,12 +912,25 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     }
     case 'AlignmentChanged': {
       const player = requirePlayer(state, event, event.playerId);
+      const withWake =
+        event.cause === 'goon' &&
+        state.phase.kind === 'night' &&
+        alignmentOf(player) !== event.alignment &&
+        !hiddenIdentities(state)
+          ? {
+              ...state,
+              goonWakes: [...state.goonWakes, { night: state.phase.night, playerId: player.id }],
+            }
+          : state;
       const team = player.characterId ? findCharacter(player.characterId)?.team : undefined;
       const natural = team ? startingAlignment(team) : null;
       if (team === 'traveller') {
-        return updatePlayer(state, event, (p) => ({ ...p, travellerAlignment: event.alignment }));
+        return updatePlayer(withWake, event, (p) => ({
+          ...p,
+          travellerAlignment: event.alignment,
+        }));
       }
-      return updatePlayer(state, event, (p) => ({
+      return updatePlayer(withWake, event, (p) => ({
         ...p,
         alignmentOverride: natural && event.alignment !== natural ? event.alignment : null,
       }));
@@ -1116,6 +1131,25 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
     }
     case 'DayFlagSet': {
       if (state.phase.kind !== 'day') throw new InvalidEventError(event, "it isn't day");
+      if (event.flag === 'gossipTrue') {
+        const day = state.phase.day;
+        if (!event.playerId)
+          return withDayFlags(state, day, { gossipTrue: event.value, gossipIds: undefined });
+        requirePlayer(state, event, event.playerId);
+        const flags = state.dayFlags[day];
+        const speakers = new Set(
+          flags?.gossipIds ??
+            (flags?.gossipTrue
+              ? state.seating.filter((id) => actsAs(state.players[id]!) === 'gossip')
+              : []),
+        );
+        if (event.value) speakers.add(event.playerId);
+        else speakers.delete(event.playerId);
+        return withDayFlags(state, day, {
+          gossipTrue: speakers.size > 0,
+          gossipIds: [...speakers],
+        });
+      }
       return withDayFlags(state, state.phase.day, { [event.flag]: event.value });
     }
     case 'JudgeRuled': {
@@ -1575,7 +1609,11 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
 }
 
 /** Changes a day's notes. Recording anything at all means that day has been kept track of. */
-function withDayFlags(state: GameState, day: number, flags: Partial<DayFlags>): GameState {
+function withDayFlags(
+  state: GameState,
+  day: number,
+  flags: Partial<GameState['dayFlags'][number]>,
+): GameState {
   const current = state.dayFlags[day] ?? {
     demonVoted: false,
     minionNominated: false,

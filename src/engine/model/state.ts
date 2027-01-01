@@ -394,6 +394,8 @@ export interface GameState {
   startingInfo: Record<string, StartingInfo>;
   reminders: Reminder[];
   completedSteps: CompletedStep[];
+  /** Team changes announced in person, outside the ordinary night steps. */
+  goonWakes: Array<{ night: number; playerId: PlayerId }>;
   /** Token and team immediately before effects in an unfinished night action. Replay only. */
   beforeStepPlayers?: GameState['players'];
   /** Every death so far, oldest first. */
@@ -418,8 +420,8 @@ export interface GameState {
    * moved on to nominations. Back to false each dusk.
    */
   nominationsOpen: boolean;
-  /** Per day: did a Demon vote, did a Minion nominate. */
-  dayFlags: Record<number, DayFlags>;
+  /** Daily votes, nominations and Gossip. Newer games track each speaker separately. */
+  dayFlags: Record<number, DayFlags & { gossipIds?: PlayerId[] }>;
   /** Today's volunteers, even when too many or too few agree. Clear at dawn. */
   duchess: { day: number; visitorIds: PlayerId[]; falseInfoId: PlayerId | null } | null;
   /** Calls belong to the player for the entire game, even through character changes. */

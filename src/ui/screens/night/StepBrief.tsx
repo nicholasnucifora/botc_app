@@ -1,6 +1,7 @@
 import { useRedesign } from '../../redesign';
 import { ZenomancerGoals } from '../game/Zenomancer';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
+import { playerLabel } from '../../../engine/selectors/players';
 import { oneOfTwoRegistrationProblem } from '../../../engine/characters/storyteller/revolutionary';
 import { NightRevolutionary } from '../game/Revolutionary';
 import { useState } from 'react';
@@ -20,6 +21,7 @@ import { AnswerPicker } from './AnswerPicker';
 import {
   completeShownStep,
   decideOutcome,
+  familyClue,
   gainOutcome,
   sharedTwins,
   type StepEnv,
@@ -38,7 +40,6 @@ import { BriefGrimoire } from './BriefGrimoire';
 import { infoKeyFor, oneOfTwoComplete } from '../../../engine/characters/tb/oneOfTwo';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
-import { characterAnswer } from '../../../engine/night/characterInfo';
 import { TravellerCount } from '../game/TravellerCount';
 import { WinCard } from '../game/WinCard';
 import { GnomeAnnouncement } from '../game/GnomeAnnouncement';
@@ -254,8 +255,7 @@ export function StepBrief({
         const canPick = (id: string) =>
           (!(ctx.fibbin || ctx.knavesLie) || !avoid.includes(id)) &&
           (behaviour.canPick?.(ctx, id) ?? true);
-        const showRole = (ctx.fibbin || ctx.knavesLie) && behaviour.showCharacters;
-        const target = selected[0] ? env.state.players[selected[0]] : undefined;
+        const family = familyClue(env);
         picking = {
           selected,
           canPick,
@@ -265,24 +265,58 @@ export function StepBrief({
               answer: selected.includes(id)
                 ? selected.filter((s) => s !== id)
                 : [...selected, id].slice(-behaviour.count),
+              subjectId: undefined,
               picked: null,
               revolutionary: null,
             }),
         };
-        const name = (id: string) => env.state.players[id]?.name ?? '?';
+        const name = (id: string) => playerLabel(env.state, id);
         body = (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <p className="notice info">
-              Tap {behaviour.count} player{behaviour.count === 1 ? '' : 's'} on the grimoire to show
-              them.
-            </p>
-            {showRole && target && (
+            {behaviour.showCharacters ? (
+              family && (
+                <p className="notice info">
+                  Real grandchild · <strong>{name(family.real.id)}</strong>
+                </p>
+              )
+            ) : (
+              <p className="notice info">
+                Tap {behaviour.count} player{behaviour.count === 1 ? '' : 's'} on the grimoire to
+                show them.
+              </p>
+            )}
+            {family?.choosePerson && (
+              <section className="card">
+                <strong>Player to show</strong>
+                <p>You may show someone else. The real grandchild stays the same.</p>
+                <div className="chip-row">
+                  {env.state.seating.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`chip${family.subject?.id === id ? ' selected' : ''}`}
+                      aria-pressed={family.subject?.id === id}
+                      onClick={() => env.set({ subjectId: id, picked: null })}
+                    >
+                      {name(id)}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {family?.answer && (
               <CharacterAnswerPicker
                 state={env.state}
-                answer={characterAnswer(ctx, target)}
+                answer={family.answer}
                 value={runner.picked}
                 onChange={(picked) => env.set({ picked })}
               />
+            )}
+            {family?.result?.shownCharacterId && (
+              <p className="notice info">
+                Show {name(family.result.playerIds[0]!)} as the{' '}
+                {getCharacter(family.result.shownCharacterId).name}
+              </p>
             )}
             {answer.truth !== null && (
               <p className="notice ok">
@@ -322,7 +356,8 @@ export function StepBrief({
         );
         primary = {
           label: `Show ${actorName} the player${behaviour.count === 1 ? '' : 's'}`,
-          enabled: selected.length === behaviour.count && (!showRole || !!runner.picked),
+          enabled:
+            selected.length === behaviour.count && (!behaviour.showCharacters || !!family?.result),
           onClick: () => env.set({ stage: 'player' }),
         };
       } else if (behaviour.kind === 'decide') {
@@ -350,7 +385,8 @@ export function StepBrief({
             )}
             {outcome?.win && (
               <p className="notice warning">
-                The game ends and {outcome.win.winner} wins. {outcome.win.reason}
+                The game ends and {outcome.win.winner} wins.{' '}
+                <RichText text={outcome.win.reason} state={env.state} />
               </p>
             )}
           </>

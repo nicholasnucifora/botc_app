@@ -7,11 +7,12 @@ import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../../engine/setup/bootlegger';
 import type { GameState, PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
-import { characterOf, seatedPlayers } from '../../../engine/selectors/players';
+import { characterOf, playerLabel, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
 import { useGame } from '../../useGame';
 import { holders } from './dayAbilities';
+import { gossipTrueFor } from '../../../engine/characters/bmr/townsfolk';
 import { TownSquare } from './TownSquare';
 
 /**
@@ -24,23 +25,33 @@ export function DayFlagsCard({ state, day }: { state: GameState; day: number }) 
   const { dispatch } = useGame();
   const flowergirl = state.nominationsOpen && holders(state, 'flowergirl').length > 0;
   const towncrier = state.nominationsOpen && holders(state, 'towncrier').length > 0;
-  const gossip = holders(state, 'gossip').length > 0;
-  if (!flowergirl && !towncrier && !gossip) return null;
+  const gossips = holders(state, 'gossip');
+  if (!flowergirl && !towncrier && !gossips.length) return null;
   const flags = state.dayFlags[day] ?? {
     demonVoted: false,
     minionNominated: false,
     gossipTrue: false,
   };
-  const toggle = (flag: 'demonVoted' | 'minionNominated' | 'gossipTrue', label: string) => (
-    <button
-      className={`chip${flags[flag] ? ' selected' : ''}`}
-      aria-pressed={flags[flag]}
-      onClick={() => dispatch({ type: 'DayFlagSet', flag, value: !flags[flag] })}
-    >
-      {flags[flag] ? '✓ ' : ''}
-      {label}
-    </button>
-  );
+  const toggle = (
+    flag: 'demonVoted' | 'minionNominated' | 'gossipTrue',
+    label: string,
+    playerId?: string,
+  ) => {
+    const checked = playerId ? gossipTrueFor(state, day, playerId) : flags[flag];
+    return (
+      <button
+        key={playerId ?? flag}
+        className={`chip${checked ? ' selected' : ''}`}
+        aria-pressed={checked}
+        onClick={() =>
+          dispatch({ type: 'DayFlagSet', flag, value: !checked, ...(playerId && { playerId }) })
+        }
+      >
+        {checked ? '✓ ' : ''}
+        {label}
+      </button>
+    );
+  };
   const everyone = seatedPlayers(state);
   const named = (team: string, alive: boolean) =>
     everyone
@@ -58,7 +69,15 @@ export function DayFlagsCard({ state, day }: { state: GameState; day: number }) 
       <div className="chip-row">
         {flowergirl && toggle('demonVoted', 'A Demon voted')}
         {towncrier && toggle('minionNominated', 'A Minion nominated')}
-        {gossip && toggle('gossipTrue', "The Gossip's statement was true")}
+        {gossips.map((p) =>
+          toggle(
+            'gossipTrue',
+            gossips.length > 1
+              ? `${playerLabel(state, p.id)}’s Gossip was true`
+              : "The Gossip's statement was true",
+            p.id,
+          ),
+        )}
       </div>
       {(flowergirl || towncrier) && (
         <span className="muted" style={{ fontSize: '0.85rem' }}>

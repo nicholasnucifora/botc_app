@@ -2,6 +2,14 @@
 
 The dedicated pass covered all 25 characters. Start with the [rules reference](RULES_BAD_MOON_RISING.md) for the detailed rulings. Each name below opens the official character page. **Changed** marks a case where a test exposed a problem in play. **Passed** means the specific check held.
 
+## Checks before a live game
+
+- Give the Lunatic and the real Demon Pukka. Check both six and eight players. The real Pukka should see the Lunatic’s pick on the attack circle, select someone else freely and keep that choice after handback. Try reversed Shabaloth picks, a Po pass, an impaired Lunatic and an Exorcist hit.
+- Poison the Pukka with their own attack. Check that the previous target lives while the Pukka is poisoned.
+- Give a drunk Grandmother a different name and token. Reload the phone and check that only the intended clue shows. Kill the real grandchild later. Also try a Courtier grandchild drinking with her.
+- Choose a Goon who changed teams with the Chambermaid. Count a wake only when the Goon learned of the change.
+- Mark just one of two Gossips as truthful. Check a winning Gossip, Tinker or Moonchild death at three alive before anyone gets a chance to revive a player.
+
 ## 1. Night order and Demon attacks
 
 | Character                                                    | Result  | Check at the table                                                                                                                                                                                                                                                          |
@@ -26,7 +34,7 @@ The dedicated pass covered all 25 characters. Start with the [rules reference](R
 | ------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Goon](https://wiki.bloodontheclocktower.com/Goon)           | Changed | Test first and later choices, including the Assassin and Courtier. Record the alignment change even if the Goon then dies.                                                                                     |
 | [Lunatic](https://wiki.bloodontheclocktower.com/Lunatic)     | Changed | A pretend Pukka chooses on night one. Only the real Demon learns the choice. Check a small game without bluffs, a regular game with introductions and an impaired Lunatic.                                     |
-| [Tinker](https://wiki.bloodontheclocktower.com/Tinker)       | Passed  | Try an optional night death while healthy, protected or poisoned. The Innkeeper’s protection expires at dawn.                                                                                                  |
+| [Tinker](https://wiki.bloodontheclocktower.com/Tinker)       | Changed | Try an optional night death while healthy, protected or poisoned. The Innkeeper’s protection expires at dawn.                                                                                                  |
 | [Moonchild](https://wiki.bloodontheclocktower.com/Moonchild) | Changed | Choose once on learning of death. Use the target’s team then and the Moonchild’s sobriety at night. Try a Goon changing both ways, a new death after revival and a saved older game without the team recorded. |
 
 ## 4. Townsfolk and protection
@@ -35,11 +43,11 @@ The dedicated pass covered all 25 characters. Start with the [rules reference](R
 | ---------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Grandmother](https://wiki.bloodontheclocktower.com/Grandmother) | Changed | After resurrection, pick the grandchild again before further attacks, in either seating order. Check a Pukka kill with and without new poison on the Grandmother. |
 | [Sailor](https://wiki.bloodontheclocktower.com/Sailor)           | Passed  | Decide who drinks. Check sober survival and drunken death. A late revival waits for the next normal turn.                                                         |
-| [Chambermaid](https://wiki.bloodontheclocktower.com/Chambermaid) | Passed  | Count actual wakes for the players’ own abilities. Exclude introductions and skipped turns. Keep unannounced deaths private on the selection screen.              |
+| [Chambermaid](https://wiki.bloodontheclocktower.com/Chambermaid) | Changed | Count actual wakes for the players’ own abilities. Exclude introductions and skipped turns. Keep unannounced deaths private on the selection screen.              |
 | [Exorcist](https://wiki.bloodontheclocktower.com/Exorcist)       | Changed | Stop the attack and tell the Demon who stopped it. Resolve old Pukka poison, preserve a Po charge and disallow consecutive choices of the same person.            |
 | [Innkeeper](https://wiki.bloodontheclocktower.com/Innkeeper)     | Changed | If the Innkeeper chooses themself and becomes drunk, neither target is safe. Confirm the explanation at night and in review.                                      |
 | [Gambler](https://wiki.bloodontheclocktower.com/Gambler)         | Passed  | Try a correct guess, a wrong one and the same wrong guess while protected.                                                                                        |
-| [Gossip](https://wiki.bloodontheclocktower.com/Gossip)           | Passed  | Record a true statement while drunk. Check the Gossip after sobering up at dusk, when poisoned at night and when already dead.                                    |
+| [Gossip](https://wiki.bloodontheclocktower.com/Gossip)           | Changed | Record a true statement while drunk. Check the Gossip after sobering up at dusk, when poisoned at night and when already dead.                                    |
 | [Courtier](https://wiki.bloodontheclocktower.com/Courtier)       | Changed | Name the Goon first and spend the choice. Try after somebody else chose the Goon. Check the normal three nights and days of drunkenness.                          |
 | [Professor](https://wiki.bloodontheclocktower.com/Professor)     | Changed | Revive a Sailor and a Chambermaid in separate games. Only the later turn runs tonight. An Outsider stays dead. A starting clue is given immediately.              |
 | [Minstrel](https://wiki.bloodontheclocktower.com/Minstrel)       | Passed  | Compare a dead Minion with one saved from execution. Check the effect through the following day and its expiry at dusk.                                           |
@@ -93,6 +101,6 @@ See [mixed turns](../src/engine/characters/bmr/mixedTurns.test.ts) and the [timi
 
 The Storyteller judges a Gossip’s statement, picks a Tinker death, assigns drunkenness and decides whether to save or revive someone. The phone cannot hear the public Moonchild claim or judge whether it happened promptly. Record it when announced.
 
-The [Goon example](https://wiki.bloodontheclocktower.com/Goon#Examples) specifically covers the Courtier pointing at a token. The app follows that example. It also treats the Lunatic’s pretend attack as having no real ability to trigger the Goon. The [existing app rulings](RULES_BAD_MOON_RISING.md#6-sources) remain worth checking with the group, especially the Assassin against a fresh Zombuul.
+The [Goon example](https://wiki.bloodontheclocktower.com/Goon#Examples) specifically covers the Courtier pointing at a token. The app follows that example. A Lunatic choosing the Goon first can turn the Goon and become drunk, so the Demon gets no new choice. The [existing app rulings](RULES_BAD_MOON_RISING.md#6-sources) remain worth checking with the group, especially the Assassin against a fresh Zombuul.
 
 This pass used simulated tables and touch input in desktop Chrome. Real Android use, every possible combination of extra abilities and every custom script remain outside those results. For a first in-person check, try the Pukka with the Innkeeper. Next try the Shabaloth with a Grandmother or a Professor, and check the order together in the review.

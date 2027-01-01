@@ -19,7 +19,7 @@ import { chooseCount, chooseOptional, type Answer } from '../night/behaviour';
 import { nightContext } from '../night/brief';
 import { choiceDecisions, resolveChoice } from '../night/choice';
 import {
-  buildNightPlan,
+  nightVisits,
   currentStep,
   stepBehaviour,
   wokeForAbility,
@@ -317,7 +317,7 @@ export function randomGame(
   };
   const runNight = (night: number) => {
     for (;;) {
-      const step = currentStep(state, buildNightPlan(state, script, night), night)!;
+      const step = currentStep(state, nightVisits(state, script, night), night)!;
       if (step.kind !== 'dawn') runStep(step, night);
       if (state.result) return;
       const win = detectWin(state);

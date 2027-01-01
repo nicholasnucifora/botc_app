@@ -73,6 +73,8 @@ export interface NightStep {
   chosenBy?: PlayerId;
   /** A private introduction when someone becomes a Lunatic mid-game. */
   newLunaticId?: PlayerId;
+  /** A missing picks list introduces a Lunatic. An empty one means they passed. */
+  lunaticInfo?: { playerId: PlayerId; picks?: PlayerId[] }[];
   /** "Told" steps: what to tell them. */
   message?: string;
   /** The only identity reveal under Tor. */
@@ -191,6 +193,7 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
             kind: 'told',
             characterId: 'lunatic',
             actorIds: [info.demon.id],
+            lunaticInfo: lunatics.map((p) => ({ playerId: p.id })),
             message: lunatics.map((p) => `${p.name} is the Lunatic.`).join(' '),
           },
           'demoninfo',
@@ -607,6 +610,44 @@ export function buildNightPlan(state: GameState, script: Script, night: number):
 }
 
 /**
+ * Group the sheet's individual notifications into actual phone visits. Rebuild after
+ * every turn so an Exorcist can still stop the attack without losing the message.
+ * Leave completed individual deliveries in place when resuming an older game.
+ */
+export function nightVisits(state: GameState, script: Script, night: number): NightStep[] {
+  const plan = buildNightPlan(state, script, night);
+  if (hiddenIdentities(state) || !plan.some((s) => s.lunaticInfo)) return plan;
+  const completed = new Set(
+    state.completedSteps.filter((s) => s.night === night).map((s) => s.stepId),
+  );
+  return plan.filter((notice, index) => {
+    if (notice.characterId !== 'lunatic' || !notice.lunaticInfo || completed.has(notice.id))
+      return true;
+    const recipient = notice.actorIds[0];
+    const visit = plan.find((s, i) => {
+      if (i <= index || s.asleep || s.actorIds[0] !== recipient) return false;
+      if (s.kind === 'told') return s.characterId === 'exorcist';
+      return (
+        s.kind === 'character' &&
+        findCharacter(s.characterId!)?.team === 'demon' &&
+        stepBehaviour(s, night)?.kind === 'choose'
+      );
+    });
+    // A sleeping Zombuul, for example, still learns the choice separately.
+    if (!visit) return true;
+    // Only modify this freshly built plan. An attack already made included the news.
+    if (!completed.has(visit.id)) {
+      const news = [...(visit.lunaticInfo ?? []), ...notice.lunaticInfo];
+      visit.lunaticInfo = news.filter(
+        (item) =>
+          item.picks || !news.some((other) => other.playerId === item.playerId && other.picks),
+      );
+    }
+    return false;
+  });
+}
+
+/**
  * Where a Philosopher (or Apprentice) wakes with their gained ability: that character's slot.
  * A first-night ability (the Washerwoman's) gained on a later night is used straight after it
  * was gained: at the slot of whatever gave it (the Philosopher), or else straight after dusk.
@@ -859,6 +900,7 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
           kind: 'told',
           characterId: 'lunatic',
           actorIds: [id],
+          lunaticInfo: [{ playerId: lunatic.id, picks: chose }],
           message: `${lunatic.name} is the Lunatic. Tonight they chose ${names.length > 0 ? names.join(' then ') : 'no-one'}.`,
         },
       });
@@ -971,6 +1013,7 @@ export function stepTitle(step: NightStep): string {
       if (step.storm) return 'Storm Catcher';
       if (step.duchess) return 'Duchess visit';
       if (step.id === 'meet-lunatic' || step.newLunaticId) return 'Meet the Lunatic';
+      if (step.characterId === 'lunatic') return 'Lunatic’s choice';
       return `Chosen by the ${getCharacter(step.characterId!).name}`;
   }
 }

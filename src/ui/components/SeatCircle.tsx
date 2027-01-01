@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { getCharacter } from '../../data/characters';
 import type { Alignment } from '../../engine/model/types';
 import { Icon } from './LineIcon';
+import { ReminderTokens } from './ReminderTokens';
+import { markText, splitMarks, radialMarks } from './reminderLayout';
 import { CharacterToken } from './CharacterToken';
 import { useDragAndDrop } from '../hooks/useDragAndDrop';
 import { circleLayout, nameRoom, storytellerSlotFor } from './seatLayout';
@@ -9,6 +11,7 @@ import { circleLayout, nameRoom, storytellerSlotFor } from './seatLayout';
 /** A reminder token, e.g. "Poisoned" from the Poisoner. */
 export interface SeatReminder {
   key: string;
+  iconOnly?: boolean;
   label: string;
   characterId: string;
 }
@@ -210,6 +213,13 @@ export function SeatCircle({
         const label = seat.name
           ? `Seat ${seat.seatNumber}, ${seat.name}${seat.description ? `, ${seat.description}` : ''}${seat.dead ? ', dead' : ''}`
           : `Seat ${seat.seatNumber}, empty`;
+        const { ribbon, tokens } = splitMarks(seat.reminders);
+        const radial = !compactReminders && !showRoles ? radialMarks(seat.reminders) : [];
+        const rim = compactReminders
+          ? tokens
+          : !showRoles
+            ? seat.reminders?.slice(radial.length)
+            : undefined;
         const isDropTarget = drag?.over === slot && draggingSeat !== i;
         const draggable = Boolean(onSeatDrop);
         const tap = seat.disabled ? undefined : onSeatTap;
@@ -225,11 +235,17 @@ export function SeatCircle({
               width: `${tokenPct}%`,
               touchAction: draggable ? 'none' : undefined,
             }}
-            aria-label={
+            aria-label={[
+              label,
               seat.voteToken === undefined
-                ? label
-                : label + (seat.voteToken ? ', dead vote available' : ', dead vote used')
-            }
+                ? ''
+                : seat.voteToken
+                  ? 'dead vote available'
+                  : 'dead vote used',
+              ...(seat.reminders?.map(markText) ?? []),
+            ]
+              .filter(Boolean)
+              .join(', ')}
             disabled={!tap && !draggable}
             {...(draggable
               ? dragHandlers({ kind: 'seat', index: i }, tap && (() => tap(i)))
@@ -253,14 +269,14 @@ export function SeatCircle({
               />
             )}
             {seat.badge}
-            {compactReminders && seat.reminders?.[0] && (
+            {!!rim?.length && <ReminderTokens marks={rim} vote={seat.voteToken !== undefined} />}
+            {compactReminders && ribbon && (
               <span
                 className="seat-ribbon"
-                data-label={seat.reminders[0].label}
-                title={seat.reminders.map((r) => r.label).join(', ')}
+                data-label={ribbon.label}
+                title={seat.reminders?.map(markText).join(', ')}
               >
-                {seat.reminders[0].label}
-                {seat.reminders.length > 1 ? ' +' + (seat.reminders.length - 1) : ''}
+                {ribbon.label}
               </span>
             )}
           </button>
@@ -269,7 +285,7 @@ export function SeatCircle({
       {!showRoles &&
         !compactReminders &&
         seats.map((seat, i) =>
-          (seat.reminders ?? []).map((reminder, k) => {
+          radialMarks(seat.reminders).map((reminder, k) => {
             // Each reminder sits further towards the middle of the circle.
             // A small gap from the seat token, and room for each label under the reminder.
             const r = radius - tokenPct / 2 - reminderPct / 2 - 1.5 - k * (reminderPct + 4.5);

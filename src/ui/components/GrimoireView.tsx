@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { abilityUsed } from '../../engine/selectors/status';
+import { markText, radialMarks, rimLayout } from './reminderLayout';
 import { useRedesign } from '../redesign';
 import { DayTable } from './DayTable';
 import { useGameStoryteller, useGameStorytellerName } from '../../app/storyteller';
@@ -43,7 +43,6 @@ export function GrimoireView({
   showRoles = false,
   showGoals = false,
   centre,
-  readyShots,
   nightTable = false,
   setupPrompt,
 }: {
@@ -51,7 +50,6 @@ export function GrimoireView({
   centre?: ReactNode;
   setupPrompt?: ReactNode;
   nightTable?: boolean;
-  readyShots?: readonly PlayerId[];
   /** Private Storyteller circles only. Keep personal goals out of player handoffs. */
   showGoals?: boolean;
   /** A Spy playing with Tor sees the other seats but no label or reminders on their own. */
@@ -82,6 +80,7 @@ export function GrimoireView({
   const gameStoryteller = useGameStorytellerName(state);
   /** A Fabled or Loric tapped for its ability. */
   const [info, setInfo] = useState<string | null>(null);
+  const [inspectedId, setInspectedId] = useState<PlayerId | null>(null);
   const script = gameScript(state);
   const extras = scriptExtras(script, state.storytellerCharacters);
   const infoDef = info && extras.includes(info) ? getCharacter(info) : null;
@@ -108,30 +107,24 @@ export function GrimoireView({
 
   const seats: SeatView[] = players.map((p, i) => {
     if (p.id === concealId) return { key: p.id, name: p.name, seatNumber: i + 1 };
-    const view = { ...grimoireSeat(p, i, state, showGoals), ...seat?.(p) };
-    if (centre) {
-      const reminders = [...(view.reminders ?? [])];
-      if (p.characterId === 'virgin')
-        reminders.push({
-          key: 'virgin-status',
-          label: abilityUsed(state, p.id, 'virgin') ? 'Spent' : 'Unused',
-          characterId: 'virgin',
-        });
-      if (readyShots?.includes(p.id))
-        reminders.push({ key: 'shot', label: 'Shot ready', characterId: 'slayer' });
-      view.reminders = reminders;
-    }
-    return view;
+    return { ...grimoireSeat(p, i, state, showGoals), ...seat?.(p) };
   });
-  // One ribbon is visible in full. On the private tables its source is also
-  // available by tapping the seat. Night pickers reserve that tap for choosing.
-  const seatDetails = showGoals && !!onPlayerTap;
+  // Reuse only the seat data already visible on this circle. In particular
+  // a Spy must never open a Storyteller's private seat editor or notes.
+  const inspect = nightTable && !onPlayerTap && !concealId && !centre;
+  const selected = inspect ? seats.findIndex((s) => s.key === inspectedId) : -1;
+  const detail = seats[selected];
+  // Pickers reserve the tap for choosing. Only explain marks there if
+  // something is represented by an icon rather than a readable ribbon.
   const showList =
+    !inspect &&
+    !(showGoals && onPlayerTap) &&
     (centre || nightTable || setup) &&
-    seats.some((s) => (s.reminders?.length ?? 0) > (seatDetails || setup ? 1 : 0));
+    seats.some((s) => (s.reminders?.length ?? 0) > 1 || s.reminders?.[0]?.iconOnly);
+  const table = (centre || nightTable) && !gaps && !showRoles;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
-      {(centre || nightTable) && !gaps && !showRoles ? (
+      {table ? (
         <div className={nightTable ? 'day-layout night-table' : undefined}>
           <DayTable
             storytellerSlot={state.storytellerSlot}
@@ -142,9 +135,50 @@ export function GrimoireView({
               ) : undefined
             }
             seats={seats}
-            choose={onPlayerTap ? (i) => onPlayerTap(players[i]!.id) : undefined}
+            selected={selected}
+            choose={
+              inspect
+                ? (i) => setInspectedId(i === selected ? null : seats[i]!.key)
+                : onPlayerTap
+                  ? (i) => onPlayerTap(players[i]!.id)
+                  : undefined
+            }
           >
-            {centre}
+            {inspect ? (
+              <div key={detail?.key} className="seat-inspection" aria-live="polite">
+                {detail ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Close seat details"
+                      onClick={() => setInspectedId(null)}
+                    >
+                      <span>
+                        <strong>{detail.name}</strong> · {detail.description}
+                      </span>{' '}
+                      <span aria-hidden="true">×</span>
+                    </button>
+                    {detail.reminders?.map((mark) => (
+                      <div className="seat-effect" key={mark.key}>
+                        <CharacterToken
+                          character={getCharacter(mark.characterId)}
+                          size={24}
+                          tight
+                        />
+                        <span>
+                          <strong>{mark.label}</strong>
+                          <small>{getCharacter(mark.characterId).name}</small>
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <span>Tap a seat for details</span>
+                )}
+              </div>
+            ) : (
+              centre
+            )}
           </DayTable>
         </div>
       ) : (
@@ -161,6 +195,24 @@ export function GrimoireView({
           {centre ?? setupPrompt ?? rules}
         </SeatCircle>
       )}
+      {/* The Classic circle has no inspector. Spell out only the marks behind a count. */}
+      {!table &&
+        !setup &&
+        !centre &&
+        !showRoles &&
+        seats.map((s) => {
+          if (!s.reminders?.length) return null;
+          const rim = s.reminders.slice(radialMarks(s.reminders).length);
+          const { extra } = rimLayout(rim, s.voteToken !== undefined);
+          return extra.length ? (
+            <small key={s.key}>
+              <strong>
+                {s.name} +{extra.length}
+              </strong>{' '}
+              · {extra.map(markText).join(', ')}
+            </small>
+          ) : null;
+        })}
       {(centre || nightTable || setupPrompt) && rules && (
         <details className="day-extras" open>
           <summary>Fabled &amp; Loric · {extras.length}</summary>
@@ -173,10 +225,7 @@ export function GrimoireView({
           {seats.map((s) =>
             s.reminders?.length ? (
               <p key={s.key}>
-                <strong>{s.name}</strong> ·{' '}
-                {s.reminders
-                  .map((r) => r.label + ' (' + getCharacter(r.characterId).name + ')')
-                  .join(', ')}
+                <strong>{s.name}</strong> · {s.reminders.map(markText).join(', ')}
               </p>
             ) : null,
           )}

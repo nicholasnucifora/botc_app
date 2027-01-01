@@ -162,7 +162,10 @@ export function TokensView({ characterIds }: { characterIds: readonly string[] }
       {characterIds.map((id) => {
         const def = getCharacter(id);
         return (
-          <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div
+            key={id}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
+          >
             <CharacterToken character={def} size={110} />
             <div className="player-message">{def.name}</div>
           </div>
@@ -183,7 +186,10 @@ export function PeopleView({
   return (
     <div className="row" style={{ gap: 20, justifyContent: 'center', flexWrap: 'wrap' }}>
       {people.map((p) => (
-        <div key={p.playerId} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div
+          key={p.playerId}
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
+        >
           {p.characterId && <CharacterToken character={getCharacter(p.characterId)} size={96} />}
           <PlayerName player={state.players[p.playerId]} />
           {p.characterId && (

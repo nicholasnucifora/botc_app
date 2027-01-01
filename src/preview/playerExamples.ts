@@ -220,7 +220,28 @@ export const playerExamples = {
     step: 'chambermaid',
     turn: { choices: ['isla', 'theo'], view: 'answer', answer: 1 },
   },
-  spy: { group: 'Clues', label: 'Spy · Grimoire', table: 'trouble', step: 'spy' },
+  spy: { group: 'Grimoire', label: 'Spy · First night', table: 'trouble', step: 'spy' },
+  spySecond: {
+    group: 'Grimoire',
+    label: 'Spy · Monk & overlapping clues',
+    table: 'trouble',
+    step: 'spy',
+    night: 2,
+  },
+  spyStack: {
+    group: 'Grimoire',
+    label: 'Spy · Five marks on Maya',
+    table: 'trouble',
+    step: 'spy',
+    night: 2,
+  },
+  spyOverflow: {
+    group: 'Grimoire',
+    label: 'Spy · Six marks on Felix',
+    table: 'trouble',
+    step: 'spy',
+    night: 2,
+  },
   duchess: {
     group: 'Clues',
     label: 'Duchess · Private count',
@@ -262,16 +283,9 @@ export const playerExamples = {
   },
   twins: {
     group: 'Introductions',
-    label: 'Twins · Eye contact',
+    label: 'Twins · Meet and see characters',
     table: 'violet',
     step: 'eviltwin',
-  },
-  tokens: {
-    group: 'Introductions',
-    label: 'Twins · Characters',
-    table: 'violet',
-    step: 'eviltwin',
-    turn: { view: 'answer' },
   },
   minions: {
     group: 'Introductions',
@@ -327,6 +341,7 @@ export const playerExamples = {
 export type PlayerScene = keyof typeof playerExamples;
 export const sceneIds = Object.keys(playerExamples) as PlayerScene[];
 export function readPlayerScene(value: string | null) {
+  if (value === 'tokens') return 'twins';
   return sceneIds.find((id) => id === value) ?? 'philosopher';
 }
 
@@ -340,6 +355,42 @@ export function playerExample(id: PlayerScene) {
     scene.change?.[name] ?? roles[index]!,
   ]);
   if (id === 'traveller') seats.push(['Ivy', 'bureaucrat', 'evil']);
+  const laterSpy = scene.step === 'spy' && night > 1;
+  if (laterSpy) seats.push(['Ivy', 'butler']);
+  const stack = id === 'spyStack' ? 'maya' : id === 'spyOverflow' ? 'felix' : undefined;
+  const shared = stack ?? 'owen';
+  const effects: GameEvent[] = [];
+  if (scene.step === 'spy')
+    effects.push({
+      type: 'ReminderAdded',
+      reminderId: 'poison',
+      playerId: stack ?? 'maya',
+      sourceCharacterId: 'poisoner',
+      sourcePlayerId: 'theo',
+      label: 'Poisoned',
+      expires: 'dusk',
+    });
+  if (laterSpy)
+    effects.push(
+      {
+        type: 'ReminderAdded',
+        reminderId: 'protect',
+        playerId: shared,
+        sourceCharacterId: 'monk',
+        sourcePlayerId: 'isla',
+        label: 'Safe',
+        expires: 'dawn',
+      },
+      {
+        type: 'ReminderAdded',
+        reminderId: 'master',
+        playerId: 'leo',
+        sourceCharacterId: 'butler',
+        sourcePlayerId: 'ivy',
+        label: 'Master',
+        expires: 'dusk',
+      },
+    );
   const state = replay([
     ...seatEvents(seats, script.id).map((e) =>
       e.type === 'PlayerSeated' ? { ...e, rosterId: e.name } : e,
@@ -355,19 +406,20 @@ export function playerExample(id: PlayerScene) {
             type: 'StartingInfoSet',
             characterId: 'washerwoman',
             shownCharacterId: 'monk',
-            playerIds: ['isla', 'theo'],
+            playerIds: ['isla', laterSpy ? shared : 'theo'],
           },
           {
             type: 'StartingInfoSet',
             characterId: 'librarian',
-            shownCharacterId: null,
-            playerIds: [],
+            shownCharacterId: laterSpy ? 'butler' : null,
+            playerIds: laterSpy ? ['ivy', shared] : [],
           },
-          { type: 'RedHerringSet', playerId: 'jade' },
+          { type: 'RedHerringSet', playerId: stack ?? 'jade' },
         ] satisfies GameEvent[])
       : []),
     ...(scene.extra ?? []),
     ...until({ kind: 'night', night }),
+    ...effects,
   ]);
   const step: NightStep | undefined =
     scene.group === 'Day visits'

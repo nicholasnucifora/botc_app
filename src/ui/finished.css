@@ -1,3 +1,4 @@
+@import './seatReminders.css';
 @import './popups.css';
 @import './home.css';
 @import './sheetChoices.css';
@@ -732,6 +733,13 @@
 .day-layout .circle[data-packed] .seat .seat-mark {
   max-width: 11.5cqw;
   padding-inline: 2px;
+}
+@container (max-width: 340px) {
+  .day-layout .circle:not([data-full]) .seat .seat-mark {
+    max-width: 22cqw;
+    padding-inline: 4px;
+    font-size: 0.56rem;
+  }
 }
 .day-layout .circle[data-full]:not([data-packed]) .seat .seat-mark {
   max-width: 15cqw;

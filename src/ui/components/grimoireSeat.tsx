@@ -3,6 +3,7 @@ import { stormCaught } from '../../engine/characters/storyteller/stormCatcher';
 import { findCharacter } from '../../data/characters';
 import { revolutionaryPair } from '../../engine/characters/storyteller/revolutionary';
 import type { GameState, PlayerState } from '../../engine/model/state';
+import { dayUseOn, startingPairsOn } from '../../engine/selectors/grimoire';
 import { remindersOn } from '../../engine/selectors/status';
 import { alignmentOf, characterOf } from '../../engine/selectors/players';
 import { CharacterToken } from './CharacterToken';
@@ -15,12 +16,15 @@ export function remindersFor(
   showGoals = false,
 ): SeatReminder[] {
   const goal = showGoals && goalMarker(state, player.id);
-  return [
-    ...remindersOn(state, player.id).map((r) => ({
-      key: r.id,
-      label: r.sourceCharacterId === 'fibbin' ? 'Fibbin used' : r.label,
-      characterId: r.sourceCharacterId,
-    })),
+  const use = dayUseOn(state, player);
+  const marks: SeatReminder[] = [
+    ...remindersOn(state, player.id)
+      .filter((r) => !(r.label === 'No Ability' && r.sourceCharacterId === use?.characterId))
+      .map((r) => ({
+        key: r.id,
+        label: r.sourceCharacterId === 'fibbin' ? 'Fibbin used' : r.label,
+        characterId: r.sourceCharacterId,
+      })),
     ...(stormCaught(state, player)
       ? [{ key: 'stormcatcher', label: 'Stormcaught', characterId: 'stormcatcher' }]
       : []),
@@ -43,8 +47,42 @@ export function remindersFor(
           },
         ]
       : []),
+    ...(use
+      ? [
+          {
+            key: 'use:' + use.characterId,
+            characterId: use.characterId,
+            label:
+              use.remaining === 0
+                ? 'Spent'
+                : use.characterId === 'virgin'
+                  ? 'Unused'
+                  : use.remaining > 1
+                    ? '2 shots'
+                    : 'Shot ready',
+          },
+        ]
+      : []),
+    ...startingPairsOn(state, player).map(({ key, characterId, holder }) => ({
+      key,
+      characterId,
+      label: holder.name + '’s pair',
+      iconOnly: true,
+    })),
     ...(goal ? [{ key: 'zenomancer', label: goal, characterId: 'zenomancer' }] : []),
   ];
+  return marks.sort((a, b) => priority(a) - priority(b));
+}
+
+// Short-lived effects get the ribbon before setup markers or unused abilities.
+function priority(mark: SeatReminder) {
+  if (mark.iconOnly) return 6;
+  if (/poison/i.test(mark.label)) return 0;
+  if (/drunk/i.test(mark.label)) return 1;
+  if (mark.label === 'Safe') return 2;
+  if (mark.key.startsWith('use:')) return 5;
+  if (mark.key === 'red-herring') return 4;
+  return 3;
 }
 
 /**

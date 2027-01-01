@@ -9,6 +9,9 @@ import type { SeatPair } from '../engine/day/matron';
 import { seatedPlayers } from '../engine/selectors/players';
 import { fiddlerAvailable } from '../engine/characters/storyteller/fiddler';
 import { allAnswered, type Answers } from '../engine/resolution/decisions';
+import { RosterOverride } from '../app/friends';
+import { GrimoireView } from '../ui/components/GrimoireView';
+import { markText } from '../ui/components/reminderLayout';
 import { remindersFor } from '../ui/components/grimoireSeat';
 import { HoldButton } from '../ui/components/HoldButton';
 import { Art, Face } from './People';
@@ -54,19 +57,11 @@ export type NightControls = {
   width: number;
 };
 
-function Book({
-  state,
-  choose,
-  spy = false,
-}: {
-  state: State;
-  choose?: (id: string) => void;
-  spy?: boolean;
-}) {
+function Book({ state, choose }: { state: State; choose?: (id: string) => void }) {
   return (
     <div className="night-book">
       {seatedPlayers(state).map((p) => {
-        const marks = remindersFor(p, state).filter((m) => !spy || m.characterId !== 'zenomancer');
+        const marks = remindersFor(p, state);
         const child = (
           <>
             <div>
@@ -76,7 +71,7 @@ function Book({
             <b>{p.name}</b>
             {getCharacter(p.characterId!).name}
             {marks.map((m) => (
-              <small key={m.key}>{m.label}</small>
+              <small key={m.key}>{markText(m)}</small>
             ))}
           </>
         );
@@ -268,7 +263,9 @@ export function OtherPass({
             </>
           ) : (
             <div className="spy-book">
-              <Book state={hand.state} spy />
+              <RosterOverride.Provider value={[]}>
+                <GrimoireView state={hand.state} nightTable />
+              </RosterOverride.Provider>
             </div>
           )}
           <HoldButton

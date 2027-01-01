@@ -494,7 +494,7 @@ export function StepBrief({
             )}
           </div>
         ) : together ? (
-          <TwinPair state={env.state} people={card.people} revealed />
+          <TwinPair state={env.state} people={card.people} />
         ) : (
           <div className="card" style={{ textAlign: 'center' }}>
             <div className="section-title">They will see: {card.title}</div>

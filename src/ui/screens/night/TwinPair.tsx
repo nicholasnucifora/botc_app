@@ -5,26 +5,25 @@ import type { ShowCard } from '../../../engine/night/behaviour';
 import { playerLabel } from '../../../engine/selectors/players';
 import { Avatar } from '../../components/Avatar';
 import { CharacterToken } from '../../components/CharacterToken';
-import { Icon } from '../../components/LineIcon';
 
-/** Same positions for eye contact and the character reveal. Only show tokens from the supplied card. */
+/** Both twins can read the same screen at the table. Only show tokens from the supplied card. */
 export function TwinPair({
   state,
   people,
-  revealed,
+  prompt = false,
 }: {
   state: GameState;
   people: ShowCard['people'];
-  revealed: boolean;
+  prompt?: boolean;
 }) {
   const photos = usePlayerPhotos(people.flatMap((p) => state.players[p.playerId] ?? []));
   return (
-    <div className={revealed ? 'twin-pair revealed' : 'twin-pair meeting'} aria-live="polite">
-      {!revealed && <h1>Look at each other</h1>}
+    <div className="twin-pair" aria-live="polite">
+      {prompt && <h1>Look at each other</h1>}
       {people.map(({ playerId, characterId }) => {
         const name = playerLabel(state, playerId);
         const photo = photos[playerId];
-        const role = revealed && characterId ? getCharacter(characterId) : null;
+        const role = characterId ? getCharacter(characterId) : null;
         return (
           <div className="twin-person" key={playerId}>
             {role ? (
@@ -40,7 +39,6 @@ export function TwinPair({
           </div>
         );
       })}
-      {!revealed && <Icon name="eye" size={26} />}
     </div>
   );
 }

@@ -1,0 +1,92 @@
+/* Four quadrants leave the centre of the role and the ribbon legible.
+   On a dead seat the lower right is reserved for the vote. */
+.seat .mini-mark {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: clamp(14px, 39%, 24px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff4dc;
+  box-shadow:
+    0 0 0 1px #a07949,
+    0 1px 3px #180b1388;
+  transform: translate(-50%, -50%);
+  left: 5%;
+  top: 59%;
+  pointer-events: none;
+}
+.seat .mini-mark:is(.right, .right-top) {
+  left: 95%;
+}
+.seat .mini-mark:is(.left-top, .right-top) {
+  top: 14%;
+}
+.seat .mini-mark.more {
+  font: 700 clamp(9px, 2.6cqw, 12px)/1 system-ui;
+  color: #3d2023;
+}
+.seat .mini-mark .token {
+  background: transparent;
+  box-shadow: none;
+}
+.day-layout .circle .seat.dead .mini-mark .token {
+  filter: none;
+}
+.seat .mini-mark .token img {
+  object-fit: contain;
+  width: 112%;
+  height: 112%;
+  flex: none;
+}
+.day-layout .seat-inspection {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 52%;
+  max-height: 54%;
+  transform: translate(-50%, -50%);
+  overflow: auto;
+  scrollbar-width: thin;
+  color: var(--muted);
+  text-align: center;
+  font-size: clamp(0.77rem, 3.65cqw, 0.97rem);
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.day-layout .seat-inspection button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 2px;
+  background: none;
+  width: 100%;
+  border: none;
+  color: var(--gold);
+  font: 500 1.05em/1.2 var(--title);
+}
+.seat-inspection button [aria-hidden] {
+  font: 1.2em system-ui;
+}
+.seat-inspection .seat-effect {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: clamp(0.73rem, 3.6cqw, 0.88rem);
+  line-height: 1.1;
+  padding: 2px 1px;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+}
+.seat-inspection .seat-effect strong {
+  color: var(--ink);
+  display: block;
+}
+.seat-inspection .seat-effect small {
+  display: block;
+  font-size: 0.92em;
+}

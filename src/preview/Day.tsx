@@ -336,7 +336,12 @@ export function Day({
           privateView && tokens
             ? marks
                 .filter((m) => m.name === name)
-                .map((m) => ({ key: m.icon, characterId: m.icon, label: m.label }))
+                .map((m) => ({
+                  key: m.key,
+                  characterId: m.icon,
+                  label: m.label,
+                  iconOnly: m.iconOnly,
+                }))
             : [],
       }))}
     >

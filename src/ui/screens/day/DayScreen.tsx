@@ -666,7 +666,6 @@ export function DayScreen({ day }: { day: number }) {
         {revealed ? (
           <GrimoireView
             centre={centre}
-            readyShots={actors.slayers.map((p) => p.id)}
             showGoals
             state={state}
             bluffs="none"

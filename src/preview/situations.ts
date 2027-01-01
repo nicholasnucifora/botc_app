@@ -1,4 +1,5 @@
 // Fictional tables only. Use the same rules and notices as the game without a game store.
+import { getCharacter } from '../data/characters';
 import { SECTS_AND_VIOLETS, BAD_MOON_RISING, TROUBLE_BREWING } from '../data/scripts';
 import { buildGame, until, type SeatSpec } from '../engine/testing/builders';
 import { asSeenBy } from '../engine/selectors/life';
@@ -9,7 +10,6 @@ import { empath } from '../engine/characters/tb/empath';
 import { canUseFibbin } from '../engine/characters/storyteller/fibbin';
 import { knavesInstruction, knavesPair } from '../engine/characters/storyteller/knaves';
 import type { GameEvent } from '../engine/model/events';
-import { abilityUsed } from '../engine/selectors/status';
 import { dayNotices } from '../engine/day/notices';
 import { noteText } from '../engine/day/note';
 import { remindersFor } from '../ui/components/grimoireSeat';
@@ -94,9 +94,22 @@ export function nightReading(
   seats.push(['Sam', spy ? 'recluse' : 'mayor']);
   const events: GameEvent[] = [
     { type: 'RedHerringSet', playerId: 'sam' },
+    {
+      type: 'StartingInfoSet',
+      characterId: 'investigator',
+      shownCharacterId: 'spy',
+      playerIds: [spy ? 'theo' : 'owen', 'jade'],
+    },
     ...extras(scene === 'tools' ? ['fiddler', 'zenomancer', 'hellslibrarian'] : []),
     ...extras(scene === 'fibbin' ? ['fibbin', 'deusexfiasco'] : []),
   ];
+  if (spy || scene === 'drunk')
+    events.push({
+      type: 'StartingInfoSet',
+      characterId: 'washerwoman',
+      shownCharacterId: 'monk',
+      playerIds: ['isla', 'jade'],
+    });
   if (knaves)
     events.push(
       ...extras(['knaves']),
@@ -254,7 +267,16 @@ export function dayTable(
       events.push({ type: 'DeadVoteSet', playerId: 'leo', spent: true });
     events.push({ type: 'NightStarted', night: 2 });
     if (!final && scene !== 'virgin') events.push(poison('jade'));
-    if (scene === 'busy') events.push({ type: 'RedHerringSet', playerId: 'felix' });
+    if (scene === 'busy')
+      events.push(
+        { type: 'RedHerringSet', playerId: 'felix' },
+        {
+          type: 'StartingInfoSet',
+          characterId: 'investigator',
+          shownCharacterId: 'spy',
+          playerIds: ['owen', 'jade'],
+        },
+      );
     events.push({ type: 'DawnReached', night: 2 });
   }
   if (scene === 'violets')
@@ -308,45 +330,31 @@ export function dayTable(
   const ferryman = ferrymanOffer(state);
   const notes = state.phase.kind === 'day' && !state.result ? dayNotices(state) : [];
   const marks = seatedPlayers(state).flatMap((p) =>
-    remindersFor(p, state)
-      .filter((r) => r.characterId !== 'virgin' || r.label !== 'No Ability')
-      .map((r) => ({
-        key: r.key,
-        name: p.name,
-        icon: r.characterId!,
-        label: r.label,
-        text:
-          r.characterId === 'poisoner'
-            ? p.characterId === 'soldier'
-              ? 'The Soldier’s protection is off until dusk.'
-              : 'Poisoned until dusk.'
-            : r.key === 'red-herring'
-              ? 'Registers as a Demon to the Fortune Teller.'
-              : '',
-      })),
+    remindersFor(p, state).map((r) => ({
+      key: r.key,
+      name: p.name,
+      icon: r.characterId,
+      iconOnly: !!r.iconOnly,
+      label: r.label,
+      text: r.iconOnly
+        ? getCharacter(r.characterId).name
+        : r.key === 'use:virgin'
+          ? r.label === 'Spent'
+            ? 'The first nomination has already happened.'
+            : 'Record the first nomination in Things to watch when nominations open.'
+          : r.key === 'use:slayer'
+            ? r.label === 'Spent'
+              ? 'Already took their shot.'
+              : 'Can still take a shot today.'
+            : r.characterId === 'poisoner'
+              ? p.characterId === 'soldier'
+                ? 'The Soldier’s protection is off until dusk.'
+                : 'Poisoned until dusk.'
+              : r.key === 'red-herring'
+                ? 'Registers as a Demon to the Fortune Teller.'
+                : '',
+    })),
   );
-  for (const seat of seats) {
-    if (seat.role !== 'virgin') continue;
-    const spent = abilityUsed(state, seat.id, 'virgin');
-    marks.unshift({
-      key: 'virgin-status',
-      name: seat.name,
-      icon: 'virgin',
-      label: spent ? 'Spent' : 'Unused',
-      text: spent
-        ? 'The first nomination has already happened.'
-        : 'Record the first nomination in Things to watch when nominations open.',
-    });
-  }
-  const shot = notes.find((n) => n.act?.kind === 'slayer')?.act?.actorId;
-  if (shot)
-    marks.unshift({
-      key: 'shot',
-      name: state.players[shot]!.name,
-      icon: 'slayer',
-      label: 'Shot ready',
-      text: 'Can still take a shot today.',
-    });
   return {
     state,
     marks,

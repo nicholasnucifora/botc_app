@@ -87,7 +87,7 @@ it('keeps the private deal controls on either side of handout, away from players
     else expect(view()).not.toMatch(/New design|game-header|Evil Twin|Demon bluffs|Josh|Bernie/);
   }
 });
-it('keeps single ribbons on the seat and offers a list for stacked reminders', () => {
+it('keeps stacked marks on tappable seats and lists their sources on pickers', () => {
   const table = (game: typeof paired) =>
     render(
       createElement(GrimoireView, {
@@ -102,10 +102,13 @@ it('keeps single ribbons on the seat and offers a list for stacked reminders', (
   expect(render(createElement(SeatMarks, { state: paired, player: paired.players.zac! }))).toMatch(
     /Twin.*Evil Twin/,
   );
-  expect(render(createElement(GrimoireView, { state: paired, nightTable: true }))).toContain(
-    'all-day-marks',
+  const stack = apply(paired, { type: 'RedHerringSet', playerId: 'zac' });
+  expect(table(stack)).not.toContain('all-day-marks');
+  expect(table(stack)).toMatch(/mini-mark right.*Red herring.*>Twin</);
+  expect(render(createElement(GrimoireView, { state: stack, nightTable: true }))).toContain(
+    'Tap a seat for details',
   );
-  expect(table(apply(paired, { type: 'RedHerringSet', playerId: 'zac' }))).toMatch(
-    /all-day-marks.*Red herring.*Twin/,
-  );
+  expect(
+    render(createElement(GrimoireView, { state: stack, nightTable: true, onPlayerTap: () => {} })),
+  ).toMatch(/all-day-marks.*Twin.*Red herring/);
 });

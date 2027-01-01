@@ -1,3 +1,6 @@
+import { apply } from '../engine/testing/builders';
+import { remindersFor } from '../ui/components/grimoireSeat';
+import { splitMarks } from '../ui/components/reminderLayout';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
@@ -39,6 +42,40 @@ describe('Player screen samples', () => {
     expect(render('dreamer', true)).toMatch(
       /player-heading.*Leo.*Owen is one of these.*player-body.*Juggler.*Pit-Hag/,
     );
+  });
+  it('shows the first night poison and shot with no duplicate list or premature protection', () => {
+    const html = render('spy', true);
+    expect(html).toMatch(/Shot ready/);
+    expect(html).toMatch(/Poisoned/);
+    expect(html).toContain('Red herring');
+    expect(html).not.toMatch(/Seat reminders|Safe \(Monk\)|Leo’s pair \(Librarian\)/);
+    expect(html).toContain('Tap a seat for details');
+  });
+  it('shows four sources around the poison ribbon and follows the actual expiry of each effect', () => {
+    const { state } = playerExample('spyStack');
+    const marks = (s: typeof state) => remindersFor(s.players.maya!, s);
+    const { ribbon, tokens } = splitMarks(marks(state));
+    expect(ribbon?.label).toBe('Poisoned');
+    expect(tokens.map((m) => m.characterId)).toEqual([
+      'monk',
+      'fortuneteller',
+      'washerwoman',
+      'librarian',
+    ]);
+    const dawn = apply(state, { type: 'DawnReached', night: 2 });
+    expect(marks(dawn).map((m) => m.characterId)).toEqual([
+      'poisoner',
+      'fortuneteller',
+      'washerwoman',
+      'librarian',
+    ]);
+    const dusk = apply(dawn, { type: 'NightStarted', night: 3 });
+    expect(splitMarks(marks(dusk)).ribbon?.label).toBe('Red herring');
+    expect(render('spyStack', true)).not.toContain('mini-mark more');
+    expect(render('spyOverflow', false)).toMatch(
+      /Felix \+2.*Leo’s pair \(Washerwoman\).*Nina’s pair \(Librarian\)/,
+    );
+    expect(render('spyOverflow', true)).toMatch(/mini-mark more[^>]+>\+2</);
   });
   it('keeps the identity hidden in Tor and the other players private on a Traveller visit', () => {
     expect(render('tor', true)).not.toContain('Fortune Teller');

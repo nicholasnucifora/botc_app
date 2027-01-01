@@ -53,18 +53,15 @@ function show(env: StepEnv, modern = true) {
   );
 }
 
-it('introduces only the pair before exposing either token, then shows the two characters once', () => {
+it('shows the cue and both tokens together even on resuming the old reveal step', () => {
   const env = meeting();
-  const first = show(env);
-  expect(first).toContain('Look at each other');
-  expect(first).toContain('Show characters');
-  expect(first).not.toMatch(/Sage|Evil Twin|characters\/|hold-button/i);
-  const second = show({ ...env, runner: { ...env.runner, view: 'answer' } });
-  expect(second).toContain('Sage');
-  expect(second).toContain('Evil Twin');
-  expect(second).toContain('hold-button');
-  expect(second).not.toContain('Show characters');
-  for (const page of [first, second]) {
+  for (const view of ['prompt', 'answer'] as const) {
+    const page = show({ ...env, runner: { ...env.runner, view } });
+    expect(page).toContain('Look at each other');
+    expect(page).toContain('Sage');
+    expect(page).toContain('Evil Twin');
+    expect(page).toContain('hold-button');
+    expect(page).not.toContain('Show characters');
     expect(page.match(/>Josh</g)).toHaveLength(1);
     expect(page.match(/>Zac</g)).toHaveLength(1);
     expect(page).not.toMatch(/Nina|Vortox|Grimoire|New design|Undo/);

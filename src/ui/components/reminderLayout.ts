@@ -1,0 +1,36 @@
+import { getCharacter } from '../../data/characters';
+import type { SeatReminder } from './SeatCircle';
+
+export function markText(mark: SeatReminder) {
+  return mark.label + ' (' + getCharacter(mark.characterId).name + ')';
+}
+
+export function splitMarks(marks: readonly SeatReminder[] = []) {
+  const ribbon = marks.find((mark) => !mark.iconOnly);
+  return { ribbon, tokens: marks.filter((mark) => mark !== ribbon) };
+}
+
+// Keep long radial stacks in Classic from running into the opposite seat.
+// With three or more marks, keep the first one in the centre and the others on the rim.
+export function radialMarks(marks: readonly SeatReminder[] = []) {
+  return marks.length > 2 ? marks.slice(0, 1) : marks;
+}
+
+export function rimLayout(marks: readonly SeatReminder[], vote: boolean) {
+  const corners = vote
+    ? ['left', 'right-top', 'left-top']
+    : ['right', 'left', 'right-top', 'left-top'];
+  const count = marks.length > corners.length ? corners.length - 1 : marks.length;
+  return { corners, visible: marks.slice(0, count), extra: marks.slice(count) };
+}
+
+// A 13+ player circle has a narrower ribbon. Keep the full text in the
+// accessible name, the seat details and the Storyteller's picker list.
+export function ribbonText(label: string, players: number) {
+  if (players >= 13) {
+    if (label === 'Shot ready') return 'Ready';
+    if (label === 'Red herring') return 'Herring';
+    if (label === 'Poisoned') return 'Poison';
+  }
+  return label;
+}

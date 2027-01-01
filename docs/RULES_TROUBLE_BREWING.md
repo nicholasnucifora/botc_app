@@ -207,6 +207,8 @@ For [Klutz](https://wiki.bloodontheclocktower.com/Klutz) choices involving these
 
 **Spy** (each night) Sees the Grimoire. Might register as good, and as a Townsfolk or Outsider, even if dead ★.
 
+The [Spy](https://wiki.bloodontheclocktower.com/Spy) sees the same role tokens and reminders as the Storyteller. Show the current effects, including [poison until dusk](https://wiki.bloodontheclocktower.com/Poisoner) and [Monk protection until dawn from night two](https://wiki.bloodontheclocktower.com/Monk), and whether a Slayer shot or Virgin nomination is still available. Keep each recorded [Washerwoman](https://wiki.bloodontheclocktower.com/Washerwoman), [Librarian](https://wiki.bloodontheclocktower.com/Librarian) or [Investigator](https://wiki.bloodontheclocktower.com/Investigator) pair marked on both seats while the clue remains on the grimoire. A zero has no pair. The app does not decide which player registered as the shown character.
+
 **Scarlet Woman** If **5 or more players are alive** (Travellers **not** counted, counted **immediately before** the Demon died) and the Demon dies, she becomes the Imp **immediately**.
 
 - If it happened by day, she's told at her night step. If it happened at night (a starpass), she's told at the Imp step.

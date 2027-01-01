@@ -6,7 +6,9 @@
 
 [Compare the Philosopher](https://botc-storyteller.pages.dev/preview/#page=players&scene=philosopher&look=both). Use Players in Design preview. Switch between Old and New on a phone or compare both on desktop. The arrows move between examples. Reset starts the selected one again. Holding to continue opens the next example.
 
-Check the full Pit-Hag list, the Shabaloth’s attack order, an unfinished Fortune Teller pick and both stages of the Twins. Check a private Tor visit, an evil Traveller, the Spy, a Savant visit and a private goal. Both views should reflect the same picks. Only the preview has comparison controls.
+Check the full Pit-Hag list, the Shabaloth’s attack order, an unfinished Fortune Teller pick and the Twins’ shared introduction with both tokens and the eye contact prompt. Check a private Tor visit, an evil Traveller, the Spy, a Savant visit and a private goal. Both views should reflect the same picks. Only the preview has comparison controls.
+
+Under Player screens, compare the Spy’s first night with the Monk on night two. Tap Owen to see both clue pairs. In the five-mark example tap Maya to check the poison ribbon and four source tokens. In the six-mark example tap Felix to see everything behind the count, including his shot. Check that the public Day circle shows no private reminders.
 
 ## What to try
 

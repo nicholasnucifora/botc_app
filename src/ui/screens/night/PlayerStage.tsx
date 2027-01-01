@@ -254,25 +254,9 @@ export function PlayerStage(props: PlayerStageProps) {
     case 'show': {
       const card = behaviour.card(ctx, Array.isArray(runner.answer) ? runner.answer : undefined);
       if (modern && sharedTwins(env) && card.people.length === 2) {
-        // Stay locked across both screens, including a refresh. Only the final hold records the wake.
-        const revealed = runner.view === 'answer';
         return (
-          <PlayerMode
-            jointTitle={card.title}
-            {...(revealed
-              ? { onStorytellerUnlock: toResult }
-              : {
-                  footer: (
-                    <button
-                      className="primary show-twins"
-                      onClick={() => env.set({ view: 'answer' })}
-                    >
-                      Show characters
-                    </button>
-                  ),
-                })}
-          >
-            <TwinPair state={state} people={card.people} revealed={revealed} />
+          <PlayerMode jointTitle={card.title} onStorytellerUnlock={toResult}>
+            <TwinPair state={state} people={card.people} prompt />
           </PlayerMode>
         );
       }

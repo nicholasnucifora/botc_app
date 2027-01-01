@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { SeatView } from './SeatCircle';
 import { Icon } from './LineIcon';
+import { ReminderTokens } from './ReminderTokens';
+import { markText, ribbonText, splitMarks } from './reminderLayout';
 import { Drape } from './Drape';
 import { storytellerSlotFor } from './seatLayout';
 
@@ -73,15 +75,14 @@ export function DayTable({
         </div>
         {seats.map((s, i) => {
           const slot = (host + i + 1) % slots;
-          const mark = s.reminders?.[0];
-          const more = (s.reminders?.length ?? 0) - 1;
+          const { ribbon: mark, tokens } = splitMarks(s.reminders);
           const label = [
             'Seat ' + s.seatNumber + ',',
             s.name,
             s.description,
             s.dead ? 'dead' : '',
             s.voteToken === undefined ? '' : s.voteToken ? 'vote available' : 'vote spent',
-            ...(s.reminders?.map((r) => r.label) ?? []),
+            ...(s.reminders?.map(markText) ?? []),
           ]
             .filter(Boolean)
             .join(' ');
@@ -108,6 +109,7 @@ export function DayTable({
                   ))}
                 {s.dead && <Drape />}
                 {s.badge}
+                <ReminderTokens marks={tokens} vote={s.voteToken !== undefined} />
                 {s.voteToken !== undefined && (
                   <span className={'vote-dot' + (s.voteToken ? '' : ' used')} />
                 )}
@@ -120,9 +122,9 @@ export function DayTable({
                   className={'seat-mark ' + mark.characterId}
                   data-status={mark.label.toLowerCase()}
                   data-poison={/poison/i.test(mark.label) || undefined}
-                  title={s.reminders?.map((r) => r.label).join(', ')}
+                  title={s.reminders?.map(markText).join(', ')}
                 >
-                  {more ? mark.label.split(' ')[0] + ' +' + more : mark.label}
+                  {ribbonText(mark.label, count)}
                 </span>
               )}
             </button>

@@ -64,9 +64,7 @@ it('uses the same clock in private and public circles without exposing roles or 
     adjust: () => {},
     pause: () => {},
   });
-  const shown = renderToStaticMarkup(
-    createElement(GrimoireView, { state, centre, readyShots: ['liam'] }),
-  );
+  const shown = renderToStaticMarkup(createElement(GrimoireView, { state, centre }));
   const hidden = renderToStaticMarkup(createElement(TownSquare, { state, centre }));
   for (const view of [shown, hidden]) {
     expect(view).toContain('class="circle"');
@@ -83,9 +81,10 @@ it('uses the same clock in private and public circles without exposing roles or 
   expect(shown).toMatch(/Shot ready/);
   expect(shown).toMatch(/day-extras/);
   expect(hidden).not.toMatch(/Unused|Shot ready|day-extras|Sentinel|Virgin|Slayer|Imp/);
-  expect(renderToStaticMarkup(createElement(GrimoireView, { state }))).not.toMatch(
-    /day-extras|Unused|round-time/,
-  );
+  const classic = renderToStaticMarkup(createElement(GrimoireView, { state }));
+  expect(classic).not.toMatch(/day-extras|round-time/);
+  expect(classic).toContain('Unused');
+  expect(classic).toContain('Shot ready');
 });
 
 it('keeps unphotographed names readable in messages, including inside outcomes', () => {

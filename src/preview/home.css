@@ -1,68 +1,6 @@
-/* The clock is the only design choice still open on Home. */
-.home-picker,
 .session-view {
   display: flex;
   align-items: center;
-}
-.home-picker span {
-  margin-right: 10px;
-}
-.home-picker select {
-  border-inline: none;
-  border-radius: 0;
-  min-height: 40px;
-  width: 128px;
-  cursor: pointer;
-  font-size: 0.87rem;
-}
-.home-picker button {
-  min-height: 40px;
-  min-width: 40px;
-  padding: 0;
-}
-.home-picker button:first-of-type {
-  border-radius: 8px 0 0 8px;
-}
-.home-picker button:first-of-type svg {
-  transform: rotate(180deg);
-}
-.home-picker button:nth-of-type(2) {
-  border-radius: 0 8px 8px 0;
-}
-.home-picker .all-clocks {
-  margin-left: 10px;
-  padding-inline: 12px;
-  color: var(--gold);
-}
-.dial-gallery {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-.dial-gallery button {
-  min-width: 0;
-  padding: 10px 0;
-  color: var(--ink);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border-color: transparent;
-  font-size: 0.85rem;
-}
-.inspector:has(.dial-gallery) {
-  container-type: inline-size;
-}
-.dial-gallery .timepiece {
-  width: clamp(37px, 10.7cqw, 47px);
-  height: auto;
-}
-.dial-gallery button:is(:hover, :focus-visible) {
-  border-color: var(--rule);
-}
-.dial-gallery button[aria-pressed='true'] {
-  border-color: var(--gold);
-}
-.session-view {
   background: var(--base);
   padding: 2px;
   border-radius: 9px;
@@ -84,40 +22,17 @@
 .tuning-home button:enabled:hover {
   color: var(--gold);
 }
-.tuning-home .inspector button.primary,
-.tuning-home .inspector button.primary:enabled:hover {
-  color: var(--on-cta);
-  background: var(--cta);
-  border-color: transparent;
-}
 @media (max-width: 649px) {
   .tuning-home {
     flex-wrap: wrap;
     justify-content: center;
   }
-  .home-picker,
   .session-view {
     flex: 1 0 100%;
     max-width: 400px;
   }
-  .home-picker select {
-    flex: 1;
-    min-width: 0;
-    width: auto;
-  }
-  .home-picker .all-clocks {
-    padding-inline: 9px;
-  }
   .session-view button {
     flex: 1;
-  }
-}
-@media (max-width: 359px) {
-  .home-picker span {
-    display: none;
-  }
-  .dial-gallery button {
-    font-size: 0.77rem;
   }
 }
 /* Crop the whole stage together. The moon and architecture keep their position

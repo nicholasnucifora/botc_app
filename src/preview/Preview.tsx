@@ -43,7 +43,6 @@ import {
   type Page,
 } from './sample';
 
-import { readHomeDesign } from './homeDesign';
 import { readPreviewLink, previewLink } from './links';
 
 const { initial, number: initialNumber } = readPreviewLink(location);
@@ -98,7 +97,6 @@ export function Preview() {
   const [compare, split] = useState(initial.has('compare'));
   const [desktop, resize] = useState(wide.matches);
   const both = compare && desktop;
-  const [design, setDesign] = useState(() => readHomeDesign(initial));
   const [size, device] = useState(sizes.includes(width) ? width : 0);
   const phone = desktop ? size : 0;
   const [tokens, mark] = useState(!initial.has('quiet'));
@@ -275,7 +273,6 @@ export function Preview() {
     const params = new URLSearchParams({ page });
     if (light) params.set('theme', 'light');
     if (compare) params.set('compare', '1');
-    params.set('clock', design.clock.toLowerCase());
     for (const [key, scene] of Object.entries(examples))
       if (scene !== 'current') params.set(key, scene);
     if (size) params.set('mobile', String(size));
@@ -299,7 +296,6 @@ export function Preview() {
     compare,
     both,
     handoff,
-    design,
     size,
     betweenGames,
     poisoned,
@@ -625,7 +621,7 @@ export function Preview() {
           <Home
             host={(s) => open(s, 'host', invited.length)}
             resume={resume}
-            {...{ design, query, search, session, added, opened, saved }}
+            {...{ query, search, session, added, opened, saved }}
             inspect={(id) => setOpened(toggleId(opened, id))}
             abilities={homeAbilities}
             expand={(id) => showAbilities(toggleId(homeAbilities, id))}
@@ -801,8 +797,6 @@ export function Preview() {
         {...{
           page,
           navigate,
-          design,
-          setDesign,
           desktop,
           phone,
           both,

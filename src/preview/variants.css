@@ -366,11 +366,6 @@
   font-size: clamp(1.5rem, 6.8cqw, 2rem);
   white-space: nowrap;
 }
-.mast > svg {
-  width: clamp(28px, 8.8cqw, 38px);
-  height: auto;
-  flex: none;
-}
 @container (max-width:370px) {
   .mast {
     gap: 8px;

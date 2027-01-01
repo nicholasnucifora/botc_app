@@ -1,7 +1,6 @@
 import type { Script } from '../data/scripts';
-import type { HomeDesign } from './homeDesign';
 import { catalog, guests } from './sample';
-import { Brand, Icon } from './Art';
+import { Icon } from './Art';
 import { Art, Face } from './People';
 import { SessionScene } from './SessionScene';
 import { Sheet } from './Sheet';
@@ -48,7 +47,6 @@ export function Home({
   resume,
   coming,
   showPanel,
-  design,
   query,
   search,
   session,
@@ -64,7 +62,6 @@ export function Home({
   resume: () => void;
   coming: string[];
   showPanel: (action: HomeAction) => void;
-  design: HomeDesign;
   query: string | null;
   search: (s: string | null) => void;
   session: Session | null;
@@ -322,7 +319,13 @@ export function Home({
   return (
     <div className="home-layout" data-design="Rose">
       <div className="mast">
-        <Brand dial={design.clock} />
+        <img
+          className="timepiece"
+          src={`${import.meta.env.BASE_URL}logo.svg`}
+          alt=""
+          width={47}
+          height={47}
+        />
         <h1>The Grim Hour</h1>
         <span>
           <Icon name="pin" size={16} />

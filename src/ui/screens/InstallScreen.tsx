@@ -17,7 +17,12 @@ export function InstallScreen({ onDone }: { onDone: () => void }) {
     <main className="screen install-screen">
       <header className="install-header">
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={56} height={56} />
-        <h1>Put the app on your phone</h1>
+        <div className="grow home-title">
+          <h1>The Grim Hour</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Add to your home screen
+          </p>
+        </div>
       </header>
       <CheckForUpdates />
       <section className="card">

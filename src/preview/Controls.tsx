@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { clocks, type Clock, type HomeDesign } from './homeDesign';
-import { Brand, Icon } from './Art';
+import { Icon } from './Art';
 import { published, watchReleases } from '../app/releases';
 import {
   maybe,
@@ -109,71 +108,9 @@ function PreviewVersion() {
   );
 }
 
-function ClockPicker({
-  selected,
-  choose,
-  light,
-  phone,
-}: {
-  selected: Clock;
-  choose: (clock: Clock) => void;
-  light: boolean;
-  phone: number;
-}) {
-  const [open, setOpen] = useState(false);
-  const step = (delta: number) =>
-    choose(clocks[(clocks.indexOf(selected) + delta + clocks.length) % clocks.length]!);
-  return (
-    <>
-      <div className="home-picker" role="group" aria-label="Clock">
-        <span>Clock</span>
-        <button aria-label="Previous clock" onClick={() => step(-1)}>
-          <Icon name="next" size={17} />
-        </button>
-        <select
-          aria-label="Clock face"
-          value={selected}
-          onChange={(e) => choose(clocks[e.target.selectedIndex]!)}
-        >
-          {clocks.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-        <button aria-label="Next clock" onClick={() => step(1)}>
-          <Icon name="next" size={17} />
-        </button>
-        <button className="all-clocks" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          All clocks
-        </button>
-      </div>
-      {open && (
-        <Panel title="Clock faces" light={light} width={phone} done={() => setOpen(false)}>
-          <div className="dial-gallery">
-            {clocks.map((name) => (
-              <button
-                key={name}
-                aria-pressed={selected === name}
-                onClick={() => {
-                  choose(name);
-                  setOpen(false);
-                }}
-              >
-                <Brand dial={name} />
-                {name}
-              </button>
-            ))}
-          </div>
-        </Panel>
-      )}
-    </>
-  );
-}
-
 export function Toolbar({
   page,
   navigate,
-  design,
-  setDesign,
   desktop,
   phone,
   device,
@@ -193,8 +130,6 @@ export function Toolbar({
 }: {
   page: Page;
   navigate: (p: Page) => void;
-  design: HomeDesign;
-  setDesign: (design: HomeDesign) => void;
   desktop: boolean;
   phone: number;
   device: (n: number) => void;
@@ -297,22 +232,14 @@ export function Toolbar({
           </label>
         )}
         {page === 'home' && (
-          <>
-            <ClockPicker
-              selected={design.clock}
-              choose={(clock) => setDesign({ clock })}
-              light={light && !both}
-              phone={phone}
-            />
-            <div className="session-view" role="group" aria-label="Preview game state">
-              <button aria-pressed={!betweenGames} onClick={() => previewSession(false)}>
-                In progress
-              </button>
-              <button aria-pressed={betweenGames} onClick={() => previewSession(true)}>
-                Next session
-              </button>
-            </div>
-          </>
+          <div className="session-view" role="group" aria-label="Preview game state">
+            <button aria-pressed={!betweenGames} onClick={() => previewSession(false)}>
+              In progress
+            </button>
+            <button aria-pressed={betweenGames} onClick={() => previewSession(true)}>
+              Next session
+            </button>
+          </div>
         )}
         {page === 'day' && tokens !== null && (
           <button aria-pressed={tokens} className="example" onClick={mark}>

@@ -40,7 +40,7 @@ export default defineConfig({
       // 'prompt', not 'autoUpdate': a new version must never reload the page mid-game.
       // The app shows an "update available" banner and only applies it when asked.
       registerType: 'prompt',
-      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'ccc-logo.png'],
+      includeAssets: ['favicon.ico', 'favicon.svg', 'ruby-apple-180.png', 'ccc-logo.png'],
       manifest: {
         name: 'The Grim Hour',
         short_name: 'The Grim Hour',
@@ -52,11 +52,11 @@ export default defineConfig({
         start_url: base,
         scope: base,
         icons: [
-          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'ruby-transparent-64.png', sizes: '64x64', type: 'image/png' },
+          { src: 'ruby-transparent-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'ruby-transparent-512.png', sizes: '512x512', type: 'image/png' },
           {
-            src: 'maskable-icon-512x512.png',
+            src: 'ruby-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

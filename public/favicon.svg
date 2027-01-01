@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>The Grim Hour</title>
+  <!-- At tab size, keep only the quarter marks and give each hand a full pixel of ivory. -->
+  <defs>
+    <linearGradient id="brass" x2=".35" y2="1">
+      <stop stop-color="#ffe5ae"/>
+      <stop offset=".4" stop-color="#c58e48"/>
+      <stop offset=".75" stop-color="#edca84"/>
+      <stop offset="1" stop-color="#a87140"/>
+    </linearGradient>
+    <radialGradient id="ruby" cx=".3" cy=".18" r=".88">
+      <stop stop-color="#b52942"/>
+      <stop offset=".7" stop-color="#570f2a"/>
+      <stop offset="1" stop-color="#260919"/>
+    </radialGradient>
+  </defs>
+  <path d="M10 .5H22L31.5 10V22L22 31.5H10L.5 22V10Z" fill="url(#brass)" stroke="#41222a"/>
+  <circle cx="16" cy="16" r="13.8" fill="url(#ruby)"/>
+  <g fill="#efd295">
+    <circle cx="16" cy="4.5" r="1.3"/>
+    <circle cx="27.5" cy="16" r="1.3"/>
+    <circle cx="16" cy="27.5" r="1.3"/>
+    <circle cx="4.5" cy="16" r="1.3"/>
+  </g>
+  <g fill="#fff0d0">
+    <path d="M14.5 16V12L13.5 10.5L16 6.5L18.5 10.5L17.5 12V16Z"/>
+    <path d="M14.5 16V12L13.5 10.5L16 6.5L18.5 10.5L17.5 12V16Z" transform="rotate(120 16 16)"/>
+    <circle cx="16" cy="16" r="2"/>
+  </g>
+</svg>

@@ -1,9 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#14110f"/>
-  <path d="M256 70 L330 170 H182 Z" fill="#7a1f1f"/>
-  <rect x="182" y="170" width="148" height="272" fill="#2a2320"/>
-  <circle cx="256" cy="262" r="58" fill="#e9dcc3"/>
-  <circle cx="256" cy="262" r="58" fill="none" stroke="#7a1f1f" stroke-width="10"/>
-  <path d="M256 262 V222 M256 262 L284 280" stroke="#14110f" stroke-width="10" stroke-linecap="round"/>
-  <rect x="232" y="362" width="48" height="80" rx="24" fill="#14110f"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 100 100">
+  <title>The Grim Hour</title>
+  <defs>
+    <linearGradient id="brass" x2=".35" y2="1">
+      <stop stop-color="#ffe5ae"/>
+      <stop offset=".4" stop-color="#c58e48"/>
+      <stop offset=".75" stop-color="#edca84"/>
+      <stop offset="1" stop-color="#a87140"/>
+    </linearGradient>
+    <radialGradient id="ruby" cx=".3" cy=".18" r=".88">
+      <stop stop-color="#b52942"/>
+      <stop offset=".7" stop-color="#570f2a"/>
+      <stop offset="1" stop-color="#260919"/>
+    </radialGradient>
+    <g id="quarter">
+      <path d="M19 19L50 6L50 50Z" fill="#ee5a48" opacity=".24"/>
+      <path d="M19 19L50 6L50 50Z" transform="rotate(45 50 50)" fill="#230719" opacity=".24"/>
+      <g fill="url(#brass)">
+        <circle cx="50" cy="11" r="3.5"/>
+        <circle cx="50" cy="12" r="2.2" transform="rotate(30 50 50)"/>
+        <circle cx="50" cy="12" r="2.2" transform="rotate(60 50 50)"/>
+      </g>
+    </g>
+    <path id="hand" d="M46 50V37L42 32L50 19L58 32L54 37V50Z"/>
+  </defs>
+  <path d="M30 2H70L98 30V70L70 98H30L2 70V30Z" fill="url(#brass)" stroke="#41222a" stroke-width="1.5"/>
+  <circle cx="50" cy="50" r="45.08" fill="url(#ruby)"/>
+  <use xlink:href="#quarter"/>
+  <use xlink:href="#quarter" transform="rotate(90 50 50)"/>
+  <use xlink:href="#quarter" transform="rotate(180 50 50)"/>
+  <use xlink:href="#quarter" transform="rotate(270 50 50)"/>
+  <g fill="#fff0d0" stroke="#321018" stroke-width="1.8" stroke-linejoin="round">
+    <use xlink:href="#hand" transform="rotate(120 50 50)"/>
+    <use xlink:href="#hand"/>
+    <circle cx="50" cy="50" r="6.8" fill="url(#brass)"/>
+  </g>
 </svg>

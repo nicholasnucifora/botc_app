@@ -24,6 +24,8 @@ function Holders() {
 interface Props {
   /** Small line at the top, e.g. "You are the Fortune Teller". */
   title?: string;
+  /** A shared reveal names its recipients in the body instead of the top bar. */
+  jointTitle?: string;
   message?: string;
   children?: ReactNode;
   /** The player's own action (e.g. Confirm). Omit for info the Storyteller takes back. */
@@ -40,6 +42,7 @@ interface Props {
  */
 export function PlayerMode({
   title,
+  jointTitle,
   message,
   children,
   footer,
@@ -51,14 +54,17 @@ export function PlayerMode({
       className={useRedesign() ? 'player-mode design-player' : 'player-mode'}
       role="dialog"
       aria-modal="true"
-      aria-label={message ?? title}
+      aria-label={jointTitle ?? message ?? title}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <Holders />
+      {!jointTitle && <Holders />}
       {title && <div className="player-title">{title}</div>}
       {message && <div className="player-message">{message}</div>}
       {/* Only this part scrolls, so the buttons are always on screen. */}
-      <div className="player-body">{children}</div>
+      <div className="player-body">
+        {jointTitle && <div className="joint-title">{jointTitle}</div>}
+        {children}
+      </div>
       {footer && <div className="player-footer">{footer}</div>}
       {onStorytellerUnlock && <HoldButton label={holdLabel} onComplete={onStorytellerUnlock} />}
     </div>

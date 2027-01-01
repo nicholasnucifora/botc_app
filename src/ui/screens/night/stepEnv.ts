@@ -43,6 +43,20 @@ export interface StepEnv {
   ) => void;
 }
 
+/** The shared introduction only. Tor and in-person Knaves clues have separate visits. */
+export function sharedTwins({ step, behaviour, state, knaves }: StepEnv) {
+  return (
+    step.kind === 'character' &&
+    step.characterId === 'eviltwin' &&
+    behaviour?.kind === 'show' &&
+    step.actorIds.length === 2 &&
+    !step.otherTwin &&
+    !hiddenIdentities(state) &&
+    !knaves?.waiting &&
+    !knaves?.manual
+  );
+}
+
 const ids = (answer: RunnerState['answer']): string[] => (Array.isArray(answer) ? answer : []);
 
 /**

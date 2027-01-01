@@ -185,7 +185,7 @@ export const SECTS_AND_VIOLETS_GUIDE: Readonly<Record<string, CharacterGuide>> =
   eviltwin: {
     tip: 'The Twins know each other. Executing the good one gives evil the win. While both live, good can’t win.',
     run: [
-      'When you set up: choose a good player as the twin. First night: wake both together and show each the other’s character.',
+      'Choose a good twin during setup. On the first night, wake the pair together. Wait for eye contact, show each the other’s character, then put both back to sleep.',
     ],
     edge: [
       'While both live, good can’t win at all, not even by the Mayor or the Klutz.',

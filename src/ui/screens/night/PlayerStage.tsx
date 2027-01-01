@@ -1,6 +1,8 @@
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
 import { torPickPrompt } from '../../../engine/characters/storyteller/tor';
 import { useState } from 'react';
+import { useRedesign } from '../../redesign';
+import { TwinPair } from './TwinPair';
 import { useGameStorytellerName, useGameStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
@@ -16,6 +18,7 @@ import { GrimoireView } from '../../components/GrimoireView';
 import { PlayerPicker } from '../../components/PlayerPicker';
 import {
   believedTitle,
+  sharedTwins,
   choiceQuestions,
   completeChoiceStep,
   completeShownStep,
@@ -41,6 +44,7 @@ import { RichText } from '../../components/RichText';
 /** What the player sees while holding the phone. */
 export function PlayerStage({ env }: { env: StepEnv }) {
   const { step, behaviour, state, runner, ctx } = env;
+  const modern = useRedesign();
   // Once info has been shown, unlocking moves straight on to the next step (Undo shows it again).
   const toResult = () => completeShownStep(env);
   // After showing a Fortune Teller's or Ravenkeeper's answer, the step is done too.
@@ -88,12 +92,18 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     const card = evilInfoCard(state, step);
     return (
       <PlayerMode onStorytellerUnlock={toResult}>
-        {step.kind === 'minioninfo' && card.minions.length > 1 && (
-          <p className="notice warning" style={{ fontSize: '1.05rem' }}>
-            Keep your eyes open: the Storyteller is waking the other Minions so you can all see each
-            other.
-          </p>
-        )}
+        {step.kind === 'minioninfo' &&
+          card.minions.length > 1 &&
+          (modern ? (
+            <p className="minion-meeting">
+              Keep your eyes open until all the Minions have seen each other.
+            </p>
+          ) : (
+            <p className="notice warning" style={{ fontSize: '1.05rem' }}>
+              Keep your eyes open: the Storyteller is waking the other Minions so you can all see
+              each other.
+            </p>
+          ))}
         <EvilInfoView card={card} />
       </PlayerMode>
     );
@@ -234,6 +244,29 @@ export function PlayerStage({ env }: { env: StepEnv }) {
     }
     case 'show': {
       const card = behaviour.card(ctx, Array.isArray(runner.answer) ? runner.answer : undefined);
+      if (modern && sharedTwins(env) && card.people.length === 2) {
+        // Stay locked across both screens, including a refresh. Only the final hold records the wake.
+        const revealed = runner.view === 'answer';
+        return (
+          <PlayerMode
+            jointTitle={card.title}
+            {...(revealed
+              ? { onStorytellerUnlock: toResult }
+              : {
+                  footer: (
+                    <button
+                      className="primary show-twins"
+                      onClick={() => env.set({ view: 'answer' })}
+                    >
+                      Show characters
+                    </button>
+                  ),
+                })}
+          >
+            <TwinPair state={state} people={card.people} revealed={revealed} />
+          </PlayerMode>
+        );
+      }
       return (
         <PlayerMode message={tor ? undefined : card.title} onStorytellerUnlock={toResult}>
           <PeopleView state={state} people={card.people} />

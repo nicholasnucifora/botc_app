@@ -17,7 +17,14 @@ import { DecisionList } from '../../components/DecisionList';
 import { Sheet } from '../../components/Sheet';
 import { NoteParts } from '../../components/NoteParts';
 import { AnswerPicker } from './AnswerPicker';
-import { completeShownStep, decideOutcome, gainOutcome, type StepEnv } from './stepEnv';
+import {
+  completeShownStep,
+  decideOutcome,
+  gainOutcome,
+  sharedTwins,
+  type StepEnv,
+} from './stepEnv';
+import { TwinPair } from './TwinPair';
 import { MissingStormChoice } from '../game/StormCatcher';
 import { StormCard, EvilInfoView, PeopleView, TokensView } from './PlayerCards';
 import { FakeDemonInfo } from './FakeDemonInfo';
@@ -76,6 +83,7 @@ export function StepBrief({
             !(n.tone === 'ok' && n.text.endsWith(' is sober and healthy.')),
         )
       : notices;
+  const together = modern && sharedTwins(env);
   const actorName = ctx?.actor.name;
   const firstActor = env.state.players[step.actorIds[0] ?? '']?.name;
   if (step.kind === 'storyteller' && step.characterId === 'stormcatcher' && !env.state.stormCatcher)
@@ -485,6 +493,8 @@ export function StepBrief({
               </strong>
             )}
           </div>
+        ) : together ? (
+          <TwinPair state={env.state} people={card.people} revealed />
         ) : (
           <div className="card" style={{ textAlign: 'center' }}>
             <div className="section-title">They will see: {card.title}</div>
@@ -498,9 +508,9 @@ export function StepBrief({
           </div>
         );
         primary = {
-          label: 'Show to them',
+          label: together ? 'Introduce the twins' : 'Show to them',
           enabled: !choice || choice.ready,
-          onClick: () => env.set({ stage: 'player' }),
+          onClick: () => env.set({ stage: 'player', view: 'prompt' }),
         };
       } else if (behaviour.kind === 'oneOfTwo') {
         const key = infoKeyFor(ctx.actor, behaviour.rules.holderId);
@@ -603,6 +613,7 @@ export function StepBrief({
       )}
       {/* The 1-of-2 info editor has its own grimoire to pick on. */}
       {step.kind !== 'dusk' &&
+        !together &&
         behaviour?.kind !== 'oneOfTwo' &&
         !sequential &&
         // The same highlights are available in the private Grimoire at the foot of the page.

@@ -319,7 +319,7 @@ export const eviltwin: CharacterModule = {
       const notices = [
         {
           tone: 'info' as const,
-          text: `Wake both Twins: ${ctx.label(ctx.actor.id)} (${characterSummary(ctx.actor)}) and ${ctx.label(twin.id)}, the ${characterSummary(twin)}. They see each other and each other's character.`,
+          text: 'Let the twins make eye contact. Show each the other’s character, then put both back to sleep.',
         },
       ];
       if (twin.characterId === 'drunk') {

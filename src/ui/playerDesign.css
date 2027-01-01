@@ -1,0 +1,218 @@
+/* Phone handoffs stay dark, even when the Storyteller uses light mode. */
+.player-mode.design-player {
+  --title: 'Source Serif 4', Georgia, serif;
+  --surface-2: var(--paper);
+  --border: var(--line);
+  --text-muted: var(--muted);
+}
+.player-mode.design-player:has(> .hold-button, .joint-title) {
+  background: radial-gradient(ellipse at 50% 42%, #62283632, transparent 68%), var(--base);
+}
+.design-player > .hold-button,
+.design-player > .player-footer:has(.show-twins) {
+  flex-shrink: 0;
+  width: min(100%, 440px);
+  margin-inline: auto;
+}
+.design-player > .hold-button {
+  color: var(--gold);
+  background: linear-gradient(90deg, transparent, #efc58009, transparent);
+  border: solid transparent;
+  border-width: 1px 0;
+  border-image: linear-gradient(90deg, transparent, var(--rule) 22% 78%, transparent) 1;
+  border-radius: 0;
+  font-size: 0.96rem;
+  font-weight: 550;
+}
+.design-player > .hold-button .hold-hint:not(.too-short) {
+  display: none;
+}
+.design-player .player-body > .big-number {
+  font: 500 clamp(5rem, 23vw, 8rem)/1.12 var(--title);
+  color: var(--gold);
+}
+.design-player .player-name-big {
+  font: 500 clamp(1.28rem, 5.8vw, 1.7rem)/1.2 var(--title);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.design-player .player-named .avatar,
+.design-player .phone-holder .avatar,
+.twin-name .avatar {
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.design-player .phone-holder {
+  color: var(--ink);
+  font-weight: 550;
+  gap: 9px;
+}
+.design-player .player-body > .token:not(.fallback),
+.design-player .player-body > .row > div > .token:not(.fallback),
+.design-player .player-body > section .row .token:not(.fallback),
+.twin-person > .token:not(.fallback) {
+  background: radial-gradient(ellipse at 50% 35%, #fff8e8 20%, #f5e4c6 72%, #d8ae79);
+  border: 2px solid #ecd6ae;
+  box-shadow:
+    inset 0 0 0 1px #ad8a58,
+    0 0 0 1px #896640,
+    0 4px 14px #08040c35;
+}
+.row.bluff-tokens {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.bluff-tokens > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.design-player .bluff-tokens {
+  --bluff-size: clamp(64px, 20vw, 90px);
+  align-items: flex-start;
+  font-size: clamp(0.81rem, 4vw, 1rem);
+  gap: 12px clamp(8px, 3vw, 18px);
+  line-height: 1.25;
+}
+.design-player .bluff-tokens > div {
+  align-items: center;
+  flex: 1 0 min-content;
+  gap: 9px;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.design-player .minion-meeting {
+  max-width: 32ch;
+  text-wrap: balance;
+  font: 500 1.22rem/1.35 var(--title);
+  margin: 0 0 0.5em;
+}
+.design-player .player-body > section {
+  flex: none;
+  width: min(100%, 480px);
+}
+.design-player .player-body > section .player-title,
+.design-player .joint-title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  font: 600 0.9rem/1.35 var(--title);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0 auto 12px;
+}
+.design-player .player-body > section .player-title::before,
+.design-player .player-body > section .player-title::after,
+.design-player .joint-title::before,
+.design-player .joint-title::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  max-width: 90px;
+  background: linear-gradient(to right, transparent, var(--rule));
+}
+.design-player .player-body > section .player-title::after,
+.design-player .joint-title::after {
+  transform: scaleX(-1);
+}
+
+/* Shared introduction. Keep each name on the same side when the tokens appear. */
+.design-player .joint-title {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.twin-pair {
+  --twin-size: clamp(80px, min(29vw, 19dvh), 132px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  width: min(100%, 440px);
+  margin-inline: auto;
+  position: relative;
+  text-align: center;
+  flex: none;
+}
+.twin-pair h1 {
+  grid-column: 1 / -1;
+  margin: 0 0 0.65em;
+  font: 500 clamp(1.52rem, 7vw, 2.2rem)/1.25 var(--title);
+}
+.twin-pair > svg {
+  grid-area: 2 / 1 / 3 / -1;
+  position: absolute;
+  justify-self: center;
+  top: 48px;
+  transform: translateY(-50%);
+  color: var(--gold);
+}
+.twin-person {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.twin-person > .avatar {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+  margin: 0 0 10px;
+  font-family: var(--title);
+  background: var(--paper);
+}
+.twin-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: 500 clamp(1.4rem, 6vw, 1.75rem)/1.25 var(--title);
+  max-width: 100%;
+}
+.twin-pair.revealed {
+  margin-block: 15px;
+}
+.twin-pair.revealed .twin-name {
+  margin-top: 6px;
+  min-height: 32px;
+  font: 550 clamp(1.05rem, 4.6vw, 1.28rem)/1.3 system-ui;
+}
+.twin-character {
+  font: 500 clamp(1.25rem, 5.8vw, 1.7rem)/1.14 var(--title);
+  text-wrap: balance;
+}
+.design-night .twin-pair {
+  --twin-size: clamp(68px, 20vw, 90px);
+  max-width: 360px;
+}
+.design-night .twin-character {
+  font-size: 1.28rem;
+}
+.design-player button.show-twins {
+  background: var(--cta);
+  color: var(--on-cta);
+  border: 0;
+  font-weight: 650;
+  min-height: 54px;
+}
+@media (max-height: 520px) {
+  .player-mode.design-player:has(.joint-title) {
+    padding-block: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-bottom) + 8px);
+    gap: 8px;
+  }
+  .design-player .twin-pair {
+    margin-block: 0;
+    row-gap: 8px;
+  }
+  .design-player .twin-pair h1 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  .design-player .twin-person {
+    gap: 4px;
+  }
+}

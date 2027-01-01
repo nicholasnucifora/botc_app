@@ -58,7 +58,7 @@ import { WakeBar } from './WakeBar';
 import { AskedPlayer, ChoiceHandBack, PlayerStage } from './PlayerStage';
 import { StepBrief } from './StepBrief';
 import { StepResultView } from './StepResult';
-import type { StepEnv } from './stepEnv';
+import { sharedTwins, type StepEnv } from './stepEnv';
 
 export function NightRunner({ gameId, night }: { gameId: string; night: number }) {
   const modern = useRedesign();
@@ -243,6 +243,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
     );
   }
 
+  const together = modern && runner.stage === 'brief' && sharedTwins(env);
   const simpleWake =
     modern &&
     step.kind === 'character' &&
@@ -296,7 +297,11 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
         {modern ? (
           <>
             <NightOrder plan={plan} state={state} night={night} index={index} />
-            {simpleWake ? <WakeTitle env={env} /> : <h1>{stepTitle(step)}</h1>}
+            {simpleWake ? (
+              <WakeTitle env={env} />
+            ) : (
+              <h1>{together ? 'Wake both twins' : stepTitle(step)}</h1>
+            )}
           </>
         ) : (
           <>
@@ -315,23 +320,26 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
           <span style={{ width: `${(index / Math.max(1, plan.length - 1)) * 100}%` }} />
         </div>
       )}
-      {!simpleWake && !step.asleep && !(runner.stage === 'result' && step.toymaker) && (
-        <WakeBar
-          state={state}
-          playerIds={step.actorIds}
-          {...(step.kind === 'demoninfo' && {
-            prompt: 'Demon · Private handoff',
-          })}
-          asleep={leaveAsleep}
-          {...(step.kind === 'travellerinfo' &&
-            step.actorIds.length > 1 && {
-              prompt:
-                runner.stage === 'result'
-                  ? 'Have you shown everyone here who the Demon is?'
-                  : 'Wake one Traveller at a time',
+      {!together &&
+        !simpleWake &&
+        !step.asleep &&
+        !(runner.stage === 'result' && step.toymaker) && (
+          <WakeBar
+            state={state}
+            playerIds={step.actorIds}
+            {...(step.kind === 'demoninfo' && {
+              prompt: 'Demon · Private handoff',
             })}
-        />
-      )}
+            asleep={leaveAsleep}
+            {...(step.kind === 'travellerinfo' &&
+              step.actorIds.length > 1 && {
+                prompt:
+                  runner.stage === 'result'
+                    ? 'Have you shown everyone here who the Demon is?'
+                    : 'Wake one Traveller at a time',
+              })}
+          />
+        )}
 
       {askPair && <RevolutionaryWakeChoice />}
       {helper && (

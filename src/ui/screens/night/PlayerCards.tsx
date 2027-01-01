@@ -95,12 +95,12 @@ export function EvilInfoView({ card }: { card: EvilInfoCard }) {
       {card.bluffs.length > 0 && (
         <section>
           <div className="player-title">Your bluffs{!card.pope && ' · Out of play'}</div>
-          <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: 16 }}>
+          <div className="row bluff-tokens">
             {card.bluffs.map((id) => {
               const def = getCharacter(id);
               return (
-                <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <CharacterToken character={def} size={80} />
+                <div key={id}>
+                  <CharacterToken character={def} size="var(--bluff-size, 80px)" />
                   {def.name}
                 </div>
               );

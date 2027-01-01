@@ -1,4 +1,93 @@
 /* These refinements belong to New Home only. The finished preview stays as approved. */
+.design-home .home-heading .mast {
+  margin: 0;
+}
+.home-location {
+  margin-left: auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2cqw, 22px);
+}
+.home-location button:last-child {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 0.94rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.home-location button:last-child span {
+  text-align: right;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.home-location button:last-child svg,
+.home-location button:last-child:is(:hover, :focus-visible) {
+  color: var(--gold);
+}
+.home-location button:last-child:is(:hover, :focus-visible) span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@container reviews (max-width: 485px) {
+  .home-location button:last-child {
+    font-size: 0.82rem;
+    gap: 3px;
+  }
+  .home-location .design-switch {
+    min-width: 44px;
+  }
+  .home-location button:last-child svg:first-child {
+    display: none;
+  }
+}
+@container reviews (max-width: 345px) {
+  .design-home .home-heading .mast {
+    gap: 6px;
+  }
+  .design-home .home-heading h1 {
+    font-size: clamp(1.1rem, 5.9cqw, 1.28rem);
+  }
+  .design-home .home-heading .timepiece {
+    width: 32px;
+  }
+}
+.design-home > .notice {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+}
+.design-home > .host-status {
+  order: 1;
+  margin: -6px 0 0;
+  text-align: center;
+  font-size: 0.79rem;
+}
+.design-home .home-footer .app-version {
+  text-align: center;
+  margin-top: 4px;
+  font-size: 0.8rem;
+}
+.design-home .home-footer .app-version .row {
+  justify-content: center;
+  gap: 0 16px;
+  flex-wrap: wrap;
+}
+.design-home .home-footer .app-version .quiet-link {
+  min-height: 44px;
+  padding: 0;
+}
+.design-home .home-links .preview-link {
+  margin: 0;
+}
 :root[data-theme='light'] .design-home .next-game {
   --night: #3b1824;
   --ink: #fff7e7;
@@ -29,6 +118,7 @@
   column-gap: clamp(10px, 3cqw, 32px);
 }
 .design-home :is(.library-tools, .home-links, .history-heading) button,
+.design-home .home-links .preview-link,
 .design-home .home-character button {
   display: inline-flex;
   align-items: center;
@@ -57,12 +147,23 @@
   gap: 8px;
   flex-wrap: nowrap;
 }
+.design-home .history-heading button[aria-expanded] {
+  padding-right: 0;
+  font-weight: 500;
+  color: var(--ink);
+}
+.design-home .history-heading button[aria-expanded] svg {
+  color: var(--gold);
+}
+.design-home .history-heading svg {
+  flex: none;
+}
 .design-home .history-heading button:first-child {
   flex: 1;
   text-align: left;
   padding-inline: 0;
   text-transform: uppercase;
-  font: 600 0.9rem/1.3 var(--title);
+  font: 600 1rem/1.3 var(--title);
   letter-spacing: 0.09em;
 }
 .design-home .history-heading button:first-child::after {
@@ -73,10 +174,14 @@
     linear-gradient(var(--rule), var(--rule)) left center / calc(100% - 6px) 1px no-repeat,
     linear-gradient(var(--rule), var(--rule)) right center / 4px 4px no-repeat;
 }
-@container (max-width: 350px) {
+@container (max-width: 355px) {
   .design-home .history-heading {
     justify-content: space-between;
     gap: 2px;
+  }
+  .design-home .history-heading button[aria-expanded] {
+    font-size: 0.85rem;
+    gap: 3px;
   }
   .design-home .history-heading button:first-child {
     flex: initial;
@@ -114,7 +219,7 @@
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.design-home .home-links button {
+.design-home .home-links :is(button, .preview-link) {
   color: var(--ink);
 }
 .design-home .home-links svg {
@@ -125,14 +230,15 @@
     justify-content: space-around;
     column-gap: 0;
   }
-  .design-home .home-links button {
+  .design-home .home-links :is(button, .preview-link) {
     flex-direction: column;
-    font-size: 0.83rem;
+    font-size: clamp(0.76rem, 3.6cqw, 0.85rem);
+    padding-inline: 2px;
     gap: 5px;
   }
   .design-home .history-heading button:first-child {
-    font-size: 0.82rem;
-    letter-spacing: 0.04em;
+    font-size: 0.94rem;
+    letter-spacing: 0.06em;
   }
 }
 
@@ -198,7 +304,7 @@
 }
 .design-home
   :is(.library-tools, .home-links, .history-heading, .home-character, .past-game-actions)
-  button:is(:hover, :focus-visible) {
+  :is(button, .preview-link):is(:hover, :focus-visible) {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--rule);

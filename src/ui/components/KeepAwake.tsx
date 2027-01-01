@@ -57,7 +57,7 @@ export function KeepAwakeSheet({
   name: string;
   phone: PhoneKind;
   onDone: (didIt: boolean) => void;
-  /** To the About page, for the other kind of phone and more. */
+  /** Open the phone tips in the guide. */
   onMore: () => void;
   /** Closed without starting. */
   onCancel: () => void;
@@ -71,7 +71,7 @@ export function KeepAwakeSheet({
       </p>
       <KeepAwakeTips phone={phone} />
       <button className="link-button" style={{ alignSelf: 'flex-start' }} onClick={onMore}>
-        More in About
+        More phone tips
       </button>
       <button className="primary" onClick={() => onDone(true)}>
         Yes, I've done that

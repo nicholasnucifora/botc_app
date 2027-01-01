@@ -2,7 +2,7 @@
 .home-layout {
   container: reviews / inline-size;
 }
-.home-layout :is(.mast, .mast span, .section-head, .rule, .eyebrow, .host, .host > span, .find) {
+.home-layout :is(.mast, .mast > span, .section-head, .rule, .eyebrow, .host, .host > span, .find) {
   display: flex;
   align-items: center;
 }
@@ -116,7 +116,7 @@
 }
 .home-layout .ready-makers > span,
 .home-layout .roster > span,
-.home-layout .mast span {
+.home-layout .mast > span {
   overflow-wrap: anywhere;
 }
 .home-layout .home-sheets .art {
@@ -201,7 +201,7 @@
     gap: 12px;
     margin-bottom: 24px;
   }
-  .mast span {
+  .mast > span {
     margin-left: auto;
     gap: 6px;
     color: var(--muted);
@@ -263,7 +263,7 @@
       gap: 9px;
       margin-bottom: 16px;
     }
-    .mast span {
+    .mast > span {
       max-width: 116px;
       font-size: 0.81rem;
       line-height: 1.25;
@@ -282,7 +282,7 @@
       flex-wrap: wrap;
       row-gap: 4px;
     }
-    .mast span {
+    .mast > span {
       margin-left: 41px;
       max-width: none;
       flex-basis: 100%;
@@ -342,14 +342,14 @@
     .mast h1 {
       font-size: clamp(1.13rem, 6.35cqw, 1.55rem);
     }
-    .mast span {
+    .mast > span {
       font-size: 0.84rem;
     }
   }
-  .mast span {
+  .mast > span {
     min-width: 0;
   }
-  .mast span svg {
+  .mast > span svg {
     flex: none;
   }
   .home-sheets .find {

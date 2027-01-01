@@ -28,11 +28,17 @@ export function HomeTools() {
   return (
     <div className="row home-tools">
       <CheckForUpdates />
-      <a className="preview-link" href={`${import.meta.env.BASE_URL}preview/`}>
-        <Icon name="eye" size={18} />
-        Design preview
-      </a>
+      <PreviewLink />
     </div>
+  );
+}
+
+export function PreviewLink() {
+  return (
+    <a className="preview-link" href={`${import.meta.env.BASE_URL}preview/`}>
+      <Icon name="eye" size={18} />
+      Design preview
+    </a>
   );
 }
 

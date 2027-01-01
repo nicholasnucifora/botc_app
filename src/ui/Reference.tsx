@@ -6,7 +6,7 @@ import { characterWiki, guideEdition, matchingJinxes } from '../data/guide/chara
 import { EXAMPLES } from '../data/guide/characters/examples';
 import { TERM_GROUPS, TERMS } from '../data/guide/terms';
 import { INSTALL } from '../data/guide/install';
-import { searchGuide, type GuideHit } from '../data/guide/search';
+import { matchesAppInfo, searchGuide, type GuideHit } from '../data/guide/search';
 import {
   RUNNING_A_GAME,
   MAKING_A_BAG,
@@ -38,7 +38,7 @@ const categories = [
   })),
   ...GUIDE_GROUPS,
 ];
-const topics = [
+const guideTopics = [
   ['run', 'Running a game'],
   ['bags', 'Bag advice & examples'],
   ['links', 'Install & resources'],
@@ -88,6 +88,7 @@ function Jinxes({ id, script }: { id: string; script: Script }) {
 export function Reference({
   catalog,
   toolbar,
+  appInfo,
   extra,
   read,
   state,
@@ -98,6 +99,7 @@ export function Reference({
 }: {
   catalog: readonly { script: Script; icon: string }[];
   toolbar?: ReactNode;
+  appInfo?: ReactNode;
   extra?: ReactNode;
   read?: (id: string) => void;
   state: Browse;
@@ -222,7 +224,16 @@ export function Reference({
   const hits = query.trim() ? searchGuide(query) : [];
   const ids = hits.flatMap((h) => (h.kind === 'character' ? [h.characterId] : []));
   const category = categories.find((t) => t.id === state.team) ?? categories[0]!;
+  const appTopic = ['app', 'Phone tips & app info'] as const;
+  const topics = appInfo ? [...guideTopics, appTopic] : guideTopics;
+  const appMatch = appInfo && matchesAppInfo(query);
   const more = topics.some(([id]) => id === group);
+  const chapter = ([id, title]: readonly [string, string]) => (
+    <button key={id} onClick={() => select(id)} aria-pressed={!query.trim() && group === id}>
+      {title}
+      <Icon name="next" size={16} />
+    </button>
+  );
   const menu = (
     <div className="shelves">
       {(
@@ -265,7 +276,10 @@ export function Reference({
             </>
           )}
           {hits.filter((h) => h.kind !== 'character').map(block)}
-          {!hits.length && <p>No matches. Try a character name or a shorter phrase.</p>}
+          {appMatch && <div className="chapters">{chapter(appTopic)}</div>}
+          {!hits.length && !appMatch && (
+            <p>No matches. Try a character name or a shorter phrase.</p>
+          )}
         </>
       ) : (
         <>
@@ -355,16 +369,8 @@ export function Reference({
               {roster(category.characterIds)}
             </>
           )}
-          {(group === 'more' || more) && (
-            <div className="chapters">
-              {topics.map(([id, title]) => (
-                <button key={id} onClick={() => select(id)} aria-pressed={group === id}>
-                  {title}
-                  <Icon name="next" size={16} />
-                </button>
-              ))}
-            </div>
-          )}
+          {(group === 'more' || more) && <div className="chapters">{topics.map(chapter)}</div>}
+          {group === 'app' && appInfo}
           {group === 'run' && (
             <>
               <p>{THE_GOAL}</p>

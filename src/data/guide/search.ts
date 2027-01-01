@@ -164,6 +164,20 @@ function found(word: string, where: Searchable): boolean {
   );
 }
 
+/** App help is a chapter in the live guide, separate from the public rules index. */
+export function matchesAppInfo(query: string): boolean {
+  const words = normalise(query).split(/\s+/).filter(Boolean);
+  const help = searchable(
+    'Phone tips and app info',
+    'Keep your phone awake',
+    'Android iPhone screen battery',
+    'About The Grim Hour',
+    'credits app version',
+    'Community Created Content Policy',
+  );
+  return words.length > 0 && words.every((w) => found(w, help));
+}
+
 /**
  * Searches the whole guide, and gives one list, best first: anything whose name or title matches
  * (a word, a character, a piece of advice, an example bag), then the rest. A character matches on

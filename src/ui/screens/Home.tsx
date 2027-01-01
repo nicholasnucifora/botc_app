@@ -40,7 +40,7 @@ import { seatEventsFor, type RememberedSeating } from '../../engine/setup/random
 import type { PlayedGame } from '../../engine/history/stats';
 import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
-import { HomeTools } from '../components/UpdateBanner';
+import { CheckForUpdates, HomeTools, PreviewLink } from '../components/UpdateBanner';
 import { CharacterToken } from '../components/CharacterToken';
 import { DeleteGameSheet } from '../components/DeleteGameSheet';
 import { HoldButton } from '../components/HoldButton';
@@ -80,7 +80,6 @@ export function Home() {
   const [abilities, expand] = useState<string[]>([]);
   const [reading, read] = useState<{ scriptId: string; characterId: string } | null>(null);
   const [busyMessage, explain] = useState(false);
-  const [location] = useState(() => currentHost()?.name ?? 'This device only');
   const screen = redesigned ? 'screen redesigned design-home' : 'screen home-screen';
   const navigate = useNavigation((s) => s.navigate);
   const library = useScriptLibrary(true);
@@ -210,7 +209,6 @@ export function Home() {
       <main className={redesigned ? screen : 'screen'}>
         <HostHeader />
         <div className={redesigned ? 'home-layout' : 'home-pass'}>
-          {redesigned && <HomeTitle location={location} />}
           <TonightSummary viewing />
         </div>
         <PastGames games={games} />
@@ -267,7 +265,6 @@ export function Home() {
         className={redesigned ? 'home-layout' : 'home-pass'}
         data-design={redesigned ? 'Rose' : undefined}
       >
-        {redesigned && <HomeTitle location={location} />}
         <div className={redesigned ? 'columns spotlight' : 'home-pass'}>
           {redesigned &&
             !starting &&
@@ -458,7 +455,7 @@ export function Home() {
           }}
           onMore={() => {
             setTip(null);
-            navigate({ name: 'about' });
+            navigate({ name: 'guide', open: 'app' });
           }}
           onCancel={() => setTip(null)}
         />
@@ -480,7 +477,6 @@ export function Home() {
 function HostHeader() {
   // Fixed until the app reloads, so switching host doesn't flash anything on its way out.
   const redesigned = useRedesign();
-  const navigate = useNavigation((s) => s.navigate);
   const [host] = useState(currentHost);
   const [onThisPhoneOnly] = useState(() => currentHostId() === LOCAL_HOST);
   const backup = useBackgroundSync();
@@ -499,17 +495,11 @@ function HostHeader() {
     </div>
   );
   const toolbar = redesigned ? (
-    <header className="home-bar">
-      <HomeTools />
-      {switchHost}
-      <DesignSwitch />
-      <button
-        className="home-info"
-        aria-label="Info · Storyteller’s guide"
-        onClick={() => navigate({ name: 'guide' })}
-      >
-        <Icon name="info" />
-      </button>
+    <header className="home-layout home-heading">
+      <HomeTitle
+        location={host?.name ?? (onThisPhoneOnly ? 'This device only' : 'Switch location')}
+        controls={{ design: <DesignSwitch />, switchLocation: leaveHost }}
+      />
     </header>
   ) : (
     <>
@@ -559,7 +549,9 @@ function HostHeader() {
     <>
       {toolbar}
       {onThisPhoneOnly ? (
-        <p className="notice warning">Games here stay on this device and aren't backed up.</p>
+        <p className={redesigned ? 'muted host-status' : 'notice warning'}>
+          Games here stay on this device and aren't backed up.
+        </p>
       ) : backup.state === 'locked' || !host ? (
         <div
           className="notice warning"
@@ -569,7 +561,15 @@ function HostHeader() {
           <button onClick={reenterHost}>Enter the new password</button>
         </div>
       ) : (
-        <p className="muted host-status">{backupMessage(backup)}</p>
+        <p
+          className={
+            redesigned && (backup.state === 'error' || backup.state === 'offline')
+              ? 'notice warning'
+              : 'muted host-status'
+          }
+        >
+          {backupMessage(backup)}
+        </p>
       )}
     </>
   );
@@ -801,13 +801,13 @@ function PastGames({
     >
       {redesigned ? (
         <div className="history-heading">
+          <button onClick={() => navigate({ name: 'stats' })}>
+            <Icon name="stats" size={20} /> Stats
+            <Icon name="next" size={15} />
+          </button>
           <button aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             Previous games ({total})
             <Icon name="down" size={16} />
-          </button>
-          <button onClick={() => navigate({ name: 'stats' })}>
-            <Icon name="stats" size={18} /> Stats
-            <Icon name="next" size={15} />
           </button>
         </div>
       ) : (
@@ -1157,22 +1157,22 @@ function HomeLinks() {
   const guide = () => navigate({ name: 'guide' });
   if (redesigned)
     return (
-      <nav className="home-links" aria-label="Resources">
-        <button onClick={guide}>
-          <Icon name="book" />
-          Storyteller’s guide
-        </button>
-        {!VIEWING && (
-          <button onClick={settings}>
-            <Icon name="settings" />
-            Settings
+      <footer className="home-footer">
+        <nav className="home-links" aria-label="Resources">
+          <button onClick={guide}>
+            <Icon name="book" />
+            Storyteller’s guide
           </button>
-        )}
-        <button onClick={about}>
-          <Icon name="info" />
-          About
-        </button>
-      </nav>
+          {!VIEWING && (
+            <button onClick={settings}>
+              <Icon name="settings" />
+              Settings
+            </button>
+          )}
+          <PreviewLink />
+        </nav>
+        <CheckForUpdates />
+      </footer>
     );
   return (
     <>

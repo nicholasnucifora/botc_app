@@ -5,6 +5,18 @@
     container: book / inline-size;
     line-height: 1.58;
   }
+  .reference :is(.phone-tips, .app-credits, .app-build) {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 24px 0 0;
+    box-shadow: none;
+  }
+  .reference :is(.phone-tips, .app-credits) a {
+    display: inline;
+    margin: 0;
+    color: var(--gold);
+  }
   .guide-head {
     display: flex;
     align-items: center;

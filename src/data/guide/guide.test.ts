@@ -7,8 +7,14 @@ import { bagHints } from './bagHints';
 import { CHARACTER_GUIDE, GUIDE_GROUPS, OTHER_CHARACTER_IDS } from './characters';
 import { EXAMPLES } from './characters/examples';
 import { characterWiki, guideEdition, matchingJinxes } from './characters/reference';
-import { searchGuide } from './search';
+import { matchesAppInfo, searchGuide } from './search';
 import { TERMS, TERM_GROUPS } from './terms';
+
+it('matches phone advice and credits without confusing them with character searches', () => {
+  for (const q of ['keep awake', 'phone tips', 'Android', 'app version', 'credits', 'About'])
+    expect(matchesAppInfo(q)).toBe(true);
+  for (const q of ['', 'night', 'imp', 'phone witch']) expect(matchesAppInfo(q)).toBe(false);
+});
 
 const SCRIPTS = [TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS];
 

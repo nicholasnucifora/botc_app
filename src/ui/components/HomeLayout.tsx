@@ -5,7 +5,13 @@ import { Art } from './GuideControls';
 import { Sheet } from './ScriptSheet';
 import { SessionScene } from './SessionScene';
 
-export function HomeTitle({ location }: { location: string }) {
+export function HomeTitle({
+  location,
+  controls,
+}: {
+  location: string;
+  controls?: { design: ReactNode; switchLocation: () => void };
+}) {
   return (
     <div className="mast">
       <img
@@ -16,10 +22,21 @@ export function HomeTitle({ location }: { location: string }) {
         height={47}
       />
       <h1>The Grim Hour</h1>
-      <span>
-        <Icon name="pin" size={16} />
-        {location}
-      </span>
+      {controls ? (
+        <div className="home-location">
+          {controls.design}
+          <button onClick={controls.switchLocation} aria-label={'Switch location · ' + location}>
+            <Icon name="pin" size={16} />
+            <span>{location}</span>
+            <Icon name="down" size={15} />
+          </button>
+        </div>
+      ) : (
+        <span>
+          <Icon name="pin" size={16} />
+          {location}
+        </span>
+      )}
     </div>
   );
 }

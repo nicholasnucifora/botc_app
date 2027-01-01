@@ -7,7 +7,6 @@ import { KeepAwakeTips } from '../components/KeepAwake';
 export function About() {
   const back = useNavigation((s) => s.back);
   const navigate = useNavigation((s) => s.navigate);
-  const dataDate = new Date(OFFICIAL_META.fetchedAt).toLocaleDateString();
 
   return (
     <main className="screen">
@@ -28,17 +27,33 @@ export function About() {
         <span aria-hidden="true">›</span>
       </button>
 
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <h2 style={{ margin: 0 }}>Keep your phone awake</h2>
+      <AppInfo />
+    </main>
+  );
+}
+
+/** The same phone advice and credits in Classic About and the Storyteller's guide. */
+export function AppInfo() {
+  const dataDate = new Date(OFFICIAL_META.fetchedAt).toLocaleDateString();
+  return (
+    <>
+      <section
+        className="card phone-tips"
+        style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+      >
+        <h2 className="rule" style={{ margin: 0 }}>
+          Keep your phone awake
+        </h2>
         <p className="muted" style={{ margin: 0 }}>
           The app keeps the screen on at night and while the day's timer runs, but battery saving
           can stop it. If the screen turns off, the timer can't sound its alarm and the grimoire
-          hides itself, so it's worth setting up before a game:
+          hides itself. Check your phone settings before a game.
         </p>
         <KeepAwakeTips phone="other" />
       </section>
 
-      <section className="card">
+      <section className="card app-credits">
+        <h2 className="rule">About The Grim Hour</h2>
         <p style={{ marginTop: 0 }}>
           An unofficial, fan-made Storyteller tool. It is not affiliated with or endorsed by The
           Pandemonium Institute.
@@ -61,7 +76,7 @@ export function About() {
         />
       </section>
 
-      <section className="card muted" style={{ fontSize: '0.9rem' }}>
+      <section className="card muted app-build" style={{ fontSize: '0.9rem' }}>
         <div>
           App version {__APP_VERSION__} ({__BUILD_ID__})
         </div>
@@ -70,6 +85,6 @@ export function About() {
           {OFFICIAL_META.commit && ` (${OFFICIAL_META.commit.slice(0, 7)})`}
         </div>
       </section>
-    </main>
+    </>
   );
 }

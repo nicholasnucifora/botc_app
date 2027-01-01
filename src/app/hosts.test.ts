@@ -17,6 +17,21 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('separate locations', () => {
+  it('keeps sign-in when switching, but forgets only the current location on log out', async () => {
+    saved.set('botc.currentHost', host.id);
+    const { leaveHost, logOut, knownHost, rememberHost, enterHost } = await import('./hosts');
+    rememberHost(host, 'first');
+    rememberHost({ ...host, id: 'hill' }, 'second');
+    leaveHost();
+    expect(saved.has('botc.currentHost')).toBe(false);
+    expect(knownHost(host.id)?.key).toBe('first');
+    enterHost(host, 'first');
+    logOut();
+    expect(saved.has('botc.currentHost')).toBe(false);
+    expect(knownHost(host.id)).toBeUndefined();
+    expect(knownHost('hill')?.key).toBe('second');
+  });
+
   it('leaves old device data in place when opening saved, guest and new locations', async () => {
     const { enterHost, viewHost, hasDeviceData } = await import('./hosts');
     const { dbNameFor, LocalStore } = await import('./persistence/db');

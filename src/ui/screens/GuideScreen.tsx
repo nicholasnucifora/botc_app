@@ -15,7 +15,7 @@ import {
   type ExampleBag,
 } from '../../data/guide/advice';
 import { CHARACTER_GUIDE, GUIDE_GROUPS, OTHER_CHARACTER_IDS } from '../../data/guide/characters';
-import { searchGuide, type GuideHit } from '../../data/guide/search';
+import { matchesAppInfo, searchGuide, type GuideHit } from '../../data/guide/search';
 import { TERMS } from '../../data/guide/terms';
 import type { Team } from '../../data/schema';
 import { useScriptLibrary } from '../../app/scriptLibrary';
@@ -24,6 +24,7 @@ import { editions } from '../../data/scripts/custom';
 import { getScript, scriptIcon } from '../../data/scripts';
 import { CharacterToken } from '../components/CharacterToken';
 import { InstallSteps } from '../components/InstallSteps';
+import { AppInfo } from './About';
 import { Sheet } from '../components/Sheet';
 
 const QUIZ_URL = 'https://quiz.bloodontheclocktower.com/';
@@ -46,15 +47,17 @@ export function GuideScreen({ open, scriptId }: { open?: string; scriptId?: stri
   const modern = useRedesign();
   const [browse, setBrowse] = useState<Browse>(() => ({
     group:
-      open === 'install'
-        ? 'links'
-        : open === 'running'
-          ? 'run'
-          : open === 'characters'
-            ? 'characters'
-            : open === 'bags' || SCRIPT_ADVICE.some((a) => a.scriptId === open)
-              ? 'bags'
-              : 'script',
+      open === 'app'
+        ? 'app'
+        : open === 'install'
+          ? 'links'
+          : open === 'running'
+            ? 'run'
+            : open === 'characters'
+              ? 'characters'
+              : open === 'bags' || SCRIPT_ADVICE.some((a) => a.scriptId === open)
+                ? 'bags'
+                : 'script',
     query: '',
   }));
   const query = browse.query;
@@ -96,6 +99,7 @@ export function GuideScreen({ open, scriptId }: { open?: string; scriptId?: stri
           back={back}
           origin={source?.name === 'game' ? 'Game' : source?.name === 'home' ? 'Home' : 'Back'}
           toolbar={<DesignSwitch />}
+          appInfo={<AppInfo />}
           extra={
             current?.bootlegger &&
             current.bootlegger.rules.length + current.bootlegger.characterIds.length > 0 && (
@@ -205,6 +209,14 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
         startOpen={open === 'install'}
       >
         <InstallSteps />
+      </Fold>
+      <Fold
+        id="app"
+        title="Phone tips & app info"
+        startOpen={open === 'app'}
+        scrollTo={open === 'app'}
+      >
+        <AppInfo />
       </Fold>
 
       <Fold
@@ -339,7 +351,8 @@ function GuideParts({ open, scriptId }: { open?: string; scriptId?: string }) {
 function SearchResults({ query }: { query: string }) {
   const hits = useMemo(() => searchGuide(query), [query]);
   const [reading, setReading] = useState<string | null>(null);
-  if (hits.length === 0) {
+  const appMatch = matchesAppInfo(query);
+  if (hits.length === 0 && !appMatch) {
     return (
       <p className="muted" style={{ margin: 0 }}>
         Nothing found for “{query.trim()}”.
@@ -349,6 +362,13 @@ function SearchResults({ query }: { query: string }) {
   return (
     <>
       <ul className="guide-results">
+        {appMatch && (
+          <li>
+            <Fold id="app" title="Phone tips & app info" startOpen={false}>
+              <AppInfo />
+            </Fold>
+          </li>
+        )}
         {hits.map((hit) => (
           <li
             key={hitKey(hit)}

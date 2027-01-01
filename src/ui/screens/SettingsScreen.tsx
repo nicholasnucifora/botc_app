@@ -2,7 +2,14 @@ import { DesignSwitch } from '../components/DesignSwitch';
 import { useState, type FormEvent } from 'react';
 import { readTheme, saveTheme } from '../../app/appearance';
 import { timeUpAlert, unlockAudio } from '../../app/alerts';
-import { currentHost, leaveHost, rememberHost, updateHost, type KnownHost } from '../../app/hosts';
+import {
+  currentHost,
+  leaveHost,
+  logOut,
+  rememberHost,
+  updateHost,
+  type KnownHost,
+} from '../../app/hosts';
 import { useNavigation } from '../../app/navigation';
 import { useSettings } from '../../app/settings';
 import { problemWith } from '../../app/sync';
@@ -178,6 +185,15 @@ function HostSettings() {
             </div>
           </div>
           <button onClick={() => setEditing(true)}>Change name, password or reminder</button>
+          {host.key && (
+            <>
+              <button onClick={logOut}>Log out</button>
+              <p className="script-hint">
+                This device will ask for the password next time you host here. Saved games stay on
+                this device. Any pending backups will resume when you sign back in.
+              </p>
+            </>
+          )}
         </>
       )}
     </section>

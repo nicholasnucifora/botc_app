@@ -2,11 +2,20 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { TROUBLE_BREWING } from '../../data/scripts';
-import { NextGame, ScriptList, SessionCard } from './HomeLayout';
+import { HomeTitle, NextGame, ScriptList, SessionCard } from './HomeLayout';
+import { DesignSwitch } from './DesignSwitch';
 
 const noop = () => undefined;
 const robin = { id: 'r', name: 'Robin', face: null };
 const jade = { id: 'j', name: 'Jade', face: null };
+
+it('puts the design switch before the clickable location only on live Home', () => {
+  const location = 'River House';
+  const controls = { design: createElement(DesignSwitch), switchLocation: noop };
+  const home = renderToStaticMarkup(createElement(HomeTitle, { location, controls }));
+  expect(home).toMatch(/ruby\.svg.*The Grim Hour.*New design.*Switch location · River House/);
+  expect(renderToStaticMarkup(createElement(HomeTitle, { location }))).not.toContain('<button');
+});
 
 it('opens a character summary from every role with abilities hidden or shown on live Home', () => {
   const script = TROUBLE_BREWING;

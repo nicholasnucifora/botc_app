@@ -1,3 +1,9 @@
+import { usePageLayout } from '../hooks/usePageLayout';
+import { PageHeading } from '../components/PageLayouts';
+import { useHighlightedPlayer } from '../hooks/useHighlightedPlayer';
+import { PlayerHighlight } from '../components/PlayerHighlight';
+import { viewingOnly } from '../../app/hostSession';
+import { Icon } from '../components/LineIcon';
 import { DesignSwitch } from '../components/DesignSwitch';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useBackgroundSync } from '../../app/backgroundSync';
@@ -30,6 +36,9 @@ import { Sheet } from '../components/Sheet';
  * who dies first, who makes the final three, and a few records.
  */
 export function StatsScreen() {
+  const { layout, modern, picker } = usePageLayout('stats');
+  const guest = modern && viewingOnly();
+  const marked = useHighlightedPlayer();
   const back = useNavigation((s) => s.back);
   const all = usePlayedGames();
   const person = usePeople();
@@ -60,23 +69,39 @@ export function StatsScreen() {
       scripts.set(game.scriptId, game.customName ?? scriptName(game.scriptId));
   const open = stats.players.find((p) => p.key === openKey);
 
+  const mine = guest && marked ? stats.players.find((p) => p.rosterId === marked.id) : undefined;
+  const tabs = (
+    <div className="segmented compact" role="group" aria-label="Stats for">
+      <button aria-pressed={view === 'players'} onClick={() => setView('players')}>
+        Players
+      </button>
+      <button aria-pressed={view === 'storytellers'} onClick={() => setView('storytellers')}>
+        Storytellers
+      </button>
+    </div>
+  );
   return (
-    <main className="screen stats">
-      <header className="screen-header stats-header">
-        <button className="back-button" onClick={back} aria-label="Back">
-          ‹
-        </button>
-        <h1 className="grow">Stats</h1>
-        <div className="segmented compact" role="group" aria-label="Stats for">
-          <button aria-pressed={view === 'players'} onClick={() => setView('players')}>
-            Players
+    <main
+      className={modern ? 'screen stats redesigned records' : 'screen stats'}
+      data-layout={layout}
+    >
+      {modern ? (
+        <>
+          <PageHeading title="Stats" back={back} />
+          {picker}
+          {tabs}
+        </>
+      ) : (
+        <header className="screen-header stats-header">
+          <button className="back-button" onClick={back} aria-label="Back">
+            ‹
           </button>
-          <button aria-pressed={view === 'storytellers'} onClick={() => setView('storytellers')}>
-            Storytellers
-          </button>
-        </div>
-        <DesignSwitch />
-      </header>
+          <h1 className="grow">Stats</h1>
+          {tabs}
+          <DesignSwitch />
+        </header>
+      )}
+      {guest && view === 'players' && <PlayerHighlight />}
       {all === null ? (
         <p className="muted">Adding up your games…</p>
       ) : all.length === 0 ? (
@@ -86,23 +111,42 @@ export function StatsScreen() {
       ) : (
         <>
           <section className="stats-filters" aria-label="Which games">
-            <div className="chip-row" role="group" aria-label="Script">
-              <FilterChip
-                label="All scripts"
-                count={inPeriod.length}
-                selected={scriptId === null}
-                onClick={() => setScriptId(null)}
-              />
-              {[...scripts].map(([id, name]) => (
+            {modern ? (
+              <select
+                className="script-filter"
+                aria-label="Script"
+                value={scriptId ?? ''}
+                onChange={(e) => setScriptId(e.target.value || null)}
+              >
+                <option value="">All scripts ({inPeriod.length})</option>
+                {[...scripts].map(([id, name]) => {
+                  const n = inPeriod.filter((g) => g.scriptId === id).length;
+                  return (
+                    <option key={id} value={id} disabled={!n && scriptId !== id}>
+                      {name} ({n})
+                    </option>
+                  );
+                })}
+              </select>
+            ) : (
+              <div className="chip-row" role="group" aria-label="Script">
                 <FilterChip
-                  key={id}
-                  label={name}
-                  count={inPeriod.filter((g) => g.scriptId === id).length}
-                  selected={scriptId === id}
-                  onClick={() => setScriptId(id)}
+                  label="All scripts"
+                  count={inPeriod.length}
+                  selected={scriptId === null}
+                  onClick={() => setScriptId(null)}
                 />
-              ))}
-            </div>
+                {[...scripts].map(([id, name]) => (
+                  <FilterChip
+                    key={id}
+                    label={name}
+                    count={inPeriod.filter((g) => g.scriptId === id).length}
+                    selected={scriptId === id}
+                    onClick={() => setScriptId(id)}
+                  />
+                ))}
+              </div>
+            )}
             <div className="segmented" role="group" aria-label="When">
               <button aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>
                 All time
@@ -121,14 +165,43 @@ export function StatsScreen() {
             <StorytellerPanel games={stats.games} history={allStats.games} person={person} />
           ) : (
             <>
-              <Overview stats={stats} period={period} person={person} />
-              <Leaderboard stats={stats} person={person} onOpen={setOpenKey} />
-              <FunFacts stats={stats} person={person} />
-              <div className="stats-breakdowns">
-                <Endings stats={stats} />
-                {stats.demons.length > 0 && <Demons stats={stats} />}
+              {guest &&
+                marked &&
+                (mine ? (
+                  <button className="my-record" onClick={() => setOpenKey(mine.key)}>
+                    <span>
+                      <strong>{percent(mine.wins, mine.games)}</strong> win rate
+                    </span>
+                    <span>
+                      {mine.wins} of {mine.games} won
+                    </span>
+                    <span>{mine.mvps} MVP</span>
+                    <Icon name="next" size={15} />
+                  </button>
+                ) : (
+                  <p className="muted stats-note">No games for {marked.name} in this selection.</p>
+                ))}
+              <div className="stats-sections">
+                <Overview stats={stats} period={period} person={person} />
+                <Leaderboard mine={mine} stats={stats} person={person} onOpen={setOpenKey} />
+                <FunFacts stats={stats} person={person} />
+                <div className="stats-breakdowns">
+                  <Endings stats={stats} />
+                  {stats.demons.length > 0 && <Demons stats={stats} />}
+                </div>
+                <WinRateChart
+                  stats={stats}
+                  everyone={allStats.players}
+                  person={person}
+                  mine={mine?.key}
+                />
+                {layout === 'Trends' && !stats.players.some((p) => p.games >= MIN_TREND_GAMES) && (
+                  <p className="trend-empty">
+                    Win rate over time appears once someone has played {MIN_TREND_GAMES} games in
+                    this selection.
+                  </p>
+                )}
               </div>
-              <WinRateChart stats={stats} everyone={allStats.players} person={person} />
             </>
           )}
         </>
@@ -364,6 +437,7 @@ interface Row {
 
 /** Everyone ranked by one stat, as a percentage of their games or as a count. */
 function Leaderboard({
+  mine,
   stats,
   person,
   onOpen,
@@ -371,6 +445,7 @@ function Leaderboard({
   stats: Stats;
   person: (player: PlayerStats) => Person;
   onOpen: (key: string) => void;
+  mine: PlayerStats | undefined;
 }) {
   const [metricId, setMetricId] = useState<MetricId>('wins');
   const [by, setBy] = useState<'rate' | 'count'>('rate');
@@ -399,12 +474,19 @@ function Leaderboard({
     const of = by === 'rate' ? r.of : scale;
     return (
       <li key={r.player.key}>
-        <button className="rank-row" onClick={() => onOpen(r.player.key)}>
+        <button
+          className="rank-row"
+          data-me={mine === r.player || undefined}
+          onClick={() => onOpen(r.player.key)}
+        >
           <span className="rank-number">{rank ?? ''}</span>
           <Avatar name={name} {...(photo && { photo })} size={36} />
           <span className="rank-body">
             <span className="rank-line">
-              <span className="rank-name">{name}</span>
+              <span className="rank-name">
+                {name}
+                {mine === r.player && <small> · You</small>}
+              </span>
               <span className="rank-value">
                 {by === 'count' ? <strong>{r.count}</strong> : r.count} of {r.of} ·{' '}
                 {by === 'rate' ? <strong>{percent(r.count, r.of)}</strong> : percent(r.count, r.of)}

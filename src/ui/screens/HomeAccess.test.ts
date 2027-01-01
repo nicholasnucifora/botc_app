@@ -2,7 +2,11 @@ import 'fake-indexeddb/auto';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
-import { UnlockView } from './HostPicker';
+import { create } from 'zustand';
+import * as friends from '../../app/friends';
+import * as highlights from '../../app/playerHighlight';
+import { PlayersScreen } from './PlayersScreen';
+import { HostPicker, WelcomeSettings, UnlockView } from './HostPicker';
 import { Home } from './Home';
 
 vi.mock('../redesign', () => ({ useRedesign: () => true, toggleRedesign: vi.fn() }));
@@ -37,4 +41,46 @@ it('uses the same card layout on player Home without offering hosting controls',
   expect(html).not.toMatch(
     /password|Storyteller sign|Sign in|Prepare bag|Host game|Settings|Resume game/i,
   );
+});
+it('offers the guide and device appearance before choosing a location', () => {
+  const picker = renderToStaticMarkup(createElement(HostPicker));
+  for (const label of [
+    'New design',
+    'Choose a location',
+    'Vigil',
+    'Ledger',
+    'Rose',
+    'Storyteller’s guide',
+    'Settings',
+    'Design preview',
+  ])
+    expect(picker).toContain(label);
+  const settings = renderToStaticMarkup(createElement(WelcomeSettings));
+  expect(settings).toMatch(/Dark.*Light/);
+  expect(settings).not.toMatch(/password|timers|log out/i);
+});
+
+it('marks only the chosen guest even when two people share a name, leaving attendance unchanged', () => {
+  const roster = ['first', 'second'].map((id) => ({
+    id,
+    name: 'Sam',
+    active: id === 'first',
+    addedAt: '2026-10-22T17:00:00Z',
+  }));
+  const list = { ...friends.useFriends.getState(), friends: roster };
+  const prefs = highlights.usePlayerHighlight.getState();
+  vi.spyOn(friends, 'useFriends').mockImplementation(create(() => list));
+  const mark = vi.spyOn(highlights, 'usePlayerHighlight').mockImplementation(create(() => prefs));
+  try {
+    expect(renderToStaticMarkup(createElement(PlayersScreen))).toContain('Choose your name');
+    mark.mockImplementation(create(() => ({ ...prefs, id: 'second' })));
+    const html = renderToStaticMarkup(createElement(PlayersScreen));
+    expect(html.match(/data-me="true"/g)).toHaveLength(1);
+    expect(html).toContain('Sam, you');
+    expect(html).toContain('Press and hold');
+    expect(html).not.toMatch(/rename|Remove from list|Everyone&#x27;s coming/);
+    expect(roster.map((f) => f.active)).toEqual([true, false]);
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

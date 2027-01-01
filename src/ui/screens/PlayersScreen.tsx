@@ -1,3 +1,8 @@
+import { usePageLayout } from '../hooks/usePageLayout';
+import { PageHeading } from '../components/PageLayouts';
+import { useHighlightedPlayer } from '../hooks/useHighlightedPlayer';
+import { PlayerHighlight } from '../components/PlayerHighlight';
+import { Icon } from '../components/LineIcon';
 import { DesignSwitch } from '../components/DesignSwitch';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useFriends } from '../../app/friends';
@@ -21,6 +26,8 @@ import { useLongPress } from '../hooks/useLongPress';
  * their own box at the top: they've no seat, so they're in neither column while storytelling.
  */
 export function PlayersScreen() {
+  const { modern, layout, picker } = usePageLayout('players');
+  const me = useHighlightedPlayer();
   const back = useNavigation((s) => s.back);
   const { friends, load, add, setActive, error } = useFriends();
   const [name, setName] = useState('');
@@ -51,14 +58,22 @@ export function PlayersScreen() {
   };
 
   return (
-    <main className="screen">
-      <header className="screen-header">
-        <button className="back-button" onClick={back} aria-label="Back">
-          ‹
-        </button>
-        <h1 className="grow">Players</h1>
-        <DesignSwitch />
-      </header>
+    <main className={modern ? 'screen redesigned roll' : 'screen'} data-layout={layout}>
+      {modern ? (
+        <>
+          <PageHeading title="Players" back={back} />
+          {picker}
+          {viewing && <PlayerHighlight />}
+        </>
+      ) : (
+        <header className="screen-header">
+          <button className="back-button" onClick={back} aria-label="Back">
+            ‹
+          </button>
+          <h1 className="grow">Players</h1>
+          <DesignSwitch />
+        </header>
+      )}
       {!viewing && (
         <section>
           <h2 className="section-title" style={{ margin: '0 0 6px' }}>
@@ -71,17 +86,28 @@ export function PlayersScreen() {
           />
         </section>
       )}
-      <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-        {viewing
-          ? "Tap a name when they say they're coming (or not). Hold a name to change their photo."
-          : "Tap a name when they say they're coming (or not). Hold a name to rename or remove it."}
-      </p>
+      {modern ? (
+        <p className="roll-tip">
+          <Icon name="edit" size={16} />
+          <span>
+            Tap a name to change attendance. <strong>Press and hold</strong>{' '}
+            {viewing ? 'to change a photo.' : 'to change a photo, rename or remove a player.'}
+          </span>
+        </p>
+      ) : (
+        <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+          {viewing
+            ? "Tap a name when they say they're coming (or not). Hold a name to change their photo."
+            : "Tap a name when they say they're coming (or not). Hold a name to rename or remove it."}
+        </p>
+      )}
       {error && <p className="issue error">Couldn't save your player list: {error}</p>}
 
       <div className="friend-columns">
         <Column
           title={`Coming (${on.length})`}
           friends={on}
+          mine={modern ? me?.id : undefined}
           active
           onTap={(f) => setActive(f.id, false)}
           onHold={setEditing}
@@ -89,6 +115,7 @@ export function PlayersScreen() {
         <Column
           title={`Not coming (${off.length})`}
           friends={off}
+          mine={modern ? me?.id : undefined}
           active={false}
           onTap={(f) => setActive(f.id, true)}
           onHold={setEditing}
@@ -211,6 +238,7 @@ function Column(props: {
   title: string;
   friends: Friend[];
   active: boolean;
+  mine: string | undefined;
   onTap: (friend: Friend) => void;
   onHold: (friend: Friend) => void;
 }) {
@@ -220,7 +248,13 @@ function Column(props: {
         {props.title}
       </h2>
       {props.friends.map((f) => (
-        <FriendName key={f.id} friend={f} onTap={props.onTap} onHold={props.onHold} />
+        <FriendName
+          key={f.id}
+          mine={props.mine === f.id}
+          friend={f}
+          onTap={props.onTap}
+          onHold={props.onHold}
+        />
       ))}
     </section>
   );
@@ -228,10 +262,12 @@ function Column(props: {
 
 function FriendName({
   friend,
+  mine,
   onTap,
   onHold,
 }: {
   friend: Friend;
+  mine: boolean;
   onTap: (friend: Friend) => void;
   onHold: (friend: Friend) => void;
 }) {
@@ -240,9 +276,17 @@ function FriendName({
     () => onHold(friend),
   );
   return (
-    <button className="friend-name" {...press} aria-label={`${friend.name} (hold to edit)`}>
+    <button
+      className="friend-name"
+      data-me={mine || undefined}
+      {...press}
+      aria-label={`${friend.name}${mine ? ', you' : ''} (hold to edit)`}
+    >
       <Avatar name={friend.name} {...(friend.photo && { photo: friend.photo })} size={28} />
-      {friend.name}
+      <span className="roll-name">
+        {friend.name}
+        {mine && <small> You</small>}
+      </span>
     </button>
   );
 }
@@ -269,8 +313,8 @@ function EditFriend({
   const removeBags = usePreparedBags((s) => s.removeAllBy);
   const bagCount = bagsOf(allBags, friend.id).length;
   useEffect(() => {
-    if (allBags === null) void loadBags();
-  }, [allBags, loadBags]);
+    if (!photoOnly && allBags === null) void loadBags();
+  }, [allBags, loadBags, photoOnly]);
   const [name, setName] = useState(friend.name);
   const [confirming, setConfirming] = useState(false);
   /** A photo just taken, picked or pasted, being framed. */

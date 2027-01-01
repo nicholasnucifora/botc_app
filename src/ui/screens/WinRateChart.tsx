@@ -38,10 +38,12 @@ interface Series {
 export function WinRateChart({
   stats,
   everyone,
+  mine,
   person,
 }: {
   stats: Stats;
   everyone: PlayerStats[];
+  mine?: string | undefined;
   person: (player: PlayerStats) => { name: string; photo: string | null };
 }) {
   const [mode, setMode] = useState<RateMode>('rolling');
@@ -106,7 +108,7 @@ export function WinRateChart({
       <div className="trend-body">
         <div>
           {shown.length ? (
-            <Plot lines={shown} focus={focus} onHide={toggle} />
+            <Plot mine={mine} lines={shown} focus={focus} onHide={toggle} />
           ) : (
             <div className="empty-plot">
               <button onClick={showAll}>Show all players</button>
@@ -136,6 +138,7 @@ export function WinRateChart({
               return (
                 <div
                   className="trend-person"
+                  data-me={s.key === mine || undefined}
                   key={s.key}
                   onPointerEnter={(e) => {
                     if (e.pointerType === 'mouse' && visible) setFocus(s.key);
@@ -155,7 +158,10 @@ export function WinRateChart({
                     <span className="trend-sample" style={{ background: s.color }} />
                     <Avatar name={s.name} size={30} {...(s.photo && { photo: s.photo })} />
                     <span className="trend-identity">
-                      <span className="rank-name">{s.name}</span>
+                      <span className="rank-name">
+                        {s.name}
+                        {s.key === mine && <small> · You</small>}
+                      </span>
                       <small>{s.games} games</small>
                     </span>
                     <strong style={{ color: s.color }}>{percent(s.points.at(-1)!)}</strong>
@@ -234,10 +240,12 @@ function paths(lines: Series[], width: number, height: number) {
 }
 
 function Plot({
+  mine,
   lines,
   focus,
   onHide,
 }: {
+  mine: string | undefined;
   lines: Series[];
   focus: string | null;
   onHide: (key: string) => void;
@@ -259,6 +267,7 @@ function Plot({
     [lines, width, height],
   );
   const selected = lines.length === 1 ? 0 : lines.findIndex((s) => s.key === (focus ?? hover?.key));
+  const personal = lines.findIndex((s) => s.key === mine);
   const active = lines[selected];
   const start = active?.points.findIndex((p) => p !== null) ?? 0;
   const index =
@@ -299,7 +308,12 @@ function Plot({
             </text>
           </g>
         ))}
-        <g fill="none" strokeWidth={2.75} opacity={active?.key ? 0.18 : 1} pointerEvents="none">
+        <g
+          fill="none"
+          strokeWidth={2.75}
+          opacity={active?.key ? 0.18 : personal >= 0 ? 0.57 : 1}
+          pointerEvents="none"
+        >
           {strokes.map(({ color, d, dash, offset }, i) => (
             <path key={i} d={d} stroke={color} strokeDasharray={dash} strokeDashoffset={offset} />
           ))}
@@ -324,6 +338,18 @@ function Plot({
             </g>
           ))}
         </g>
+        {personal >= 0 && !active && (
+          <polyline
+            className="my-line"
+            points={polylines[personal]}
+            stroke={lines[personal]!.color}
+            strokeWidth={4.5}
+            fill="none"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            pointerEvents="none"
+          />
+        )}
         {active && value != null && (
           <g pointerEvents="none">
             <circle cx={x(start)} cy={y(active.points[start]!)} r={4} fill={active.color} />

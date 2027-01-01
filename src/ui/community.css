@@ -1,0 +1,524 @@
+/* The live pages use Home's colours. The comparison controls stay off player handoffs. */
+.screen.redesigned:is(.gateway, .roll, .records) {
+  gap: 16px;
+  max-width: 780px;
+  padding-top: clamp(12px, 2.4cqw, 26px);
+  --rose:
+    radial-gradient(ellipse at top, #763140, transparent 85%),
+    linear-gradient(115deg, #351824, #1c1521);
+  --gilt: linear-gradient(90deg, transparent, #ae763b 32%, #ffde8c, #ae763b 68%, transparent);
+  --corners:
+    radial-gradient(10px at 0 0, transparent 97%, black) top left,
+    radial-gradient(10px at 100% 0, transparent 97%, black) top right,
+    radial-gradient(10px at 0 100%, transparent 97%, black) bottom left,
+    radial-gradient(10px at 100% 100%, transparent 97%, black) bottom right;
+}
+.folio-heading,
+.layout-choices,
+.layout-choices button,
+.roll-tip,
+.my-name,
+.my-record,
+.gateway .list-button,
+.gateway .new-location,
+.my-name-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.folio-heading h1 {
+  font: 500 clamp(1.45rem, 5.9cqw, 2rem)/1.15 var(--title);
+  letter-spacing: -0.025em;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folio-heading img {
+  width: clamp(34px, 9cqw, 44px);
+  height: auto;
+}
+.folio-heading .folio-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--gold);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+.folio-heading .folio-back:hover {
+  background: var(--hover);
+}
+.folio-heading .folio-back + h1 {
+  border-left: 1px solid var(--rule);
+  padding-left: 14px;
+}
+.layout-choices {
+  align-self: center;
+  justify-content: center;
+  max-width: 100%;
+  gap: clamp(5px, 1.6cqw, 15px);
+  margin: -8px 0;
+  flex-wrap: wrap;
+}
+.layout-choices button {
+  position: relative;
+  gap: 5px;
+  color: var(--muted);
+  padding: 3px;
+  min-height: 40px;
+  font-weight: 550;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  border: 0;
+  background: none;
+}
+.layout-choices button span {
+  font: 600 0.81rem var(--title);
+  color: var(--gold);
+}
+.layout-choices button[aria-pressed='true'],
+.layout-choices button:hover {
+  color: var(--ink);
+}
+.layout-choices button[aria-pressed='true']::after {
+  content: '';
+  height: 2px;
+  position: absolute;
+  bottom: 3px;
+  inset-inline: 3px;
+  background: var(--gold);
+}
+@media (max-width: 500px) {
+  .records .layout-choices button span {
+    display: none;
+  }
+  .layout-choices button {
+    font-size: clamp(0.7rem, 3.34vw, 0.81rem);
+  }
+}
+@media (max-width: 359px) {
+  .layout-choices button span {
+    display: none;
+  }
+  .records .layout-choices {
+    gap: 2px;
+  }
+}
+/* Arrival */
+.gateway .arrival {
+  display: flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  min-height: 56px;
+  gap: 12px;
+}
+.gateway .arrival h2 {
+  margin: 0;
+  font: 500 clamp(1.4rem, 4cqw, 1.82rem)/1.15 var(--title);
+  color: inherit;
+  letter-spacing: -0.02em;
+}
+.gateway [data-layout='Vigil'] .arrival,
+.gateway[data-layout='Vigil'] .arrival {
+  background: #1b0f1e;
+  color: #fff6e6;
+  text-align: left;
+  min-height: clamp(128px, 24cqw, 182px);
+  padding: 18px 42% 18px clamp(19px, 4cqw, 32px);
+  margin: 0 0 10px;
+  overflow: hidden;
+  mask: var(--corners);
+  mask-size: 51% 51%;
+  mask-repeat: no-repeat;
+}
+.gateway .arrival .session-scene {
+  --focus: 24%;
+  transform: translateX(3%);
+}
+.gateway .arrival:has(.scene-window)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #1b0f1eee 0%, #1b0f1eaa 37%, transparent 68%);
+}
+.gateway .list {
+  gap: 0;
+}
+.gateway .location-list .list-button {
+  background: none;
+  gap: 14px;
+  min-height: 67px;
+  padding: 13px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--gold);
+}
+.gateway .location-list svg {
+  flex: none;
+}
+.gateway .list-button span {
+  flex: 1;
+  font: 500 1.22rem/1.23 var(--title);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.gateway .list-button:is(:hover, :focus-visible) span {
+  color: var(--gold);
+}
+.gateway .list-button:is(:hover, :focus-visible) {
+  background: linear-gradient(90deg, transparent, var(--hover), transparent);
+}
+.gateway .new-location {
+  align-self: center;
+  justify-content: center;
+  padding: 6px 12px;
+  background: none;
+  border: 0;
+  color: var(--gold);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.gateway .new-location:hover {
+  color: var(--ink);
+}
+.gateway .settings-group {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.gateway .settings-group h2 {
+  color: var(--gold);
+  font: 500 1.35rem var(--title);
+}
+.gateway .settings-group .segmented button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--base);
+}
+.gateway .join-location {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.gateway .join-location p {
+  margin: 18px auto;
+  max-width: 42ch;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.gateway .join-location button {
+  max-width: 400px;
+  margin: 0 auto;
+}
+.gateway .join-location .quiet-link {
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-size: 0.94rem;
+}
+.gateway .join-location .quiet-link:hover {
+  color: var(--ink);
+}
+.gateway .join-location[data-layout='Ledger'] {
+  text-align: left;
+  max-width: 460px;
+  margin: 6px auto;
+}
+.gateway .join-location[data-layout='Ledger'] :is(p, button) {
+  margin-inline: 0;
+  max-width: none;
+}
+.screen.gateway .join-location[data-layout='Ledger'] button {
+  justify-content: start;
+  color: var(--ink);
+  padding-inline: 0;
+  box-shadow: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+}
+.screen.gateway .join-location[data-layout='Ledger'] button svg {
+  color: var(--gold);
+}
+.screen.gateway .join-location[data-layout='Ledger'] button.primary svg:last-child {
+  margin-left: auto;
+}
+.screen.gateway .join-location[data-layout='Ledger'] button:hover {
+  color: var(--gold);
+}
+.gateway [data-layout='Ledger'] .arrival:after,
+.gateway[data-layout='Ledger'] .arrival:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+.gateway[data-layout='Rose'] .list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
+}
+.gateway[data-layout='Rose'] .list li {
+  min-width: 0;
+}
+.gateway[data-layout='Rose'] .arrival {
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.gateway[data-layout='Rose'] .list-button,
+.gateway .join-location[data-layout='Rose'],
+.records[data-layout='Overview'] .stats-sections > .stats-card {
+  border: 0;
+  color: #f3cc89;
+  background:
+    var(--gilt) center top / 78% 2px no-repeat,
+    var(--rose);
+  mask: var(--corners);
+  mask-size: 51% 51%;
+  mask-repeat: no-repeat;
+  padding: clamp(16px, 4cqw, 28px);
+}
+.gateway[data-layout='Rose'] .list-button {
+  height: 100%;
+  min-height: 100px;
+}
+.gateway[data-layout='Rose'] .list-button span {
+  color: #fff5e8;
+}
+.gateway[data-layout='Rose'] .list-button:hover {
+  filter: brightness(1.15);
+}
+.gateway .join-location[data-layout='Rose'] .arrival {
+  justify-content: center;
+  color: #ffebce;
+}
+.gateway .join-location[data-layout='Rose'] :is(p, .quiet-link) {
+  color: #ffefda;
+}
+.screen.gateway .join-location[data-layout='Rose'] .primary {
+  background: #efc580;
+  color: #281d12;
+}
+/* Attendance and the device-only name choice */
+.my-name,
+.my-record {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 7px 6px;
+  min-height: 48px;
+  color: var(--gold);
+  font-size: 0.94rem;
+}
+.my-name span:not(.avatar) {
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.my-name :is(svg, .avatar),
+.my-record svg,
+.roll-tip svg {
+  flex: none;
+}
+.my-name small {
+  font-size: 0.8rem;
+}
+.my-name:hover,
+.my-record:hover {
+  background: var(--hover);
+}
+.my-name-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(142px, 100%), 1fr));
+  gap: 4px;
+  max-height: 48dvh;
+  overflow: auto;
+}
+.my-name-list button {
+  border: none;
+  border-radius: 4px;
+  background: none;
+  padding: 6px;
+  min-width: 0;
+  text-align: left;
+}
+.my-name-list button span:not(.avatar) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.my-name-list button svg {
+  flex: none;
+}
+.my-name-list button:is(:hover, [aria-pressed='true']) {
+  background: var(--highlight);
+  color: var(--gold);
+}
+.roll-tip {
+  font-size: 0.87rem;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.roll-tip strong,
+.roll-tip svg {
+  color: var(--gold);
+}
+.roll .section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font: 600 clamp(0.78rem, 3.3cqw, 0.92rem)/1.45 var(--title);
+  letter-spacing: 0.055em;
+}
+.roll .section-title:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+.roll .friend-columns {
+  gap: clamp(14px, 4.2cqw, 34px);
+}
+.roll .friend-column {
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 0;
+}
+.roll .friend-name,
+.roll .friend-column.on .friend-name {
+  color: var(--ink);
+  padding: 5px 3px;
+  gap: clamp(6px, 1.8cqw, 12px);
+  background: none;
+  min-height: 49px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-radius: 0;
+  font-size: 0.96rem;
+}
+.roll .friend-name .avatar {
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid var(--rule);
+  flex: none;
+}
+.roll .friend-name .roll-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.28;
+  min-width: 0;
+}
+.roll .friend-name.storyteller-box {
+  color: var(--ink);
+  font: 500 1.22rem var(--title);
+}
+.roll .storyteller-box .muted {
+  color: var(--gold);
+  font: 500 0.85rem system-ui;
+}
+.roll .friend-name[data-me],
+.records [data-me] .rank-name {
+  font-weight: 750;
+  color: var(--gold);
+}
+.roll .friend-name small {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.roll .friend-name:is(:hover, :focus-visible),
+.roll .friend-name[data-me] {
+  background: linear-gradient(90deg, transparent, var(--highlight) 26%, transparent);
+}
+.roll .friend-column.on .avatar {
+  box-shadow: 0 0 0 2px var(--mint);
+}
+.roll[data-layout='Portraits'] .friend-columns {
+  grid-template-columns: 1fr;
+}
+.roll[data-layout='Portraits'] .friend-column {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(76px, 24%), 1fr));
+  align-content: start;
+  gap: 8px 3px;
+  min-height: 0;
+}
+.roll[data-layout='Portraits'] .friend-column h2 {
+  grid-column: 1/-1;
+}
+.roll[data-layout='Portraits'] .friend-column button.friend-name {
+  flex-direction: column;
+  text-align: center;
+  border: 0;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+.roll[data-layout='Portraits'] .friend-column .avatar {
+  width: 47px !important;
+  height: 47px !important;
+}
+.roll[data-layout='Roll call'] .friend-columns {
+  gap: 10px;
+}
+.roll[data-layout='Roll call'] .friend-column {
+  gap: 5px;
+}
+.roll[data-layout='Roll call'] .friend-column button.friend-name {
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  padding-inline: 7px;
+  min-height: 46px;
+}
+.roll[data-layout='Roll call'] .friend-column.on button.friend-name {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--mint) 15%, var(--paper)),
+    var(--paper)
+  );
+  border-left: 2px solid var(--mint);
+}
+.roll[data-layout='Roll call'] .friend-column button.friend-name:hover {
+  color: var(--gold);
+}
+.roll > .row button,
+.roll > .row input,
+.gateway .form-stack :is(button, input),
+.gateway .settings-group {
+  border-radius: 6px;
+}
+.roll > .row button,
+.roll > .row input {
+  font-size: 0.9rem;
+  padding: 9px;
+}
+@media (max-width: 370px) {
+  .my-name,
+  .my-record {
+    font-size: 0.83rem;
+    gap: 6px;
+    padding-inline: 2px;
+  }
+  .my-name small {
+    font-size: 0.74rem;
+  }
+  .roll .friend-name {
+    font-size: 0.86rem;
+  }
+}

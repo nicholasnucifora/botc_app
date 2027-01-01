@@ -15,8 +15,35 @@ import { useSettings } from '../../app/settings';
 import { problemWith } from '../../app/sync';
 import { discussionMs, formatClock, nominationsMs, type TimerSettings } from '../../app/timing';
 
-export function SettingsScreen() {
+export function AppearanceSettings({ welcome = false }: { welcome?: boolean }) {
   const [theme, select] = useState(readTheme);
+  return (
+    <section className="card settings-group">
+      <h2>Appearance</h2>
+      <div className="segmented" role="group" aria-label="Appearance">
+        {(['dark', 'light'] as const).map((value) => (
+          <button
+            key={value}
+            aria-pressed={theme === value}
+            onClick={() => {
+              saveTheme(value);
+              select(value);
+            }}
+          >
+            {value === 'dark' ? 'Dark' : 'Light'}
+          </button>
+        ))}
+      </div>
+      <p className="script-hint">
+        {welcome
+          ? 'For the welcome screen and guide on this device. Each location keeps its own appearance.'
+          : 'For this location on this device. Private player screens stay dark.'}
+      </p>
+    </section>
+  );
+}
+
+export function SettingsScreen() {
   const back = useNavigation((s) => s.back);
   const timer = useSettings((s) => s.timer);
   const setTimer = useSettings((s) => s.setTimer);
@@ -37,26 +64,7 @@ export function SettingsScreen() {
         <DesignSwitch />
       </header>
 
-      <section className="card settings-group">
-        <h2>Appearance</h2>
-        <div className="segmented" role="group" aria-label="Appearance">
-          {(['dark', 'light'] as const).map((value) => (
-            <button
-              key={value}
-              aria-pressed={theme === value}
-              onClick={() => {
-                saveTheme(value);
-                select(value);
-              }}
-            >
-              {value === 'dark' ? 'Dark' : 'Light'}
-            </button>
-          ))}
-        </div>
-        <p className="script-hint">
-          For this location on this device. Private player screens stay dark.
-        </p>
-      </section>
+      <AppearanceSettings />
       <HostSettings />
 
       <section className="card settings-group">

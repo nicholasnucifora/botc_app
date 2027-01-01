@@ -2,7 +2,7 @@ import { liveQuery } from 'dexie';
 import { useEffect, useMemo, useState } from 'react';
 import { store } from './persistence/db';
 import { customScriptSchema, type LibrarySheet } from '../data/scripts/custom';
-import { viewingOnly } from './hostSession';
+import { currentHostId, viewingOnly } from './hostSession';
 import { sheetSizes } from '../engine/setup/sheets';
 
 export function playableSheet(sheet: LibrarySheet) {
@@ -13,7 +13,7 @@ export function playableSheet(sheet: LibrarySheet) {
 export function useScriptLibrary(includeUnavailable = false) {
   const [sheets, setSheets] = useState<LibrarySheet[] | null>(null);
   useEffect(() => {
-    if (viewingOnly()) return;
+    if (!currentHostId() || viewingOnly()) return;
     const subscription = liveQuery(() => store.listScripts()).subscribe({
       next: setSheets,
       error: () => setSheets([]),

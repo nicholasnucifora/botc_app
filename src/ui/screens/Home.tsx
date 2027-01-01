@@ -1,3 +1,4 @@
+import { HomeResources } from '../components/HomeResources';
 import { useRedesign } from '../redesign';
 import {
   HistoryRow,
@@ -47,7 +48,7 @@ import { seatEventsFor, type RememberedSeating } from '../../engine/setup/random
 import type { PlayedGame } from '../../engine/history/stats';
 import type { GameState } from '../../engine/model/state';
 import { replay } from '../../engine/reducer';
-import { CheckForUpdates, HomeTools, PreviewLink } from '../components/UpdateBanner';
+import { HomeTools } from '../components/UpdateBanner';
 import { CharacterToken } from '../components/CharacterToken';
 import { DeleteGameSheet } from '../components/DeleteGameSheet';
 import { HoldButton } from '../components/HoldButton';
@@ -1175,30 +1176,7 @@ function HomeLinks() {
   const about = () => navigate({ name: 'about' });
   const settings = () => navigate({ name: 'settings' });
   const guide = () => navigate({ name: 'guide' });
-  if (redesigned)
-    return (
-      <footer className="home-footer">
-        <nav className="home-links" aria-label="Resources">
-          <button onClick={guide}>
-            <Icon name="book" />
-            Storyteller’s guide
-          </button>
-          {!VIEWING && (
-            <button onClick={settings}>
-              <Icon name="settings" />
-              Settings
-            </button>
-          )}
-          <PreviewLink />
-          {VIEWING && (
-            <button onClick={logOut}>
-              <Icon name="logout" /> Log out
-            </button>
-          )}
-        </nav>
-        <CheckForUpdates />
-      </footer>
-    );
+  if (redesigned) return <HomeResources logOut={VIEWING ? logOut : undefined} />;
   return (
     <>
       <button className="list-button" onClick={guide}>

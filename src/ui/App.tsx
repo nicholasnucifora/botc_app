@@ -6,7 +6,7 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { About } from './screens/About';
 import { BagsScreen } from './screens/BagsScreen';
 import { Home } from './screens/Home';
-import { HostPicker } from './screens/HostPicker';
+import { HostPicker, WelcomeSettings } from './screens/HostPicker';
 import { PlayersScreen } from './screens/PlayersScreen';
 import { playableSheet, useScriptLibrary } from '../app/scriptLibrary';
 import { editions } from '../data/scripts/custom';
@@ -61,9 +61,14 @@ function layersOf(stack: readonly Screen[]): readonly Screen[] {
 
 export function App() {
   const stack = useNavigation((s) => s.stack);
-  const layers = layersOf(
-    stack.map((screen) => (viewingOnly() && !VIEWABLE_SCREENS.has(screen.name) ? HOME : screen)),
-  );
+  const layers =
+    currentHostId() === null
+      ? stack
+      : layersOf(
+          stack.map((screen) =>
+            viewingOnly() && !VIEWABLE_SCREENS.has(screen.name) ? HOME : screen,
+          ),
+        );
   useKeepScroll(stack);
   // A phone in the browser first sees how to put the app on its home screen (until answered).
   const [askInstall, setAskInstall] = useState(needsInstallPage);
@@ -80,7 +85,17 @@ export function App() {
     return (
       <>
         <UpdateBanner />
-        <HostPicker />
+        {layers.map((screen, i) => (
+          <div key={i} className="screen-keep" hidden={i < layers.length - 1}>
+            {screen.name === 'guide' || screen.name === 'characterGuide' ? (
+              screenFor(screen)
+            ) : screen.name === 'settings' ? (
+              <WelcomeSettings />
+            ) : (
+              <HostPicker />
+            )}
+          </div>
+        ))}
       </>
     );
   }

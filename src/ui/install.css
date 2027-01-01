@@ -153,6 +153,9 @@
   border-color: #92745155;
 }
 .install-glass bdi {
+  margin-inline: 12px;
+  /* Narrow phones show the end of a long address, like Safari. */
+  direction: rtl;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;

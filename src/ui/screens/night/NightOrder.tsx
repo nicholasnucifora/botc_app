@@ -59,10 +59,15 @@ export function NightOrder({
       <div className="order-strip" ref={track}>
         {plan.map((s, i) => {
           const done = steps.find((d) => d.stepId === s.id);
-          const p = s.actorIds.length === 1 ? state.players[s.actorIds[0]!] : null;
-          const label = p?.name ?? stepTitle(s);
+          // These steps can sit right beside the same Demon's real wake.
+          // Use the token for the Storyteller's check and the face for a wake.
+          const check = s.asleep ? 'Asleep' : s.id.startsWith('before-turn-') ? 'Return?' : null;
+          const p = !check && s.actorIds.length === 1 ? state.players[s.actorIds[0]!] : null;
+          const label = check ?? p?.name ?? stepTitle(s);
+          const description = check ? `${stepTitle(s)} · ${check}` : label;
           const skipped =
             done &&
+            !check &&
             s.kind === 'character' &&
             done.wokePlayerId === null &&
             done.result.kind === 'done';
@@ -71,7 +76,7 @@ export function NightOrder({
               key={s.id}
               aria-current={i === index ? 'step' : undefined}
               data-done={!!done}
-              aria-label={label + (done ? (skipped ? ' · skipped' : ' · complete') : '')}
+              aria-label={description + (done ? (skipped ? ' · skipped' : ' · complete') : '')}
             >
               <div className="order-face">
                 {p ? (

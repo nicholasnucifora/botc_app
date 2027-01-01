@@ -6,7 +6,7 @@ import { TwinPair } from './TwinPair';
 import { useGameStorytellerName, useGameStoryteller } from '../../../app/storyteller';
 import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
-import { evilInfoCard, lunaticMessages } from '../../../engine/night/brief';
+import { demonConfirmation, evilInfoCard, lunaticMessages } from '../../../engine/night/brief';
 import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
 import { hasLeft } from '../../../engine/day/nominations';
 import { answerInOrder } from '../../../engine/resolution/decisions';
@@ -110,7 +110,7 @@ export function PlayerStage(props: PlayerStageProps) {
   if (step.kind === 'minioninfo' || step.kind === 'demoninfo' || step.kind === 'travellerinfo') {
     const card = evilInfoCard(state, step);
     return (
-      <PlayerMode onStorytellerUnlock={toResult}>
+      <PlayerMode title={demonConfirmation(state, step)} onStorytellerUnlock={toResult}>
         {step.kind === 'minioninfo' &&
           card.minions.length > 1 &&
           (modern ? (
@@ -149,10 +149,10 @@ export function PlayerStage(props: PlayerStageProps) {
   }
   if (step.kind === 'told' && !step.otherTwin) {
     return (
-      <PlayerMode onStorytellerUnlock={toResult}>
+      <PlayerMode title={demonConfirmation(state, step)} onStorytellerUnlock={toResult}>
         <CharacterReveal
           characterId={step.characterId!}
-          caption={step.characterId === 'lunatic' ? 'The Lunatic' : 'This character selected you'}
+          {...(step.characterId !== 'lunatic' && { caption: 'This character selected you' })}
         />
         {step.shownCharacterId && <TokensView characterIds={[step.shownCharacterId]} />}
         <LunaticNews env={env} />

@@ -1,7 +1,7 @@
 import { findCharacter, getCharacter } from '../../data/characters';
 import { infoKeyFor } from '../characters/tb/oneOfTwo';
 import { toymakerIntro, toymakerStatus } from '../characters/storyteller/toymaker';
-import { hasStorytellerCharacter } from '../selectors/storyteller';
+import { hasStorytellerCharacter, hiddenIdentities } from '../selectors/storyteller';
 import type { GameState, PlayerState } from '../model/state';
 import type { CharacterId } from '../model/types';
 import { dawnChanges } from '../selectors/life';
@@ -199,7 +199,9 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
       return [
         {
           tone: 'info',
-          text: 'Show the Demon their Minions and three bluffs. These are characters they can pretend to be.',
+          text: demonConfirmation(state, step)
+            ? 'Confirm the Demon’s character and point out each Lunatic. Show the Minions and three bluffs in the same wake.'
+            : 'Show the Demon their Minions and three bluffs. These are characters they can pretend to be.',
         },
       ];
     case 'travellerinfo':
@@ -308,14 +310,16 @@ function notesFor(state: GameState, step: NightStep, night: number, newId: () =>
         return [
           {
             tone: 'info',
-            text: `Show ${label(actor.id)} who the Lunatic is. Keep the Minion and bluffs hidden in this small game.`,
+            text: demonConfirmation(state, step)
+              ? `Confirm ${label(actor.id)}’s Demon character. ${step.message} Keep the Minion and bluffs hidden in this small game.`
+              : `Show ${label(actor.id)} the Lunatic. ${step.message} Keep their own character, the Minion and bluffs hidden.`,
           },
         ];
       if (step.characterId === 'lunatic') {
         return [
           {
             tone: 'info',
-            text: `Wake only ${label(actor.id)} for this Lunatic choice. Point to the Lunatic and their targets, or show the phone.`,
+            text: `Wake only ${label(actor.id)}. ${step.message}`,
           },
         ];
       }
@@ -556,6 +560,15 @@ function listNames(names: readonly string[]): string {
   return names.length <= 1
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** Only the real Demon's introduction to a working Lunatic confirms their own role. */
+export function demonConfirmation(state: GameState, step: NightStep) {
+  if (step.kind !== 'demoninfo' && step.id !== 'meet-lunatic') return;
+  if (hiddenIdentities(state) || !workingLunatics(state).length) return;
+  const actor = state.players[step.actorIds[0] ?? ''];
+  const role = actor && characterOf(actor);
+  return role?.team === 'demon' ? `You are the ${role.name}` : undefined;
 }
 
 /** The info shown to evil players on the first night. */

@@ -639,6 +639,22 @@ export function nightVisits(state: GameState, script: Script, night: number): Ni
     if (!visit) return true;
     // Only modify this freshly built plan. An attack already made included the news.
     if (!completed.has(visit.id)) {
+      // In small games the introduction stands in for Demon info. A later
+      // choice (e.g. the Sailor's) can disable the Lunatic before the pretend
+      // attack. The Lunatic can even do that themself by choosing the Goon.
+      // Give the identity on time, and only bundle the picks if they work.
+      if (notice.id === 'meet-lunatic') {
+        const between = plan.slice(index + 1, plan.indexOf(visit));
+        const canHitGoon = seatedPlayers(state).some((p) => abilityOf(state, p) === 'goon');
+        if (
+          between.some(
+            (s) =>
+              stepBehaviour(s, night)?.kind === 'choose' &&
+              (s.characterId !== 'lunatic' || canHitGoon),
+          )
+        )
+          return true;
+      }
       const news = [...(visit.lunaticInfo ?? []), ...notice.lunaticInfo];
       visit.lunaticInfo = news.filter(
         (item) =>
@@ -699,21 +715,11 @@ export function workingLunatics(state: GameState): PlayerState[] {
 export function exorcisms(state: GameState, night: number) {
   const hits: { exorcist: PlayerState; stepId: string; demonId: PlayerId }[] = [];
   if (night === 1) return hits;
-  for (const exorcist of seatedPlayers(state)) {
-    if (abilityOf(state, exorcist) !== 'exorcist' || !abilityWorks(state, exorcist.id)) continue;
-    const id = stepIdOf(exorcist, 'exorcist');
-    for (const step of state.completedSteps) {
-      if (
-        step.night !== night ||
-        (step.stepId !== id && step.stepId !== id + TWICE) ||
-        step.result.kind !== 'choice'
-      )
-        continue;
-      const chosen = step.result.playerIds[0];
-      const target = chosen ? state.players[chosen] : undefined;
-      if (target && characterOf(target)?.team === 'demon')
-        hits.push({ exorcist, stepId: step.stepId, demonId: target.id });
-    }
+  for (const step of state.completedSteps) {
+    if (step.night !== night || !step.exorcism) continue;
+    const { exorcistId, demonId } = step.exorcism;
+    const exorcist = state.players[exorcistId];
+    if (exorcist) hits.push({ exorcist, stepId: step.stepId, demonId });
   }
   return hits;
 }

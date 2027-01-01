@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { runnerFor } from '../../../app/nightRunner';
 import { BAD_MOON_RISING as script } from '../../../data/scripts';
 import { gameEventSchema, type GameEvent } from '../../../engine/model/events';
-import { nightContext, evilInfoCard } from '../../../engine/night/brief';
+import { nightContext, evilInfoCard, stepNotices } from '../../../engine/night/brief';
 import { buildNightPlan, stepBehaviour, nightVisits } from '../../../engine/night/plan';
 import { killPlayer } from '../../../engine/resolution/kill';
 import { apply, buildGame, until, type SeatSpec } from '../../../engine/testing/builders';
@@ -91,6 +91,55 @@ function withLunatic(
 }
 
 it.each([true, false])(
+  'confirms the real Demon privately at the Lunatic introduction, small game %s',
+  (small) => {
+    const state = buildGame(
+      [
+        ['Paris', 'po'],
+        ['Ben', 'professor'],
+        ['Cat', 'lunatic'],
+        ['Dan', 'assassin'],
+        ['Eve', 'exorcist'],
+        ['Finn', 'gambler'],
+        ...(small
+          ? []
+          : ([
+              ['Gia', 'chambermaid'],
+              ['Hal', 'sailor'],
+            ] as SeatSpec[])),
+      ],
+      until({ kind: 'night', night: 1 }),
+      script.id,
+    );
+    const plan = nightVisits(state, script, 1);
+    const step = plan.find((s) => s.id === (small ? 'meet-lunatic' : 'demoninfo'))!;
+    const show = (current: typeof state) =>
+      render(
+        createElement(PlayerStage, {
+          env: {
+            state: current,
+            night: 1,
+            step,
+            ctx: undefined,
+            behaviour: undefined,
+            runner: runnerFor(null, state.id, 1, step.id),
+            set: vi.fn(),
+            complete: vi.fn(),
+          },
+        }),
+      );
+    const info = show(state);
+    expect(info).toContain('You are the Po');
+    expect(info).toMatch(/Cat/);
+    expect(info).not.toMatch(/Professor|Exorcist|Grimoire|Undo/);
+    if (small) expect(info).not.toMatch(/Minion|Dan|bluffs/i);
+    expect(
+      show(apply(state, { type: 'StorytellerCharacterAdded', characterId: 'tor' })),
+    ).not.toContain('You are the Po');
+  },
+);
+
+it.each([true, false])(
   'gives Paris the Lunatic’s pick on the Pukka screen, small game %s',
   (small) => {
     const { state, plan, pick } = withLunatic('pukka', 1, ['ben'], small);
@@ -151,6 +200,7 @@ it('still introduces the Lunatic without an attack and tells a resting Demon sep
   );
   const resting = nightVisits(n2, script, 2).filter((s) => s.actorIds.includes('ann'));
   expect(resting).toMatchObject([{ id: 'lunatic-told', message: expect.stringContaining('Ben') }]);
+  expect(stepNotices(n2, resting[0]!, 2, () => 'test')[0]?.text).toMatch(/Cat.*Lunatic.*Ben/);
 });
 
 it('keeps both orders distinct and conveys an empty Lunatic choice without a ribbon', () => {

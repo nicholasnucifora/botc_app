@@ -42,6 +42,7 @@ import {
   alignmentOf,
   appearsAlive,
   characterOf,
+  isStepOf,
   isTraveller,
   stepIdOf,
   stepActor,
@@ -617,6 +618,21 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
       if (wokePlayerId != null) requirePlayer(state, event, wokePlayerId);
       const action = nightAction(state, event);
       const interference = interferenceAtStep(state, event);
+      // The Pukka can remove yesterday's poison later tonight. Resolve the
+      // Exorcist against the actual choice, before anything else changes.
+      const exorcist =
+        event.result.kind === 'choice' && isStepOf(event.stepId, 'exorcist') && action
+          ? state.players[action.actor.id]
+          : undefined;
+      const chosen = action?.targets[0];
+      const exorcism =
+        exorcist &&
+        abilityOf(state, exorcist) === 'exorcist' &&
+        abilityWorks(state, exorcist.id) &&
+        chosen?.characterId &&
+        findCharacter(chosen.characterId)?.team === 'demon'
+          ? { exorcistId: exorcist.id, demonId: chosen.id }
+          : undefined;
       const lunatic =
         event.stepId.startsWith('lunatic') &&
         (event.result.kind === 'choice' || event.result.kind === 'declined')
@@ -635,6 +651,7 @@ function applyOne(state: GameState | null, event: GameEvent): GameState {
             }
           : undefined;
       const step = {
+        ...(exorcism && { exorcism }),
         ...(lunaticTurn && { lunaticTurn }),
         ...(action && { action }),
         ...(interference && { interference }),

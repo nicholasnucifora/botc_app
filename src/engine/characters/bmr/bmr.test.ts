@@ -1411,3 +1411,128 @@ describe('BMR table reports', () => {
     expect(step(same).some((s) => s.characterId === 'goon')).toBe(false);
   });
 });
+
+describe('The Lunatic, the Exorcist and the real Demon', () => {
+  const visits = (state: GameState) => nightVisits(state, BAD_MOON_RISING, nightOf(state));
+  const pick = (state: GameState, role: string, actor: string, target: string) =>
+    complete(state, role, chooses(state, role, actor, [target]).outcome.events, {
+      kind: 'choice',
+      playerIds: [target],
+    });
+  const demons = ['pukka', 'po', 'shabaloth', 'zombuul'];
+  it.each(demons.flatMap((real) => demons.map((pretend) => [real, pretend] as const)))(
+    'delivers the Lunatic’s %s-game picks (believing %s) exactly once, with or without an Exorcist hit',
+    (real, pretend) => {
+      const n = atNight(2, { 3: 'exorcist', 5: real, 6: 'lunatic' }, [
+        { type: 'DrunkCharacterChosen', playerId: 'fin', believedCharacterId: pretend },
+      ]);
+      const picks = pretend === 'shabaloth' ? ['jo', 'ben'] : ['jo'];
+      expect(chooseCount(behaviour('lunatic', 'choose', 2), ctxFor(n, 'fin'))).toBe(picks.length);
+      const acted = complete(n, 'lunatic', [], { kind: 'choice', playerIds: picks });
+      const pending = visits(acted);
+      expect(pending.findIndex((s) => s.id === 'exorcist')).toBeLessThan(
+        pending.findIndex((s) => s.id === real),
+      );
+      for (const hit of [true, false]) {
+        const checked = pick(acted, 'exorcist', 'cat', hit ? 'eve' : 'ann');
+        const plan = visits(checked);
+        const combined = plan.filter((s) => s.lunaticInfo?.length);
+        expect(combined.map((s) => s.id)).toEqual([hit ? 'exorcist-told' : real]);
+        expect(combined[0]).toMatchObject({
+          actorIds: ['eve'],
+          lunaticInfo: [{ playerId: 'fin', picks }],
+        });
+        expect(wokeForAbility(checked, combined[0]!, 2)).toBe(hit ? null : 'eve');
+        expect(!!plan.find((s) => s.id === real)?.asleep).toBe(hit);
+        const done = complete(
+          checked,
+          combined[0]!.id,
+          [],
+          hit ? { kind: 'done' } : { kind: 'choice', playerIds: ['ann'] },
+        );
+        expect(visits(done).some((s) => s.lunaticInfo?.length)).toBe(false);
+      }
+    },
+  );
+  it('introduces a small-game Lunatic before the Sailor can hide the later pretend Pukka choice', () => {
+    const n = buildGame(
+      seats({ 4: 'assassin', 5: 'pukka', 6: 'lunatic' }).slice(0, 6),
+      until({ kind: 'night', night: 1 }),
+      BAD_MOON_RISING.id,
+    );
+    const ids = visits(n).map((s) => s.id);
+    expect(ids).toContain('meet-lunatic');
+    expect(ids.indexOf('meet-lunatic')).toBeLessThan(ids.indexOf('sailor'));
+    const met = complete(n, 'meet-lunatic', [], { kind: 'done' });
+    const drunk = complete(
+      met,
+      'sailor',
+      chooses(met, 'sailor', 'ben', ['fin'], { drunk: 'fin' }).outcome.events,
+      { kind: 'choice', playerIds: ['fin'] },
+    );
+    const after = complete(drunk, 'lunatic-attack', [], { kind: 'choice', playerIds: ['cat'] });
+    expect(visits(after).find((s) => s.id === 'pukka')?.lunaticInfo).toBeUndefined();
+    expect(visits(after).some((s) => s.id === 'lunatic-attack-told')).toBe(false);
+  });
+  it('keeps the introduction before a pretend Pukka can pick a Goon and lose their ability', () => {
+    const n = buildGame(
+      seats({ 2: 'goon', 5: 'pukka', 6: 'lunatic' }).slice(0, 6),
+      until({ kind: 'night', night: 1 }),
+      BAD_MOON_RISING.id,
+    );
+    expect(visits(n).map((s) => s.id)).toContain('meet-lunatic');
+    const met = complete(n, 'meet-lunatic', [], { kind: 'done' });
+    const pretend = behaviour('lunatic', 'choose', 2);
+    const effects = resolveChoice(ctxFor(met, 'fin'), pretend, ['ben'], {}, null).events;
+    const after = complete(met, 'lunatic-attack', effects, { kind: 'choice', playerIds: ['ben'] });
+    expect(abilityWorks(after, 'fin')).toBe(false);
+    expect(visits(after).find((s) => s.id === 'pukka')?.lunaticInfo).toBeUndefined();
+  });
+  it('never reopens a poisoned Exorcist’s choice after the Pukka kills them and removes poison', () => {
+    const n1 = atNight(1, { 3: 'exorcist', 5: 'pukka', 6: 'lunatic' });
+    const n2 = apply(
+      pick(n1, 'pukka', 'eve', 'cat'),
+      { type: 'DawnReached', night: 1 },
+      { type: 'NightStarted', night: 2 },
+    );
+    const before = pick(pick(n2, 'lunatic', 'fin', 'ivy'), 'exorcist', 'cat', 'eve');
+    expect(abilityWorks(before, 'cat')).toBe(false);
+    expect(visits(before).find((s) => s.id === 'pukka')).toMatchObject({
+      lunaticInfo: [{ playerId: 'fin', picks: ['ivy'] }],
+    });
+    const after = pick(before, 'pukka', 'eve', 'jo');
+    expect(after.players.cat!.alive).toBe(false);
+    expect(abilityWorks(after, 'cat')).toBe(true);
+    expect(visits(after).map((s) => s.id)).not.toContain('exorcist-told');
+    expect(visits(after).map((s) => s.id)).not.toContain('lunatic-told');
+    expect(visits(after).find((s) => s.id === 'pukka')?.asleep).toBeFalsy();
+  });
+
+  it('never promotes an impaired miss to a hit when a later Shabaloth kill removes the Courtier', () => {
+    const n = atNight(2, { 2: 'courtier', 3: 'exorcist', 5: 'shabaloth', 6: 'lunatic' });
+    const impaired = apply(n, ...chooses(n, 'courtier', 'ben', [], {}, 'exorcist').outcome.events);
+    const tried = pick(impaired, 'exorcist', 'cat', 'eve');
+    expect(visits(tried).map((s) => s.id)).not.toContain('exorcist-told');
+    const after = complete(
+      tried,
+      'shabaloth',
+      chooses(tried, 'shabaloth', 'eve', ['ben', 'ann']).outcome.events,
+      { kind: 'choice', playerIds: ['ben', 'ann'] },
+    );
+    expect(abilityWorks(after, 'cat')).toBe(true);
+    expect(visits(after).map((s) => s.id)).not.toContain('exorcist-told');
+  });
+
+  it('delivers a successful Exorcist hit and the Lunatic choice once, even after a later change to the Exorcist', () => {
+    const n = atNight(2, { 3: 'exorcist', 5: 'po', 6: 'lunatic' });
+    const hit = pick(pick(n, 'lunatic', 'fin', 'ben'), 'exorcist', 'cat', 'eve');
+    expect(visits(hit).find((s) => s.id === 'exorcist-told')).toMatchObject({
+      actorIds: ['eve'],
+      lunaticInfo: [{ playerId: 'fin', picks: ['ben'] }],
+    });
+    const told = complete(hit, 'exorcist-told', [], { kind: 'done' });
+    const later = apply(told, poison('cat'));
+    expect(visits(later).map((s) => s.id)).not.toContain('lunatic-told');
+    expect(visits(later).find((s) => s.id === 'exorcist-told')?.lunaticInfo).toBeUndefined();
+  });
+});

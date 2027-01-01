@@ -4,6 +4,8 @@ The dedicated pass covered all 25 characters. Start with the [rules reference](R
 
 ## Table reports to retest
 
+- Poison the Exorcist on night one. Have them pick the Pukka on night two. Clear the poison after their death and reload. The game should continue without revealing who picked the Demon. Repeat with the Shabaloth killing the Courtier who had made the Exorcist drunk.
+- Try a small game with a Sailor and a pretend Pukka. Introduce the Lunatic to the Demon before the Sailor acts. Have the Sailor make the Lunatic drunk. The Demon should receive no picks. For all four Demons, compare an Exorcist hit with a miss and check the Chambermaid count.
 - Tap the Grandmother and the real grandchild. Check the marker even after a false first clue. With the Sailor still making her drunk, only the grandchild dies. Compare a Courtier grandchild whose death ends the drink.
 - Separate the Godfather’s Minion introduction from their Outsider visit. Try making them drunk in between.
 - Open the night grimoire during Minion info or after the Tinker slot. Check Back, a protected Tinker, and a death that would end the game. Confirming must preserve the current visit if the game continues.

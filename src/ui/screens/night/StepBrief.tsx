@@ -705,7 +705,11 @@ export function StepBrief({
               onClick={() => env.complete({ kind: 'done' }, [], [], step.kind !== 'told')}
               style={{ fontSize: modern ? '1rem' : '0.9rem' }}
             >
-              {step.tor || step.otherTwin || step.newTeam
+              {step.tor ||
+              step.otherTwin ||
+              step.newTeam ||
+              (step.kind === 'told' &&
+                (step.characterId === 'lunatic' || step.characterId === 'exorcist'))
                 ? 'I told them privately'
                 : step.storm
                   ? 'I showed them by hand'

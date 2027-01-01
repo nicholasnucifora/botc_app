@@ -45,7 +45,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     edge: [
       'With two Exorcists, tell the Demon about each successful choice separately. After a Barista double turn, avoid both of last night’s targets.',
       'The Demon’s other effects still happen: the Pukka’s poisoned player still dies, the Shabaloth may still bring someone back, the Po keeps its charge.',
-      'Drunk or poisoned: nothing happens, and the Demon wakes as normal.',
+      'A drunk or poisoned Exorcist cannot stop the attack. If the Pukka poisoned them last night, clearing the poison later cannot reveal the Exorcist.',
     ],
   },
   innkeeper: {
@@ -177,7 +177,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'Tell each living Demon separately. Show the Lunatic’s choices only to the Demons who were there at the time. Keep the other Demons, the believed token and the Lunatic’s team private.',
       'If the Barista doubles a pretend Pukka on night one, give one introduction and two pretend attacks. A Toymaker pass covers both and leaves the real Demon’s obligation unchanged.',
       'If the Pope allows two Lunatics, tell the real Demon about each working Lunatic. Keep that information from the Minions.',
-      'Even with five or six players, show the real Demon who the Lunatic is on night one. Leave out the Minions and bluffs unless Toymaker grants them.',
+      'Even with five or six players, introduce the Lunatic on night one. If the Sailor makes the Lunatic drunk afterward, keep their picks private. Leave out Minions and bluffs unless Toymaker grants them.',
       'They’re an Outsider: executing them doesn’t win the game for good.',
     ],
   },

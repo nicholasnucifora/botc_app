@@ -124,6 +124,8 @@ export interface NightParticipant {
 
 /** A night step the Storyteller has finished. */
 export interface CompletedStep {
+  /** A successful choice at handback. A later cure cannot reveal the Exorcist. */
+  exorcism?: { exorcistId: PlayerId; demonId: PlayerId };
   /** Who made a pretend attack and who was entitled to learn it at that instant. */
   lunaticTurn?: { playerId: PlayerId; demonIds: PlayerId[] };
   action?: { actor: NightParticipant; targets: NightParticipant[] };

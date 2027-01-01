@@ -28,7 +28,7 @@ export function MatronTurn({
     return () => setLocked(false);
   }, [setLocked]);
   const { actor, first, pairs, review } = draft;
-  const { ref, controls } = useSwapMotion(!review);
+  const ref = useSwapMotion(!review);
   const limit = matronLimit(state, actor);
   const full = pairs.length >= limit;
   const plan = matronPlan(state, actor, pairs);
@@ -116,7 +116,6 @@ export function MatronTurn({
             {...(!review && !full && { onPlayerTap: tap, onSwap: swap })}
             seat={(p) => ({ highlight: first === p.id, disabled: !canMoveSeat(state, p.id) })}
           />
-          {controls}
           {pairs.length > 0 && (
             <ol className="matron-pairs">
               {pairs.map(([a, b], i) => (

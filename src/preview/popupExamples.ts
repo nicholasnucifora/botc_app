@@ -233,11 +233,40 @@ const examples: Example[] = [
     tool: { kind: 'exile' },
     detail: 'Check the support needed to exile Owen.',
   },
+  {
+    label: 'Scapegoat replacement',
+    role: 'scapegoat',
+    scene: 'current',
+    guest: 'scapegoat',
+    nominations: true,
+    tool: { kind: 'execute', playerId: 'maya' },
+    detail: 'Choose whether Ivy takes Maya’s place at the execution.',
+  },
+  {
+    label: 'Fool survives execution',
+    role: 'fool',
+    scene: 'moon',
+    nominations: true,
+    tool: { kind: 'execute', playerId: 'felix' },
+    detail: 'Felix still has his first save. Check what ends the day.',
+  },
+  {
+    label: 'Mayor at final three',
+    role: 'mayor',
+    scene: 'final',
+    nominations: true,
+    tool: 'dusk',
+    detail: 'End the day without an execution while Sam is alive.',
+  },
 ];
 // New examples stay in review until expressly cleared. Approve variants
 // individually, even when they share a day action.
 const approved = new Set([
   'Broke silence',
+  'Savant visit',
+  'Scapegoat replacement',
+  'Fool survives execution',
+  'Mayor at final three',
   'Virgin with Ventriloquist',
   'Execution',
   'Slayer shot',
@@ -261,36 +290,6 @@ const approved = new Set([
 export const cleared = examples.filter((x) => approved.has(x.label));
 export const reviewGroups: { group: string; examples: Example[] }[] = [
   { group: 'Updated', examples: examples.filter((x) => !approved.has(x.label)) },
-  {
-    group: 'More situations',
-    examples: [
-      {
-        label: 'Scapegoat replacement',
-        role: 'scapegoat',
-        scene: 'current',
-        guest: 'scapegoat',
-        nominations: true,
-        tool: { kind: 'execute', playerId: 'maya' },
-        detail: 'Choose whether Ivy takes Maya’s place at the execution.',
-      },
-      {
-        label: 'Fool survives execution',
-        role: 'fool',
-        scene: 'moon',
-        nominations: true,
-        tool: { kind: 'execute', playerId: 'felix' },
-        detail: 'Felix still has his first save. Check what ends the day.',
-      },
-      {
-        label: 'Mayor at final three',
-        role: 'mayor',
-        scene: 'final',
-        nominations: true,
-        tool: 'dusk',
-        detail: 'End the day without an execution while Sam is alive.',
-      },
-    ],
-  },
 ];
 export function popupTable(item: Example) {
   const changes: GameEvent[] = item.guest

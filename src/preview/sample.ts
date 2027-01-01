@@ -1,4 +1,3 @@
-import { shuffle } from '../engine/setup/randomDeal';
 import { TROUBLE_BREWING, BAD_MOON_RISING, SECTS_AND_VIOLETS, scriptIcon } from '../data/scripts';
 import { mixedSheets } from '../engine/testing/mixedSheets';
 import { sheetSizes } from '../engine/setup/sheets';
@@ -130,25 +129,4 @@ export function readSituations(params: URLSearchParams): Situations {
     return (value && Object.hasOwn(situations[page], value) ? value : 'current') as Situations[K];
   }
   return { bag: read('bag'), day: read('day'), night: read('night'), install: read('install') };
-}
-
-// Bluff ideas can use public names, never the game state, its roles or true statements.
-export function bluffIdeas(names: string[]) {
-  const [a, b, c, d, e, f] = shuffle(names);
-  return shuffle([
-    ...(b ? [a + ' and ' + b + ' are on the same team.'] : []),
-    ...(d ? ['Exactly one of ' + c + ' and ' + d + ' is a Townsfolk.'] : []),
-    'The Demon sits next to an Outsider.',
-    'Two evil players sit next to each other.',
-    ...(e ? ['Neither neighbour of ' + e + ' is a Minion.'] : []),
-    'An Outsider sits between two Townsfolk.',
-    ...(d ? ['A Minion is closer to ' + c + ' than to ' + d + '.'] : []),
-    ...(b ? ['Both neighbours of ' + b + ' are good.'] : []),
-    ...(f
-      ? [
-          'At least one of ' + f + ' and ' + a + ' woke last night.',
-          'One of ' + e + ', ' + f + ' and ' + d + ' is a Minion.',
-        ]
-      : []),
-  ]);
 }

@@ -114,16 +114,65 @@
 .pick-circle .by {
   color: var(--gold);
 }
-.pick-circle [data-mark='target'] i {
-  background: var(--evil);
+.pick-circle .pick-question {
+  font-size: clamp(0.86rem, 4.1cqw, 1.08rem);
+  line-height: 1.32;
+  text-align: center;
+  color: var(--ink);
 }
-.pick-circle [data-mark='variable'] .face {
-  outline: 2px dashed var(--gold);
-  outline-offset: 2px;
+.pick-question strong {
+  display: block;
+  font:
+    500 1.32em/1.35 'Source Serif 4',
+    serif;
 }
-.pick-circle [data-mark='variable'][aria-pressed='true'] .face {
-  outline-style: solid;
+.pick-circle .pick-ribbon {
+  position: absolute;
+  z-index: 1;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  font:
+    700 clamp(0.63rem, 3.05cqw, 0.81rem)/1.1 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  background: #ffce74;
+  color: #291e16;
 }
+.pick-circle [data-mark='target'] .pick-ribbon {
+  background: #9a3541;
+  color: #fff8ef;
+}
+.pick-circle [data-mark='variable'] .pick-ribbon {
+  background: #e3c9ff;
+  color: #32164b;
+}
+.pick-circle button:has(.pick-ribbon) .popup-name {
+  margin-top: 2px;
+}
+.pick-circle button:has(.pick-ribbon) i {
+  top: -4px;
+  bottom: auto;
+  z-index: 2;
+}
+.pick-circle [data-mark]:has(.pick-ribbon) .face {
+  outline-width: 2px;
+  outline-offset: 1px;
+}
+.pick-circle button[data-mark]:disabled:has(.pick-ribbon) {
+  opacity: 1;
+}
+.pick-circle button[data-mark]:disabled:has(.pick-ribbon) .face {
+  opacity: 0.55;
+}
+@container (max-width:330px) {
+  .pick-circle .pick-ribbon {
+    padding-inline: 5px;
+    font-size: 0.6rem;
+  }
+}
+
 .pick-circle .host-marker {
   pointer-events: none;
 }
@@ -160,15 +209,7 @@
   font-size: 0.89rem;
   color: var(--muted);
 }
-.registration-key b {
-  display: inline-grid;
-  place-items: center;
-  background: var(--gold);
-  border-radius: 50%;
-  width: 1.2em;
-  height: 1.2em;
-  color: var(--base);
-}
+
 .outcome:is(.survives, .good) {
   color: var(--mint);
 }
@@ -179,10 +220,7 @@
 .ruling-next {
   color: var(--gold);
 }
-.swap-motion {
-  color: var(--gold);
-  font-size: 0.9rem;
-}
+
 .sheet-backdrop.popup-shade {
   background: #0f0c17af;
   z-index: 55;
@@ -475,4 +513,71 @@
 .game-popup .popup-actions button:not(.primary) {
   border: 1px solid var(--line);
   color: var(--ink);
+}
+
+/* Private clues share their layout with the gallery. */
+.clue-slot {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px 12px;
+  background: var(--base);
+  text-align: left;
+}
+
+.clue-slot > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--gold);
+  gap: 5px;
+}
+.clue-slot button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  color: inherit;
+  border: none;
+  font-weight: 600;
+  padding: 3px;
+  font-size: 0.9rem;
+  min-height: 38px;
+}
+.clue-slot .clue-text {
+  font:
+    500 1.06rem/1.4 'Source Serif 4',
+    serif;
+  color: var(--ink);
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 5px 0 8px;
+  opacity: 1;
+}
+
+.savant-clues {
+  display: grid;
+  gap: 10px;
+}
+.game-popup .popup-body:has(.clue-slot) {
+  gap: 10px;
+}
+.game-popup .popup-body:has(.clue-slot) .hold-hint {
+  display: block;
+  position: relative;
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin-top: 1px;
+}
+.game-popup .popup-body:has(.clue-slot) .hold-button {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--highlight);
+  color: var(--gold);
+  border-color: var(--rule);
+}
+.game-popup .popup-body .savant-more button {
+  color: var(--gold);
 }

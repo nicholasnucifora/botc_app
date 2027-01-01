@@ -11,6 +11,7 @@ import { seatedPlayers } from '../engine/selectors/players';
 import { canEndExtra, storytellerGroups } from '../engine/setup/storytellerChoices';
 import { allAnswered, answerInOrder, type Answers } from '../engine/resolution/decisions';
 import { proposeLeave } from '../engine/resolution/leave';
+import { DuskOutcome } from '../ui/screens/day/DuskOutcome';
 import { duskWin } from '../engine/resolution/wins';
 import type { GameEvent } from '../engine/model/events';
 import { apply } from '../engine/testing/builders';
@@ -688,26 +689,15 @@ export function DayTool({ tool, ...props }: Props & { tool: Tool }) {
       ) : tool === 'duchess' ? (
         <Duchess {...props} />
       ) : tool === 'dusk' ? (
-        <>
-          <p>
-            {win && (
-              <strong className={'outcome ' + win.winner}>
-                {win.winner === 'good' ? 'Good' : 'Evil'} wins ·{' '}
-              </strong>
-            )}
-            {win?.reason ?? 'Finish nominations and put the town to sleep?'}
-          </p>
-          <button
-            className="primary"
-            onClick={() =>
-              props.record([
-                win ? { type: 'GameEnded', ...win } : { type: 'NightStarted', night: day + 1 },
-              ])
-            }
-          >
-            {win ? 'Confirm · ' + win.winner + ' wins' : 'Start night ' + (day + 1)}
-          </button>
-        </>
+        <DuskOutcome
+          win={win}
+          day={day}
+          confirm={() =>
+            props.record([
+              win ? { type: 'GameEnded', ...win } : { type: 'NightStarted', night: day + 1 },
+            ])
+          }
+        />
       ) : (
         tool && <Visit {...props} kind={tool} />
       )}

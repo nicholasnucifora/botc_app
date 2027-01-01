@@ -190,6 +190,10 @@
   border-color: var(--muted);
 }
 
+.pick-circle .pick-ribbon,
+.day-layout .seat-mark {
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+}
 .day-layout .seat-mark {
   position: absolute;
   top: 100%;
@@ -198,7 +202,6 @@
   font-size: clamp(0.75rem, 3.65cqw, 0.95rem);
   padding: 3px 10px;
   line-height: 1.1;
-  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
   color: #291e16;
   background: #ffce74;
   box-shadow: 0 1px 5px #130b2244;

@@ -1,3 +1,6 @@
+import { BluffVisit, SavantClues } from './SavantClues';
+import { useRedesign } from '../../redesign';
+import { HoldButton } from '../../components/HoldButton';
 import {
   daySpeaker,
   knavesPair,
@@ -24,7 +27,7 @@ import {
 import type { PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
 import { impairment } from '../../../engine/selectors/status';
-import { characterSummary } from '../../../engine/selectors/players';
+import { characterSummary, seatedPlayers } from '../../../engine/selectors/players';
 import { useGame } from '../../useGame';
 import { PlayerMode } from '../night/PlayerMode';
 import { isRealUser } from './dayAbilities';
@@ -55,17 +58,32 @@ const mark = (truth: boolean | null) => (truth === null ? '•' : truth ? '✓' 
  * the tips are one step further in, out of the way. Then read them out, or hand the phone over to
  * show them: either way is fine, so neither button stands out.
  */
-export function SavantSheet({
-  savant,
-  onClose,
-  onShow,
-}: {
+interface VisitProps {
   savant: PlayerState;
   onClose: () => void;
   /** Hand the phone over, showing them these. */
   onShow: (statements: string[]) => void;
-}) {
+}
+
+export function SavantSheet(props: VisitProps) {
+  const modern = useRedesign();
+  const { state } = useGame();
+  if (modern && !isRealUser(state, 'savant', props.savant.id))
+    return (
+      <BluffVisit
+        person={props.savant.name}
+        names={seatedPlayers(state).map((p) => p.name)}
+        close={props.onClose}
+        show={props.onShow}
+      />
+    );
+  return <VisitEditor {...props} modern={modern} />;
+}
+
+function VisitEditor({ savant, onClose, onShow, modern }: VisitProps & { modern: boolean }) {
   const { state, dispatch } = useGame();
+  const [advanced, setAdvanced] = useState(false);
+  const [replacing, replace] = useState(false);
   const day = state.phase.kind === 'day' ? state.phase.day : 0;
   const real = isRealUser(state, 'savant', savant.id);
   const ordinaryRule = real ? savantRule(state, savant.id) : 'one-of-each';
@@ -118,7 +136,7 @@ export function SavantSheet({
   // Each view starts from the top of the pop-up.
   useEffect(() => {
     top.current?.closest('.sheet')?.scrollTo({ top: 0 });
-  }, [view]);
+  }, [view, advanced]);
 
   const change = (index: 0 | 1, slot: Slot) =>
     setSlots(index === 0 ? [slot, slots[1]] : [slots[0], slot]);
@@ -174,6 +192,26 @@ export function SavantSheet({
     }
   };
 
+  const tell = () => {
+    record();
+    onClose();
+  };
+  const handOver = () => {
+    record();
+    onShow(Math.random() < 0.5 ? statements : [...statements].reverse());
+  };
+  if (modern && today && !replacing)
+    return (
+      <>
+        <strong>Already told {savant.name} today</strong>
+        {today.statements.map((line, i) => (
+          <p key={i}>
+            {mark(line.truth)} {line.text}
+          </p>
+        ))}
+        <button onClick={() => replace(true)}>Replace today’s clues</button>
+      </>
+    );
   if (view !== 'main') {
     return (
       <div ref={top} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -205,14 +243,8 @@ export function SavantSheet({
     );
   }
 
-  return (
-    <div ref={top} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div className="row">
-        <strong className="grow">{savant.name} visits (Savant)</strong>
-        <button className="icon-button" onClick={onClose} aria-label="Close">
-          ✕
-        </button>
-      </div>
+  const guidance = (
+    <>
       {!real && (
         <p className="notice warning">
           Bluff: {savant.name}{' '}
@@ -238,13 +270,13 @@ export function SavantSheet({
       )}
       {lie && (
         <div className="notice warning">
-          Give two truths or two lies. Tap a truth label to change one statement.
+          Give two truths or two lies. Switch one statement to match the other.
         </div>
       )}
       {offerFibbin && (
         <FibbinReminder
           selected={fibbin}
-          hint="Tap a truth label to make both statements true or both false. Giving them spends the Fibbin."
+          hint="Make both statements true or both false. Giving them spends the Fibbin."
           onChange={(next) => {
             setSelected(next);
             if (!next) restorePair();
@@ -255,7 +287,7 @@ export function SavantSheet({
         <p className="notice warning">
           {rule === 'both-false'
             ? 'The Vortox is in play: tell them 2 false things.'
-            : `${(impairment(state, savant.id) ?? "they're impaired").replace("they're", "They're")}: any 2 statements, true or false. Tap ✓ or ✗ to switch.`}
+            : `${(impairment(state, savant.id) ?? "they're impaired").replace("they're", "They're")}: any 2 statements, true or false. You can switch either statement.`}
         </p>
       )}
       {today && real && (
@@ -263,7 +295,62 @@ export function SavantSheet({
           They already visited today, and only get 1 visit a day. Telling them again replaces it.
         </p>
       )}
+    </>
+  );
+  if (modern && !advanced)
+    return (
+      <div ref={top} className="savant-clues">
+        {guidance}
 
+        <SavantClues
+          person={savant.name}
+          lines={order.map((i) => slots[i])}
+          next={(position) => {
+            const i = order[position];
+            change(i, deal(slots[i], [other(i)]));
+          }}
+          flip={
+            rule === 'any'
+              ? (position) => {
+                  const i = order[position];
+                  change(i, deal({ ...slots[i], truth: !slots[i].truth }, [other(i)]));
+                }
+              : undefined
+          }
+          finish={ready ? tell : undefined}
+        >
+          {rule === 'one-of-each' && (
+            <p>Tap either clue to change just that one. Say them in either order.</p>
+          )}
+        </SavantClues>
+        {!statements.every(Boolean) && <p>Open more options to write your own clue.</p>}
+        <div className="savant-more">
+          <button className="link-button" onClick={() => setAdvanced(true)}>
+            More options
+          </button>
+          <button disabled={!ready} className="link-button" onClick={handOver}>
+            Show {savant.name}
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div ref={top} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {!modern && (
+        <div className="row">
+          <strong className="grow">{savant.name} visits (Savant)</strong>
+          <button className="icon-button" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+      )}
+      {guidance}
+
+      {modern && (
+        <button className="link-button" onClick={() => setAdvanced(false)}>
+          Back to clues
+        </button>
+      )}
       {order.map((index) => {
         const slot = slots[index];
         return (
@@ -347,25 +434,27 @@ export function SavantSheet({
       </span>
 
       <div className="row savant-actions">
+        {modern && ready ? (
+          <HoldButton
+            className="grow"
+            label={'Told ' + savant.name + ' in person'}
+            onComplete={tell}
+          />
+        ) : (
+          <button
+            className="grow primary"
+            disabled={!ready}
+            style={{ opacity: ready ? 1 : 0.5 }}
+            onClick={tell}
+          >
+            I told them
+          </button>
+        )}
         <button
           className="grow primary"
           disabled={!ready}
           style={{ opacity: ready ? 1 : 0.5 }}
-          onClick={() => {
-            record();
-            onClose();
-          }}
-        >
-          I told them
-        </button>
-        <button
-          className="grow primary"
-          disabled={!ready}
-          style={{ opacity: ready ? 1 : 0.5 }}
-          onClick={() => {
-            record();
-            onShow(Math.random() < 0.5 ? statements : [...statements].reverse());
-          }}
+          onClick={handOver}
         >
           Show {savant.name}
         </button>

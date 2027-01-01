@@ -1203,46 +1203,6 @@
 .tool-content .hold-fill {
   background: color-mix(in srgb, var(--gold) 18%, transparent);
 }
-.clue-slot {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 3px 12px;
-  background: var(--base);
-  text-align: left;
-}
-
-.clue-slot > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--gold);
-  gap: 5px;
-}
-.clue-slot button {
-  padding: 3px;
-  font-size: 0.9rem;
-  min-height: 38px;
-}
-.clue-slot .clue-text,
-.clue-slot textarea {
-  font:
-    500 1.06rem/1.4 'Source Serif 4',
-    serif;
-  color: var(--ink);
-  width: 100%;
-  text-align: left;
-  justify-content: flex-start;
-  padding: 5px 0 8px;
-  opacity: 1;
-}
-.clue-slot textarea {
-  min-height: 4em;
-  background: var(--paper);
-  padding: 6px;
-}
-.clue-slot > div:last-child {
-  border-top: 1px solid var(--line);
-}
 .arrival {
   display: grid;
   justify-items: center;

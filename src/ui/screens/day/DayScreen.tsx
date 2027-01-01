@@ -42,6 +42,7 @@ import {
 } from '../../../engine/day/nominations';
 import type { DeathCause, GameState, PlayerState } from '../../../engine/model/state';
 import type { PlayerId } from '../../../engine/model/types';
+import { DuskOutcome } from './DuskOutcome';
 import { duskWin } from '../../../engine/resolution/wins';
 import { livingCounts, deathsDuring } from '../../../engine/selectors/life';
 import { witchCurse } from '../../../engine/selectors/status';
@@ -185,7 +186,7 @@ export function DayScreen({ day }: { day: number }) {
     setSeat(null);
     setNominating(null);
     setToolPick(kind);
-    showCircle();
+    if (!modern) showCircle();
   };
   const grimoireRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLElement>(null);
@@ -638,13 +639,17 @@ export function DayScreen({ day }: { day: number }) {
             <NominationsBar state={state} day={day} onStart={startNomination} />
           )
         )}
-        {modern && toolPick === 'juggler' && (
-          <Sheet label="Juggler" title="Juggler guesses" onClose={() => setToolPick(null)}>
-            <p>Who is juggling?</p>
+        {modern && toolPick && (
+          <Sheet
+            label="Day ability"
+            title={toolPick === 'juggler' ? 'Juggler guesses' : 'Savant visit'}
+            onClose={() => setToolPick(null)}
+          >
+            <p>{toolPick === 'juggler' ? 'Who is juggling?' : 'Who visited?'}</p>
             <GameCircle state={state} choose={tapPlayer} />
           </Sheet>
         )}
-        {toolPick && (!modern || toolPick !== 'juggler') && (
+        {toolPick && !modern && (
           <div className="pick-banner">
             <span className="grow">
               {DAY_TOOLS.find((t) => t.kind === toolPick)?.who} Tap them.
@@ -896,7 +901,7 @@ export function DayScreen({ day }: { day: number }) {
       )}
       {tool && state.players[tool.playerId] && (
         <Sheet
-          title={tool.kind === 'juggler' ? 'Juggler guesses' : undefined}
+          title={tool.kind === 'juggler' ? 'Juggler guesses' : 'Savant visit'}
           label="Day ability"
           closeLabel="Done"
           tall
@@ -1136,6 +1141,7 @@ function EndDay({
 }) {
   const { dispatch } = useGame();
   const modern = useRedesign();
+  const [confirming, setConfirming] = useState(false);
   const win = duskWin(state, day);
   const owed = bishopOwed(state);
   if (hidden) {
@@ -1161,6 +1167,26 @@ function EndDay({
           : 'Tap “Mark as done” in the Bishop reminder once you have.'}
       </p>
     );
+  if (modern && win) {
+    return (
+      <>
+        <button className="primary day-finish" onClick={() => setConfirming(true)}>
+          End the day <Icon name="arrow" />
+        </button>
+        {confirming && (
+          <Sheet title="End the day" label="End the day" onClose={() => setConfirming(false)}>
+            <DuskOutcome
+              win={win}
+              day={day}
+              confirm={() => dispatch({ type: 'GameEnded', ...win })}
+            >
+              <RichText text={win.reason} state={state} />
+            </DuskOutcome>
+          </Sheet>
+        )}
+      </>
+    );
+  }
   if (win) {
     return (
       <>

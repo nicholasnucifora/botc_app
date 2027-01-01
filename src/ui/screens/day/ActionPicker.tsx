@@ -3,7 +3,6 @@ import type { GameState } from '../../../engine/model/state';
 import { gnomeOpportunity } from '../../../engine/day/gnome';
 import { variableRegistrations, registrationMarks } from './dayActions';
 import { seatedPlayers, appearsAlive } from '../../../engine/selectors/players';
-import { getCharacter } from '../../../data/characters';
 import type { CircleOptions, SeatMark } from '../../components/PopupCircle';
 import { pickPrompt, preview, type ActionStart } from './dayActions';
 
@@ -18,12 +17,7 @@ export function RegistrationKey({
   if (!players.length) return null;
   return (
     <p className="registration-key">
-      <b>?</b>{' '}
-      {players
-        .map((p) => p.name + (p.characterId ? ' (' + getCharacter(p.characterId).name + ')' : ''))
-        .join(' · ')}
-      <br />
-      May register as either team. You decide.
+      {players.map((p) => p.name).join(' and ')} may register as either team. You decide.
     </p>
   );
 }
@@ -41,36 +35,30 @@ export function ActionPicker({
   const actor = start.actorId && state.players[start.actorId];
   const amigo =
     start.kind === 'gnome' && actor ? gnomeOpportunity(state, actor.id)?.amigo : undefined;
+  const nominee = start.kind === 'virgin' ? actor : amigo;
   const allowed = (id: string) => !preview(state, start, id).blocked;
   const marks: SeatMark[] = [];
   if (actor && start.kind === 'virgin')
-    marks.push({ id: actor.id, kind: 'target', label: 'Virgin nominated', symbol: 'V' });
+    marks.push({ id: actor.id, kind: 'target', label: 'Virgin nominated', ribbon: 'Virgin' });
   if (actor && amigo)
     marks.push(
-      { id: actor.id, kind: 'by', label: 'Gnome', symbol: 'G' },
-      { id: amigo.id, kind: 'target', label: 'Amigo', symbol: 'A' },
+      { id: actor.id, kind: 'by', label: 'Gnome', ribbon: 'Gnome' },
+      { id: amigo.id, kind: 'target', label: 'Amigo', ribbon: 'Amigo' },
     );
   if (start.kind === 'doomsayer') marks.push(...registrationMarks(state, allowed));
   return (
     <>
-      <p>{pickPrompt(state, start)}</p>
+      {!nominee && <p>{pickPrompt(state, start)}</p>}
       <Circle
         players={seatedPlayers(state).map((p) => ({ ...p, alive: appearsAlive(p) }))}
         allowed={allowed}
         choose={choose}
         marks={marks}
       >
-        {actor && amigo && (
-          <>
-            <strong className="by">{actor.name} · Gnome</strong>
-            <span className="target">{amigo.name} · Amigo</span>
-          </>
-        )}
-        {actor && start.kind === 'virgin' && (
-          <>
-            <small>Nominated</small>
-            <strong className="target">{actor.name}</strong>
-          </>
+        {nominee && (
+          <div className="pick-question">
+            Who nominated <strong className="target">{nominee.name}?</strong>
+          </div>
         )}
       </Circle>
       {amigo && (

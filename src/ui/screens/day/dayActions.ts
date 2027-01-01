@@ -1,3 +1,5 @@
+import { abilityOf } from '../../../engine/selectors/status';
+import { getCharacter } from '../../../data/characters';
 import { possibleAlignments } from '../../../engine/selectors/registration';
 import { seatedPlayers } from '../../../engine/selectors/players';
 import type { SeatMark } from '../../components/PopupCircle';
@@ -185,10 +187,13 @@ export function variableRegistrations(state: GameState, allowed: (id: string) =>
   );
 }
 export function registrationMarks(state: GameState, allowed: (id: string) => boolean): SeatMark[] {
-  return variableRegistrations(state, allowed).map((p) => ({
-    id: p.id,
-    label: 'May register as either team',
-    kind: 'variable',
-    symbol: '?',
-  }));
+  return variableRegistrations(state, allowed).map((p) => {
+    const role = getCharacter(abilityOf(state, p)!).name;
+    return {
+      id: p.id,
+      label: role + ' · May register as either team',
+      kind: 'variable',
+      ribbon: role,
+    };
+  });
 }

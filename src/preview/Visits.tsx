@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { getCharacter } from '../data/characters';
-import { HoldButton } from '../ui/components/HoldButton';
-import { Icon } from './Art';
-import { bluffIdeas } from './sample';
+import { BluffVisit, SavantClues } from '../ui/screens/day/SavantClues';
 import { seatedPlayers } from '../engine/selectors/players';
-import { savantIdeas, savantRule } from '../engine/day/savant';
+import { nextSavantIdea, savantStrengthFor, savantRule } from '../engine/day/savant';
 import { duchessGroup, changeVolunteers } from '../engine/characters/storyteller/duchess';
 import { apply } from '../engine/testing/builders';
 import { isRealUser } from '../ui/screens/day/dayAbilities';
@@ -140,7 +138,6 @@ export function Visit({ table, kind, record }: Props & { kind: 'savant' | 'juggl
 function Savant({ table: { state, day }, id, record }: Props & { id: string }) {
   const person = state.players[id]!;
   const real = isRealUser(state, 'savant', id);
-  const [drafting, begin] = useState(real);
   const previous = state.savantVisits.find((v) => v.savantId === id && v.day === day);
   if (real && previous)
     return (
@@ -153,39 +150,39 @@ function Savant({ table: { state, day }, id, record }: Props & { id: string }) {
         ))}
       </>
     );
-  if (!drafting)
+  if (!real)
     return (
-      <>
-        <strong>{person.name} · Bluff visit</strong>
-        <p>Only offer ideas if they ask. Keep their visit private.</p>
-        <button className="secondary" onClick={() => begin(true)}>
-          They asked for bluff ideas
-        </button>
-        <button className="secondary" onClick={() => record([])}>
-          Finish visit
-        </button>
-      </>
+      <BluffVisit
+        person={person.name}
+        names={seatedPlayers(state).map((p) => p.name)}
+        close={() => record([])}
+      />
     );
   return (
     <Ideas
       person={person.name}
-      rule={real ? savantRule(state, id) : 'bluff'}
-      generate={() =>
-        real
-          ? savantIdeas(state, id).map(({ truth, text }) => ({ truth, text }))
-          : bluffIdeas(seatedPlayers(state).map((p) => p.name)).map((text) => ({
-              truth: null,
-              text,
-            }))
+      rule={savantRule(state, id)}
+      generate={(truth, avoid) =>
+        nextSavantIdea(
+          state,
+          id,
+          {
+            truth,
+            strength: savantStrengthFor(day),
+            notKeys: avoid.map((idea) => idea.key),
+            notTexts: avoid.map((idea) => idea.text),
+          },
+          Math.floor(Math.random() * 100000),
+        ).idea ?? { truth, text: '', key: null }
       }
       finish={(statements, truths) =>
-        record(real ? [{ type: 'SavantTold', savantId: id, statements, truths }] : [])
+        record([{ type: 'SavantTold', savantId: id, statements, truths }])
       }
     />
   );
 }
 
-type Idea = { truth: boolean | null; text: string };
+type Idea = { truth: boolean; text: string; key: string | null };
 function Ideas({
   person,
   rule,
@@ -193,81 +190,47 @@ function Ideas({
   finish,
 }: {
   person: string;
-  rule: ReturnType<typeof savantRule> | 'bluff';
-  generate: () => Idea[];
+  rule: ReturnType<typeof savantRule>;
+  generate: (truth: boolean, avoid: Idea[]) => Idea;
   finish: (statements: string[], truths: boolean[]) => void;
 }) {
-  const bluff = rule === 'bluff';
-  const [deck, deal] = useState(generate);
-  const [truths, setTruths] = useState([rule !== 'both-false', false]);
-  const [positions, move] = useState([0, bluff || rule === 'both-false' ? 1 : 0]);
-  const pools = truths.map((truth) => deck.filter((idea) => idea.truth === (bluff ? null : truth)));
-  const lines = positions.map((n, i) => pools[i]![n]?.text ?? '');
-  function next(i: number) {
-    const pool = pools[i]!;
-    const here = pool.findIndex((t) => t.text === lines[i]);
-    const index = Array.from({ length: pool.length }, (_, j) => (here + j + 1) % pool.length).find(
-      (j) => !lines.includes(pool[j]!.text),
-    );
-    if (index !== undefined) move(positions.map((n, j) => (i === j ? index : n)));
-    else {
-      const fresh = generate().filter(
-        (v) => v.truth === (bluff ? null : truths[i]) && !lines.includes(v.text),
-      );
-      if (fresh.length) {
-        deal(deck.concat(fresh));
-        move(positions.map((n, j) => (i === j ? pool.length : n)));
-      }
-    }
+  const [ideas, setIdeas] = useState(() => {
+    const first = generate(rule !== 'both-false', []);
+    return [first, generate(false, [first])];
+  });
+  function refresh(i: 0 | 1, flip = false) {
+    const truth = ideas[i]!.truth;
+    const idea = generate(flip ? !truth : truth, ideas);
+    setIdeas(ideas.map((current, j) => (i === j ? idea : current)));
   }
-  const clean = lines.map((t) => t.trim());
+  const clean = ideas.map((idea) => idea.text.trim());
   const valid = clean.every(Boolean) && clean[0] !== clean[1];
   return (
     <>
-      <strong>Speak privately with {person}</strong>
-      <p>
-        {bluff
-          ? 'Bluff only · Invented ideas, never checked against this game.'
-          : rule === 'both-false'
+      <SavantClues
+        person={person}
+        lines={ideas}
+        next={(i) => refresh(i)}
+        flip={rule === 'any' ? (i) => refresh(i, true) : undefined}
+        finish={
+          valid
+            ? () =>
+                finish(
+                  clean,
+                  ideas.map((idea) => idea.truth),
+                )
+            : undefined
+        }
+      >
+        <p>
+          {rule === 'both-false'
             ? 'Vortox · Both statements must be false.'
             : rule === 'any'
               ? 'Their information can be unreliable. Choose the truth of each statement.'
               : 'Tap either clue to change just that one. Say them in either order.'}
-      </p>
-      {truths.map((truth, i) => {
-        const label = bluff ? 'Idea ' + (i + 1) : truth ? 'True' : 'False';
-        return (
-          <div key={i} className="clue-slot">
-            <div>
-              <strong>{label}</strong>
-              {rule === 'any' && (
-                <button
-                  onClick={() => {
-                    setTruths(truths.map((v, j) => (j === i ? !v : v)));
-                    move(positions.map((n, j) => (i === j ? (positions[1 - i] === 0 ? 1 : 0) : n)));
-                  }}
-                >
-                  Switch to {truth ? 'false' : 'true'}
-                </button>
-              )}
-              <button aria-label={'Next idea for statement ' + (i + 1)} onClick={() => next(i)}>
-                <Icon name="refresh" size={14} /> Next idea
-              </button>
-            </div>
-            <button className="clue-text" onClick={() => next(i)}>
-              {lines[i] || 'No suggestions available'}
-            </button>
-          </div>
-        );
-      })}
-      {valid ? (
-        <HoldButton
-          label={'Told ' + person + ' in person'}
-          onComplete={() => finish(clean, truths)}
-        />
-      ) : (
-        <p>Choose two different statements.</p>
-      )}
+        </p>
+      </SavantClues>
+      {!valid && <p>Choose two different statements.</p>}
     </>
   );
 }

@@ -1,4 +1,8 @@
-import { bluffIdeas, readSituations } from './sample';
+import { duskWin } from '../engine/resolution/wins';
+import { BluffVisit, SavantClues } from '../ui/screens/day/SavantClues';
+import { DuskOutcome } from '../ui/screens/day/DuskOutcome';
+import { bluffIdeas } from '../engine/day/savantBluff';
+import { readSituations } from './sample';
 import { InstallExample } from './InstallExample';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -777,9 +781,15 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
   const pending = reviewGroups.flatMap((g) => g.examples);
   const all = [...pending, ...cleared];
   expect(new Set(all.map((x) => x.label)).size).toBe(all.length);
-  for (const kind of ['savant', 'join']) {
-    expect(pending.some((x) => x.tool === kind)).toBe(true);
-    expect(cleared.some((x) => x.tool === kind)).toBe(false);
+  expect(pending.some((item) => item.tool === 'join')).toBe(true);
+  for (const label of [
+    'Savant visit',
+    'Scapegoat replacement',
+    'Fool survives execution',
+    'Mayor at final three',
+  ]) {
+    expect(cleared.some((item) => item.label === label)).toBe(true);
+    expect(pending.some((item) => item.label === label)).toBe(false);
   }
   const seen = new Set<string>();
   for (const item of all) {
@@ -793,7 +803,7 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
       item.label,
     ).toBe(true);
   }
-  expect(cleared).toHaveLength(20);
+  expect(cleared).toHaveLength(24);
   expect(cleared.map((x) => x.label)).toContain('Virgin with Ventriloquist');
   expect(pending.map((x) => x.label)).toEqual(
     expect.arrayContaining(['Virgin nominated', 'Matron swaps', 'Doomsayer call', 'Gnome kill']),
@@ -881,6 +891,36 @@ it('offers each private reminder action once and leaves general controls availab
     expect(day(false, nominations, 'current', 0, changes)).not.toContain(label);
   }
 });
+it('offers two independent Savant clues with a held confirmation and optional bluff help', () => {
+  const html = renderToStaticMarkup(
+    createElement(SavantClues, {
+      person: 'Maya',
+      lines: [
+        { truth: true, text: 'One' },
+        { truth: false, text: 'Two' },
+      ],
+      next: () => {},
+      finish: () => {},
+      children: null,
+    }),
+  );
+  expect(html).toContain('Next idea for statement 1');
+  expect(html).toContain('Next idea for statement 2');
+  expect(html).toContain('Told Maya in person (press and hold)');
+  const bluff = renderToStaticMarkup(
+    createElement(BluffVisit, { person: 'Sam', names: ['Sam', 'Maya'], close: () => {} }),
+  );
+  expect(bluff).toContain('They asked for bluff ideas');
+  expect(bluff).not.toContain('clue-slot');
+});
+it('shows the Mayor result before the Storyteller confirms it', () => {
+  const { state, day } = popupTable(cleared.find((t) => t.label === 'Mayor at final three')!);
+  const html = renderToStaticMarkup(
+    createElement(DuskOutcome, { win: duskWin(state, day), day, confirm: () => {} }),
+  );
+  expect(html).toContain('Mayor');
+  expect(html).toContain('Confirm · good wins');
+});
 it('only names people present when inventing a pair of bluff statements', () => {
   for (const names of [[], ['Maya', 'Finn', 'Theo', 'Jade', 'Ella']]) {
     const ideas = bluffIdeas(names);
@@ -951,7 +991,17 @@ it('marks the nominee, the Gnome and the amigo without ruling out self-nominatio
   const nominee = circle('Virgin nominated').match(/<button[^>]*aria-label="Isla"[^>]*>/)?.[0];
   expect(nominee).toContain('data-mark="target"');
   expect(nominee).not.toContain('disabled');
-  expect(circle('Gnome kill')).toContain('Maya');
+  expect(circle('Virgin nominated')).toMatch(/aria-live="polite".*Who nominated.*Isla/);
+  for (const [example, roles] of [
+    ['Virgin nominated', ['Virgin']],
+    ['Gnome kill', ['Gnome', 'Amigo']],
+    ['Doomsayer call', ['Spy', 'Recluse']],
+  ] as const) {
+    const html = circle(example);
+    for (const role of roles) expect(html).toContain('class="pick-ribbon">' + role + '</span>');
+    expect(html).not.toMatch(/<i>[VAG?]<\/i>|<b>\?<\/b>/);
+  }
+  expect(circle('Gnome kill')).toMatch(/aria-live="polite".*Who nominated.*Maya/);
   expect(circle('Gnome kill')).toContain('aria-description="Amigo"');
   expect(circle('Doomsayer call')).toContain('Spy');
   expect(circle('Doomsayer call')).toContain('Recluse');

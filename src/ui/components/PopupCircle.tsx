@@ -8,7 +8,7 @@ export type SeatMark = {
   id: string;
   label: string;
   kind: 'by' | 'target' | 'both' | 'variable';
-  symbol?: string;
+  ribbon?: string;
 };
 export type CircleOptions = {
   players: Person[];
@@ -39,7 +39,7 @@ export function PopupCircle({
   portrait: (name: string, id?: string) => ReactNode;
   rotation?: number;
 }) {
-  const { ref, controls } = useSwapMotion(animate);
+  const ref = useSwapMotion(animate);
   const slots = players.length + 1;
   const place = (i: number, radius = 42) => {
     const angle = Math.PI + (2 * Math.PI * (i + rotation)) / slots;
@@ -73,10 +73,9 @@ export function PopupCircle({
               <span>
                 {portrait(name, id)}
                 {!alive && <Drape />}
-                {selected ? (
+                {mark?.ribbon && <span className="pick-ribbon">{mark.ribbon}</span>}
+                {selected && (
                   <i>{ordered ? picked.indexOf(id) + 1 : <Icon name="check" size={12} />}</i>
-                ) : (
-                  mark?.symbol && <i>{mark.symbol}</i>
                 )}
               </span>
               <span className="popup-name">{name}</span>
@@ -110,7 +109,6 @@ export function PopupCircle({
           ))}
         <div aria-live="polite">{children}</div>
       </div>
-      {controls}
     </>
   );
 }

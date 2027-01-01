@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SpecialPopup } from './SpecialPopup';
 import { DayTool } from './DayActions';
 import { SeatInfo } from './Day';
 import { Panel } from './Controls';
@@ -16,23 +17,25 @@ export function Popups({
   light: boolean;
   share: NightControls['share'];
 }) {
-  const [archive, view] = useState(false);
+  const [archive, view] = useState(!reviewGroups.length);
   const samples = archive ? [{ group: 'Cleared', examples: cleared }] : reviewGroups;
   const [active, open] = useState<Example | null>(null);
   const close = () => open(null);
-  const table = active && popupTable(active);
+  const table = active && active.tool !== 'special' && popupTable(active);
   return (
     <div className="gallery">
       <h1>Pop-ups</h1>
-      <div className="gallery-filter">
-        <button aria-pressed={!archive} onClick={() => view(false)}>
-          To review · {reviewGroups.flatMap((g) => g.examples).length}
-        </button>
-        <button aria-pressed={archive} onClick={() => view(true)}>
-          Cleared · {cleared.length}
-        </button>
-      </div>
-      <p>Each example starts fresh. Use Day to see the result on the table.</p>
+      {reviewGroups.length > 0 && (
+        <div className="gallery-filter">
+          <button aria-pressed={!archive} onClick={() => view(false)}>
+            To review · {reviewGroups.flatMap((g) => g.examples).length}
+          </button>
+          <button aria-pressed={archive} onClick={() => view(true)}>
+            Cleared · {cleared.length}
+          </button>
+        </div>
+      )}
+      <p>Each example starts fresh. Nothing here changes a game.</p>
       {samples.map(({ group, examples }) => (
         <section key={group}>
           <h2 className="rule">{group}</h2>
@@ -50,17 +53,22 @@ export function Popups({
           </div>
         </section>
       ))}
-      {active && table && (
+      {active && (
         <Panel width={width} light={light} done={close} title={active.label} closeLabel="Cancel">
-          {active.tool === 'seat' ? (
-            <SeatInfo
-              table={table}
-              privateView
-              index={table.seats.findIndex((p) => p.id === 'leo')}
-              record={close}
-            />
+          {active.tool === 'special' ? (
+            <SpecialPopup sample={active.sample} done={close} />
           ) : (
-            <DayTool table={table} tool={active.tool} record={close} share={share} privateView />
+            table &&
+            (active.tool === 'seat' ? (
+              <SeatInfo
+                table={table}
+                privateView
+                index={table.seats.findIndex((p) => p.id === 'leo')}
+                record={close}
+              />
+            ) : (
+              <DayTool table={table} tool={active.tool} record={close} share={share} privateView />
+            ))
           )}
         </Panel>
       )}

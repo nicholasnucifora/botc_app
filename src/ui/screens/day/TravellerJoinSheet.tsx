@@ -1,3 +1,6 @@
+import { TravellerPosition, TravellerSide, TravellerSummary } from './TravellerSteps';
+import { Sheet } from '../../components/Sheet';
+import { Art } from '../../components/GuideControls';
 import { GameCircle } from '../../components/GameCircle';
 import { useRedesign } from '../../redesign';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
@@ -39,6 +42,8 @@ export function TravellerJoinSheet({
   const [alignment, setAlignment] = useState<Alignment | null>(null);
   /** Where they sit: just before seat `gap` (0 = first after the Storyteller; n = last). */
   const modern = useRedesign();
+  const [named, setNamed] = useState(false);
+  const [confirmed, confirmSeat] = useState(false);
   const [gap, setGap] = useState<number | null>(null);
 
   useEffect(() => {
@@ -83,6 +88,133 @@ export function TravellerJoinSheet({
     else onJoin(playerId);
   };
 
+  const who = (
+    <>
+      {' '}
+      <div className="section-title">Who?</div>
+      {available.length > 0 && (
+        <div className="chip-row">
+          {available.map((f) => (
+            <button
+              key={f.id}
+              className={`chip${rosterId === f.id ? ' selected' : ''}`}
+              aria-pressed={rosterId === f.id}
+              onClick={() => {
+                setRosterId(f.id);
+                setName(f.name);
+              }}
+            >
+              {f.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <input
+        className="text-input"
+        value={name}
+        onChange={(e) => {
+          setName(e.target.value);
+          setRosterId(null);
+        }}
+        placeholder="Or type a name"
+        autoCapitalize="words"
+        autoComplete="off"
+        aria-label="Traveller's name"
+      />
+    </>
+  );
+  if (modern) {
+    const guest = name.trim();
+    const hidden = hiddenIdentities(state);
+    const step = !named
+      ? 'who'
+      : !characterId
+        ? 'role'
+        : !confirmed || gap === null
+          ? 'seat'
+          : !alignment
+            ? 'side'
+            : 'review';
+    return (
+      <Sheet key={step} title="Add Traveller" label="Traveller joins" onClose={onClose}>
+        {!named ? (
+          <>
+            {who}
+            <button className="primary" disabled={!guest} onClick={() => setNamed(true)}>
+              Choose Traveller
+            </button>
+          </>
+        ) : !characterId ? (
+          <>
+            <p>Choose {guest}’s Traveller</p>
+            <div className="popup-tokens">
+              {travellers.map((t) => (
+                <button key={t.id} onClick={() => setCharacterId(t.id)}>
+                  <Art id={t.id} />
+                  {t.name}
+                </button>
+              ))}
+            </div>
+            <button className="secondary" onClick={() => setNamed(false)}>
+              Change name
+            </button>
+          </>
+        ) : gap === null || !confirmed ? (
+          <>
+            <TravellerPosition
+              name={guest}
+              between={gap === null ? null : between(gap)}
+              confirm={() => confirmSeat(true)}
+              reset={() => setGap(null)}
+            >
+              <GameCircle
+                state={state}
+                choose={() => setGap(null)}
+                {...(gap === null
+                  ? { gaps: setGap }
+                  : {
+                      guest: {
+                        index: gap,
+                        name: guest,
+                        photo: available.find((f) => f.id === rosterId)?.photo ?? undefined,
+                      },
+                    })}
+              >
+                {gap !== null && <strong>{guest}</strong>}
+              </GameCircle>
+            </TravellerPosition>
+            <button
+              className="secondary"
+              onClick={() => {
+                setCharacterId(null);
+                setGap(null);
+                confirmSeat(false);
+              }}
+            >
+              Change Traveller
+            </button>
+          </>
+        ) : !alignment ? (
+          <TravellerSide name={guest} choose={setAlignment} back={() => confirmSeat(false)} />
+        ) : (
+          <>
+            <TravellerSummary
+              name={guest}
+              role={characterId}
+              alignment={alignment}
+              hidden={hidden}
+            />
+            <button className="primary" onClick={join}>
+              {hidden ? 'Add Traveller' : 'Hand to ' + guest}
+            </button>
+            <button className="secondary" onClick={() => setAlignment(null)}>
+              Change team
+            </button>
+          </>
+        )}
+      </Sheet>
+    );
+  }
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label="Traveller joins">
       <div className="overlay-header">
@@ -92,37 +224,7 @@ export function TravellerJoinSheet({
         <button onClick={onClose}>Cancel</button>
       </div>
       <div className="overlay-body">
-        <div className="section-title">Who?</div>
-        {available.length > 0 && (
-          <div className="chip-row">
-            {available.map((f) => (
-              <button
-                key={f.id}
-                className={`chip${rosterId === f.id ? ' selected' : ''}`}
-                aria-pressed={rosterId === f.id}
-                onClick={() => {
-                  setRosterId(f.id);
-                  setName(f.name);
-                }}
-              >
-                {f.name}
-              </button>
-            ))}
-          </div>
-        )}
-        <input
-          className="text-input"
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setRosterId(null);
-          }}
-          placeholder="Or type a name"
-          autoCapitalize="words"
-          autoComplete="off"
-          aria-label="Traveller's name"
-        />
-
+        {who}
         <div className="section-title">Which Traveller?</div>
         <CharacterGrid
           choices={travellers.map((t) => ({ character: t, selected: t.id === characterId }))}
@@ -143,34 +245,11 @@ export function TravellerJoinSheet({
         <p className="muted" style={{ margin: 0 }}>
           {gap === null ? 'Tap a dotted space on the circle.' : `Between ${between(gap)}.`}
         </p>
-        {modern ? (
-          <div className="seat-placement">
-            <GameCircle
-              state={state}
-              choose={() => setGap(null)}
-              {...(gap === null
-                ? { gaps: setGap }
-                : {
-                    guest: {
-                      index: gap,
-                      name: name.trim() || 'New',
-                      photo: available.find((f) => f.id === rosterId)?.photo ?? undefined,
-                    },
-                  })}
-            />
-            {gap !== null && (
-              <button className="link-button" onClick={() => setGap(null)}>
-                Change seat
-              </button>
-            )}
-          </div>
-        ) : (
-          <GrimoireView
-            state={state}
-            bluffs="none"
-            gaps={{ selected: gap, onPick: setGap, label: name.trim() || 'New' }}
-          />
-        )}
+        <GrimoireView
+          state={state}
+          bluffs="none"
+          gaps={{ selected: gap, onPick: setGap, label: name.trim() || 'New' }}
+        />
 
         <button
           className="primary"

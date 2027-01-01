@@ -1,3 +1,8 @@
+import {
+  TravellerPosition,
+  TravellerSide,
+  TravellerSummary,
+} from '../ui/screens/day/TravellerSteps';
 import { ActionPicker, RegistrationKey } from '../ui/screens/day/ActionPicker';
 import { Ruling } from '../ui/screens/day/Ruling';
 import { Contest, NoteTool, PrivateNotes } from './Extras';
@@ -252,17 +257,16 @@ function Join({ table: { state }, record, share }: Props) {
     const draft = [...players.map(({ id, name, alive }) => ({ id, name, alive }))];
     if (gap !== null) draft.splice(gap, 0, { id: playerId, name, alive: true });
     return (
-      <>
-        <p>
-          {gap === null
-            ? 'Tap a + to seat ' + name + '.'
-            : name +
-              ' sits between ' +
-              (players[gap - 1]?.name ?? 'Robin') +
-              ' and ' +
-              (players[gap]?.name ?? 'Robin') +
-              '.'}
-        </p>
+      <TravellerPosition
+        name={name}
+        between={
+          gap === null
+            ? null
+            : (players[gap - 1]?.name ?? 'Robin') + ' and ' + (players[gap]?.name ?? 'Robin')
+        }
+        confirm={() => confirm(true)}
+        reset={() => seat(null)}
+      >
         <ChoiceCircle
           players={draft}
           picked={gap === null ? [] : [playerId]}
@@ -271,35 +275,11 @@ function Join({ table: { state }, record, share }: Props) {
         >
           {gap !== null && <strong>{name}</strong>}
         </ChoiceCircle>
-        {gap !== null && (
-          <>
-            <button className="primary" onClick={() => confirm(true)}>
-              Confirm seat
-            </button>
-            <button className="secondary" onClick={() => seat(null)}>
-              Change seat
-            </button>
-          </>
-        )}
-      </>
+      </TravellerPosition>
     );
   }
   if (!alignment)
-    return (
-      <>
-        <p>Choose {name}’s team privately.</p>
-        <div className="tool-grid">
-          {(['good', 'evil'] as const).map((side) => (
-            <button key={side} onClick={() => setAlignment(side)}>
-              {side === 'evil' ? 'Evil' : 'Good'}
-            </button>
-          ))}
-        </div>
-        <button className="secondary" onClick={() => confirm(false)}>
-          Change seat
-        </button>
-      </>
-    );
+    return <TravellerSide name={name} choose={setAlignment} back={() => confirm(false)} />;
   const events: GameEvent[] = [
     {
       type: 'PlayerSeated',
@@ -332,19 +312,7 @@ function Join({ table: { state }, record, share }: Props) {
   const hidden = hiddenIdentities(state);
   return (
     <>
-      <strong>
-        {name} · {getCharacter(role).name} · {alignment}
-      </strong>
-      <p>
-        {hidden
-          ? 'Announce a new Traveller without revealing their character or team.'
-          : 'Announce ' +
-            name +
-            ' as the ' +
-            getCharacter(role).name +
-            '. ' +
-            getCharacter(role).ability}
-      </p>
+      <TravellerSummary name={name} role={role} alignment={alignment} hidden={hidden} />
       {amigo && (
         <p>
           Announce {state.players[amigo]!.name} as {name}’s amigo.

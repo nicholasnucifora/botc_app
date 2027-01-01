@@ -467,6 +467,47 @@
   display: block;
   color: var(--gold);
 }
+.special-case:has(.angel-options) {
+  gap: 9px;
+}
+.special-case:has(.pick-circle) {
+  gap: 10px;
+}
+.special-case .angel-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.special-case .chip {
+  background: var(--base);
+  border: 1px solid var(--line);
+  padding: 6px 4px;
+  min-height: 42px;
+  font-size: 0.92rem;
+}
+.special-case :is(.chip, .guess)[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--highlight);
+  color: var(--gold);
+}
+.special-case .angel-help {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.special-case .sample-call {
+  padding-block: 8px;
+  border-block: 1px solid var(--rule);
+}
+.sample-call strong {
+  display: block;
+  color: var(--gold);
+}
+.special-case .pick-circle strong {
+  font:
+    600 1.15rem/1.24 'Source Serif 4',
+    serif;
+}
+.special-case textarea,
 .ideas textarea {
   font: inherit;
   display: block;

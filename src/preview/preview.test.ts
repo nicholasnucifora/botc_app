@@ -1,3 +1,9 @@
+import {
+  TravellerPosition,
+  TravellerSide,
+  TravellerSummary,
+} from '../ui/screens/day/TravellerSteps';
+import { SpecialPopup } from './SpecialPopup';
 import { duskWin } from '../engine/resolution/wins';
 import { BluffVisit, SavantClues } from '../ui/screens/day/SavantClues';
 import { DuskOutcome } from '../ui/screens/day/DuskOutcome';
@@ -781,8 +787,13 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
   const pending = reviewGroups.flatMap((g) => g.examples);
   const all = [...pending, ...cleared];
   expect(new Set(all.map((x) => x.label)).size).toBe(all.length);
-  expect(pending.some((item) => item.tool === 'join')).toBe(true);
+  expect(cleared.some((item) => item.tool === 'join')).toBe(true);
   for (const label of [
+    'Virgin nominated',
+    'Add Traveller',
+    'Doomsayer call',
+    'Matron swaps',
+    'Gnome kill',
     'Savant visit',
     'Scapegoat replacement',
     'Fool survives execution',
@@ -794,6 +805,7 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
   const seen = new Set<string>();
   for (const item of all) {
     const tool = item.tool;
+    if (item.tool === 'special') continue;
     const { state, seats } = popupTable(item);
     if (typeof tool === 'string' || tool.kind === 'matron') continue;
     seen.add(tool.kind);
@@ -803,10 +815,15 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
       item.label,
     ).toBe(true);
   }
-  expect(cleared).toHaveLength(24);
+  expect(cleared).toHaveLength(29);
   expect(cleared.map((x) => x.label)).toContain('Virgin with Ventriloquist');
   expect(pending.map((x) => x.label)).toEqual(
-    expect.arrayContaining(['Virgin nominated', 'Matron swaps', 'Doomsayer call', 'Gnome kill']),
+    expect.arrayContaining([
+      'Angel protection',
+      'Revolutionary pair',
+      'Gnome’s amigo',
+      'New character',
+    ]),
   );
   const witch = dayTable('violets', true).notices.find((n) => n.act?.kind === 'witch')?.act;
   expect(witch).toBeDefined();
@@ -830,6 +847,59 @@ it('keeps reviewed pop-ups separate and gives every day action a usable example'
     gunslinger: true,
   };
   expect(seen).toEqual(new Set(Object.keys(expected)));
+});
+it('opens the follow-up cases with real choices on isolated sample tables', () => {
+  const prompts = {
+    protection: 'Who is protected?',
+    pair: 'Who draws first?',
+    hosts: 'Who will run the game with Robin?',
+    favourite: 'Which good character',
+    amigo: 'Ivy’s amigo',
+    angel: 'Who was responsible?',
+    registration: 'Who registers differently?',
+    librarian: 'Who broke silence?',
+    character: 'Who changes character tonight?',
+  };
+  const all = [...cleared, ...reviewGroups.flatMap((g) => g.examples)];
+  const opened = [];
+  for (const item of all) {
+    if (item.tool !== 'special') continue;
+    const html = renderToStaticMarkup(
+      createElement(SpecialPopup, { sample: item.sample, done: ignore }),
+    );
+    expect(html, item.label).toContain(prompts[item.sample]);
+    expect(html, item.label).toContain('<button');
+    expect(html, item.label).not.toContain('undefined');
+    opened.push(item.sample);
+  }
+  expect(opened.sort()).toEqual(Object.keys(prompts).sort());
+});
+it('keeps the Traveller seat, private team and announcement separate', () => {
+  const step = (between: string | null) =>
+    renderToStaticMarkup(
+      createElement(TravellerPosition, {
+        name: 'Ivy',
+        between,
+        reset: ignore,
+        confirm: ignore,
+        children: null,
+      }),
+    );
+  expect(step(null)).not.toContain('Confirm seat');
+  expect(step('Robin and Maya')).toContain('Ivy sits between Robin and Maya.');
+  expect(step('Sam and Robin')).toContain('Confirm seat');
+  const side = renderToStaticMarkup(
+    createElement(TravellerSide, { name: 'Ivy', choose: ignore, back: ignore }),
+  );
+  expect(side).toContain('Change seat');
+  expect(side).toContain('Choose Ivy’s team privately.');
+  const summary = (hidden: boolean) =>
+    renderToStaticMarkup(
+      createElement(TravellerSummary, { name: 'Ivy', role: 'judge', alignment: 'evil', hidden }),
+    );
+  expect(summary(false)).toContain('Announce Ivy as the Judge');
+  expect(summary(true)).toContain('without revealing their character or team');
+  expect(summary(true)).not.toContain('Announce Ivy as the Judge');
 });
 it('shows a joining Traveller only their team and character, plus the Demon if evil', () => {
   for (const alignment of ['good', 'evil'] as const) {
@@ -914,7 +984,9 @@ it('offers two independent Savant clues with a held confirmation and optional bl
   expect(bluff).not.toContain('clue-slot');
 });
 it('shows the Mayor result before the Storyteller confirms it', () => {
-  const { state, day } = popupTable(cleared.find((t) => t.label === 'Mayor at final three')!);
+  const item = cleared.find((t) => t.label === 'Mayor at final three')!;
+  if (item.tool === 'special') throw Error(item.label);
+  const { state, day } = popupTable(item);
   const html = renderToStaticMarkup(
     createElement(DuskOutcome, { win: duskWin(state, day), day, confirm: () => {} }),
   );
@@ -978,7 +1050,7 @@ it("keeps the Zenomancer's handoff to just the player's own message", () => {
 
 it('marks the nominee, the Gnome and the amigo without ruling out self-nominations', () => {
   const circle = (name: string) => {
-    const example = reviewGroups.flatMap((g) => g.examples).find((x) => x.label === name)!;
+    const example = cleared.find((x) => x.label === name)!;
     if (typeof example.tool === 'string' || example.tool.kind === 'matron') throw Error(name);
     return renderToStaticMarkup(
       createElement(Resolution, {
@@ -1011,6 +1083,7 @@ it('only directs the group to night after the last execution, even if the nomine
     const item = [...cleared, ...reviewGroups.flatMap((g) => g.examples)].find(
       (e) => e.label === name,
     )!;
+    if (item.tool === 'special') throw Error(item.label);
     const state = popupTable(item).state;
     const start = item.tool as ActionStart;
     const proposal = proposeDayAction(state, toAction(start, player), answers, () => 'unique');

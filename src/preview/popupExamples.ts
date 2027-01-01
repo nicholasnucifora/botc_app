@@ -3,7 +3,7 @@ import type { Situations } from './sample';
 import type { GameEvent } from '../engine/model/events';
 import { dayTable } from './situations';
 
-export type Example = {
+type DayExample = {
   label: string;
   role: string;
   scene: Situations['day'];
@@ -14,6 +14,25 @@ export type Example = {
   events?: GameEvent[];
 };
 
+export type Special =
+  | 'protection'
+  | 'pair'
+  | 'hosts'
+  | 'favourite'
+  | 'amigo'
+  | 'angel'
+  | 'registration'
+  | 'librarian'
+  | 'character';
+type SpecialExample = {
+  label: string;
+  role: string;
+  detail: string;
+  tool: 'special';
+  sample: Special;
+  group: 'Before play' | 'During play';
+};
+export type Example = DayExample | SpecialExample;
 const examples: Example[] = [
   {
     label: 'Broke silence',
@@ -258,10 +277,87 @@ const examples: Example[] = [
     tool: 'dusk',
     detail: 'End the day without an execution while Sam is alive.',
   },
+  {
+    tool: 'special',
+    group: 'Before play',
+    sample: 'protection',
+    role: 'angel',
+    label: 'Angel protection',
+    detail: 'Choose the newcomers who agreed to protection.',
+  },
+  {
+    tool: 'special',
+    group: 'Before play',
+    sample: 'pair',
+    role: 'revolutionary',
+    label: 'Revolutionary pair',
+    detail: 'Pick two consenting neighbours before the draw.',
+  },
+  {
+    tool: 'special',
+    group: 'Before play',
+    sample: 'hosts',
+    role: 'knaves',
+    label: 'Knaves setup',
+    detail: 'Choose a second Storyteller and decide who lies.',
+  },
+  {
+    tool: 'special',
+    group: 'Before play',
+    sample: 'favourite',
+    role: 'stormcatcher',
+    label: 'Storm Catcher',
+    detail: 'Name a good character without revealing the deal.',
+  },
+  {
+    tool: 'special',
+    group: 'During play',
+    sample: 'amigo',
+    role: 'gnome',
+    label: 'Gnome’s amigo',
+    detail: 'Ivy just joined. Choose and announce the pair.',
+  },
+  {
+    tool: 'special',
+    group: 'During play',
+    sample: 'angel',
+    role: 'angel',
+    label: 'Angel consequence',
+    detail: 'Maya died under protection. Decide who was responsible.',
+  },
+  {
+    tool: 'special',
+    group: 'During play',
+    sample: 'registration',
+    role: 'revolutionary',
+    label: 'False registration',
+    detail: 'Change what one check sees for Felix or Jade.',
+  },
+  {
+    tool: 'special',
+    group: 'During play',
+    sample: 'librarian',
+    role: 'hellslibrarian',
+    label: 'Hell’s Librarian death',
+    detail: 'Check the result before confirming a death for breaking silence.',
+  },
+  {
+    tool: 'special',
+    group: 'During play',
+    sample: 'character',
+    role: 'cacklejack',
+    label: 'New character',
+    detail: 'Resolve the Cacklejack at night. Try the Drunk for a second choice.',
+  },
 ];
 // New examples stay in review until expressly cleared. Approve variants
 // individually, even when they share a day action.
 const approved = new Set([
+  'Virgin nominated',
+  'Add Traveller',
+  'Doomsayer call',
+  'Matron swaps',
+  'Gnome kill',
   'Broke silence',
   'Savant visit',
   'Scapegoat replacement',
@@ -288,10 +384,15 @@ const approved = new Set([
   'Exile',
 ]);
 export const cleared = examples.filter((x) => approved.has(x.label));
-export const reviewGroups: { group: string; examples: Example[] }[] = [
-  { group: 'Updated', examples: examples.filter((x) => !approved.has(x.label)) },
-];
-export function popupTable(item: Example) {
+export const reviewGroups = ['Updated', 'Before play', 'During play']
+  .map((group) => ({
+    group,
+    examples: examples.filter(
+      (x) => !approved.has(x.label) && (x.tool === 'special' ? x.group : 'Updated') === group,
+    ),
+  }))
+  .filter((section) => section.examples.length);
+export function popupTable(item: DayExample) {
   const changes: GameEvent[] = item.guest
     ? [
         { type: 'PlayerSeated', playerId: 'ivy', name: 'Ivy', seatIndex: 1 },

@@ -183,7 +183,7 @@
 .pick-circle[data-gaps] button:disabled {
   opacity: 1;
 }
-:is(.tool-content, .seat-placement) .pick-circle button.join-gap {
+:is(.tool-content, .game-popup) .pick-circle button.join-gap {
   width: clamp(30px, 10cqw, 42px);
   min-width: 0;
   min-height: 0;
@@ -201,9 +201,10 @@
   background: var(--gold);
   color: var(--base);
 }
-.seat-placement {
-  container-type: inline-size;
-  text-align: center;
+.game-popup .tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 .registration-key {
   font-size: 0.89rem;
@@ -328,26 +329,26 @@
 .game-popup button:disabled {
   opacity: 0.45;
 }
-:is(.game-popup, .seat-placement) .pick-circle {
+.game-popup .pick-circle {
   margin: 6px auto 18px;
 }
-:is(.game-popup, .seat-placement) .pick-circle > div {
+.game-popup .pick-circle > div {
   font-size: 1rem;
 }
-:is(.game-popup, .seat-placement) .pick-circle button:not(.join-gap) {
+.game-popup .pick-circle button:not(.join-gap) {
   color: var(--ink);
   border: none;
   background: none;
   min-height: 0;
   align-items: center;
 }
-:is(.game-popup, .seat-placement) .pick-circle button:disabled {
+.game-popup .pick-circle button:disabled {
   opacity: 0.35;
 }
-:is(.game-popup, .seat-placement) .pick-circle[data-gaps] button:disabled {
+.game-popup .pick-circle[data-gaps] button:disabled {
   opacity: 1;
 }
-:is(.game-popup, .seat-placement) .pick-circle .face {
+.game-popup .pick-circle .face {
   border-radius: 50%;
   object-fit: cover;
   width: min(10.6cqw, 47px);
@@ -357,7 +358,7 @@
   place-items: center;
   font-weight: 600;
 }
-:is(.game-popup, .seat-placement) .pick-circle .seat-shroud {
+.game-popup .pick-circle .seat-shroud {
   position: absolute;
   width: 48%;
   height: auto;
@@ -365,7 +366,7 @@
   left: 26%;
   pointer-events: none;
 }
-:is(.game-popup, .seat-placement) .pick-circle .host-marker {
+.game-popup .pick-circle .host-marker {
   position: absolute;
   bottom: -3%;
   left: 50%;
@@ -375,15 +376,15 @@
   color: var(--gold);
   font-size: min(3cqw, 13px);
 }
-:is(.game-popup, .seat-placement) .pick-circle .host-marker small {
+.game-popup .pick-circle .host-marker small {
   font-size: inherit;
   color: var(--ink);
 }
-:is(.game-popup, .seat-placement) .pick-circle .host-marker .face {
+.game-popup .pick-circle .host-marker .face {
   width: min(10cqw, 44px);
   outline: 1px solid var(--rule);
 }
-:is(.game-popup, .seat-placement) .pick-circle .host-marker[data-rotated] {
+.game-popup .pick-circle .host-marker[data-rotated] {
   bottom: auto;
   transform: translate(-50%, -50%);
 }

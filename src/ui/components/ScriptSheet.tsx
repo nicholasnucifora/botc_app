@@ -12,12 +12,14 @@ export { TokenChoice };
 // The public sheet never receives a bag. Only the builder can select characters.
 export function Sheet({
   script,
+  sheetAction,
   abilities,
   change,
   selection,
   read,
 }: {
   script: Script;
+  sheetAction?: ReactNode;
   abilities: boolean;
   change?: (show: boolean) => void;
   selection?: { bag: string[]; toggle: (id: string) => void; target: (team: Team) => ReactNode };
@@ -32,6 +34,7 @@ export function Sheet({
           <section data-team={team} key={team}>
             <TeamRule
               team={team}
+              sheetAction={sheetAction}
               target={selection?.target(team)}
               count={roles.length}
               abilities={abilities}

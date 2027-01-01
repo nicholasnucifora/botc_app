@@ -139,8 +139,8 @@ export function enterHost(host: HostInfo, key: string): void {
 }
 
 /**
- * Opens a host without its password, just to look: its finished games and stats. Nothing can be
- * changed, and it's remembered so next time it opens straight away.
+ * Open the public roster, finished games and stats. A guest can change attendance and photos.
+ * Keep the session on reload, but offer both roles again from the location picker.
  */
 export function viewHost(host: HostInfo): void {
   if (!knownHost(host.id)?.key) {
@@ -155,7 +155,7 @@ export function viewHost(host: HostInfo): void {
   location.reload();
 }
 
-/** Back to "Who's hosting?". */
+/** Back to the location picker. */
 export function leaveHost(): void {
   setViewingOnly(false);
   setCurrentHostId(null);
@@ -163,7 +163,7 @@ export function leaveHost(): void {
   location.reload();
 }
 
-/** The password changed: back to "Who's hosting?" to enter the new one. */
+/** Return to the location picker after a password change. */
 export function reenterHost(): void {
   const id = currentHostId();
   if (id) forgetHost(id);
@@ -171,8 +171,8 @@ export function reenterHost(): void {
 }
 
 /**
- * This device forgets the host's password and goes back to "Who's hosting?": opening it again
- * asks for the password (or just to look). What's saved here stays, and anything not backed up
+ * This device forgets access to this location. On returning, choose a role again.
+ * Saved games stay on this device, and anything not backed up
  * yet goes up once it's opened with the password again.
  */
 export const logOut = reenterHost;

@@ -17,7 +17,7 @@ import {
 } from '../../app/gameLog';
 import { deleteSavedGame, useGameStore } from '../../app/gameStore';
 import { currentHostId, LOCAL_HOST, viewingOnly } from '../../app/hostSession';
-import { currentHost, enterHost, leaveHost, logOut, reenterHost } from '../../app/hosts';
+import { currentHost, leaveHost, logOut, reenterHost } from '../../app/hosts';
 import { bagMakers, bagsReady, usePreparedBags } from '../../app/preparedBags';
 import { newId } from '../../app/ids';
 import { UPDATE_TO_OPEN } from './game/NotOpened';
@@ -48,7 +48,7 @@ import { Sheet } from '../components/Sheet';
 import { KeepAwakeSheet } from '../components/KeepAwake';
 import { StorytellerSheet } from '../components/StorytellerChoices';
 import { isTraveller, seatedPlayers } from '../../engine/selectors/players';
-import { PasswordForm } from './HostPicker';
+import { SplitBar } from './StatsParts';
 import { CharacterDetails } from './GuideScreen';
 import { MovedSheet } from './move/MovedSheet';
 import { MoveGameSheet } from './move/MoveGameSheet';
@@ -134,7 +134,7 @@ export function Home() {
   );
   const { bags, load: loadBags, settle } = usePreparedBags();
   useEffect(() => {
-    if (bags === null) void loadBags();
+    if (!VIEWING && bags === null) void loadBags();
   }, [bags, loadBags]);
   // Prepared bags used in a game that's now over are used up (and freed if not used after all).
   // Only for games run on this phone: the one running a game knows how it stands.
@@ -203,16 +203,22 @@ export function Home() {
     if (storyteller) start(scriptId, storyteller.id);
     else setAskingFor(scriptId);
   }
-  // Just looking: past games and stats, and nothing that changes anything.
+  // Guests have the public roster and finished games only.
   if (VIEWING) {
     return (
       <main className={redesigned ? screen : 'screen'}>
         <HostHeader />
-        <div className={redesigned ? 'home-layout' : 'home-pass'}>
-          <TonightSummary viewing />
+        <div
+          className={redesigned ? 'home-layout' : 'home-pass'}
+          data-design={redesigned ? 'Rose' : undefined}
+        >
+          <div className={redesigned ? 'columns spotlight' : 'home-pass'}>
+            <TonightSummary viewing />
+            {redesigned && loaded && <GuestStats games={games} />}
+          </div>
         </div>
         <PastGames games={games} />
-        {loaded && !games.some((g) => g.state?.result) && (
+        {!redesigned && loaded && !games.some((g) => g.state?.result) && (
           <p className="muted" style={{ margin: 0 }}>
             No finished games to show yet.
           </p>
@@ -480,7 +486,6 @@ function HostHeader() {
   const [host] = useState(currentHost);
   const [onThisPhoneOnly] = useState(() => currentHostId() === LOCAL_HOST);
   const backup = useBackgroundSync();
-  const [unlocking, setUnlocking] = useState(false);
 
   const switchHost = (
     <div className="host-actions">
@@ -517,17 +522,10 @@ function HostHeader() {
       <HomeTools />
     </>
   );
-  if (VIEWING && host) {
+  if (VIEWING) {
     return (
       <>
         {toolbar}
-        <section
-          className="notice info"
-          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-        >
-          <span>Just looking: past games and stats. Nothing here can be changed.</span>
-          <button onClick={() => setUnlocking(true)}>I'm storytelling: enter the password</button>
-        </section>
         <p className="muted host-status">
           {backup.state === 'offline' || backup.state === 'error'
             ? "Can't check for new games right now."
@@ -535,12 +533,6 @@ function HostHeader() {
               ? 'Checking for games…'
               : '✓ Games up to date'}
         </p>
-        {unlocking && (
-          <Sheet label={host.name} onClose={() => setUnlocking(false)}>
-            <h2>{host.name}</h2>
-            <PasswordForm host={host} onUnlocked={(key) => void enterHost(host, key)} />
-          </Sheet>
-        )}
       </>
     );
   }
@@ -602,9 +594,11 @@ function TonightSummary({ viewing = false }: { viewing?: boolean }) {
         viewing={viewing}
         edit={() => navigate({ name: 'players' })}
         empty={
-          friends.length || viewing
+          friends.length
             ? 'Nobody yet. Tap to mark who’s coming.'
-            : 'Add the people you play with.'
+            : viewing
+              ? 'No players have been added yet.'
+              : 'Add the people you play with.'
         }
       />
     );
@@ -650,6 +644,41 @@ function TonightSummary({ viewing = false }: { viewing?: boolean }) {
 interface Saved {
   listing: GameListing;
   state: GameState | null;
+}
+
+function GuestStats({ games }: { games: Saved[] }) {
+  const navigate = useNavigation((s) => s.navigate);
+  const good = games.filter((g) => g.state?.result?.winner === 'good').length;
+  const evil = games.filter((g) => g.state?.result?.winner === 'evil').length;
+  return (
+    <button
+      className="guest-stats"
+      aria-labelledby="guest-stats-title"
+      aria-describedby="guest-stats-summary"
+      onClick={() => navigate({ name: 'stats' })}
+    >
+      <span className="stats-title" id="guest-stats-title">
+        <Icon name="stats" size={23} /> Stats <Icon name="arrow" />
+      </span>
+      {good + evil > 0 ? (
+        <>
+          <span className="stats-wins" id="guest-stats-summary">
+            <span>
+              Good wins <b>{good}</b>
+            </span>
+            <span>
+              <b>{evil}</b> Evil wins
+            </span>
+          </span>
+          <SplitBar good={good} evil={evil} />
+        </>
+      ) : (
+        <span className="muted" id="guest-stats-summary">
+          Stats appear after the first game ends.
+        </span>
+      )}
+    </button>
+  );
 }
 
 /** Every saved game, replayed once for its summary. */
@@ -801,14 +830,16 @@ function PastGames({
     >
       {redesigned ? (
         <div className="history-heading">
-          <button onClick={() => navigate({ name: 'stats' })}>
-            <Icon name="stats" size={20} /> Stats
-            <Icon name="next" size={15} />
-          </button>
           <button aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             Previous games ({total})
             <Icon name="down" size={16} />
           </button>
+          {!VIEWING && (
+            <button onClick={() => navigate({ name: 'stats' })}>
+              <Icon name="stats" size={18} /> Stats
+              <Icon name="next" size={15} />
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -1170,6 +1201,11 @@ function HomeLinks() {
             </button>
           )}
           <PreviewLink />
+          {VIEWING && (
+            <button onClick={logOut}>
+              <Icon name="logout" /> Log out
+            </button>
+          )}
         </nav>
         <CheckForUpdates />
       </footer>
@@ -1186,7 +1222,12 @@ function HomeLinks() {
         <span aria-hidden="true">›</span>
       </button>
       {VIEWING ? (
-        <button onClick={about}>About</button>
+        <>
+          <button onClick={about}>About</button>
+          <button className="quiet-link" onClick={logOut}>
+            Log out
+          </button>
+        </>
       ) : (
         <div className="row">
           <button className="grow" onClick={settings}>

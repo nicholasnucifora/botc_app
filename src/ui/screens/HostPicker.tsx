@@ -1,5 +1,6 @@
 import { HomeTools } from '../components/UpdateBanner';
 import { DesignSwitch } from '../components/DesignSwitch';
+import { Icon } from '../components/LineIcon';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { HostInfo } from '../../../server/protocol';
 import {
@@ -19,8 +20,7 @@ import { problemWith } from '../../app/sync';
 type View = { name: 'list' } | { name: 'unlock'; host: HostInfo } | { name: 'create' };
 
 /**
- * "Who's hosting?": the first thing on a device that hasn't chosen yet. Each host (a person or a
- * place) has its own games, players and stats, behind its own password.
+ * A location has its own players and games. Only a Storyteller needs the password.
  */
 export function HostPicker() {
   const [hosts, setHosts] = useState<HostInfo[] | null>(null);
@@ -48,10 +48,9 @@ export function HostPicker() {
   }, [load]);
 
   const choose = (host: HostInfo) => {
+    // A guest who comes back to the picker can choose to sign in this time.
     const known = knownHost(host.id);
     if (known?.key) enterHost(host, known.key);
-    // Only looked before: straight back in to look (the password can be given from there).
-    else if (known?.viewOnly) viewHost(host);
     else setView({ name: 'unlock', host });
   };
   const toList = () => setView({ name: 'list' });
@@ -84,7 +83,7 @@ export function HostPicker() {
       <HomeTools />
 
       <section>
-        <h2 className="section-title">Who's hosting?</h2>
+        <h2 className="section-title">Choose a location</h2>
         {hosts === null ? (
           <p className="muted">Loading…</p>
         ) : hosts.length === 0 && !unreachable ? (
@@ -159,11 +158,8 @@ function Page({
   );
 }
 
-/**
- * Opening a host: with the password, as its Storyteller. Or without, just to look at its past
- * games and stats.
- */
-function UnlockView({
+/** Make the choice before showing a password field or opening either Home. */
+export function UnlockView({
   host,
   onBack,
   onUnlocked,
@@ -172,17 +168,29 @@ function UnlockView({
   onBack: () => void;
   onUnlocked: (key: string) => void;
 }) {
+  const [signingIn, setSigningIn] = useState(false);
   return (
-    <Page title={host.name} onBack={onBack}>
-      <PasswordForm host={host} onUnlocked={onUnlocked} />
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <strong>Not storytelling?</strong>
-        <span className="muted" style={{ fontSize: '0.9rem' }}>
-          Look at {host.name}'s past games and stats without the password. You can't change
-          anything, start a game or see prepared bags.
-        </span>
-        <button onClick={() => viewHost(host)}>Just look</button>
-      </section>
+    <Page title={host.name} onBack={signingIn ? () => setSigningIn(false) : onBack}>
+      {signingIn ? (
+        <PasswordForm host={host} action="Sign in as Storyteller" onUnlocked={onUnlocked} />
+      ) : (
+        <section className="join-location">
+          <h2>How are you joining?</h2>
+          <p className="muted" id="player-access">
+            See who’s coming, update your RSVP and browse stats and past games. No password needed.
+          </p>
+          <button
+            className="primary"
+            aria-describedby="player-access"
+            onClick={() => viewHost(host)}
+          >
+            <Icon name="people" /> Join as a player <Icon name="arrow" size={17} />
+          </button>
+          <button className="quiet-link" onClick={() => setSigningIn(true)}>
+            <Icon name="book" size={17} /> Sign in as Storyteller
+          </button>
+        </section>
+      )}
     </Page>
   );
 }
@@ -204,12 +212,19 @@ export function PasswordForm({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setBusy(true);
     setProblem(null);
-    unlockHost(host.id, password).then(onUnlocked, (err: unknown) => {
-      setBusy(false);
-      setProblem(problemWith(err));
-    });
+    unlockHost(host.id, password).then(
+      (key) => {
+        // Back may have returned the player to the role choice before the reply arrived.
+        if (form.isConnected) onUnlocked(key);
+      },
+      (err: unknown) => {
+        setBusy(false);
+        setProblem(problemWith(err));
+      },
+    );
   };
 
   return (

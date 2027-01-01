@@ -103,7 +103,10 @@ it('keeps bag counts and preparation available while hosting and unsupported imp
   expect(html).toContain('10 players · 3 bags ready');
   expect(html).toContain('Robin ×2');
   expect(html).toContain('Show abilities');
-  expect(html).toContain('Characters');
+  expect(html.match(/aria-label="Print &amp; export"/g)).toHaveLength(1);
+  expect(html.indexOf('Print &amp; export')).toBeLessThan(html.indexOf('Show abilities'));
+  expect(html).not.toContain('>Characters<');
+  expect(html).toContain('Close sheet');
   expect(html).toContain('aria-haspopup="dialog"');
   expect(html.match(/Host game · /g)).toHaveLength(1);
   expect(html.match(/Prepare bag · /g)).toHaveLength(1);

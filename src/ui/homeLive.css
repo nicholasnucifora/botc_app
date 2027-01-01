@@ -1,4 +1,38 @@
 /* These refinements belong to New Home only. The finished preview stays as approved. */
+.join-location {
+  width: min(100%, 390px);
+  margin: clamp(20px, 9vh, 84px) auto 0;
+  text-align: center;
+}
+.join-location h2 {
+  font:
+    500 1.55rem/1.2 'Source Serif 4',
+    Georgia,
+    serif;
+}
+.join-location p {
+  font-size: 0.95rem;
+  margin: 12px auto 24px;
+  text-wrap: balance;
+}
+.join-location button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  width: 100%;
+}
+.join-location .quiet-link {
+  color: var(--accent);
+  margin-top: 8px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.join-location .quiet-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .design-home .home-heading .mast {
   margin: 0;
 }
@@ -147,14 +181,6 @@
   gap: 8px;
   flex-wrap: nowrap;
 }
-.design-home .history-heading button[aria-expanded] {
-  padding-right: 0;
-  font-weight: 500;
-  color: var(--ink);
-}
-.design-home .history-heading button[aria-expanded] svg {
-  color: var(--gold);
-}
 .design-home .history-heading svg {
   flex: none;
 }
@@ -163,7 +189,7 @@
   text-align: left;
   padding-inline: 0;
   text-transform: uppercase;
-  font: 600 1rem/1.3 var(--title);
+  font: 600 0.9rem/1.3 var(--title);
   letter-spacing: 0.09em;
 }
 .design-home .history-heading button:first-child::after {
@@ -179,12 +205,12 @@
     justify-content: space-between;
     gap: 2px;
   }
-  .design-home .history-heading button[aria-expanded] {
-    font-size: 0.85rem;
+  .design-home .history-heading button {
     gap: 3px;
   }
   .design-home .history-heading button:first-child {
-    flex: initial;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
   }
   .design-home .history-heading button:first-child::after {
     display: none;
@@ -192,6 +218,67 @@
 }
 .history-heading button[aria-expanded='true'] svg {
   transform: rotate(180deg);
+}
+.design-home .guest-stats {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  background: none;
+  border: none;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 16px clamp(5px, 2.5cqw, 26px);
+  color: var(--ink);
+  font-size: 0.94rem;
+  text-align: left;
+}
+.guest-stats .stats-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 1.55rem/1.2 var(--title);
+}
+.guest-stats .stats-title svg {
+  color: var(--gold);
+}
+.guest-stats .stats-title svg:last-child {
+  margin-left: auto;
+}
+.guest-stats:is(:hover, :focus-visible) .stats-title {
+  color: var(--gold);
+}
+.guest-stats .stats-wins,
+.guest-stats .stats-wins > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.guest-stats .stats-wins b {
+  font: 500 1.3rem/1.1 var(--title);
+}
+.guest-stats .split-bar {
+  --mark-good: var(--good);
+  --mark-evil: var(--evil);
+  height: 5px;
+}
+@container reviews (min-width: 800px) {
+  .guest-stats .stats-wins > span {
+    flex-direction: column;
+    gap: 0;
+    color: var(--muted);
+  }
+  .guest-stats .stats-wins > span:first-child {
+    flex-direction: column-reverse;
+  }
+  .guest-stats .stats-wins > span:last-child {
+    align-items: flex-end;
+  }
+  .guest-stats .stats-wins b {
+    font-size: 2.4rem;
+    color: var(--ink);
+  }
 }
 .design-home .home-history .list-button {
   background: transparent;
@@ -236,29 +323,71 @@
     padding-inline: 2px;
     gap: 5px;
   }
-  .design-home .history-heading button:first-child {
-    font-size: 0.94rem;
-    letter-spacing: 0.06em;
-  }
 }
 
 /* Both the compact and expanded sheet open the same short, public summary. */
-.design-home .public-sheet :is(.tokens, .role-list) button {
-  border-radius: 5px;
+.design-home .home-sheets .inspect-sheet {
+  border-top: 0;
+  padding-top: 0;
+}
+.design-home .team-rule .print-sheet {
+  color: var(--gold);
+  font-size: 0.9rem;
+  padding: 5px 0;
+  gap: 6px;
+}
+.design-home .team-rule:has(.print-sheet) {
+  gap: 16px;
+}
+.design-home .team-rule :is(.print-sheet, .abilities) {
+  white-space: nowrap;
+}
+.design-home .team-rule :is(.print-sheet, .abilities):is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@container (max-width: 440px) {
+  .design-home .team-rule:has(.print-sheet) {
+    gap: 10px;
+  }
+  .design-home .team-rule :is(.print-sheet, .abilities) {
+    font-size: 0.82rem;
+  }
+  .design-home .team-rule :is(.print-sheet, .abilities) svg {
+    display: none;
+  }
+}
+@container (max-width: 329px) {
+  .design-home .team-rule .print-sheet {
+    white-space: normal;
+    max-width: 55px;
+    text-wrap: balance;
+  }
+  .design-home .team-rule:has(.print-sheet) .abilities {
+    white-space: normal;
+    max-width: 58px;
+  }
 }
 .design-home .public-sheet button[aria-haspopup]:is(:active, :focus-visible) {
   color: var(--gold);
-  background-color: var(--highlight);
+}
+.design-home .public-sheet button[aria-haspopup]:is(:active, :focus-visible) .art {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 48%, transparent));
 }
 @media (hover: hover) {
   .design-home .public-sheet button[aria-haspopup]:hover {
     color: var(--gold);
-    background-color: color-mix(in srgb, var(--gold) 8%, transparent);
+    background: none;
+  }
+  .design-home .public-sheet button[aria-haspopup]:hover .art {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 48%, transparent));
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .design-home .public-sheet button[aria-haspopup] .art {
-    transition: transform 150ms ease;
+    transition:
+      transform 150ms ease,
+      filter 150ms ease;
   }
   .design-home .public-sheet button[aria-haspopup]:hover .art {
     transform: translateY(-2px) scale(1.05);
@@ -301,6 +430,10 @@
   border-top: 1px solid var(--line);
   border-radius: 0;
   padding: 12px 0 0;
+  font: 500 1.08rem/1.3 var(--title);
+}
+.design-home .home-character .guide-character-details button strong {
+  font-weight: inherit;
 }
 .design-home
   :is(.library-tools, .home-links, .history-heading, .home-character, .past-game-actions)

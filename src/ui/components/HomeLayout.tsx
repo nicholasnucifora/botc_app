@@ -271,17 +271,23 @@ export function ScriptList({
                     <div className="inspect-sheet">
                       <Sheet
                         script={script}
+                        sheetAction={
+                          details && (
+                            <button
+                              className="print-sheet"
+                              aria-label="Print & export"
+                              onClick={details}
+                            >
+                              <Icon name="print" size={17} />
+                              <span>Print &amp; export</span>
+                            </button>
+                          )
+                        }
                         abilities={show}
                         change={() => expand(script.id)}
                         read={read && ((characterId) => read(script.id, characterId))}
                       />
                       <div className="inspect-links">
-                        {details && (
-                          <button onClick={details}>
-                            {id.startsWith('custom-') ? 'Player sheet' : 'Characters'}{' '}
-                            <Icon name="arrow" size={16} />
-                          </button>
-                        )}
                         <button
                           className="close-sheet"
                           onClick={(e) => {

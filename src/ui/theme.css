@@ -2020,6 +2020,10 @@ button.timer-clock {
   flex: none;
 }
 
+.token-strip .history-token {
+  display: contents;
+}
+
 .token-count {
   font-size: 0.85rem;
   margin-left: 6px;

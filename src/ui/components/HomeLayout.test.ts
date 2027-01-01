@@ -2,12 +2,29 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { TROUBLE_BREWING } from '../../data/scripts';
-import { HomeTitle, NextGame, ScriptList, SessionCard } from './HomeLayout';
+import { HistoryRow, HomeTitle, NextGame, ScriptList, SessionCard } from './HomeLayout';
 import { DesignSwitch } from './DesignSwitch';
 
 const noop = () => undefined;
 const robin = { id: 'r', name: 'Robin', face: null };
 const jade = { id: 'j', name: 'Jade', face: null };
+
+it('keeps recap, move and delete separate and only offers the last two to Storytellers', () => {
+  const row = { number: 3, good: true, time: '1h', tokens: 'Imp', review: noop, redesigned: true };
+  const manage = { move: noop, remove: noop };
+  const host = renderToStaticMarkup(createElement(HistoryRow, { ...row, manage }));
+  expect(host.match(/<button/g)).toHaveLength(3);
+  expect(host).toMatch(/Imp.*<\/button>.*aria-label="Move game 3 to another host"[^>]*><svg/);
+  expect(host).toMatch(/aria-label="Delete game 3"[^>]*><svg/);
+  const guest = renderToStaticMarkup(createElement(HistoryRow, row));
+  expect(guest.match(/<button/g)).toHaveLength(1);
+  expect(guest).toContain('Good won');
+  expect(guest).not.toMatch(/Move game|Delete game/);
+  const classic = renderToStaticMarkup(
+    createElement(HistoryRow, { ...row, manage, redesigned: false }),
+  );
+  expect(classic).toMatch(/>Delete<\/button>.*>Move<\/button>/);
+});
 
 it('puts the design switch before the clickable location only on live Home', () => {
   const location = 'River House';
@@ -103,6 +120,7 @@ it('keeps bag counts and preparation available while hosting and unsupported imp
   expect(html).toContain('10 players · 3 bags ready');
   expect(html).toContain('Robin ×2');
   expect(html).toContain('Show abilities');
+  expect(html).toContain('<span>Show abilities</span>');
   expect(html.match(/aria-label="Print &amp; export"/g)).toHaveLength(1);
   expect(html.indexOf('Print &amp; export')).toBeLessThan(html.indexOf('Show abilities'));
   expect(html).not.toContain('>Characters<');

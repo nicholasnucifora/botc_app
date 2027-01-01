@@ -288,19 +288,129 @@
   box-shadow: none;
   padding: 10px 4px;
 }
+.design-home .home-history {
+  container-type: inline-size;
+}
 .design-home .home-history .past-game-row {
-  border-left: 1px solid var(--rule);
-  padding-left: 12px;
-  margin-left: 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-inline-start: 2px solid var(--rule);
+  padding-inline-start: clamp(7px, 1.5cqw, 14px);
+  margin-left: 0;
+  gap: 8px;
+}
+.design-home .home-history .past-game {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(10.3rem, max-content) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 18px;
+  border: 0;
+  padding: 6px 0;
+}
+.design-home .past-game .row {
+  display: contents;
+}
+.design-home .past-game .grow strong {
+  font: 600 1.05rem/1.25 var(--title);
+}
+.design-home .past-game .past-game-time {
+  color: var(--muted);
+}
+.design-home .past-game :is(.good-text, .evil-text) {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.design-home .past-game .token-strip {
+  grid-area: 1 / 2;
+  --history-token: clamp(22px, 10cqw - 7px, 30px);
+}
+.design-home .past-game .history-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+@container (max-width: 679px) {
+  .design-home .home-history .past-game {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    padding: 0 0 7px;
+  }
+  .design-home .past-game .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    min-height: 44px;
+    gap: 0 5px;
+  }
+  .design-home .past-game .grow {
+    display: contents;
+  }
+  .design-home .past-game .past-game-time {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  /* Keep the icons beside the heading while giving the tokens the whole width. */
+  @supports (grid-template-columns: subgrid) {
+    .design-home .home-history .past-game {
+      display: grid;
+      grid-area: 1 / 1 / 2 / -1;
+      grid-template-columns: subgrid;
+      column-gap: inherit;
+    }
+    .design-home .past-game .token-strip {
+      grid-area: 2 / 1 / 3 / -1;
+    }
+    .design-home .past-game-actions {
+      grid-area: 1 / 2;
+      align-self: start;
+      z-index: 1;
+    }
+  }
 }
 .design-home .past-game-actions {
-  align-self: flex-end;
+  gap: 0;
+}
+.design-home .past-game-actions::before {
+  content: '';
+  width: 1px;
+  background: var(--line);
+  height: 24px;
 }
 .design-home .past-game-actions button {
-  background: transparent;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
   border: none;
-  font-size: 0.85rem;
-  padding: 6px;
+  border-radius: 50%;
+}
+.design-home .past-game-actions .past-game-delete {
+  color: var(--evil);
+}
+.design-home .past-game-actions button:is(:focus-visible, :active) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.design-home .past-game-row:focus-within {
+  background: var(--hover);
+  border-color: var(--gold);
+}
+@media (hover: hover) {
+  .design-home .past-game-row:hover {
+    background: var(--hover);
+    border-color: var(--gold);
+  }
+  .design-home .past-game-actions button:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
 }
 .design-home .home-links {
   border-top: 1px solid var(--line);
@@ -341,6 +451,10 @@
 }
 .design-home .team-rule :is(.print-sheet, .abilities) {
   white-space: nowrap;
+}
+.design-home .team-rule :is(.print-sheet, .abilities) > span {
+  /* Centre the visible letters alongside the icon and the Townsfolk rule. */
+  translate: 0 -0.08em;
 }
 .design-home .team-rule :is(.print-sheet, .abilities):is(:hover, :focus-visible) {
   text-decoration: underline;
@@ -436,13 +550,13 @@
   font-weight: inherit;
 }
 .design-home
-  :is(.library-tools, .home-links, .history-heading, .home-character, .past-game-actions)
+  :is(.library-tools, .home-links, .history-heading, .home-character)
   :is(button, .preview-link):is(:hover, :focus-visible) {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--rule);
   text-underline-offset: 4px;
 }
-.design-home .home-history .list-button:hover {
+.design-home .home-history .list-button.card:hover {
   background: var(--hover);
 }

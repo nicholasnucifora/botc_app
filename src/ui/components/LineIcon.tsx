@@ -5,6 +5,8 @@ const marks = {
   print: 'M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM18 11h1',
   import: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   archive: 'M3 4h18v4H3zM5 8v12h14V8m-10 4h6',
+  move: 'M3 7V5h6l2 2h9a1 1 0 0 1 1 1v11H3V7ZM8 13h8m-3-3 3 3-3 3',
+  trash: 'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7',
   stats: 'M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z',
   settings:
     'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',

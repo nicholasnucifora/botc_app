@@ -1,5 +1,12 @@
 import { useRedesign } from '../redesign';
-import { HomeTitle, NextGame, ScriptList, SessionCard, type Guest } from '../components/HomeLayout';
+import {
+  HistoryRow,
+  HomeTitle,
+  NextGame,
+  ScriptList,
+  SessionCard,
+  type Guest,
+} from '../components/HomeLayout';
 import { Icon } from '../components/LineIcon';
 import { sheetSizes } from '../../engine/setup/sheets';
 import { DesignSwitch } from '../components/DesignSwitch';
@@ -872,48 +879,27 @@ function PastGames({
             </button>
             {openDay === day.key &&
               [...day.games].reverse().map((g) => (
-                <div key={g.saved.listing.id} className="past-game-row">
-                  <button
-                    className="list-button past-game"
-                    onClick={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
-                  >
-                    <span className="row" style={{ width: '100%' }}>
-                      <span className="grow">
-                        <strong>Game {g.number}</strong>
-                        {g.saved.listing.game && (
-                          <WhenPlayed game={g.saved.listing.game} ended={g.endedAt.getTime()} />
-                        )}
-                      </span>
-                      <span
-                        className={
-                          g.saved.state!.result!.winner === 'good' ? 'good-text' : 'evil-text'
+                <HistoryRow
+                  key={g.saved.listing.id}
+                  redesigned={redesigned}
+                  number={g.number}
+                  good={g.saved.state!.result!.winner === 'good'}
+                  time={
+                    g.saved.listing.game && (
+                      <WhenPlayed game={g.saved.listing.game} ended={g.endedAt.getTime()} />
+                    )
+                  }
+                  tokens={<TokenStrip state={g.saved.state!} />}
+                  review={() => navigate({ name: 'recap', gameId: g.saved.listing.id })}
+                  manage={
+                    onDelete
+                      ? {
+                          move: () => setMoving(finishedGame(g.saved.listing.game!)),
+                          remove: () => setDeleting(finishedGame(g.saved.listing.game!)),
                         }
-                      >
-                        {g.saved.state!.result!.winner === 'good' ? 'Good' : 'Evil'} won ›
-                      </span>
-                    </span>
-                    <TokenStrip state={g.saved.state!} />
-                  </button>
-                  {onDelete && (
-                    <div className="past-game-actions">
-                      <button
-                        className="danger-text past-game-delete"
-                        aria-label={`Delete game ${g.number}`}
-                        onClick={() => setDeleting(finishedGame(g.saved.listing.game!))}
-                      >
-                        Delete
-                      </button>
-                      {/* Small on purpose: only for a game started with the wrong host. */}
-                      <button
-                        className="quiet-link"
-                        aria-label={`Move game ${g.number} to another host`}
-                        onClick={() => setMoving(finishedGame(g.saved.listing.game!))}
-                      >
-                        Move
-                      </button>
-                    </div>
-                  )}
-                </div>
+                      : undefined
+                  }
+                />
               ))}
           </div>
         ))}
@@ -985,10 +971,13 @@ function TokenStrip({ state }: { state: GameState }) {
     .sort((a, b) => TEAM_ORDER.indexOf(a.team) - TEAM_ORDER.indexOf(b.team));
   return (
     <span className="token-strip" aria-label={defs.map((d) => d.name).join(', ')}>
-      {defs.map((d) => (
-        <CharacterToken key={d.id} character={d} size={30} tight />
+      {defs.map((d, i) => (
+        <span key={d.id + ':' + i} className="history-token">
+          <CharacterToken character={d} size="var(--history-token, 30px)" tight />
+          {i === defs.length - 1 && <span className="muted token-count">({defs.length})</span>}
+        </span>
       ))}
-      <span className="muted token-count">({defs.length})</span>
+      {!defs.length && <span className="muted token-count">(0)</span>}
     </span>
   );
 }

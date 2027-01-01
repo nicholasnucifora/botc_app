@@ -316,6 +316,65 @@ export function ScriptList({
   );
 }
 
+export function HistoryRow({
+  number,
+  good,
+  time,
+  tokens,
+  review,
+  manage,
+  redesigned,
+}: {
+  number: number;
+  good: boolean;
+  time: ReactNode;
+  tokens: ReactNode;
+  review: () => void;
+  manage?: { move: () => void; remove: () => void };
+  redesigned: boolean;
+}) {
+  const move = manage && (
+    <button
+      className={redesigned ? 'past-game-move' : 'quiet-link'}
+      title={redesigned ? 'Move to another host' : undefined}
+      aria-label={`Move game ${number} to another host`}
+      onClick={manage.move}
+    >
+      {redesigned ? <Icon name="move" size={20} /> : 'Move'}
+    </button>
+  );
+  return (
+    <div className="past-game-row">
+      <button className="list-button past-game" onClick={review}>
+        <span className="row" style={{ width: '100%' }}>
+          <span className="grow">
+            <strong>Game {number}</strong>
+            {time}
+          </span>
+          <span className={good ? 'good-text' : 'evil-text'}>
+            {good ? 'Good' : 'Evil'} won {redesigned ? <Icon name="next" size={15} /> : '›'}
+          </span>
+        </span>
+        {tokens}
+      </button>
+      {manage && (
+        <div className="past-game-actions">
+          {redesigned && move}
+          <button
+            className="danger-text past-game-delete"
+            title={redesigned ? 'Delete game' : undefined}
+            aria-label={`Delete game ${number}`}
+            onClick={manage.remove}
+          >
+            {redesigned ? <Icon name="trash" /> : 'Delete'}
+          </button>
+          {!redesigned && move}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SessionCard({
   session,
   count,

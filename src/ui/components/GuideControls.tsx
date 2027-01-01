@@ -26,7 +26,7 @@ export function Abilities({
       onClick={() => change(!show)}
     >
       <Icon name="book" size={17} />
-      {show ? 'Hide' : 'Show'} abilities
+      <span>{show ? 'Hide' : 'Show'} abilities</span>
     </button>
   );
 }

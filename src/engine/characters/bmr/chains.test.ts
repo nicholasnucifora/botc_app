@@ -10,7 +10,7 @@ import type { GameState } from '../../model/state';
 import { evilInfoCard, nightContext, stepNotices } from '../../night/brief';
 import { buildNightPlan, stepBehaviour } from '../../night/plan';
 import { resolveChoice } from '../../night/choice';
-import type { Answers } from '../../resolution/decisions';
+import { answerInOrder, allAnswered, type Answers } from '../../resolution/decisions';
 import { killPlayer, executePlayer, savedBy } from '../../resolution/kill';
 import { detectWin } from '../../resolution/wins';
 import { registersAlive } from '../../selectors/status';
@@ -91,6 +91,85 @@ const link = (stepId: string, grandchild: string, night = 1): GameEvent => ({
 });
 const attack = (s: GameState, id: string) =>
   apply(s, ...killPlayer(s, id, 'demon', {}, newId).events);
+
+describe('Protection at the moment of each attack', () => {
+  const killed = (s: GameState) => s.deaths.map((d) => d.playerId);
+  const charged = (changes: Record<string, string> = {}) =>
+    next(
+      apply(start({ Eve: 'po', ...changes }), {
+        type: 'NightStepCompleted',
+        night: 2,
+        stepId: 'po',
+        result: { kind: 'declined' },
+      }),
+    );
+
+  it('killing an evil neighbour first turns Tea Lady protection on for the second hit', () => {
+    const n = start({ Ben: 'gossip', Cam: 'tealady', Eve: 'professor', Gus: 'shabaloth' });
+    expect(killed(play(n, 'shabaloth', ['dee', 'ben']))).toEqual(['dee']);
+    expect(killed(play(n, 'shabaloth', ['ben', 'dee']))).toEqual(['ben', 'dee']);
+  });
+
+  it('losing the Innkeeper removes safety and restores an unused drunk Fool in the same turn', () => {
+    const n = play(start(), 'innkeeper', ['cam', 'jo'], { drunk: 'jo' });
+    expect(killed(play(n, 'shabaloth', ['cam', 'ivy']))).toEqual(['ivy']);
+    expect(killed(play(n, 'shabaloth', ['ivy', 'cam']))).toEqual(['ivy', 'cam']);
+    for (const [first, second] of [
+      ['jo', 'ivy'],
+      ['ivy', 'jo'],
+    ] as const) {
+      const s = play(n, 'shabaloth', [first, second]);
+      expect(killed(s)).toEqual(['ivy']);
+      expect(abilityWorks(s, 'jo')).toBe(true);
+      expect(abilityUsed(s, 'jo', 'fool')).toBe(first === 'ivy');
+    }
+  });
+
+  it.each([
+    ['cam', 'ben', 'ivy'],
+    ['cam', 'ivy', 'ben'],
+    ['ivy', 'cam', 'ben'],
+    ['ben', 'cam', 'ivy'],
+    ['ivy', 'ben', 'cam'],
+    ['ben', 'ivy', 'cam'],
+  ])('checks both overlapping saves for a charged Po attacking %s, %s, %s', (a, b, c) => {
+    const n = play(charged({ Ben: 'tealady' }), 'innkeeper', ['cam', 'flo'], { drunk: 'flo' });
+    const hit = play(n, 'po', [a, b, c]);
+    expect(killed(hit)).toEqual([a, b, c].filter((id) => id !== 'cam' || c === 'cam'));
+    expect(savedBy(hit, 'cam', 'demon')).toBeNull();
+  });
+
+  it.each([
+    ['shabaloth', ['gus', 'cam']],
+    ['shabaloth', ['cam', 'gus']],
+    ['po', ['gus', 'cam', 'flo']],
+    ['po', ['cam', 'gus', 'flo']],
+    ['po', ['cam', 'flo', 'gus']],
+  ] as const)('keeps only earlier deaths when %s picks a working Goon in %j', (id, picks) => {
+    const n = id === 'po' ? charged({ Gus: 'goon' }) : start({ Gus: 'goon' });
+    const hit = play(n, id, [...picks]);
+    expect(killed(hit)).toEqual(picks.slice(0, picks.indexOf('gus')));
+    expect(abilityWorks(hit, 'eve')).toBe(false);
+  });
+
+  it('tells the Storyteller why a drunk Shabaloth killed nobody', () => {
+    const s = play(start(), 'courtier', [], {}, 'shabaloth');
+    const b = stepBehaviour(
+      plan(s).find((st) => st.id === 'shabaloth')!,
+      2,
+    );
+    if (b?.kind !== 'choose') throw Error('Missing Shabaloth turn');
+    const result = resolveChoice(
+      nightContext(s, 2, s.players.eve!, newId),
+      b,
+      ['cam', 'flo'],
+      {},
+      null,
+    );
+    expect(result.events).toEqual([]);
+    expect(result.summary).toMatch(/drunk/i);
+  });
+});
 
 describe('Another Demon sharing the table with a Zombuul', () => {
   const attacked = () => play(start({ Cam: 'zombuul' }), 'shabaloth', ['cam', 'ben']);
@@ -297,6 +376,26 @@ describe('Combined Storyteller rules during a Shabaloth attack', () => {
     const result = resolveDemonKills(n, 'eve', ['jo', 'ivy'], {}, newId);
     expect(result.decisions.map((d) => d.id)).toEqual(['1:angel-0']);
     expect(result.events).toEqual([]);
+  });
+  it('editing an earlier intervention requires a fresh ruling even when the same question returns', () => {
+    const n = consequences();
+    const hits = (answers: Answers) =>
+      resolveDemonKills(n, 'eve', ['jo', 'ivy'], answers, newId).decisions;
+    const first = '1:angel-0',
+      second = '2:librarian-a';
+    const original = { [first]: 'stop', [second]: 'stop' };
+    expect(hits(original).map((d) => d.question)).toEqual([
+      expect.stringContaining('Attack 1 · Angel'),
+      expect.stringContaining('Attack 2 · Hell’s Librarian'),
+    ]);
+    expect(answerInOrder(hits(original), original, second, 'normal')).toEqual({
+      [first]: 'stop',
+      [second]: 'normal',
+    });
+    const edit = answerInOrder(hits(original), original, first, 'normal');
+    const back = answerInOrder(hits(edit), edit, first, 'stop');
+    expect(back).toEqual({ [first]: 'stop' });
+    expect(allAnswered(hits(back), back)).toBe(false);
   });
   it('can stop one attack and redirect the second, spending exactly the two chosen reminders', () => {
     const n = consequences();

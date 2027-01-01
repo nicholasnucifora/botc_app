@@ -360,7 +360,7 @@ export function OtherWake({
     (behaviour.allowSelf || id !== actor.id) &&
     (!behaviour.canChoose || behaviour.canChoose({ ...ctx, state: seen }, id));
   const count = chooseCount(behaviour, ctx);
-  const ordered = count > 1 && !!behaviour.sequential;
+  const ordered = count > 1 && !!behaviour.attackOrder;
   const select = (ids: string[]) => {
     pick(ids);
     answer({});
@@ -402,7 +402,13 @@ export function OtherWake({
         </button>
       </div>
       <div className="tool-content">
-        <Decisions state={state} decisions={decisions} answers={answers} answer={answer} />
+        <Decisions
+          state={state}
+          decisions={decisions}
+          answers={answers}
+          answer={answer}
+          ordered={ordered}
+        />
       </div>
       {result && (
         <>

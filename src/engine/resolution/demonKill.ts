@@ -430,6 +430,11 @@ export function resolveDemonKills(
     // hit, including its follow-up deaths and any succession, before continuing.
     if (i > 0 && (!hasAbility(current, demonId) || detectWin(current))) break;
     const prefix = `${i + 1}:`;
+    const forHit = (d: Decision): Decision => ({
+      ...d,
+      id: prefix + d.id,
+      question: targetIds.length > 1 ? `Attack ${i + 1} · ${d.question}` : d.question,
+    });
     const mine = Object.fromEntries(
       Object.entries(answers)
         .filter(([k]) => k.startsWith(prefix))
@@ -437,7 +442,7 @@ export function resolveDemonKills(
     );
     const reaction = onChoice?.(current, targetId, mine);
     if (reaction) {
-      result.decisions.push(...reaction.decisions.map((d) => ({ ...d, id: prefix + d.id })));
+      result.decisions.push(...reaction.decisions.map(forHit));
       if (!allAnswered(reaction.decisions, mine)) break;
       result.events.push(...reaction.events);
       result.lines.push(...reaction.lines);
@@ -445,7 +450,7 @@ export function resolveDemonKills(
       if (reaction.blocked) continue;
     }
     const kill = resolveDemonKill(current, demonId, targetId, mine, newId);
-    result.decisions.push(...kill.decisions.map((d) => ({ ...d, id: prefix + d.id })));
+    result.decisions.push(...kill.decisions.map(forHit));
     // A pending decision can consume a reminder or change who is protected on the next hit.
     if (!allAnswered(kill.decisions, mine)) break;
     result.lines.push(...kill.lines);

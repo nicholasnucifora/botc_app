@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { DayTable } from './DayTable';
 import { useRedesign } from '../redesign';
 import { usePlayerPhotos } from '../../app/friends';
@@ -13,7 +14,8 @@ interface Props {
   /** The player holding the phone (labelled "You"). */
   selfId: PlayerId;
   count: number;
-  ordered?: boolean;
+  /** Ordered attacks show all the picks inside the circle until confirmed. */
+  order?: ReactNode;
   allowSelf: boolean;
   /** Who may be chosen (default: anyone). The rest are greyed out. */
   canChoose?: (id: PlayerId) => boolean;
@@ -36,7 +38,7 @@ export function PlayerPicker({
   storytellerSlot,
   selfId,
   count,
-  ordered,
+  order,
   allowSelf,
   canChoose = () => true,
   hint,
@@ -47,7 +49,10 @@ export function PlayerPicker({
 }: Props) {
   const modern = useRedesign();
   const photos = usePlayerPhotos(players);
-  const allowed = (id: PlayerId) => (id !== selfId || allowSelf) && canChoose(id);
+  const allowed = (id: PlayerId) =>
+    (id !== selfId || allowSelf) &&
+    canChoose(id) &&
+    (!order || selected.length < count || selected.includes(id));
   const toggle = (id: PlayerId) => {
     if (!allowed(id)) return;
     if (selected.includes(id)) onChange(selected.filter((s) => s !== id));
@@ -61,9 +66,9 @@ export function PlayerPicker({
     name: p.id === selfId && modern ? 'You' : p.id === selfId ? `${p.name} (you)` : p.name,
     seatNumber: i + 1,
     highlight: selected.includes(p.id),
-    ...(modern &&
-      ordered &&
+    ...(order &&
       selected.includes(p.id) && {
+        description: `pick ${selected.indexOf(p.id) + 1} of ${count}`,
         badge: <span className="pick-number">{selected.indexOf(p.id) + 1}</span>,
       }),
     // The Zombuul after its first death looks dead to everyone.
@@ -84,15 +89,20 @@ export function PlayerPicker({
               storytellerPhoto ? <img className="face" alt="" src={storytellerPhoto} /> : undefined
             }
             choose={choose}
-          />
+          >
+            {order}
+          </DayTable>
         </div>
       ) : (
         <SeatCircle
+          spaceForNames={players.length >= 8}
           storytellerSlot={storytellerSlot}
           seats={seats}
           onSeatTap={choose}
           storytellerName={storytellerName}
-        />
+        >
+          {order}
+        </SeatCircle>
       )}
       {(hint || !allowSelf) && (
         <div className="muted" style={{ fontSize: '0.9rem' }}>

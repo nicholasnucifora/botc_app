@@ -46,6 +46,7 @@ Database: Cloudflare D1 (`wrangler.toml`), with separate databases for productio
 - **A game's people are on its host's players list.** An event that notes someone (a `rosterId`, or a player's name in its text) needs a case in `withPeople` (`src/engine/history/people.ts`), or they'd be lost when the game is moved to another host.
 - **Never invent Storyteller decisions.** Anything marked ★ in the rules doc (registration, Mayor bounce, starpass choice, false info for drunk or poisoned players) is asked in the UI, never auto-decided. Sober, healthy players get the true info suggested.
 - **Night order comes from `src/data/official/nightsheet.json`**, never hand-written per script.
+- **Ordered night attacks**. In Classic and New, number the Shabaloth’s and charged Po’s picks in tap order, show that order at handback and before Storyteller confirmation, and let players correct it privately. Mirror the same experience for the Lunatic. Keep Tor neutral and ordinary simultaneous checks unnumbered. Resolve protection and victory again after each hit.
 - **`src/data/official/` and `public/characters/` are generated** by `npm run sync-data`. Don't hand-edit them.
 - **Rules changes need a source.** Update the rules doc with its source, then add a test. Every ⚠ in the doc should have a scenario test.
 - Player mode (phone handed to a player) must never expose grimoire info or Storyteller navigation. See PLAN §2a. At night that includes who died tonight: show the circle as the player knows it (`asSeenBy`), not as it is.

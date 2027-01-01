@@ -25,7 +25,7 @@ function beforeChoice(
   // A new Philosopher choice does not inherit the failure of an earlier one.
   if (selecting === 'philosopher') ctx = { ...ctx, sober: abilityWorks(ctx.state, ctx.actor.id) };
   // Demon attacks check each Goon at the moment of that hit.
-  let targets = behaviour.sequential ? [] : choices;
+  let targets = behaviour.attackOrder === 'real' ? [] : choices;
   if (picked && selecting === 'courtier' && (ctx.sober || picked === 'goon')) {
     const { holder, decision } = courtierTarget(ctx.state, picked, answers);
     if (decision) decisions.push(decision);

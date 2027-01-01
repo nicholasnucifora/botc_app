@@ -17,6 +17,7 @@ import {
   isStepOf,
   isTraveller,
   lunaticDemon,
+  playerLabel,
   seatedPlayers,
   stepCharacterId,
   stepIdOf,
@@ -842,7 +843,7 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
     const lunatic = state.players[turn.playerId];
     if (!lunatic) continue;
     const chose = done.result.kind === 'choice' ? done.result.playerIds : [];
-    const names = chose.map((id) => state.players[id]?.name ?? '?');
+    const names = chose.map((id) => playerLabel(state, id));
     const sharedId = `${done.stepId}-told`;
     const multiple = turn.demonIds.length > 1;
     // Older games may have completed the old, shared step already.
@@ -858,7 +859,7 @@ function toldTonight(state: GameState, night: number): Array<{ after: string[]; 
           kind: 'told',
           characterId: 'lunatic',
           actorIds: [id],
-          message: `${lunatic.name} is the Lunatic. Tonight they chose ${names.length > 0 ? names.join(' and ') : 'no-one'}.`,
+          message: `${lunatic.name} is the Lunatic. Tonight they chose ${names.length > 0 ? names.join(' then ') : 'no-one'}.`,
         },
       });
     }

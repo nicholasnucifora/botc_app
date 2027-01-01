@@ -816,12 +816,6 @@
 .player-mode.design-player .seat-name {
   line-height: 1.24;
 }
-.design-player .pick-number {
-  z-index: 3;
-  line-height: 22px;
-  right: -10%;
-  bottom: -4px;
-}
 .design-day .quiet-return,
 .design-day .day-bluffs {
   display: block;

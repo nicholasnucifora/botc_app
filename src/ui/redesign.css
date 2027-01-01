@@ -426,17 +426,6 @@ button.design-switch {
     500 1.65rem Georgia,
     serif;
 }
-.design-player .pick-number {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  background: #efc580;
-  color: #281d12;
-  border-radius: 50%;
-  font-weight: 700;
-  min-width: 22px;
-}
-
 .design-guide .reference.book-0 .reference-role {
   padding-inline: 1px;
 }

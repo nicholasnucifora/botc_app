@@ -237,6 +237,8 @@ export const lunatic: CharacterModule = {
   },
   night: {
     kind: 'choose',
+    // The same numbered picks as the Demon, without running actual attacks.
+    attackOrder: 'pretend',
     // Whatever their Demon would be asked.
     prompt: (ctx) => {
       const believed = lunaticDemon(ctx.actor);
@@ -261,7 +263,7 @@ export const lunatic: CharacterModule = {
       },
     ],
     resolve: (ctx, choices) => ({
-      summary: `The Lunatic chose ${choices.length > 0 ? choices.map(ctx.label).join(' and ') : 'no-one'}. ${ctx.sober ? 'Show the real Demon next.' : 'The real Demon learns nothing.'}`,
+      summary: `The Lunatic chose ${choices.length > 0 ? choices.map(ctx.label).join(' then ') : 'no-one'}. ${ctx.sober ? 'Show the real Demon next.' : 'The real Demon learns nothing.'}`,
       events: [],
     }),
   },

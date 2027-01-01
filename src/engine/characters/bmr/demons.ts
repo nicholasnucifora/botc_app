@@ -22,7 +22,7 @@ import { note, who } from '../../day/note';
 /** Poison, protection and alignment may have changed since the last hit.
  * A drunk chooser can still be the first person to pick another Goon. */
 function attacks(ctx: NightContext, choices: readonly PlayerId[], answers: Answers) {
-  return resolveDemonKills(
+  const result = resolveDemonKills(
     ctx.state,
     ctx.actor.id,
     choices,
@@ -33,6 +33,13 @@ function attacks(ctx: NightContext, choices: readonly PlayerId[], answers: Answe
       return { ...reaction, blocked: !ctx.sober || reaction.blocked };
     },
   );
+  if (!ctx.sober) {
+    result.lines.unshift({
+      tone: 'warning',
+      text: `${ctx.label(ctx.actor.id)} is drunk or poisoned. No attacks take effect.`,
+    });
+  }
+  return result;
 }
 
 /** Text for a list of outcome lines. */
@@ -262,9 +269,9 @@ export const shabaloth: CharacterModule = {
   },
   night: {
     ...demonKill({}),
-    prompt: 'Choose 2 players to kill.',
+    prompt: 'Choose 2 players in attack order.',
     count: 2,
-    sequential: true,
+    attackOrder: 'real',
     decisions: (ctx, choices, answers) => shabalothTurn(ctx, choices, answers).decisions,
     resolve(ctx, choices, answers) {
       const turn = shabalothTurn(ctx, choices, answers);
@@ -307,11 +314,11 @@ export const po: CharacterModule = {
         stepIdOf(ctx.actor, lunaticDemon(ctx.actor) ? 'lunatic' : 'po'),
         ctx.night,
       )
-        ? 'Choose 3 different players to kill, in order.'
+        ? 'Choose 3 different players in attack order.'
         : 'Choose a player to kill, or choose nobody to attack three players next time.',
     count: (ctx) => (poCharged(ctx.state, stepIdOf(ctx.actor, 'po'), ctx.night) ? 3 : 1),
     optional: (ctx) => !poCharged(ctx.state, stepIdOf(ctx.actor, 'po'), ctx.night),
-    sequential: true,
+    attackOrder: 'real',
     decisions: (ctx, choices, answers) => attacks(ctx, choices, answers).decisions,
     resolve(ctx, choices, answers) {
       const kills = attacks(ctx, choices, answers);

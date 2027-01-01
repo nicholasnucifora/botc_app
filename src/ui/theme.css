@@ -529,7 +529,8 @@ button:active {
 }
 
 /* Names know how much room they have as a share of the circle's width. */
-.seat-circle.with-roles {
+.seat-circle.with-roles,
+.seat-circle.spaced-names {
   container-type: inline-size;
 }
 
@@ -880,6 +881,123 @@ button:active {
   align-items: center;
   justify-content: center;
   gap: 12px;
+}
+
+.player-mode .pick-number,
+.order-number {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #efc580;
+  color: #281d12;
+  font:
+    700 0.9rem/1 system-ui,
+    sans-serif;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.player-mode .pick-number {
+  position: absolute;
+  z-index: 3;
+  right: -0.55rem;
+  top: -0.5rem;
+  box-shadow: 0 0 0 2px #38281e;
+  pointer-events: none;
+}
+.player-mode .seat-circle.spaced-names {
+  flex: none;
+  margin-block: 12px;
+}
+.player-mode .spaced-names .seat {
+  z-index: 4;
+}
+.player-mode .spaced-names .seat-label {
+  max-width: 17%;
+  padding-inline: 3px;
+}
+.player-mode .spaced-names .pick-number,
+.player-mode .circle[data-full] .pick-number {
+  font-size: 0.8rem;
+  width: 1.23rem;
+  height: 1.23rem;
+  right: -0.45rem;
+  top: -0.33rem;
+}
+@media (max-height: 760px) {
+  .player-mode:has(.confirm-order) {
+    gap: 8px;
+    padding-block: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-bottom) + 10px);
+  }
+  .player-mode:has(.confirm-order) .player-message {
+    font-size: 1.28rem;
+  }
+}
+.attack-order,
+.attack-edits,
+.attack-review li,
+.attack-order > span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45rem;
+}
+.attack-order,
+.attack-edits {
+  width: 100%;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+.attack-order {
+  font-size: 0.96rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.night-table .circle > .attack-order {
+  position: absolute;
+  inset: 28% 25%;
+  width: auto;
+}
+.player-mode .attack-order {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.55rem;
+  color: var(--text);
+  pointer-events: none;
+}
+.player-mode .attack-order > span {
+  max-width: 100%;
+}
+.player-mode .attack-order > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-footer .confirm-order {
+  min-height: 50px;
+}
+.player-footer .confirm-order:disabled {
+  opacity: 0.5;
+}
+.attack-order > span:not(.chosen) {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.attack-order > span:not(.chosen) .order-number {
+  background: none;
+  color: inherit;
+  border: 1px solid;
+}
+.attack-review {
+  padding: 0;
+  gap: 12px;
+}
+.attack-review li {
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.attack-edits button {
+  min-height: 48px;
 }
 
 .hold-button {
@@ -1479,6 +1597,7 @@ button.timer-clock {
  * beside it (--left and --right are how far off those are, see nameRoom), or sits midway if it
  * can't miss both. Never off the screen, though.
  */
+.spaced-names .seat-label,
 .with-roles .seat-label,
 .with-roles .seat-role {
   --middle: calc((var(--right) - var(--left)) / 2);
@@ -1500,6 +1619,7 @@ button.timer-clock {
 }
 
 /* Small enough to go between the tokens beside it, and whole: an older game just has "Storyteller". */
+.spaced-names .storyteller-seat,
 .with-roles .storyteller-seat {
   z-index: 4;
   padding: 1px 6px;

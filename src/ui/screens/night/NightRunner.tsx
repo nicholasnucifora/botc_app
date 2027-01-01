@@ -215,7 +215,7 @@ export function NightRunner({ gameId, night }: { gameId: string; night: number }
       />
     );
   // These players see the same card separately. Never give the player screen the recipient
-  // list, even on reload (which normally restores a locked handback for a player's choices).
+  // list, even on reload.
   if (locked && (step.kind === 'travellerinfo' || step.duchess || step.storm))
     return <PlayerStage env={env} />;
   if (

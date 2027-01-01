@@ -7,8 +7,9 @@ import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night
 import { evilInfoCard } from '../../../engine/night/brief';
 import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
 import { hasLeft } from '../../../engine/day/nominations';
+import { answerInOrder } from '../../../engine/resolution/decisions';
 import { asSeenBy } from '../../../engine/selectors/life';
-import { roleChangeAlignment, seatedPlayers } from '../../../engine/selectors/players';
+import { playerLabel, roleChangeAlignment, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
 import { GrimoireView } from '../../components/GrimoireView';
@@ -22,6 +23,7 @@ import {
 } from './stepEnv';
 import { PhoneHolders } from './phoneHolders';
 import { PlayerMode } from './PlayerMode';
+import { AttackOrder } from './AttackOrder';
 import {
   StormCard,
   CharacterReveal,
@@ -339,6 +341,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
       answer: null,
     });
   const tor = hiddenIdentities(state);
+  const ordered = !tor && count > 1 && !!behaviour.attackOrder;
   const pass = env.step.toymaker?.mayPass;
   const decline = (pass || chooseOptional(behaviour, ctx)) && (
     <button style={{ minHeight: 48 }} onClick={() => handBack([], null, true)}>
@@ -392,10 +395,20 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
             {pass && !tor && (
               <div className="toymaker-rule">Toymaker · Skip an attack at least once per game.</div>
             )}
-            {count > 1 && (
-              <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
-                {selected.length} of {count} chosen
-              </p>
+            {ordered ? (
+              <button
+                className="primary confirm-order"
+                disabled={selected.length !== count}
+                onClick={() => handBack(selected, null)}
+              >
+                Confirm order
+              </button>
+            ) : (
+              count > 1 && (
+                <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
+                  {selected.length} of {count} chosen
+                </p>
+              )
             )}
             {decline}
           </>
@@ -407,7 +420,7 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         storytellerSlot={state.storytellerSlot}
         selfId={ctx.actor.id}
         count={count}
-        ordered={!tor && !!behaviour.sequential}
+        order={ordered && <AttackOrder state={seen} choices={selected} count={count} />}
         allowSelf={behaviour.allowSelf}
         canChoose={(id) =>
           !hasLeft(state, id) &&
@@ -418,7 +431,12 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
         selected={selected}
         onChange={(next) => {
           setSelected(next);
-          // Their last pick: straight on (Change is there for a slip).
+          // Leave all the numbered targets visible together, even after a reload.
+          if (ordered) {
+            env.set({ choices: next });
+            return;
+          }
+          // Ordinary choices still go straight to handback on the last tap.
           if (next.length !== count) return;
           if (behaviour.character) setStage('character');
           else handBack(next, null);
@@ -430,11 +448,6 @@ function ChoosePlayers({ env }: { env: StepEnv }) {
   );
 }
 
-/**
- * What the player chose, for them to check before handing the phone back: names with their
- * photos, and a big Change for a slip. Handing the phone back means they're happy; only the
- * Storyteller's hold moves on.
- */
 /**
  * A player answers a question themself (the Harlot's chosen player): the token and the question,
  * then their answer, with a big Change for a slip, until they hand the phone back. Never who
@@ -450,11 +463,7 @@ export function AskedPlayer({ env }: { env: StepEnv }) {
   const { ask } = decision;
   // Answers to anything asked after this one depended on it: they're asked again.
   const answer = (value: string | null) => {
-    const before = questions.slice(0, questions.indexOf(decision)).map((d) => d.id);
-    const kept = Object.fromEntries(
-      Object.entries(runner.decisions).filter(([id]) => before.includes(id)),
-    );
-    env.set({ decisions: value === null ? kept : { ...kept, [decision.id]: value } });
+    env.set({ decisions: answerInOrder(questions, runner.decisions, decision.id, value) });
   };
   const given = decision.options.find((o) => o.value === runner.decisions[decision.id]);
   return (
@@ -491,15 +500,21 @@ export function AskedPlayer({ env }: { env: StepEnv }) {
   );
 }
 
+/** Only show the choices here. The Storyteller's hold unlocks the private results. */
 export function ChoiceHandBack({ env }: { env: StepEnv }) {
   const { state, runner } = env;
   const players = runner.choices.flatMap((id) => (state.players[id] ? [state.players[id]] : []));
   const character =
     runner.picked && env.behaviour?.kind === 'choose' ? getCharacter(runner.picked) : null;
   const nothing = !runner.declined && players.length === 0 && !character;
+  const ordered =
+    !hiddenIdentities(state) &&
+    players.length > 1 &&
+    env.behaviour?.kind === 'choose' &&
+    !!env.behaviour.attackOrder;
   return (
     <PlayerMode
-      {...(!nothing && { title: 'You chose' })}
+      {...(!nothing && { title: ordered ? 'Attack order' : 'You chose' })}
       onStorytellerUnlock={() => env.set({ stage: 'result' })}
     >
       {runner.declined && (
@@ -507,12 +522,23 @@ export function ChoiceHandBack({ env }: { env: StepEnv }) {
           {env.step.toymaker && !hiddenIdentities(state) ? 'No attack tonight' : 'Nothing tonight'}
         </div>
       )}
-      {players.length > 0 && (
-        <div className="player-names">
-          {players.map((p) => (
-            <PlayerName key={p.id} player={p} />
+      {ordered ? (
+        <ol className="player-names attack-review" aria-live="polite">
+          {players.map((p, i) => (
+            <li key={p.id}>
+              <b className="order-number">{i + 1}</b>
+              <PlayerName player={p} label={playerLabel(state, p.id)} />
+            </li>
           ))}
-        </div>
+        </ol>
+      ) : (
+        players.length > 0 && (
+          <div className="player-names">
+            {players.map((p) => (
+              <PlayerName key={p.id} player={p} />
+            ))}
+          </div>
+        )
       )}
       {character && (
         <div className="chosen-character">
@@ -520,9 +546,20 @@ export function ChoiceHandBack({ env }: { env: StepEnv }) {
           <span>{character.name}</span>
         </div>
       )}
-      <button className="change-choice" onClick={() => env.set({ stage: 'player' })}>
-        {nothing ? 'Choose' : 'Change'}
-      </button>
+      {ordered ? (
+        <div className="attack-edits">
+          {players.length === 2 && (
+            <button onClick={() => env.set({ choices: [...runner.choices].reverse() })}>
+              Swap order
+            </button>
+          )}
+          <button onClick={() => env.set({ stage: 'player', choices: [] })}>Choose again</button>
+        </div>
+      ) : (
+        <button className="change-choice" onClick={() => env.set({ stage: 'player' })}>
+          {nothing ? 'Choose' : 'Change'}
+        </button>
+      )}
       <div className="player-message" style={{ color: 'var(--text-muted)' }}>
         Hand the phone back to the Storyteller.
       </div>

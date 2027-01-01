@@ -177,8 +177,8 @@ export type NightBehaviour = {
       optional?: boolean | ((ctx: NightContext) => boolean);
       /** What still happens when they don't wake (the Exorcist chose the Demon). */
       asleep?: AsleepBehaviour;
-      /** Several attacks one after another: choosing the Goon only stops those from it on. */
-      sequential?: boolean;
+      /** Number multiple attacks in tap order. Only real attacks resolve Goon reactions per hit. */
+      attackOrder?: 'real' | 'pretend';
       /** They also choose a character (Cerenovus, Pit-Hag), or only one (Philosopher). */
       character?: {
         prompt: string | ((ctx: NightContext) => string);

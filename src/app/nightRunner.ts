@@ -27,7 +27,7 @@ export interface RunnerState {
   stepId: string;
   stage: RunnerStage;
   view: PlayerView;
-  /** Players the player chose (confirmed). */
+  /** Picks in tap order. During the player prompt these may still be incomplete. */
   choices: PlayerId[];
   /** Private subject of a clue, never part of a player's choices. */
   subjectId?: PlayerId;
@@ -123,8 +123,9 @@ function load(): RunnerState | null {
       registration.success && registration.data.type === 'RevolutionaryRegistered'
         ? registration.data
         : null;
-    // Reloaded while the phone was with a player: reopen locked, never on Storyteller screens.
-    return saved.stage === 'player' ? { ...saved, stage: 'handback' } : saved;
+    // Both player and handback are locked. Reloading must never turn a partial
+    // pick into a completed choice or bypass the player's order confirmation.
+    return saved;
   } catch {
     return null;
   }

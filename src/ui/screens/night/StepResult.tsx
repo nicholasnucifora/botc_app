@@ -3,7 +3,7 @@ import { NightRevolutionary } from '../game/Revolutionary';
 import { getCharacter } from '../../../data/characters';
 import { toymakerPass } from '../../../engine/characters/storyteller/toymaker';
 import { changedTonight, changedTonightNote } from '../../../engine/night/choice';
-import { allAnswered } from '../../../engine/resolution/decisions';
+import { allAnswered, answerInOrder } from '../../../engine/resolution/decisions';
 import { DecisionList } from '../../components/DecisionList';
 import { AnswerPicker } from './AnswerPicker';
 import { CharacterAnswerPicker } from './CharacterAnswerPicker';
@@ -20,6 +20,7 @@ import {
 } from './stepEnv';
 import { RichText } from '../../components/RichText';
 import { NoAttack } from './NoAttack';
+import { AttackOrder } from './AttackOrder';
 
 /** Back with the Storyteller after the player's turn: the outcome, and moving on. */
 export function StepResultView({ env }: { env: StepEnv }) {
@@ -200,11 +201,20 @@ export function StepResultView({ env }: { env: StepEnv }) {
 
   return (
     <>
+      {behaviour.attackOrder && runner.choices.length > 1 && (
+        <AttackOrder state={state} choices={runner.choices} />
+      )}
       <DecisionList
         state={state}
         decisions={decisions}
         answers={answers}
-        onAnswer={(id, value) => env.set({ decisions: { ...answers, [id]: value } })}
+        onAnswer={(id, value) =>
+          env.set({
+            decisions: behaviour.attackOrder
+              ? answerInOrder(decisions, answers, id, value)
+              : { ...answers, [id]: value },
+          })
+        }
         onAsk={(d) => env.set({ stage: 'asked', asking: d.id })}
       />
       {preview.summary && (answered || decisions.length === 0) && (

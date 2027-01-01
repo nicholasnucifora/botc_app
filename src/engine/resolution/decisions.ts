@@ -68,6 +68,24 @@ export function allAnswered(decisions: readonly Decision[], answers: Answers): b
   return decisions.every((d) => d.options.some((o) => o.value === answers[d.id]));
 }
 
+/** Later questions can disappear and then return with the same id but different consequences. */
+export function answerInOrder(
+  decisions: readonly Decision[],
+  answers: Answers,
+  id: string,
+  value: string | null,
+): Record<string, string> {
+  if (answers[id] === value) return { ...answers };
+  const updated: Record<string, string> = {};
+  for (const d of decisions) {
+    if (d.id === id) break;
+    const prior = answers[d.id];
+    if (prior !== undefined) updated[d.id] = prior;
+  }
+  if (value !== null) updated[id] = value;
+  return updated;
+}
+
 export const YES_NO: DecisionOption[] = [
   { value: 'yes', label: 'Yes' },
   { value: 'no', label: 'No' },

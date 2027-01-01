@@ -7,7 +7,7 @@ import { dayActors, dayIsOver, proposeDayAction } from '../engine/day/actions';
 import { doomsayerCallers } from '../engine/day/doomsayer';
 import { seatedPlayers } from '../engine/selectors/players';
 import { canEndExtra, storytellerGroups } from '../engine/setup/storytellerChoices';
-import { allAnswered, type Answers } from '../engine/resolution/decisions';
+import { allAnswered, answerInOrder, type Answers } from '../engine/resolution/decisions';
 import { proposeLeave } from '../engine/resolution/leave';
 import { duskWin } from '../engine/resolution/wins';
 import type { GameEvent } from '../engine/model/events';
@@ -78,7 +78,9 @@ export function Decisions({
   decisions,
   answers,
   answer,
+  ordered,
 }: {
+  ordered?: boolean;
   state: Table['state'];
   decisions: import('../engine/resolution/decisions').Decision[];
   answers: Answers;
@@ -88,7 +90,12 @@ export function Decisions({
     <>
       {' '}
       {decisions.map((d) => {
-        const choose = (value: string) => answer({ ...answers, [d.id]: value });
+        const choose = (value: string) =>
+          answer(
+            ordered
+              ? answerInOrder(decisions, answers, d.id, value)
+              : { ...answers, [d.id]: value },
+          );
         const selected = answers[d.id];
         const players =
           d.pick === 'player'

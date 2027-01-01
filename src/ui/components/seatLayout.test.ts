@@ -114,6 +114,15 @@ describe('names under the seats, with the characters named too', () => {
     );
   };
 
+  it('leaves the tap centre of every night pick clear of other names on narrow phones', () => {
+    for (let slots = 9; slots <= 21; slots++) {
+      const layout = circleLayout(slots, false, true);
+      for (let slot = 0; slot < slots; slot++) {
+        expect(over(layout, slot, 'player', 17)).toBeLessThan(layout.token / 2);
+      }
+    }
+  });
+
   it("stay put when there's room", () => {
     const layout = circleLayout(8, true);
     for (let slot = 0; slot < 8; slot++) {

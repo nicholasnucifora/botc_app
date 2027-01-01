@@ -15,26 +15,30 @@ export interface CircleLayout {
   point: (slot: number, radius?: number) => { x: number; y: number };
 }
 
-/** The room two names take up under a token, the player's and then the character's. */
+/** Room under a token in hundredths of the width, including a gap before the next token. */
+const ONE_NAME = 10;
 const TWO_NAMES = 14;
 
 /**
  * The circle for a number of slots. When it names the characters too it's an oval: tall enough
  * that the seats down each side fit both names before the next token.
  */
-export function circleLayout(slots: number, withRoles = false): CircleLayout {
+export function circleLayout(
+  slots: number,
+  withRoles = false,
+  spaceForNames = false,
+): CircleLayout {
+  const oval = withRoles || spaceForNames;
   const token = slots <= 7 ? 18 : slots <= 10 ? 16 : slots <= 13 ? 14 : slots <= 17 ? 12.5 : 11;
-  const radius = withRoles ? 38 : 50 - token / 2 - 5; // room for names under the bottom seats
-  const spacing = token + TWO_NAMES;
-  const tall = withRoles
-    ? Math.max((100 - spacing) / 2, (spacing * slots) / (2 * Math.PI))
-    : radius;
-  const middle = withRoles ? token / 2 + tall : 50;
+  const radius = oval ? 38 : 50 - token / 2 - 5; // room for names under the bottom seats
+  const spacing = token + (withRoles ? TWO_NAMES : ONE_NAME);
+  const tall = oval ? Math.max((100 - spacing) / 2, (spacing * slots) / (2 * Math.PI)) : radius;
+  const middle = oval ? token / 2 + tall : 50;
   return {
     slots,
     token,
     radius,
-    height: withRoles ? 2 * tall + spacing : 100,
+    height: oval ? 2 * tall + spacing : 100,
     point: (slot, r = radius) => {
       const angle = -Math.PI / 2 + (slot * 2 * Math.PI) / slots;
       return {

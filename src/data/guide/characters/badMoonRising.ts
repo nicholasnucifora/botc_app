@@ -273,12 +273,13 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
   shabaloth: {
     tip: 'Kills 2 players each night after the first, and one it chose last night might come back to life (your call). Lots of deaths.',
     run: [
-      'Each night after the first: they choose 2 players, who die.',
+      'After the first night, resolve the two attacks in the order the player taps or points. Check protection again after the first attack.',
       'Before it wakes, you may bring back to life one dead player it chose the night before (the app asks).',
       'A Zombuul that still registers as dead is eligible. If drunk or poisoned, a living Zombuul counts as alive for this choice.',
     ],
     edge: [
-      'Finish each attack before the next. Stop if the game ends or the attacker dies, even if a Scarlet Woman takes over.',
+      'A protected neighbour survives if attacked before the Tea Lady. Kill the Tea Lady first and that neighbour loses her protection.',
+      'Stop if the game ends or the attacker dies, even if a Scarlet Woman takes over.',
       'If the Barista gave two turns last night, check both sets of choices for possible returns.',
       'A player chosen while already dead can still come back the following night.',
       'Give a revived player any starting clue immediately. Only run a regular turn if it is still to come.',
@@ -289,6 +290,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     tip: 'May kill nobody, then kills 3 the next night. A quiet night doesn’t mean it’s safe.',
     run: [
       'Each night after the first: they may choose a player, who dies. If they chose nobody last time, they choose 3 tonight.',
+      'Resolve the three attacks in the order chosen. Check protection after each hit. A Goon who makes the Po drunk stops that attack and the rest, leaving earlier deaths in place.',
     ],
     edge: [
       'With two Barista turns, choosing nobody on the first means choosing three on the second. A new Po starts uncharged.',

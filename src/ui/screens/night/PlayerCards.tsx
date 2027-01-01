@@ -10,14 +10,14 @@ import { RichText } from '../../components/RichText';
 /** Player-facing content. Big, simple, and only what that player is allowed to see. */
 
 /** A player's name, big, with their photo (or initial) to the left: easy to spot at the table. */
-export function PlayerName({ player }: { player: PlayerState | undefined }) {
+export function PlayerName({ player, label }: { player: PlayerState | undefined; label?: string }) {
   const photos = usePlayerPhotos(player ? [player] : []);
   if (!player) return null;
   const photo = photos[player.id];
   return (
     <div className="player-name-big player-named">
       <Avatar name={player.name} {...(photo && { photo })} size={48} />
-      <span>{player.name}</span>
+      <span>{label ?? player.name}</span>
     </div>
   );
 }

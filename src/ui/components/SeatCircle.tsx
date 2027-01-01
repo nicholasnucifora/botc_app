@@ -79,6 +79,8 @@ interface Props {
    * leaves no room for reminders: whoever shows it lists them.
    */
   showRoles?: boolean;
+  /** Reserve space below each token for a tappable name on crowded public pickers. */
+  spaceForNames?: boolean;
   compactReminders?: boolean;
   /** Shown in the middle of the circle. */
   children?: ReactNode;
@@ -101,6 +103,7 @@ export function SeatCircle({
   dragGhost = 'token',
   storytellerName,
   showRoles = false,
+  spaceForNames = false,
   compactReminders = false,
   children,
   gaps,
@@ -111,7 +114,7 @@ export function SeatCircle({
   const slotOfSeat = (i: number) => (st + 1 + i) % slots;
   const seatOfSlot = (slot: number) => (slot === st ? null : (slot - st - 1 + slots) % slots);
 
-  const layout = circleLayout(slots, showRoles);
+  const layout = circleLayout(slots, showRoles, spaceForNames);
   const { token: tokenPct, radius, height } = layout;
   /** A slot's place, or a point nearer the centre or further down than it. */
   const position = (slot: number, r = radius, below = 0) => {
@@ -121,7 +124,7 @@ export function SeatCircle({
   /** Under a token, and with both names, how much room this one has (see .with-roles). */
   const under = (slot: number, name: 'player' | 'character') => {
     const place = position(slot, radius, tokenPct / 2);
-    if (!showRoles) return place;
+    if (!showRoles && !spaceForNames) return place;
     const { left, right } = nameRoom(layout, slot, name);
     return {
       ...place,
@@ -155,7 +158,7 @@ export function SeatCircle({
 
   return (
     <div
-      className={`seat-circle${showRoles ? ' with-roles' : ''}`}
+      className={`seat-circle${showRoles ? ' with-roles' : spaceForNames ? ' spaced-names' : ''}`}
       style={{ aspectRatio: 100 / height }}
     >
       {onStorytellerDrop ? (

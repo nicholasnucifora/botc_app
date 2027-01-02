@@ -489,7 +489,8 @@ function resolveDeath(
       died: false,
     };
   }
-  if (zombuulWillSurvive(state, player)) return firstZombuulDeath(state, player, cause);
+  const firstLife = zombuulWillSurvive(state, player);
+  if (firstLife && cause !== 'assassin') return firstZombuulDeath(state, player, cause);
   const aftermath = deathAftermath(state, playerId, answers, newId);
   const godfather = godfatherCheck(state, player, conflict, answers);
   if (!allAnswered(conflict, answers))
@@ -499,7 +500,12 @@ function resolveDeath(
     ...aftermath.events,
   ];
   const lines: Line[] = [
-    { tone: 'warning', text: `${label}, the ${characterSummary(player)}, dies.` },
+    {
+      tone: 'warning',
+      text: firstLife
+        ? `${label}, the Zombuul, dies for real. The Assassin bypasses their first death.`
+        : `${label}, the ${characterSummary(player)}, dies.`,
+    },
     ...aftermath.lines,
   ];
   const decisions = [...conflict, ...aftermath.decisions];

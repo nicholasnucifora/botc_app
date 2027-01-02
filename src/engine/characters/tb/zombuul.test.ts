@@ -266,8 +266,12 @@ describe('Scarlet Woman and the Zombuul on a mixed sheet', () => {
     expect(plan(late).findIndex((x) => x.kind === 'youare')).toBe(
       plan(late).findIndex((x) => x.id === 'assassin') + 1,
     );
+    expect(late.players.ann!.alive).toBe(false);
+    expect(late.players.ben!.characterId).toBe('zombuul');
+    expect(detectWin(late)).toBeNull();
+    expect(dawnChanges(late, 2).died).toEqual(['ann']);
     expect(attacks(late)).toHaveLength(0);
-    expect(attacks(next(late))).toHaveLength(2);
+    expect(attacks(next(late)).map((x) => x.actorIds)).toEqual([['ben']]);
   });
   it('announces only one death at dawn and never repeats a used attack slot after self-targeting', () => {
     const s = apply(day(), night2);

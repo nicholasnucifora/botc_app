@@ -2,7 +2,7 @@ import { NightKnaves } from '../game/Knaves';
 import { NightRevolutionary } from '../game/Revolutionary';
 import { getCharacter } from '../../../data/characters';
 import { toymakerPass } from '../../../engine/characters/storyteller/toymaker';
-import { changedTonight, changedTonightNote } from '../../../engine/night/choice';
+import { changedTonight, changedTonightNote, nightPicker } from '../../../engine/night/choice';
 import { allAnswered, answerInOrder } from '../../../engine/resolution/decisions';
 import { DecisionList } from '../../components/DecisionList';
 import { AnswerPicker } from './AnswerPicker';
@@ -130,6 +130,8 @@ export function StepResultView({ env }: { env: StepEnv }) {
     );
   }
   if (changed.length > 0) {
+    const toldAbout = [...runner.toldAbout, ...changed];
+    const needsReturn = nightPicker(ctx, behaviour, toldAbout).returns.length > 0;
     return (
       <>
         <p className="notice warning">
@@ -139,7 +141,7 @@ export function StepResultView({ env }: { env: StepEnv }) {
           className="primary"
           onClick={() =>
             env.set({
-              stage: 'player',
+              stage: needsReturn ? 'brief' : 'player',
               view: 'prompt',
               choices: [],
               decisions: {},
@@ -148,11 +150,11 @@ export function StepResultView({ env }: { env: StepEnv }) {
               answer: null,
               revolutionary: null,
               speaker: null,
-              toldAbout: [...runner.toldAbout, ...changed],
+              toldAbout,
             })
           }
         >
-          Let them choose again
+          {needsReturn ? 'Check available players' : 'Let them choose again'}
         </button>
         {backToBrief}
       </>

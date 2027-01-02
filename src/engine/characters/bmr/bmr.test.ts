@@ -10,6 +10,7 @@ import { chooseCount } from '../../night/behaviour';
 import { nightContext, stepNotices } from '../../night/brief';
 import {
   changedTonight,
+  nightPicker,
   changedTonightNote,
   choiceDecisions,
   resolveChoice,
@@ -819,6 +820,37 @@ describe('Pukka', () => {
 });
 
 describe('Shabaloth', () => {
+  it('never brings back a player who survived the attack then left the game', () => {
+    const n2 = atNight(2, { 5: 'shabaloth', 9: 'professor' });
+    const hits = ['ann', 'jo'];
+    const attack = chooses(n2, 'shabaloth', 'eve', hits).outcome;
+    const day = apply(
+      complete(n2, 'shabaloth', attack.events, { kind: 'choice', playerIds: hits }),
+      { type: 'DawnReached', night: 2 },
+    );
+    expect(day.players.jo!.alive).toBe(true);
+    const left = act(day, { kind: 'leave', playerId: 'jo' });
+    const night = apply(day, ...left.events, { type: 'NightStarted', night: 3 });
+    expect(night.players.jo!.alive).toBe(false);
+    const opts = chooses(night, 'shabaloth', 'eve', ['ben', 'cat']).decisions[0]!;
+    expect(opts.options.map((o) => o.value)).toEqual(['ann', 'none']);
+    const oldPick = chooses(night, 'shabaloth', 'eve', ['ben', 'cat'], { regurgitate: 'jo' });
+    expect(oldPick.outcome.events.some((e) => e.type === 'PlayerResurrected')).toBe(false);
+    expect(
+      planIds(apply(night, { type: 'PlayerResurrected', playerId: 'ann', cause: 'professor' })),
+    ).not.toContain('before-turn-shabaloth');
+  });
+  it('rejects an old Professor target who has left without spending the use', () => {
+    const s = atNight(2, { 9: 'professor' }, [
+      { type: 'PlayerDied', playerId: 'jo', cause: 'left' },
+    ]);
+    const ctx = ctxFor(s, 'ivy'),
+      b = behaviour('professor', 'choose');
+    expect(nightPicker(ctx, b, []).allowed('jo')).toBe(false);
+    expect(changedTonight(ctx, b, ['jo'])).toEqual(['jo']);
+    expect(changedTonightNote(ctx, ['jo'])).toContain('left the game');
+    expect(chooses(s, 'professor', 'ivy', ['jo']).outcome.events).toEqual([]);
+  });
   it('kills 2, and ★ may regurgitate one of them the next night', () => {
     let state = atNight(2, { 5: 'shabaloth', 10: 'professor' });
     const kill = chooses(state, 'shabaloth', 'eve', ['ann', 'cat']).outcome;
@@ -1534,5 +1566,99 @@ describe('The Lunatic, the Exorcist and the real Demon', () => {
     const later = apply(told, poison('cat'));
     expect(visits(later).map((s) => s.id)).not.toContain('lunatic-told');
     expect(visits(later).find((s) => s.id === 'exorcist-told')?.lunaticInfo).toBeUndefined();
+  });
+});
+
+describe('BMR late-game deaths', () => {
+  it('a healthy Assassin kills a fresh Zombuul outright even with the Mastermind alive', () => {
+    const n = atNight(2, { 4: 'mastermind' });
+    const { outcome } = chooses(n, 'assassin', 'hal', ['eve']);
+    const after = apply(n, ...outcome.events);
+    expect(after.players.eve!.alive).toBe(false);
+    expect(after.mastermind).toBeNull();
+    expect(detectWin(after)?.winner).toBe('good');
+    expect(outcome.summary).toContain('for real');
+    expect(planIds(after)).not.toContain('assassin');
+  });
+  it.each(['Drunk', 'Poisoned'] as const)(
+    'a %s Assassin spends the shot harmlessly and the Zombuul still survives an ordinary kill',
+    (label) => {
+      const n = atNight(2, {}, [
+        { ...poison('hal'), label, sourceCharacterId: label === 'Drunk' ? 'courtier' : 'pukka' },
+      ]);
+      const { outcome } = chooses(n, 'assassin', 'hal', ['eve']);
+      const after = apply(n, ...outcome.events);
+      expect(after.players.eve).toMatchObject({ alive: true, registersDead: false });
+      expect(planIds(after)).not.toContain('assassin');
+      const ordinary = killPlayer(after, 'eve', 'other', {}, newId);
+      expect(apply(after, ...ordinary.events).players.eve).toMatchObject({
+        alive: true,
+        registersDead: true,
+      });
+    },
+  );
+});
+
+describe('Hidden revivals on the Chambermaid’s phone', () => {
+  const chambermaid = behaviour('chambermaid', 'choose', 3);
+  const seats: SeatSpec[] = [
+    ['Ann', 'tinker'],
+    ['Ben', 'gossip'],
+    ['Cat', 'chambermaid'],
+    ['Dan', 'exorcist'],
+    ['Eve', 'shabaloth'],
+    ['Fin', 'fool'],
+    ['Gus', 'assassin'],
+  ];
+  const start = () =>
+    buildGame(
+      seats,
+      [
+        ...until({ kind: 'night', night: 2 }),
+        { type: 'PlayerDied', playerId: 'ann', cause: 'demon' },
+        { type: 'PlayerDied', playerId: 'ben', cause: 'demon' },
+        {
+          type: 'NightStepCompleted',
+          stepId: 'shabaloth',
+          night: 2,
+          result: { kind: 'choice', playerIds: ['ann', 'ben'] },
+        },
+        { type: 'DawnReached', night: 2 },
+        { type: 'Executed', playerId: 'fin' },
+        { type: 'NightStarted', night: 3 },
+        { type: 'PlayerResurrected', playerId: 'ben', cause: 'shabaloth' },
+        { type: 'PlayerDied', playerId: 'dan', cause: 'demon' },
+        { type: 'PlayerDied', playerId: 'gus', cause: 'demon' },
+      ],
+      'bad-moon-rising',
+    );
+  it('keeps the return private until rejected choices leave too few people to tap', () => {
+    const state = start(),
+      ctx = ctxFor(state, 'cat');
+    const enabled = (told: string[]) =>
+      state.seating.filter(nightPicker(ctx, chambermaid, told).allowed);
+    expect(enabled([])).toEqual(['dan', 'eve', 'gus']);
+    expect(nightPicker(ctx, chambermaid, []).returns).toEqual([]);
+    expect(nightPicker(ctx, chambermaid, ['dan']).returns).toEqual([]);
+    const rejected = changedTonight(ctx, chambermaid, ['dan', 'gus']);
+    expect(enabled(rejected)).toEqual(['eve']);
+    expect(nightPicker(ctx, chambermaid, rejected).returns).toEqual(['ben']);
+    const corrected = [...rejected, 'ben'];
+    expect(enabled(corrected)).toEqual(['ben', 'eve']);
+    expect(nightPicker(ctx, chambermaid, corrected).returns).toEqual([]);
+    expect(changedTonight(ctx, chambermaid, enabled(corrected))).toEqual([]);
+    expect(asSeenBy(state, 'eve').players.ben!.alive).toBe(false);
+  });
+  it('never automatically discloses a second return or suggests one for an optional Professor', () => {
+    const state = apply(start(), {
+      type: 'PlayerResurrected',
+      playerId: 'fin',
+      cause: 'professor',
+    });
+    const ctx = ctxFor(state, 'cat');
+    expect(nightPicker(ctx, chambermaid, ['dan', 'gus']).returns).toEqual(['ben', 'fin']);
+    expect(nightPicker(ctx, chambermaid, ['dan', 'gus', 'fin']).returns).toEqual([]);
+    expect(nightPicker(ctx, chambermaid, ['dan', 'gus', 'fin']).allowed('ben')).toBe(false);
+    expect(nightPicker(ctx, behaviour('professor', 'choose', 3), []).returns).toEqual([]);
   });
 });

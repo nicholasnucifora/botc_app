@@ -1,6 +1,8 @@
 import { infoKeyFor, oneOfTwoHolders } from '../characters/tb/oneOfTwo';
 import type { GameState, PlayerState } from '../model/state';
-import { actsAs, isTraveller, seatedPlayers } from './players';
+import { poCharged } from '../characters/bmr/outsiders';
+import { teaLadyFor } from '../resolution/kill';
+import { actsAs, isTraveller, lunaticDemon, seatedPlayers, stepIdOf } from './players';
 import { hasAbility, usesLeft } from './status';
 
 // Read the Storyteller's actual pairs. Both seats carry the same mark, even
@@ -30,4 +32,18 @@ export function dayUseOn(state: GameState, player: PlayerState) {
   const remaining = usesLeft(state, player.id, characterId);
   if (remaining && !hasAbility(state, player.id)) return;
   return { characterId, remaining };
+}
+
+/** Re-evaluate the marks on each look. These are views of existing rulings,
+ * never additional sources of protection, drunkenness or attacks. */
+export function bmrSeat(state: GameState, player: PlayerState) {
+  const { phase } = state;
+  if (phase.kind === 'setup') return {};
+  const day = phase.kind === 'night' ? phase.night : phase.day;
+  const role = actsAs(player);
+  const charged =
+    (role === 'po' || (role === 'lunatic' && lunaticDemon(player) === 'po')) &&
+    hasAbility(state, player.id) &&
+    poCharged(state, stepIdOf(player, role), day);
+  return { teaLady: player.alive ? teaLadyFor(state, player.id) : null, charged, day };
 }

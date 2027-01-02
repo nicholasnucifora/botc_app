@@ -5,10 +5,17 @@ import { applyEvent } from '../reducer';
 export { goonTrigger } from './goon';
 import type { CharacterId, PlayerId } from '../model/types';
 import { allAnswered, type Answers, type Decision } from '../resolution/decisions';
-import { asAnnounced, samePhase } from '../selectors/life';
+import { hasLeft } from '../day/nominations';
+import { asAnnounced, asSeenBy, samePhase } from '../selectors/life';
 import { appearsAlive } from '../selectors/players';
 import { abilityWorks } from '../selectors/status';
-import type { ChoiceOutcome, NightBehaviour, NightContext } from './behaviour';
+import {
+  chooseCount,
+  chooseOptional,
+  type ChoiceOutcome,
+  type NightBehaviour,
+  type NightContext,
+} from './behaviour';
 
 type ChooseBehaviour = Extract<NightBehaviour, { kind: 'choose' }>;
 
@@ -123,6 +130,9 @@ export function changedTonight(
 /** For the Storyteller: what happened to them tonight, and what choosing again tells the player. */
 export function changedTonightNote(ctx: NightContext, playerIds: readonly PlayerId[]): string {
   const { state, actor } = ctx;
+  if (playerIds.length === 1 && hasLeft(state, playerIds[0]!)) {
+    return `${ctx.label(playerIds[0]!)} left the game. Ask ${actor.name} to choose again.`;
+  }
   const leftTonight = (id: PlayerId) =>
     state.deaths.some(
       (d) => d.playerId === id && d.cause === 'left' && samePhase(d.phase, state.phase),
@@ -153,4 +163,41 @@ export function changedTonightNote(ctx: NightContext, playerIds: readonly Player
     .map((g) => `${names(g.ids)} ${g.now[g.ids.length > 1 ? 1 : 0]}`)
     .join(' and ');
   return `${happened}, so ${actor.name} can't choose them. Ask ${actor.name} to choose again: this tells them ${learn}.`;
+}
+
+/** Player-side availability must be based only on publicly known life tokens and
+ * explicit corrections, even when an eligible player returned earlier tonight. */
+export function nightPicker(
+  ctx: NightContext,
+  behaviour: ChooseBehaviour,
+  toldAbout: readonly PlayerId[],
+) {
+  const seen = asSeenBy(ctx.state, ctx.actor.id, toldAbout);
+  const { canChoose, checkPrivately, allowSelf } = behaviour;
+  const allowed = (id: PlayerId) =>
+    (allowSelf || ctx.actor.id !== id) &&
+    !hasLeft(ctx.state, id) &&
+    (!!checkPrivately || (canChoose?.({ ...ctx, state: seen }, id) ?? true));
+  const required = chooseOptional(behaviour, ctx) ? 0 : chooseCount(behaviour, ctx);
+  // Private only. If the circle has too few options, the Storyteller can
+  // point out one eligible return and recheck before sharing anything else.
+  const returns: PlayerId[] = [];
+  if (
+    canChoose &&
+    !checkPrivately &&
+    required > 0 &&
+    seen.seating.filter(allowed).length < required
+  ) {
+    const now = { ...ctx, state: asAnnounced(ctx.state) };
+    for (const id of ctx.state.seating) {
+      if (
+        !hasLeft(ctx.state, id) &&
+        !appearsAlive(seen.players[id]!) &&
+        appearsAlive(now.state.players[id]!) &&
+        canChoose(now, id)
+      )
+        returns.push(id);
+    }
+  }
+  return { seen, allowed, returns };
 }

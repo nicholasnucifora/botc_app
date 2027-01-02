@@ -33,7 +33,11 @@ export function rimLayout(marks: readonly SeatReminder[], vote: boolean) {
 // A 13+ player circle has a narrower ribbon. Keep the full text in the
 // accessible name, the seat details and the Storyteller's picker list.
 export function ribbonText(label: string, players: number) {
+  if (label === 'Survives Execution') return players >= 13 ? 'DA' : 'Advocate';
+  if (label === 'Song active') return 'Song';
   if (players >= 13) {
+    if (label === '3 attacks') return '3 hits';
+    if (label.startsWith('Drunk ')) return label.replace('Drunk ', 'D ');
     if (label === 'Shot ready') return 'Ready';
     if (label === 'Shot left') return 'Unused';
     if (label === 'Red herring') return 'Herring';

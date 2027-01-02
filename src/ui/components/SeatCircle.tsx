@@ -3,7 +3,7 @@ import { getCharacter } from '../../data/characters';
 import type { Alignment } from '../../engine/model/types';
 import { Icon } from './LineIcon';
 import { ReminderTokens } from './ReminderTokens';
-import { markText, splitMarks, radialMarks } from './reminderLayout';
+import { markText, splitMarks, radialMarks, ribbonText } from './reminderLayout';
 import { CharacterToken } from './CharacterToken';
 import { useDragAndDrop } from '../hooks/useDragAndDrop';
 import { circleLayout, nameRoom, storytellerSlotFor } from './seatLayout';
@@ -278,7 +278,7 @@ export function SeatCircle({
                 data-poison={poisoned || undefined}
                 title={seat.reminders?.map(markText).join(', ')}
               >
-                {ribbon.label}
+                {ribbonText(ribbon.label, seats.length)}
               </span>
             )}
           </button>

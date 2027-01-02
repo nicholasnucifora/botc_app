@@ -1,4 +1,4 @@
-import { hasFamilyMark, remindersFor } from '../../components/grimoireSeat';
+import { grimoireSeat, hasFamilyMark, remindersFor } from '../../components/grimoireSeat';
 import { createElement } from 'react';
 import { renderToStaticMarkup as render } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
@@ -7,7 +7,7 @@ import { BAD_MOON_RISING as script } from '../../../data/scripts';
 import { gameEventSchema, type GameEvent } from '../../../engine/model/events';
 import { nightContext, evilInfoCard, stepNotices } from '../../../engine/night/brief';
 import { buildNightPlan, stepBehaviour, nightVisits } from '../../../engine/night/plan';
-import { killPlayer } from '../../../engine/resolution/kill';
+import { executePlayer, killPlayer } from '../../../engine/resolution/kill';
 import { apply, buildGame, until, type SeatSpec } from '../../../engine/testing/builders';
 import { PlayerStage } from './PlayerStage';
 import { completeShownStep, decideOutcome, familyClue, type StepEnv } from './stepEnv';
@@ -420,4 +420,155 @@ it('a Goon handoff only names the new team, never the source or why', () => {
   const page = render(createElement(PlayerStage, { env }));
   expect(page).toContain('evil');
   expect(page).not.toMatch(/Pukka|Assassin|Cat|Dan|Drunk|Poisoned|Grimoire|Undo|Goon/);
+});
+
+const lateSeats: SeatSpec[] = [
+  ['Ann', 'fool'],
+  ['Ben', 'mastermind'],
+  ['Cat', 'chambermaid'],
+  ['Dan', 'gossip'],
+  ['Eve', 'zombuul'],
+];
+it('drops the private ALIVE badge on a real Zombuul death during the Mastermind extension', () => {
+  const day = buildGame(lateSeats, until({ kind: 'day', day: 1 }), script.id);
+  const execute = (state: typeof day) =>
+    apply(state, ...executePlayer(state, 'eve', {}, () => 'id').events);
+  const apparent = execute(day);
+  const seat = (state: typeof day) => grimoireSeat(state.players.eve!, 4, state);
+  expect(seat(apparent).dead).toBe(true);
+  expect(render(seat(apparent).badge)).toContain('ALIVE');
+  const real = execute(
+    apply(apparent, { type: 'NightStarted', night: 2 }, { type: 'DawnReached', night: 2 }),
+  );
+  expect(real.mastermind?.day).toBe(2);
+  expect(real.players.eve!.alive).toBe(false);
+  expect(seat(real).dead).toBe(true);
+  expect(render(seat(real).badge)).not.toContain('ALIVE');
+  expect(seat(real).description).not.toContain('is alive');
+  expect(
+    nightVisits(apply(real, { type: 'NightStarted', night: 3 }), script, 3).some(
+      (s) => s.id === 'zombuul',
+    ),
+  ).toBe(false);
+});
+it('moves the Tea Lady protection marks when a neighbour dies or changes sides', () => {
+  const day = buildGame(
+    [
+      ['Ann', 'fool'],
+      ['Ben', 'tealady'],
+      ['Cat', 'goon'],
+      ['Dan', 'gossip'],
+      ['Eve', 'shabaloth'],
+    ],
+    until({ kind: 'day', day: 1 }),
+    script.id,
+  );
+  const protectedIds = (s: typeof day) =>
+    s.seating.filter((id) =>
+      remindersFor(s.players[id]!, s).some((m) => m.characterId === 'tealady'),
+    );
+  expect(protectedIds(day)).toEqual(['ann', 'cat']);
+  const turned = apply(day, {
+    type: 'AlignmentChanged',
+    playerId: 'cat',
+    alignment: 'evil',
+    cause: 'goon',
+  });
+  expect(protectedIds(turned)).toEqual([]);
+  const after = apply(turned, dead('cat'));
+  expect(protectedIds(after)).toEqual(['ann', 'dan']);
+  expect(protectedIds(apply(after, dead('ben')))).toEqual([]);
+});
+it('shows three attacks for a charged Po through an exorcism, then clears it on attack', () => {
+  const state = buildGame(
+    [
+      ['Ann', 'po'],
+      ['Ben', 'exorcist'],
+      ['Cat', 'chambermaid'],
+      ['Dan', 'gossip'],
+      ['Eve', 'assassin'],
+    ],
+    [
+      ...until({ kind: 'night', night: 2 }),
+      { type: 'NightStepCompleted', night: 2, stepId: 'po', result: { kind: 'declined' } },
+      { type: 'DawnReached', night: 2 },
+      { type: 'NightStarted', night: 3 },
+      {
+        type: 'NightStepCompleted',
+        night: 3,
+        stepId: 'exorcist',
+        result: { kind: 'choice', playerIds: ['ann'] },
+      },
+      {
+        type: 'NightStepCompleted',
+        night: 3,
+        stepId: 'po',
+        result: { kind: 'done' },
+        wokePlayerId: null,
+      },
+    ],
+    script.id,
+  );
+  const marks = (s: typeof state) => remindersFor(s.players.ann!, s).map((m) => m.label);
+  expect(marks(state)).toContain('3 attacks');
+  const after = apply(
+    state,
+    { type: 'DawnReached', night: 3 },
+    { type: 'NightStarted', night: 4 },
+    {
+      type: 'NightStepCompleted',
+      night: 4,
+      stepId: 'po',
+      result: { kind: 'choice', playerIds: ['ben', 'cat', 'dan'] },
+    },
+  );
+  expect(marks(after)).not.toContain('3 attacks');
+});
+it('pauses the Courtier effect during a Minstrel song without extending the drink', () => {
+  const players: SeatSpec[] = [
+    ['Ann', 'minstrel'],
+    ['Ben', 'courtier'],
+    ['Cat', 'chambermaid'],
+    ['Dan', 'assassin'],
+    ['Eve', 'po'],
+    ['Fin', 'judge'],
+  ];
+  const initial = buildGame(
+    players,
+    [
+      ...until({ kind: 'night', night: 1 }),
+      {
+        type: 'ReminderAdded',
+        playerId: 'eve',
+        reminderId: 'drink',
+        sourceCharacterId: 'courtier',
+        sourcePlayerId: 'ben',
+        label: 'Drunk',
+        expires: 'never',
+        untilNight: 4,
+      },
+      { type: 'DawnReached', night: 1 },
+    ],
+    script.id,
+  );
+  const marks = (s: typeof initial, id: string) =>
+    remindersFor(s.players[id]!, s).map((m) => m.label);
+  expect(marks(initial, 'eve')).toEqual(['Drunk 1/3']);
+  const song = apply(initial, ...executePlayer(initial, 'dan', {}, () => 'song').events, {
+    type: 'NightStarted',
+    night: 2,
+  });
+  expect(marks(song, 'ann')).toEqual(['Song active']);
+  expect(marks(song, 'eve')).toEqual(['Drunk']);
+  expect(marks(song, 'ben')).toEqual(['Drunk']);
+  expect(marks(song, 'fin')).toEqual([]);
+  const sober = apply(song, { type: 'DawnReached', night: 2 }, { type: 'NightStarted', night: 3 });
+  expect(marks(sober, 'ann')).toEqual([]);
+  expect(marks(sober, 'eve')).toEqual(['Drunk 3/3']);
+  const expired = apply(
+    sober,
+    { type: 'DawnReached', night: 3 },
+    { type: 'NightStarted', night: 4 },
+  );
+  expect(marks(expired, 'eve')).toEqual([]);
 });

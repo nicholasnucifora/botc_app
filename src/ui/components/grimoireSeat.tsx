@@ -4,7 +4,7 @@ import { stormCaught } from '../../engine/characters/storyteller/stormCatcher';
 import { findCharacter } from '../../data/characters';
 import { revolutionaryPair } from '../../engine/characters/storyteller/revolutionary';
 import type { GameState, PlayerState } from '../../engine/model/state';
-import { dayUseOn, startingPairsOn } from '../../engine/selectors/grimoire';
+import { bmrSeat, dayUseOn, startingPairsOn } from '../../engine/selectors/grimoire';
 import { abilityStatus, impairment, remindersOn } from '../../engine/selectors/status';
 import { alignmentOf, characterOf } from '../../engine/selectors/players';
 import { CharacterToken } from './CharacterToken';
@@ -25,16 +25,42 @@ export function remindersFor(
 ): SeatReminder[] {
   const goal = showGoals && goalMarker(state, player.id);
   const use = dayUseOn(state, player);
-  const poison = abilityStatus(state, player.id).poisonedBy;
+  const { poisonedBy: poison, drunkBy } = abilityStatus(state, player.id);
+  const { teaLady, charged, day } = bmrSeat(state, player);
   const marks: SeatReminder[] = [
     ...remindersOn(state, player.id)
       .filter((r) => !(r.label === 'No Ability' && r.sourceCharacterId === use?.characterId))
       .map((r) => ({
         key: r.id,
         ...(poison?.id === r.id && { poison: true }),
-        label: r.sourceCharacterId === 'fibbin' ? 'Fibbin used' : r.label,
+        label:
+          r.sourceCharacterId === 'fibbin'
+            ? 'Fibbin used'
+            : r.sourceCharacterId === 'courtier' &&
+                r.label === 'Drunk' &&
+                r.phase.kind === 'night' &&
+                r.untilNight === r.phase.night + 3 &&
+                day
+              ? `Drunk ${day - r.phase.night + 1}/3`
+              : r.label === 'Everyone Is Drunk'
+                ? 'Song active'
+                : r.label,
         characterId: r.sourceCharacterId,
       })),
+    ...(drunkBy?.sourceCharacterId === 'minstrel'
+      ? [{ key: 'song:' + drunkBy.id, characterId: 'minstrel', label: 'Drunk', iconOnly: true }]
+      : []),
+    ...(teaLady
+      ? [
+          {
+            key: 'tea:' + teaLady.id,
+            characterId: 'tealady',
+            label: 'Protected by ' + teaLady.name,
+            iconOnly: true,
+          },
+        ]
+      : []),
+    ...(charged ? [{ key: 'po-charge', characterId: 'po', label: '3 attacks' }] : []),
     ...(stormCaught(state, player)
       ? [{ key: 'stormcatcher', label: 'Stormcaught', characterId: 'stormcatcher' }]
       : []),
@@ -113,7 +139,7 @@ function priority(mark: SeatReminder, player: PlayerState) {
   )
     return 1;
   if (mark.poison) return 2;
-  if (mark.label === 'Drunk') return 3;
+  if (mark.label.startsWith('Drunk') && !mark.iconOnly) return 3;
   if (mark.label === 'Safe') return 4;
   if (mark.key === 'red-herring') return 6;
   if (mark.iconOnly) return 7;
@@ -152,7 +178,7 @@ export function grimoireSeat(
       <span className={`seat-badge ${alignment}`}>{alignment === 'good' ? 'GOOD' : 'EVIL'}</span>
     ) : undefined;
     description = `${def.name}, ${alignment ?? 'alignment not set'} Traveller`;
-  } else if (player.registersDead) {
+  } else if (player.alive && player.registersDead) {
     // The Zombuul after its first death: shown dead, but alive.
     badge = <span className="seat-badge good">ALIVE</span>;
     description = `${def?.name}, registers as dead but is alive`;

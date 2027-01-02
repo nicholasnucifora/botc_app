@@ -31,6 +31,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'Drunk or poisoned players still count if they woke for their ability.',
+      'If they pick someone who died tonight, ask them to choose again. If they run out of living choices on the phone, privately point out one player who came back and confirm the name before handing it back.',
       'Count a Goon woken to learn a change of team. A Goon who stays on the same team sleeps through it.',
       'The Godfather learning there are no Outsiders counts. Showing them the Demon during Minion info doesn’t. Count each person once.',
       'On a mixed sheet, count a Mathematician who will wake later tonight.',
@@ -232,7 +233,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
     ],
     edge: [
       'A healthy Assassin kills through protection. If they pick the Goon first tonight, the Goon turns evil and dies.',
-      'The Zombuul’s first death still applies: it seems to die.',
+      'A working Assassin kills the Zombuul for real, even on the first hit. The Mastermind gets no extra day for a night kill.',
       'The app’s reading: used up even if they’re drunk or poisoned (then nobody dies).',
     ],
   },
@@ -257,7 +258,7 @@ export const BAD_MOON_RISING_GUIDE: Readonly<Record<string, CharacterGuide>> = {
       'If the Shabaloth brings them back, they can survive a first death again. If they appear dead again before dawn, leave the public marker alone.',
       'Skip a Zombuul registering as dead for the Tea Lady’s living neighbours. Still count them when checking whether evil has won.',
       'If that Zombuul becomes drunk or poisoned, leave the public death marker in place. Other abilities now see a living player until the effect ends or the Zombuul really dies.',
-      'The second death is real. Drunk or poisoned when it dies: it really dies.',
+      'The second death is real. An Assassin can kill you outright on the first hit. You also die for real if you’re drunk or poisoned when killed.',
       'With a working Scarlet Woman and at least five living non-Travellers, the first apparent death creates a second Zombuul. Tell her privately. After a day with no deaths, wake each separately. Both must really die for the usual good win.',
       'Executing an already-dead player isn’t a death, so it can still kill that night.',
     ],

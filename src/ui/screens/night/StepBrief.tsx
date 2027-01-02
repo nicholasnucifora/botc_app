@@ -1,3 +1,4 @@
+import { nightPicker } from '../../../engine/night/choice';
 import { useRedesign } from '../../redesign';
 import { ZenomancerGoals } from '../game/Zenomancer';
 import { hiddenIdentities } from '../../../engine/selectors/storyteller';
@@ -104,6 +105,10 @@ export function StepBrief({
     );
   }
 
+  const returns =
+    behaviour?.kind === 'choose' && ctx
+      ? nightPicker(ctx, behaviour, runner.toldAbout).returns
+      : [];
   let body = null;
   /** The brief's own grimoire, when the Storyteller picks players on it (the Sage). */
   let picking: {
@@ -193,6 +198,28 @@ export function StepBrief({
         body = <OfficialReminder text={officialReminder(step, night)} />;
         primary = { label: 'Done', onClick: () => env.complete({ kind: 'done' }) };
       } else if (behaviour.kind === 'choose') {
+        if (returns.length) {
+          body = (
+            <section className="notice warning">
+              <p>
+                {actorName} needs another living choice. Privately point out one player who came
+                back tonight, then tap their name.
+              </p>
+              <div className="chip-row">
+                {returns.map((id) => (
+                  <button
+                    className="primary"
+                    key={id}
+                    onClick={() => env.set({ toldAbout: [...runner.toldAbout, id] })}
+                  >
+                    I pointed out {env.state.players[id]!.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+          break;
+        }
         body = <OfficialReminder key={step.id} text={officialReminder(step, night)} folded />;
         primary = {
           label: `Hand the phone to ${actorName}`,
@@ -649,6 +676,7 @@ export function StepBrief({
       )}
       {/* The 1-of-2 info editor has its own grimoire to pick on. */}
       {step.kind !== 'dusk' &&
+        !returns.length &&
         !together &&
         behaviour?.kind !== 'oneOfTwo' &&
         !sequential &&

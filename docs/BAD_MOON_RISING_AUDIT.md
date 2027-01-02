@@ -4,6 +4,11 @@ The dedicated pass covered all 25 characters. Start with the [rules reference](R
 
 ## Table reports to retest
 
+- Have the Shabaloth attack a fresh Fool and a second player. Record the surviving Fool leaving the next day. Check that only the second player can come back and that a saved Professor pick cannot revive the absent Fool.
+- Revive one player with the Shabaloth and kill two. Have the Chambermaid try both deaths. With one visible choice left, privately confirm a return and reload the handoff. The two legal picks should work and reveal no other returns.
+- Aim an Assassin at a fresh Zombuul with a Mastermind alive. Confirm a real death and the usual good win. Repeat with a drunk or poisoned Assassin. Separately, execute the Zombuul twice and check the private ALIVE badge disappears during the extra day.
+- Turn a Goon next to the Tea Lady. Check both protection marks. Execute a Minion with the Minstrel in play, check the effect on the Courtier’s drink and watch it expire on the original schedule. Check a charged Po after an Exorcist visit.
+
 - Poison the Exorcist on night one. Have them pick the Pukka on night two. Clear the poison after their death and reload. The game should continue without revealing who picked the Demon. Repeat with the Shabaloth killing the Courtier who had made the Exorcist drunk.
 - Try a small game with a Sailor and a pretend Pukka. Introduce the Lunatic to the Demon before the Sailor acts. Have the Sailor make the Lunatic drunk. The Demon should receive no picks. For all four Demons, compare an Exorcist hit with a miss and check the Chambermaid count.
 - Tap the Grandmother and the real grandchild. Check the marker even after a false first clue. With the Sailor still making her drunk, only the grandchild dies. Compare a Courtier grandchild whose death ends the drink.
@@ -111,6 +116,6 @@ See [mixed turns](../src/engine/characters/bmr/mixedTurns.test.ts) and the [timi
 
 The Storyteller judges a Gossip’s statement, picks a Tinker death, assigns drunkenness and decides whether to save or revive someone. The phone cannot hear the public Moonchild claim or judge whether it happened promptly. Record it when announced.
 
-The [Goon example](https://wiki.bloodontheclocktower.com/Goon#Examples) specifically covers the Courtier pointing at a token. The app follows that example. A Lunatic choosing the Goon first can turn the Goon and become drunk, so the Demon gets no new choice. The [existing app rulings](RULES_BAD_MOON_RISING.md#6-sources) remain worth checking with the group, especially the Assassin against a fresh Zombuul.
+The [Goon example](https://wiki.bloodontheclocktower.com/Goon#Examples) specifically covers the Courtier pointing at a token. The app follows that example. A Lunatic choosing the Goon first can turn the Goon and become drunk, so the Demon gets no new choice. The [existing app rulings](RULES_BAD_MOON_RISING.md#6-sources) remain worth checking with the group.
 
 This pass used simulated tables and touch input in desktop Chrome. Real Android use, every possible combination of extra abilities and every custom script remain outside those results. For a first in-person check, try the Pukka with the Innkeeper. Next try the Shabaloth with a Grandmother or a Professor, and check the order together in the review.

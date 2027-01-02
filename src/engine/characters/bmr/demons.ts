@@ -1,3 +1,4 @@
+import { hasLeft } from '../../day/nominations';
 import type { GameEvent } from '../../model/events';
 import type { GameState } from '../../model/state';
 import type { PlayerId } from '../../model/types';
@@ -205,7 +206,7 @@ function regurgitable(state: GameState, actorId: PlayerId, night: number): Playe
   const actor = state.players[actorId];
   if (!actor || !actor.alive) return [];
   return chosenLastNight(state, actor, 'shabaloth', night).filter(
-    (id) => state.seating.includes(id) && !registersAlive(state, state.players[id]!),
+    (id) => !hasLeft(state, id) && !registersAlive(state, state.players[id]!),
   );
 }
 

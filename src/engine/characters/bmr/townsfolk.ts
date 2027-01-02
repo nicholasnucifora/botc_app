@@ -1,3 +1,4 @@
+import { hasLeft } from '../../day/nominations';
 import { courtierTarget } from './courtier';
 import { getCharacter } from '../../../data/characters';
 import { gameScript } from '../../setup/bootlegger';
@@ -450,9 +451,10 @@ export const professor: CharacterModule = {
     count: 1,
     allowSelf: false,
     optional: true,
-    canChoose: (ctx, id) => !appearsAlive(ctx.state.players[id]!),
+    canChoose: (ctx, id) => !hasLeft(ctx.state, id) && !appearsAlive(ctx.state.players[id]!),
     chooseHint: 'Only dead players.',
     decisions(ctx, [targetId]) {
+      if (hasLeft(ctx.state, targetId!)) return [];
       const target = ctx.state.players[targetId!]!;
       return ctx.sober && registersAsTeam(target, 'townsfolk', ctx.state) === 'maybe'
         ? [
@@ -466,6 +468,11 @@ export const professor: CharacterModule = {
     },
     resolve(ctx, [targetId], answers) {
       const target = ctx.state.players[targetId!]!;
+      if (hasLeft(ctx.state, targetId!))
+        return {
+          events: [],
+          summary: 'That player left the game. Ask the Professor to choose again.',
+        };
       const events: GameEvent[] = [usedUp(ctx.newId, ctx.actor.id, 'professor')];
       if (!ctx.sober) return { summary: `${noEffect(ctx)} It's used up.`, events };
       const townsfolk =

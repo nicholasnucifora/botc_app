@@ -6,6 +6,7 @@ import { angelDawnEvents } from '../selectors/angel';
 import { infoKeyFor } from '../characters/tb/oneOfTwo';
 import { dayActors, dayIsOver, proposeDayAction, type DayAction } from '../day/actions';
 import {
+  hasLeft,
   tracksNominations,
   storytellerNominates,
   canBeNominated,
@@ -198,7 +199,9 @@ export function randomGame(
         const count = chooseCount(behaviour, ctx);
         const allowed = everyone().filter(
           (id) =>
-            (behaviour.allowSelf || id !== actor.id) && (behaviour.canChoose?.(ctx, id) ?? true),
+            !hasLeft(state, id) &&
+            (behaviour.allowSelf || id !== actor.id) &&
+            (behaviour.canChoose?.(ctx, id) ?? true),
         );
         if (allowed.length < count || (chooseOptional(behaviour, ctx) && chance(0.4))) {
           return complete({ kind: 'declined' });

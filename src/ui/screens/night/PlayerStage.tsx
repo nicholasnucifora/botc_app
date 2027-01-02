@@ -8,9 +8,8 @@ import { getCharacter } from '../../../data/characters';
 import { chooseCount, chooseOptional, choosePrompt } from '../../../engine/night/behaviour';
 import { demonConfirmation, evilInfoCard, lunaticMessages } from '../../../engine/night/brief';
 import { infoKeyFor } from '../../../engine/characters/tb/oneOfTwo';
-import { hasLeft } from '../../../engine/day/nominations';
+import { nightPicker } from '../../../engine/night/choice';
 import { answerInOrder } from '../../../engine/resolution/decisions';
-import { asSeenBy } from '../../../engine/selectors/life';
 import { playerLabel, roleChangeAlignment, seatedPlayers } from '../../../engine/selectors/players';
 import { CharacterGrid } from '../../components/CharacterGrid';
 import { CharacterToken } from '../../components/CharacterToken';
@@ -377,7 +376,15 @@ function ChoosePlayers({ env, pick }: PlayerStageProps) {
   if (behaviour?.kind !== 'choose' || !ctx) return null;
   // Only what they know: at night, who's dead is who was dead at dusk (deaths tonight are
   // announced at dawn), and that's also who they may choose.
-  const seen = asSeenBy(state, ctx.actor.id, runner.toldAbout);
+  const { seen, allowed, returns } = nightPicker(ctx, behaviour, runner.toldAbout);
+  // A handoff saved before the return correction was added may already be stuck.
+  if (returns.length)
+    return (
+      <PlayerMode
+        message="Hand back to the Storyteller"
+        onStorytellerUnlock={() => env.set({ stage: 'brief', choices: [] })}
+      />
+    );
   const players = seatedPlayers(seen);
   const count = chooseCount(behaviour, ctx);
   const needsPlayers = count > 0;
@@ -479,11 +486,7 @@ function ChoosePlayers({ env, pick }: PlayerStageProps) {
         count={count}
         order={ordered && <AttackOrder state={seen} choices={selected} count={count} />}
         allowSelf={behaviour.allowSelf}
-        canChoose={(id) =>
-          !hasLeft(state, id) &&
-          (!!behaviour.checkPrivately ||
-            (behaviour.canChoose?.({ ...ctx, state: seen }, id) ?? true))
-        }
+        canChoose={allowed}
         {...(!tor && behaviour.chooseHint && { hint: behaviour.chooseHint })}
         selected={selected}
         onChange={(next) => {
